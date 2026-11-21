@@ -59,7 +59,8 @@ function buildClient(project, siteKey) {
     VITE_FIREBASE_AUTH_DOMAIN: config.authDomain,
     VITE_FIREBASE_PROJECT_ID: project,
     VITE_FIREBASE_APP_ID: config.appId,
-    VITE_FIREBASE_APP_CHECK_SITE_KEY: siteKey
+    VITE_FIREBASE_APP_CHECK_SITE_KEY: siteKey,
+    ABRAXAS_SITE_URL: process.env.ABRAXAS_SITE_URL || `https://${project}.web.app`
   };
   run("npm", ["--prefix", "client", "run", "build"], { env });
   run("npm", ["--prefix", "client", "run", "check:size"]);

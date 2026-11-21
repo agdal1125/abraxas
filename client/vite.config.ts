@@ -27,9 +27,30 @@ const dropUnusedDracoCopies = {
   },
 };
 
+// Link preview tags. Crawlers need absolute URLs, so the image and page URL are only written when the deploy sets ABRAXAS_SITE_URL.
+// The description is the title screen subtitle, so previews never say more than the game does.
+const socialMeta = {
+  name: "abraxas-social-meta",
+  transformIndexHtml() {
+    const site = (process.env.ABRAXAS_SITE_URL ?? "").replace(/\/+$/, "");
+    const description = JSON.parse(readFileSync(join(root, "content/i18n/ko/ui.json"), "utf8")).title.subtitle as string;
+    const meta = (key: "name" | "property", name: string, content: string) => ({ tag: "meta", attrs: { [key]: name, content }, injectTo: "head" as const });
+    return [
+      meta("name", "description", description),
+      meta("property", "og:type", "website"), meta("property", "og:site_name", "Abraxas"), meta("property", "og:title", "Abraxas"), meta("property", "og:description", description),
+      meta("property", "og:locale", "ko_KR"), meta("property", "og:locale:alternate", "en_US"),
+      meta("name", "twitter:card", site ? "summary_large_image" : "summary"), meta("name", "twitter:title", "Abraxas"), meta("name", "twitter:description", description),
+      ...(site ? [
+        meta("property", "og:url", `${site}/`), meta("property", "og:image", `${site}/og.jpg`), meta("property", "og:image:width", "1200"), meta("property", "og:image:height", "630"),
+        meta("name", "twitter:image", `${site}/og.jpg`),
+      ] : []),
+    ];
+  },
+};
+
 export default defineConfig({
   base: "./",
-  plugins: [dropUnusedDracoCopies],
+  plugins: [dropUnusedDracoCopies, socialMeta],
   define: {
     __CONTENT_VERSION__: JSON.stringify(version),
     __ASSET_VERSION__: JSON.stringify(assetVersion(resolve(import.meta.dirname, "public/assets/abraxas"))),
