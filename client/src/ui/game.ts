@@ -19,6 +19,7 @@ import { orView } from "../core/or-errand";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { setSound, soundOn } from "./sfx";
+import { shareResultCard } from "./share-card";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { contentVersionMatches, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
 import { createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
@@ -692,7 +693,8 @@ export class Game {
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
     if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, lines), "result-moments"]);
     else buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
-    if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void navigator.share({ text: copy.join("\n") }).catch(() => {}); this.result(card); }, "result-share"]);
+    if (card === 0) buttons.push([this.ui.hud.share, () => { void shareResultCard({ title: this.ui.result.title, ...(this.snapshot ? { first: this.ui.result.first } : {}), modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: values.slice(this.ui.result.values.length + 2), disclaimer: this.ui.result.disclaimer }, copy.join("\n")); this.result(card); }, "result-share"]);
+    else if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void navigator.share({ text: copy.join("\n") }).catch(() => {}); this.result(card); }, "result-share"]);
     buttons.push([this.ui.result.restart, () => this.restart(), "result-restart"]);
     this.panel([this.ui.result.cards[(["self", "other", "village"] as const)[card]!], ...copy].join("\n"), buttons);
     this.markResultPanel();
