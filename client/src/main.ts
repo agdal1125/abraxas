@@ -4,6 +4,7 @@ import { configurePlayTransport } from "./net/plays";
 import { enterFullscreenOnTouch, fullscreenSupported } from "./fullscreen";
 import { offerSwipeToHideToolbar } from "./soft-fullscreen";
 import "./style.css";
+import { watchErrors } from "./net/events";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 const loading = document.createElement("div");
@@ -38,6 +39,7 @@ if (fullscreenSupported()) {
   offerSwipeToHideToolbar();
 }
 
+watchErrors(window);
 const village = new Village(app);
 void ((village as { whenReady?: Promise<void> }).whenReady ?? Promise.resolve()).then(async () => {
   let source: Promise<Awaited<ReturnType<typeof import("./net/select-auth").createAuthSource>>> | undefined;

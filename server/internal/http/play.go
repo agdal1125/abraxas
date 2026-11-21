@@ -87,6 +87,7 @@ func NewPlayRouter(logger *slog.Logger, c PlayConfig) http.Handler {
 	mux.Handle("GET /v1/plays/current", protect(h.current))
 	mux.Handle("GET /v1/plays/{playId}", protect(h.get))
 	mux.Handle("POST /v1/plays/{playId}/commands", protect(h.command))
+	mux.Handle("POST /v1/events", protect(handleEvent(logger)))
 	var handler http.Handler = mux
 	handler = RecoverMiddleware(logger)(handler)
 	handler = RequestLogMiddleware(logger)(handler)

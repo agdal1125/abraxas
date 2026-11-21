@@ -1,9 +1,11 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -324,5 +326,42 @@ func TestPlayHTTP(t *testing.T) {
 	blocked.ServeHTTP(rec, req)
 	if rec.Code != 403 || !strings.Contains(rec.Body.String(), "app_check_failed") {
 		t.Fatal(rec.Code, rec.Body)
+	}
+}
+
+func TestClientEventsAreStrictAndAnonymous(t *testing.T) {
+	var logs bytes.Buffer
+	router := httpapi.NewPlayRouter(slog.New(slog.NewJSONHandler(&logs, nil)), httpapi.PlayConfig{Auth: &fakeVerifier{tokens: map[string]string{"one": "private-uid"}}, AllowMissingAppCheck: true})
+	post := func(token, body string) int {
+		req := httptest.NewRequest("POST", "/v1/events", strings.NewReader(body))
+		if token != "" {
+			req.Header.Set("Authorization", "Bearer "+token)
+		}
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec.Code
+	}
+	enter := `{"name":"segment_enter","session":"0123456789abcdef","segment":"ep_moka","lang":"ko","elapsedSec":90}`
+	if got := post("one", enter); got != http.StatusNoContent {
+		t.Fatal(got)
+	}
+	if got := post("", enter); got != http.StatusUnauthorized {
+		t.Fatal(got)
+	}
+	for _, body := range []string{
+		`{"name":"segment_enter","session":"0123456789abcdef","segment":"ep_moka","lang":"ko","elapsedSec":90,"pick":"a"}`,
+		`{"name":"segment_enter","session":"0123456789abcdef","segment":"ep_moka","lang":"ko","elapsedSec":90,"message":"moka_01=a"}`,
+		`{"name":"segment_enter","session":"0123456789abcdef","segment":"moka_01","lang":"ko","elapsedSec":90}`,
+		`{"name":"client_error","session":"0123456789abcdef","segment":"ep_moka","lang":"ko","elapsedSec":90,"message":"` + strings.Repeat("x", 301) + `"}`,
+	} {
+		if got := post("one", body); got != http.StatusBadRequest {
+			t.Fatal(got, body)
+		}
+	}
+	if got := post("one", `{"name":"client_error","session":"0123456789abcdef","segment":"gate","lang":"en","elapsedSec":5,"message":"TypeError: x\nforged"}`); got != http.StatusNoContent {
+		t.Fatal(got)
+	}
+	if out := logs.String(); !strings.Contains(out, `"segment":"ep_moka"`) || !strings.Contains(out, "TypeError: x forged") || strings.Contains(out, "private-uid") {
+		t.Fatal(out)
 	}
 }

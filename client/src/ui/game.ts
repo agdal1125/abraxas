@@ -27,6 +27,7 @@ import { confirmedCommand } from "./moka-errand";
 import quest from "../../../content/quests/moka-errand.json";
 import "./moka-errand.css";
 import { openingSequence, validName } from "./opening";
+import { trackSegment } from "../net/events";
 
 declare const __CONTENT_VERSION__: string;
 
@@ -262,6 +263,7 @@ export class Game {
     if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.panel(translations(this.state.lang).moka.status.version, []); return false; }
     this.snapshot = snapshot;
     this.state = { ...this.state, playId: snapshot.playId, log: snapshot.answers, completed: snapshot.completedEpisodes, segment: snapshot.segment };
+    trackSegment(snapshot.segment, this.state.lang);
     this.village.setMokaView(mokaView(snapshot));
     this.worldApi.setLumiView(lumiView(snapshot)); this.worldApi.setEchoView(echoView(snapshot)); this.worldApi.setOrView(orView(snapshot));
     return true;

@@ -109,6 +109,15 @@ async function request(path: string, init: { method: "GET" | "POST"; body?: stri
   return body;
 }
 
+/** Fire-and-forget report to the event log. Callers ignore failures: play never depends on it. */
+export async function postEvent(event: Record<string, string | number>): Promise<void> {
+  const token = await options.auth.getIdToken();
+  if (!token) return;
+  const headers: Record<string, string> = { Authorization: `Bearer ${token}`, "Content-Type": "application/json" };
+  if (options.appCheck) headers["X-Firebase-AppCheck"] = await options.appCheck.getToken();
+  await fetch(`${options.baseUrl.replace(/\/$/, "")}/events`, { method: "POST", headers, body: JSON.stringify(event), keepalive: true, signal: AbortSignal.timeout(5000) });
+}
+
 async function loadPlay(playId: string): Promise<PlaySnapshot> {
   const snapshot = parseSnapshot(await request(`/plays/${encodeURIComponent(playId)}`, { method: "GET" }));
   if (snapshot.playId !== playId) throw new ResponseValidationError();
