@@ -21,8 +21,11 @@ import type { orView } from "../core/or-errand";
 import quest from "../../../content/quests/moka-errand.json";
 import { Demi, whitenPlayer, type DemiMode } from "./demi";
 import { SpringBones } from "./spring-bones";
+import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
+
+const STRIDE = .55;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
 type MapData = { spawn: Vec2; terrain: Placement; bounds: Bounds; zones: Record<string, Vec2>; actors: (Placement & { id: string })[]; props: (Placement & { id: string })[] };
@@ -102,6 +105,7 @@ export class Village {
   private lastTime = 0;
   private frameCount = 0;
   private covered = false;
+  private stride = 0;
   private qualityStep = 0;
   private governor = new QualityGovernor();
   private frame = 0;
@@ -697,7 +701,7 @@ export class Village {
     if (document.hidden) return;
     // The opening film covers the whole canvas; drawing the village behind it only slows the video down.
     if (this.ready && this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic");
-    if (this.covered) { this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
+    if (this.covered) { setAmbience(false); this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
@@ -718,6 +722,9 @@ export class Village {
       if (moving) { this.player.rotation.y = Math.atan2(dx, dz); this.player.position.set(next.x, 0, next.z); }
     }
     this.animate(this.playerCharacter, moving ? "walk" : "idle");
+    // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
+    if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(); } } else this.stride = STRIDE * .7;
+    setAmbience(true);
     this.demi.update(this.player.position, dt);
     this.updateDemiPlay(dt, moving);
     if (this.demiPath && Math.hypot(this.player.position.x - this.demi.object.position.x, this.player.position.z - this.demi.object.position.z) < 1.5) {

@@ -1,11 +1,11 @@
-// Minigame sound effects, synthesized with Web Audio: no files to load or license.
-// Only minigames call these; measured choices stay silent so sound never nudges an answer.
+// Sound effects, synthesized with Web Audio: no files to load or license.
+// Minigames, footsteps and one outdoor bed use these. Measured choices stay silent and the bed never changes with an answer, so sound never nudges one.
 const KEY = "abraxas-sound";
 const VOLUME = .22;
 let context: AudioContext | null = null;
 
 export function soundOn(): boolean { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } }
-export function setSound(on: boolean): void { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* Sound follows the in-memory default. */ } }
+export function setSound(on: boolean): void { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* Sound follows the in-memory default. */ } syncBed(); }
 
 function audio(): AudioContext | null {
   if (!soundOn() || typeof AudioContext === "undefined") return null;
@@ -14,7 +14,35 @@ function audio(): AudioContext | null {
   return context;
 }
 // Browsers only start audio after a gesture; ribbon playback runs on timers, so the context is opened on the first touch.
-if (typeof window !== "undefined") window.addEventListener("pointerdown", () => { audio(); }, { capture: true, once: true });
+let unlocked = false;
+if (typeof window !== "undefined") window.addEventListener("pointerdown", () => { unlocked = true; audio(); syncBed(); }, { capture: true, once: true });
+// Nothing plays while the page is in the background.
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (!context) return; if (document.hidden) void context.suspend().catch(() => {}); else if (soundOn()) void context.resume().catch(() => {}); });
+
+// Outdoor bed: one looped breeze, quiet enough to sit under footsteps. The world asks for it; the sound setting and the first touch decide whether it plays.
+const BED_LEVEL = .015, BED_FADE_IN = 1.5, BED_FADE_OUT = .8;
+let bedWanted = false, bed: { source: AudioBufferSourceNode; sway: OscillatorNode; amp: GainNode } | null = null;
+export function setAmbience(active: boolean): void { if (active !== bedWanted) { bedWanted = active; syncBed(); } }
+function syncBed(): void {
+  const on = bedWanted && unlocked && soundOn();
+  if (on && !bed) {
+    const ctx = audio(); if (!ctx) return;
+    const size = ctx.sampleRate * 4, buffer = ctx.createBuffer(1, size, ctx.sampleRate), data = buffer.getChannelData(0);
+    // Brown-ish noise, cross-faded over the last half second so the loop point is not heard.
+    let last = 0; for (let i = 0; i < size; i++) { last = (last + (Math.random() * 2 - 1) * .04) * .995; data[i] = last * 6; }
+    const seam = Math.floor(ctx.sampleRate * .5); for (let i = 0; i < seam; i++) { const mix = i / seam; data[size - seam + i] = data[size - seam + i]! * (1 - mix) + data[i]! * mix; }
+    const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), amp = ctx.createGain(), sway = ctx.createOscillator(), depth = ctx.createGain();
+    source.buffer = buffer; source.loop = true; filter.type = "lowpass"; filter.frequency.value = 900;
+    sway.frequency.value = .09; depth.gain.value = 260; sway.connect(depth).connect(filter.frequency);
+    amp.gain.setValueAtTime(0, ctx.currentTime); amp.gain.linearRampToValueAtTime(BED_LEVEL, ctx.currentTime + BED_FADE_IN);
+    source.connect(filter).connect(amp).connect(ctx.destination); source.start(); sway.start();
+    bed = { source, sway, amp };
+  } else if (!on && bed && context) {
+    const { source, sway, amp } = bed, end = context.currentTime + BED_FADE_OUT; bed = null;
+    amp.gain.cancelScheduledValues(context.currentTime); amp.gain.setValueAtTime(amp.gain.value, context.currentTime); amp.gain.linearRampToValueAtTime(0, end);
+    source.stop(end + .05); sway.stop(end + .05);
+  }
+}
 
 function tone(frequency: number, { at = 0, length = .3, type = "triangle" as OscillatorType, gain = 1, slideTo }: { at?: number; length?: number; type?: OscillatorType; gain?: number; slideTo?: number } = {}): void {
   const ctx = audio(); if (!ctx) return;
@@ -33,8 +61,11 @@ function noise(center: number, { at = 0, length = .06, gain = 1, q = 4 }: { at?:
   source.connect(filter).connect(amp).connect(ctx.destination); source.start(start);
 }
 
+let stepSide = 0;
 const RIBBON_NOTES = [523.25, 587.33, 659.25, 783.99]; // C5 D5 E5 G5: any order sounds pleasant.
 export const sfx = {
+  /** One soft footfall. The two feet differ slightly so a walk does not sound like a metronome. */
+  step: () => { stepSide ^= 1; noise(stepSide ? 310 : 360, { length: .08, gain: .5, q: 1.1 }); },
   ribbon: (index: number) => tone(RIBBON_NOTES[index] ?? 523.25, { length: .38 }),
   wrong: () => tone(220, { length: .2, type: "square", gain: .35, slideTo: 150 }),
   cleared: () => [523.25, 659.25, 783.99, 1046.5].forEach((note, i) => tone(note, { at: i * .08, length: .4, type: "sine", gain: .8 })),
