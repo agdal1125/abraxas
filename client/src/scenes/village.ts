@@ -24,6 +24,7 @@ import { SpringBones } from "./spring-bones";
 import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
+import { createTapRing, updateTapRing } from "./tap-ring";
 
 const STRIDE = .55;
 
@@ -96,10 +97,9 @@ export class Village {
   readonly whenReady: Promise<void>;
   private auto?: { id: string; path: Vec2[]; best: number; stalled: number };
   private nearbyMarker = this.ring("#BFE3F2", .38);
-  private tapMarker = this.ring("#F4A7B9", .8);
+  private tapMarker = createTapRing();
   private destinationMarker = this.ring("#FFF6E9", .55);
-  private tapTime = 0;
-  private tapScale = 1;
+  private tapAge = Infinity;
   private portrait = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
   private lastTime = 0;
@@ -532,7 +532,7 @@ export class Village {
     if ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id)) return;
     const actorAtTarget = this.actors.get(id);
     if (actorAtTarget && !this.available.has(id) && [...this.actors].some(([otherId, other]) => this.available.has(otherId) && other.object.position.distanceToSquared(actorAtTarget.object.position) < 1e-8)) return;
-    this.tapMarker.position.set(target.x, .05, target.z); this.tapScale = this.targetRingScale(id); this.tapTime = .3;
+    this.tapMarker.position.set(target.x, .05, target.z); this.tapMarker.scale.setScalar(this.targetRingScale(id)); this.tapAge = 0;
     const playerPosition = this.player.position;
     const targetPosition = new THREE.Vector3(target.x, 0, target.z);
     if (!nearest(playerPosition, [{ id, ...target }]) || !this.visible(id, targetPosition)) {
@@ -741,8 +741,7 @@ export class Village {
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
     this.nearbyMarker.visible = !!nearby;
     if (nearby) { const target = this.target(nearby)!; this.nearbyMarker.position.set(target.x, .04, target.z); }
-    this.tapTime = Math.max(0, this.tapTime - dt); this.tapMarker.visible = this.tapTime > 0;
-    if (this.tapMarker.visible) { const progress = 1 - this.tapTime / .3; this.tapMarker.scale.setScalar(this.tapScale * (1 + progress * .6)); this.tapMarker.material.opacity = .8 * (1 - progress); }
+    this.tapAge += dt; updateTapRing(this.tapMarker, this.tapAge);
     const destination = this.auto?.path.at(-1); this.destinationMarker.visible = !!destination;
     if (destination) this.destinationMarker.position.set(destination.x, .04, destination.z);
     // Characters far outside the view are not posed or drawn, so their animation, spring and matrix work is skipped until they come back.
