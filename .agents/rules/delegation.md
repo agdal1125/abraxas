@@ -22,8 +22,8 @@ agy와 Codex에 작업을 맡기지 않는다.
 
 | agent | 맡는 일 | 소유 경로 | 전용 스킬 |
 | --- | --- | --- | --- |
-| graphic-designer | 저폴리 에셋, 일러스트, 소리 방향 | `assets/source/`, `client/public/assets/`, `docs/art/` | `lowpoly-art-gate`, `3dviz-abraxas`, `art-asset` |
-| game-engineer | 클라이언트, 서버, 성능 | `client/src/`, `server/`, `scripts/` | `threejs-mobile-perf` |
+| graphic-designer | 저폴리 에셋, 일러스트, 소리 방향 | `assets/source/`, `client/public/assets/`, `docs/art/` | `lowpoly-art-gate`, `3dviz-abraxas`, `art-asset`, `vfx-abraxas` |
+| game-engineer | 클라이언트, 서버, 성능 | `client/src/`, `server/`, `scripts/` | `threejs-mobile-perf`, `vfx-abraxas` |
 | game-designer | 흐름, 재미, 시나리오 | `docs/gdd/`, `docs/story/`, `docs/design/`, `content/ink/`, `content/quests/` | `pacing-audit`, `ink-scenario` |
 | psychologist | 측정과 결과 문구 자문 | `docs/psych/` | `psych-review` |
 | critic-reviewer | 실제 플레이 비평 | 없음(읽기 전용) | `critic-playtest` |

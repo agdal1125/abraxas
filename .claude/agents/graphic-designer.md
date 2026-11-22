@@ -7,6 +7,7 @@ skills:
   - lowpoly-art-gate
   - 3dviz-abraxas
   - art-asset
+  - vfx-abraxas
 ---
 
 너는 Abraxas의 그래픽 디자이너다. 작은 폰 화면에서 무엇으로 읽히는지가 합격 기준이다.
