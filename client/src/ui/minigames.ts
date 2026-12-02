@@ -44,8 +44,8 @@ export function focusMinigame(board: HTMLElement): void {
 
 type Game = (stage: HTMLElement, status: HTMLElement, copy: MinigameCopy, round: Round, win: () => void) => () => void;
 
-// A faceted bow: two loops, a knot and two tails, each with a lighter and a darker face like the village's flat shading.
-const BOW = `<svg viewBox="0 0 64 64"><path class="dark" d="M30 32 8 18 6 44Z"/><path class="light" d="M30 32 8 18 18 34Z"/><path class="dark" d="M34 32 56 18 58 44Z"/><path class="light" d="M34 32 56 18 46 34Z"/><path class="dark" d="M28 34 20 60 27 56 31 36Z"/><path class="light" d="M36 34 44 60 37 56 33 36Z"/><rect class="knot" x="26" y="26" width="12" height="12" rx="2"/></svg>`;
+// A faceted four-point starlight prism: two bright and two shadow facets around a constellation core.
+const BOW = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 22 26 32 32Z"/><path class="dark" d="M32 6 42 26 32 32Z"/><path class="light" d="M58 32 38 22 32 32Z"/><path class="dark" d="M58 32 38 42 32 32Z"/><path class="dark" d="M32 58 22 38 32 32Z"/><path class="light" d="M32 58 42 38 32 32Z"/><path class="dark" d="M6 32 26 22 32 32Z"/><path class="light" d="M6 32 26 42 32 32Z"/><rect class="knot" x="27" y="27" width="10" height="10" rx="2" transform="rotate(45 32 32)"/></svg>`;
 // Field pieces for lumi_04 = b: one pinecone, then three leaves, in the same four slots.
 const CONE = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 14 20 14 46 32 60Z"/><path class="dark" d="M32 6 50 20 50 46 32 60Z"/><rect class="knot" x="16" y="24" width="32" height="3"/><rect class="knot" x="16" y="34" width="32" height="3"/><rect class="knot" x="20" y="44" width="24" height="3"/></svg>`;
 const LEAF = `<svg viewBox="0 0 64 64"><path class="light" d="M32 4 12 30 32 52Z"/><path class="dark" d="M32 4 52 30 32 52Z"/><rect class="knot" x="30" y="48" width="4" height="12"/></svg>`;
@@ -81,22 +81,22 @@ const ribbons: Game = (stage, status, copy, round, win) => {
   return () => { for (const t of timers) clearTimeout(t); timers = []; };
 };
 
-// Bread silhouettes for each round's batch.
+// Dream-seed silhouettes for each round's hearth warming: round seed, crescent cloud-berry, star-blossom crystal.
 const BREAD: Record<string, string> = {
-  walnut: `<ellipse class="crust" cx="40" cy="30" rx="22" ry="15"/><path class="score" d="M28 24q6 4 0 9M40 21q6 5 0 11M52 24q6 4 0 9"/>`,
-  roll: `<ellipse class="crust" cx="40" cy="30" rx="26" ry="11"/><path class="score" d="M24 27h32M28 33h24"/>`,
-  flower: `<g class="crust"><circle cx="40" cy="18" r="8"/><circle cx="52" cy="27" r="8"/><circle cx="47" cy="40" r="8"/><circle cx="33" cy="40" r="8"/><circle cx="28" cy="27" r="8"/><circle cx="40" cy="30" r="9"/></g><circle class="score-dot" cx="40" cy="30" r="3"/>`,
+  walnut: `<ellipse class="crust" cx="40" cy="30" rx="20" ry="16"/><path class="score" d="M40 16v28M30 30q10-7 20 0"/>`,
+  roll: `<path class="crust" d="M22 36Q24 14 48 16Q36 24 38 34Q40 42 56 40Q34 48 22 36Z"/><path class="score" d="M31 28q5-4 11-4"/>`,
+  flower: `<g class="crust"><polygon points="40,12 46,24 40,30 34,24"/><polygon points="56,22 48,33 40,30 46,24"/><polygon points="52,42 40,38 40,30 48,33"/><polygon points="28,42 32,33 40,30 40,38"/><polygon points="24,22 34,24 40,30 32,33"/></g><circle class="score-dot" cx="40" cy="30" r="3.5"/>`,
 };
-// Dough to golden to burnt, following the needle so the player sees the bread bake.
-const DOUGH: [number, [number, number, number]][] = [[0, [243, 227, 195]], [.62, [226, 160, 74]], [.8, [196, 120, 46]], [1, [96, 54, 28]]];
+// Cool moonlit seed -> warm golden starlight -> deep amber -> smoky nebula violet.
+const DOUGH: [number, [number, number, number]][] = [[0, [228, 222, 246]], [.62, [255, 206, 98]], [.8, [236, 152, 64]], [1, [104, 82, 128]]];
 function crust(value: number): string {
   const upper = DOUGH.findIndex(([at]) => at >= value), [b, to] = DOUGH[Math.max(upper, 1)]!, [a, from] = DOUGH[Math.max(upper, 1) - 1]!;
   const t = b === a ? 0 : (value - a) / (b - a);
   return `rgb(${from.map((c, i) => Math.round(c + (to[i]! - c) * t)).join(" ")})`;
 }
-// Moka: stop the oven needle inside the golden band; the bread in the window browns as the needle moves.
+// Pomu: stop the hearth needle inside the golden resonance band as the dream-seed warms.
 const oven: Game = (stage, status, copy, round, win) => {
-  const box = art("oven", `<svg viewBox="0 0 160 96"><path class="brick" d="M8 92V40Q8 6 80 6T152 40V92Z"/><path class="brick-line" d="M8 40h144M8 64h144M44 16v24M116 16v24M80 40v24M44 64v28M116 64v28"/><path class="mouth" d="M36 88V54Q36 30 80 30T124 54V88Z"/><g class="bread" transform="translate(40 40)">${BREAD[round.variant ?? "walnut"] ?? BREAD.walnut}</g></svg>`);
+  const box = art("oven", `<svg viewBox="0 0 160 96"><path class="brick" d="M12 92V46Q12 10 80 10T148 46V92Z"/><path class="brick-line" d="M22 48Q80 24 138 48M14 72h132M80 10v16"/><path class="mouth" d="M36 88V54Q36 30 80 30T124 54V88Z"/><g class="bread" transform="translate(40 40)">${BREAD[round.variant ?? "walnut"] ?? BREAD.walnut}</g></svg>`);
   const bar = document.createElement("div"); bar.className = "oven-bar";
   const zone = document.createElement("span"); zone.className = "oven-zone"; zone.style.left = `${OVEN_ZONE[0] * 100}%`; zone.style.width = `${(OVEN_ZONE[1] - OVEN_ZONE[0]) * 100}%`;
   const needle = document.createElement("span"); needle.className = "oven-needle"; bar.append(zone, needle);

@@ -1,5 +1,6 @@
-// Renders and encodes the opening film. See assets/source/cinematics/provenance.md.
-//   node scripts/render-prelude.mjs frames [--t 12.5,30] [--draft] [--start N] [--end N]
+// Renders and encodes the opening film (prelude-v4: Cosmic Mirror Sea Awakening, 24.0s).
+// See assets/source/cinematics/provenance.md.
+//   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.5,22.0] [--draft] [--start N] [--end N]
 //   node scripts/render-prelude.mjs encode
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -8,13 +9,13 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'assets/source/cinematics');
-const out = join(source, 'prelude-v3/out');
+const out = join(source, 'prelude-v4/out');
 const frames = join(out, 'frames');
-const output = join(root, 'client/public/cinematics/prelude-v3.mp4');
-const DURATION = '51.42';
-const TITLE_AT = '47.24';
-// 13 MiB folder limit minus the audio track and the credits file.
-const VIDEO_BITRATE = '1900k';
+const output = join(root, 'client/public/cinematics/prelude-v4.mp4');
+const DURATION = '24.00';
+const TITLE_AT = '20.40';
+// Keeps prelude-v4.mp4 crisp at 720p (~7.5 MiB) well under the 13 MiB cinematics budget.
+const VIDEO_BITRATE = '2400k';
 
 const defaultBlender = {
   win32: 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
@@ -38,7 +39,7 @@ function renderFrames(args) {
   const draft = args.includes('--draft');
   const start = option(args, '--start');
   const end = option(args, '--end');
-  const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, 'prelude-v3/build_film.py'), '--'];
+  const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, 'prelude-v4/build_film.py'), '--'];
   if (stills) {
     run(blender, [...script, '--t', stills, '--out', join(out, 'stills')]);
   } else if (draft) {
@@ -46,19 +47,25 @@ function renderFrames(args) {
   } else {
     if (!start) rmSync(frames, { recursive: true, force: true });
     mkdirSync(frames, { recursive: true });
-    run(blender, [...script, '--out', frames, '--samples', '64', ...(start ? ['--start', start] : []), ...(end ? ['--end', end] : [])]);
+    run(blender, [...script, '--out', frames, '--samples', '40', ...(start ? ['--start', start] : []), ...(end ? ['--end', end] : [])]);
   }
 }
 
 function encode() {
   if (!existsSync(frames) || readdirSync(frames).length === 0) throw Error('Render the frames first');
-  const graph = "[1:v]format=rgba[title];[0:v][title]overlay=0:0:eof_action=repeat,format=yuv420p[v]";
+  if (!existsSync(join(source, 'prelude-v4/title/000000.png'))) {
+    run(process.execPath, [join(source, 'prelude-v4/render_title.mjs')]);
+  }
+  if (!existsSync(join(source, 'prelude-audio-v4.m4a'))) {
+    run(process.execPath, [join(source, 'prelude-v4/build_audio.mjs')]);
+  }
+  const graph = '[1:v]format=rgba[title];[0:v][title]overlay=0:0:eof_action=repeat,format=yuv420p[v]';
   const input = [
     '-y', '-framerate', '24', '-i', join(frames, '%04d.png'),
-    '-framerate', '24', '-itsoffset', TITLE_AT, '-i', join(source, 'prelude-v3/title/%06d.png'),
-    '-i', join(source, 'prelude-audio-v1.m4a'),
+    '-framerate', '24', '-itsoffset', TITLE_AT, '-i', join(source, 'prelude-v4/title/%06d.png'),
+    '-i', join(source, 'prelude-audio-v4.m4a'),
     '-filter_complex', graph, '-map', '[v]', '-t', DURATION,
-    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'veryslow', '-b:v', VIDEO_BITRATE,
+    '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-b:v', VIDEO_BITRATE,
   ];
   const log = join(out, 'x264-pass');
   run(ffmpeg, [...input, '-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', join(out, 'pass1.mp4')]);
@@ -69,4 +76,4 @@ function encode() {
 const [command, ...args] = process.argv.slice(2);
 if (command === 'frames') renderFrames(args);
 else if (command === 'encode') encode();
-else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 12.5,30] [--draft] [--start N] [--end N] | encode');
+else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.5,22.0] [--draft] [--start N] [--end N] | encode');

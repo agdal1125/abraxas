@@ -13,7 +13,8 @@ void main() {
   gl_Position = projectionMatrix * viewMatrix * world;
 }`;
 
-// Thin bright ripple lines, twinkling glints, soft light and dark swell, and rings spreading from the lily pads and reeds.
+// A mirror at night: faint ripple lines, small diamond glints that come and go like reflected stars, a slow pale veil
+// for the nebula overhead, a deep swell, and rings spreading from the lily pads and reeds.
 const fragmentShader = /* glsl */`
 precision highp float;
 varying vec2 vXZ;
@@ -30,8 +31,10 @@ void main() {
   vec2 grid = p * 13.;
   vec2 id = floor(grid);
   float h = hash(id);
-  float twinkle = step(.955, h) * (sin(uTime * (2. + h * 4.) + h * 60.) * .5 + .5);
-  float glint = smoothstep(.34, .02, length(fract(grid) - .5)) * twinkle;
+  float twinkle = step(.93, h) * pow(sin(uTime * (.7 + h * 1.5) + h * 60.) * .5 + .5, 2.);
+  vec2 cell = abs(fract(grid) - .5);
+  float glint = smoothstep(.3, .03, cell.x + cell.y) * twinkle;
+  float veil = smoothstep(.35, 1., sin(p.x * .7 + p.y * .45 + uTime * .08) * sin(p.y * .9 - p.x * .3 + 1.7));
   float ring = 0.;
   for (int i = 0; i < ${MAX_RINGS}; i++) {
     vec3 r = uRings[i];
@@ -39,20 +42,20 @@ void main() {
     float d = length(p - r.xy);
     ring += smoothstep(.04, .0, abs(d - age * .6)) * (1. - age) * (1. - age);
   }
-  float lightA = clamp(line * .55 + glint * 1.1 + ring * .85 + max(swell, 0.) * .16, 0., .95);
-  float darkA = max(-swell, 0.) * .2;
+  float lightA = clamp(line * .3 + glint * 1.1 + ring * .7 + max(swell, 0.) * .08 + veil * .1, 0., .95);
+  float darkA = max(-swell, 0.) * .34;
   float a = lightA + darkA;
   gl_FragColor = vec4((uLight * lightA + uDark * darkA) / max(a, 1e-3), min(a, .95));
   #include <colorspace_fragment>
 }`;
 
 function padGeometry(): THREE.BufferGeometry {
-  // A flat 7-sided lily pad with a notch cut out.
+  // A flat 7-sided lily pad with a notch cut out: teal wedges in two shades around a lavender heart.
   const positions: number[] = [], colors: number[] = [], normals: number[] = [];
-  const sides = 7;
+  const sides = 7, HEART = [.5, .44, .8], WEDGE = [.16, .46, .46];
   for (let i = 0; i < sides; i++) {
-    const a0 = (i + .45) / sides * Math.PI * 2, a1 = (i + 1.45) / sides * Math.PI * 2, shade = i % 2 ? .9 : 1.08;
-    for (const [x, z, s] of [[0, 0, 1.15], [Math.cos(a0) * .1, Math.sin(a0) * .1, shade], [Math.cos(a1) * .1, Math.sin(a1) * .1, shade]] as const) { positions.push(x, 0, z); colors.push(.42 * s, .78 * s, .3 * s); normals.push(0, 1, 0); }
+    const a0 = (i + .45) / sides * Math.PI * 2, a1 = (i + 1.45) / sides * Math.PI * 2, shade = i % 2 ? .86 : 1.1;
+    for (const [x, z, tone, s] of [[0, 0, HEART, 1], [Math.cos(a0) * .1, Math.sin(a0) * .1, WEDGE, shade], [Math.cos(a1) * .1, Math.sin(a1) * .1, WEDGE, shade]] as const) { positions.push(x, 0, z); colors.push(tone[0]! * s, tone[1]! * s, tone[2]! * s); normals.push(0, 1, 0); }
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
@@ -66,7 +69,7 @@ type Pad = { x: number; z: number; yaw: number; size: number; phase: number };
 
 /** The lake: a shimmering film over the baked water, drifting pads, and bobbing lilies and reeds. */
 export class LakeWater {
-  private readonly uniforms = { uTime: { value: 0 }, uRings: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector3(1e4, 1e4, 0)) }, uLight: { value: new THREE.Color("#e9fff8") }, uDark: { value: new THREE.Color("#2f7f86") } };
+  private readonly uniforms = { uTime: { value: 0 }, uRings: { value: Array.from({ length: MAX_RINGS }, () => new THREE.Vector3(1e4, 1e4, 0)) }, uLight: { value: new THREE.Color("#DCEEFF") }, uDark: { value: new THREE.Color("#232952") } };
   private readonly floaters: Drifter[] = [];
   private readonly pads: Pad[] = [];
   private readonly padMesh: THREE.InstancedMesh;

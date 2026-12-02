@@ -1,8 +1,8 @@
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { reflection, walkKnot, type NpcChange } from "./reflection";
-import { score, type Data, type Input } from "./scoring";
+import { reflection, resonantPartner, walkKnot, type NpcChange } from "./reflection";
+import { score, type Data, type Input, type Scores } from "./scoring";
 
 const read = (name: string) => JSON.parse(readFileSync(resolve(process.cwd(), "../content/scoring", name), "utf8"));
 const data: Data = { ...read("items.json"), ...read("npcs.json"), rules: read("rules.json") };
@@ -59,6 +59,56 @@ describe("reflection", () => {
     const small: Data = { ...data, npcs: [], items: [dilemma("x", ["성취"]), dilemma("y", ["전통", "성취"]), dilemma("z", ["안전"]), dilemma("w", ["조화"])], tiebreakers: gates };
     const log = [...small.items, ...gates].map(item => ({ id: item.id, pick: "a" }));
     expect(reflection({ playId: "p", log }, "OHVG", small).topValues).toEqual(["성취", "조화", "안전"]);
+  });
+
+  it("compares the gate answers with the walk only on axes the walk settled", () => {
+    const walk = (weights: Record<"A" | "B" | "C" | "D", number>): Data => ({
+      ...data, npcs: [],
+      items: (["A", "B", "C", "D"] as const).map(axis => ({ id: `walk_${axis}`, axis, picks: { a: { w: { [axis]: weights[axis] } }, b: { w: { [axis]: -weights[axis] } } } })),
+      tiebreakers: (["A", "B", "C", "D"] as const).map(axis => ({ id: `gate_${axis}`, axis, picks: { a: { w: { [axis]: 3 } }, b: { w: { [axis]: -3 } } } })),
+    });
+    const align = (small: Data, picks: string) => reflection({ playId: "p", log: [...small.items, ...small.tiebreakers].map((item, index) => ({ id: item.id, pick: picks[index]! })) }, "OHVG", small).gateAlignment;
+    const mixed = walk({ A: 40, B: 20, C: 8, D: 30 });
+    expect(align(mixed, "aaaa" + "aaaa")).toEqual({ compared: true, matched: true });
+    expect(align(mixed, "bbbb" + "bbbb")).toEqual({ compared: true, matched: true });
+    // C stays under the boundary threshold, so its gate answer decides the letter and cannot diverge.
+    expect(align(mixed, "aaaa" + "aaba")).toEqual({ compared: true, matched: true });
+    expect(align(mixed, "aaaa" + "abab")).toEqual({ compared: true, matched: false, divergentAxis: "D", gatePole: "minus", walkPole: "plus" });
+    expect(align(mixed, "abab" + "bbba")).toEqual({ compared: true, matched: false, divergentAxis: "A", gatePole: "minus", walkPole: "plus" });
+    expect(align(mixed, "bbbb" + "baaa")).toEqual({ compared: true, matched: false, divergentAxis: "D", gatePole: "plus", walkPole: "minus" });
+    // The threshold itself counts as settled, and equal strengths keep the axis order.
+    expect(align(walk({ A: 9, B: 10, C: 10, D: 9 }), "aaaa" + "bbbb")).toEqual({ compared: true, matched: false, divergentAxis: "B", gatePole: "minus", walkPole: "plus" });
+  });
+
+  it("marks gateAlignment as uncompared when all four main axes are below the threshold", () => {
+    const boundary: Data = {
+      ...data, npcs: [],
+      items: (["A", "B", "C", "D"] as const).map(axis => ({ id: `walk_${axis}`, axis, picks: { a: { w: { [axis]: 9 } }, b: { w: { [axis]: -9 } } } })),
+      tiebreakers: (["A", "B", "C", "D"] as const).map(axis => ({ id: `gate_${axis}`, axis, picks: { a: { w: { [axis]: 3 } }, b: { w: { [axis]: -3 } } } })),
+    };
+    const log = [...boundary.items, ...boundary.tiebreakers].map((item, index) => ({ id: item.id, pick: index < 4 ? "a" : "b" }));
+    expect(reflection({ playId: "p", log }, "OHVG", boundary).gateAlignment).toEqual({ compared: false, matched: true });
+  });
+
+  it("finds the same resonant guardian and archetype as the server for the shared fixture", () => {
+    const fixture = read("golden/mirrors/resonance.json") as { cases: { name: string; s: Scores; type: string; resonantNpcId: string; resonantType: string }[]; sweep: { values: number[]; checksum: number } };
+    expect(fixture.cases.length).toBeGreaterThan(0);
+    for (const example of fixture.cases) expect({ name: example.name, ...resonantPartner(example.s, example.type, data) }).toEqual({ name: example.name, resonantNpcId: example.resonantNpcId, resonantType: example.resonantType });
+    const { values } = fixture.sweep, pairs = ["OI", "HL", "VK", "GC"];
+    let hash = 2166136261;
+    for (const A of values) for (const B of values) for (const C of values) for (const D of values) for (const E of values) for (let mask = 0; mask < 16; mask++) {
+      const { resonantNpcId, resonantType } = resonantPartner({ A, B, C, D, E }, pairs.map((pair, index) => pair[mask >> index & 1]).join(""), data);
+      const out = `${resonantNpcId}:${resonantType}`;
+      for (let index = 0; index < out.length; index++) hash = Math.imul(hash ^ out.charCodeAt(index), 16777619) >>> 0;
+    }
+    expect(hash).toBe(fixture.sweep.checksum);
+  });
+
+  it("derives the second mirror from the scored golden logs", () => {
+    for (const [name, resonantNpcId, resonantType] of [["positive", "lumi", "IHVC"], ["negative", "echo", "OLKG"], ["balanced", "echo", "ILKC"], ["first", "lumi", "OHVG"]] as const) {
+      const { s, type } = score(read(`golden/${name}.json`) as Input, data);
+      expect(resonantPartner(s, type, data)).toEqual({ resonantNpcId, resonantType });
+    }
   });
 
   it("walks to the strongest change and keeps theme-axis order on ties", () => {

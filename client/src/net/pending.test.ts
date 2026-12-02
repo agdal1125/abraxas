@@ -54,11 +54,25 @@ test("restores only a valid resident puzzle command", () => {
   ]) expect(() => savePending("play", { ...piece, command })).toThrow();
 });
 
-test("saves the ending commands and rejects invalid npc or reason", () => {
-  for (const command of [{ kind: "festival_companion" as const, npcId: "or" as const }, { kind: "confess" as const, npcId: "echo" as const, reason: "both" as const }]) {
+test("saves the ending commands and rejects any missing, extra or unknown confession field", () => {
+  const confess = { kind: "confess" as const, npcId: "echo" as const, idealAura: "shelter" as const, idealBond: "horizon" as const, reason: "both" as const };
+  for (const command of [{ kind: "festival_companion" as const, npcId: "or" as const }, confess, { ...confess, idealAura: "spark" as const, idealBond: "mirror" as const }]) {
     savePending("play", { ...pending, command });
     expect(loadPending()?.pending.command).toEqual(command);
     clearPending("play", pending.key);
   }
-  for (const command of [{ kind: "festival_companion", npcId: "demi" }, { kind: "confess", npcId: "moka", reason: "score" }, { kind: "confess", npcId: "moka" }]) expect(() => savePending("play", { ...pending, command } as never)).toThrow();
+  const { idealAura, idealBond, reason, ...targetOnly } = confess;
+  for (const command of [
+    { kind: "festival_companion", npcId: "demi" },
+    { ...confess, npcId: "demi" },
+    { ...confess, idealAura: "mirror" },
+    { ...confess, idealBond: "shelter" },
+    { ...confess, reason: "score" },
+    { ...confess, outcome: "aligned" },
+    { ...targetOnly, idealBond, reason },
+    { ...targetOnly, idealAura, reason },
+    { ...targetOnly, idealAura, idealBond },
+    { ...targetOnly, reason },
+  ]) expect(() => savePending("play", { ...pending, command } as never)).toThrow();
+  expect(loadPending()).toBeNull();
 });

@@ -1,0 +1,82 @@
+import { describe, expect, it } from "vitest";
+import { drawShareCard, SHARE_COLORS, wrapText, type ShareCard } from "./share-card";
+
+type Drawn = { text: string; color: string; size: number; x: number; y: number; align: string };
+
+// Records text draws and measures a glyph as 0.6em, which is enough to exercise wrapping and fitting.
+function draw(card: ShareCard): Drawn[] {
+  const texts: Drawn[] = [], state: Record<string, unknown> = { font: "", fillStyle: "", textAlign: "left" };
+  const size = () => Number(/(\d+)px/.exec(String(state.font))?.[1] ?? 0);
+  const own: Record<string, unknown> = {
+    measureText: (value: string) => ({ width: value.length * size() * .6 }),
+    fillText: (text: string, x: number, y: number) => texts.push({ text, color: String(state.fillStyle), size: size(), x, y, align: String(state.textAlign) }),
+    createLinearGradient: () => ({ addColorStop() {} }),
+    createRadialGradient: () => ({ addColorStop() {} }),
+  };
+  const ctx = new Proxy(state, {
+    get: (target, key: string) => key in own ? own[key] : key in target ? target[key] : () => {},
+    set: (target, key: string, value) => { target[key] = value; return true; },
+  });
+  drawShareCard(ctx as unknown as CanvasRenderingContext2D, card);
+  return texts;
+}
+
+const luminance = (hex: string) => {
+  const [r, g, b] = [1, 3, 5].map(at => parseInt(hex.slice(at, at + 2), 16) / 255).map(c => c <= .03928 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4);
+  return .2126 * r! + .7152 * g! + .0722 * b!;
+};
+const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
+
+const card: ShareCard = { title: "나의 우주", first: "처음의 나", modifier: "오늘을 사는", lines: ["먼저 다가가 말을 건다", "마음이 움직이는 쪽을 고른다", "새 길을 먼저 걸어 본다", "스스로 정한 일을 해낸다"], valuesLabel: "소중히 여긴 것", values: "조화 · 성취 · 안전", disclaimer: "재미로 보는 심리 게임이며 전문 심리검사가 아닙니다" };
+const mirrorSummary = ["어울리는 상대 · 솔라", "그리는 이상향 · 포개진 궤도"];
+const C = SHARE_COLORS;
+
+describe("share card", () => {
+  it("wraps at spaces and splits a word wider than the line", () => {
+    const measure = (text: string) => text.length;
+    expect(wrapText("one two three", 7, measure)).toEqual(["one two", "three"]);
+    expect(wrapText("abcdefghij", 4, measure)).toEqual(["abcd", "efgh", "ij"]);
+  });
+
+  it("keeps every text colour at 4.5:1 or more on the surface it is drawn on", () => {
+    for (const [text, surface] of [[C.ink, C.slate], [C.inkSoft, C.slate], [C.starlight, C.plaque], [C.star, C.badge], ...C.sky.map(stop => [C.starlight, stop])] as [string, string][]) {
+      expect(contrast(text, surface), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("draws an existing card without a mirror summary", () => {
+    const texts = draw(card), colorOf = (text: string) => texts.find(drawn => drawn.text === text)?.color;
+    expect(colorOf(card.title)).toBe(C.starlight);
+    expect(colorOf("Abraxas")).toBe(C.starlight);
+    expect(colorOf(card.modifier)).toBe(C.star);
+    for (const soft of [card.first!, card.valuesLabel, card.disclaimer]) expect(colorOf(soft)).toBe(C.inkSoft);
+    for (const body of [...card.lines, card.values]) expect(colorOf(body)).toBe(C.ink);
+    expect(texts).toHaveLength(card.lines.length + 7);
+    expect(texts.map(drawn => drawn.text).join(" ")).not.toContain("undefined");
+  });
+
+  it("adds the mirror summary below the values and above the disclaimer", () => {
+    const texts = draw({ ...card, mirrorSummary }), at = (text: string) => texts.find(drawn => drawn.text === text)!;
+    for (const line of mirrorSummary) {
+      expect(at(line).color).toBe(C.ink);
+      expect(at(line).y).toBeGreaterThan(at(card.values).y);
+      expect(at(line).y).toBeLessThan(at(card.disclaimer).y - 26);
+    }
+    expect(draw({ ...card, mirrorSummary: [] })).toEqual(draw(card));
+  });
+
+  it("shrinks a long result so nothing runs past the slate or into the disclaimer", () => {
+    const long: ShareCard = { ...card, title: "Time-Tempering Bronze Tortoise",lines: card.lines.map(line => `${line} ${line} ${line}`), values: "Harmony · Achievement · Safety · Tradition · Freedom", mirrorSummary: mirrorSummary.map(line => `${line} ${line} ${line}`) };
+    const texts = draw(long), allowed = [long.title, long.first!, long.modifier, ...long.lines, long.valuesLabel, long.values, ...long.mirrorSummary!, long.disclaimer, "Abraxas"];
+    const noteTop = Math.min(...texts.filter(drawn => long.disclaimer.includes(drawn.text) && drawn.size === 26).map(drawn => drawn.y)) - 26;
+    for (const drawn of texts) {
+      // The card shows nothing it was not handed, so a choice wording can only get in through the caller.
+      expect(allowed.some(source => source.includes(drawn.text)), drawn.text).toBe(true);
+      const width = drawn.text.length * drawn.size * .6, start = drawn.align === "center" ? drawn.x - width / 2 : drawn.x;
+      expect(start, drawn.text).toBeGreaterThanOrEqual(80);
+      expect(start + width, drawn.text).toBeLessThanOrEqual(1000);
+      if (drawn.color === C.ink) expect(drawn.y, drawn.text).toBeLessThan(noteTop);
+    }
+    expect(texts.filter(drawn => drawn.color === C.ink).length).toBeGreaterThan(long.lines.length + long.mirrorSummary!.length + 1);
+  });
+});

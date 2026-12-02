@@ -47,15 +47,17 @@ type Snapshot struct {
 	Result            *EndingResult    `json:"result"`
 }
 type Command struct {
-	Kind     string `json:"kind"`
-	NPCID    string `json:"npcId,omitempty"`
-	ItemID   string `json:"itemId,omitempty"`
-	Pick     string `json:"pick,omitempty"`
-	TargetID string `json:"targetId,omitempty"`
-	BreadID  string `json:"breadId,omitempty"`
-	PieceID  string `json:"pieceId,omitempty"`
-	SlotID   string `json:"slotId,omitempty"`
-	Reason   string `json:"reason,omitempty"`
+	Kind      string `json:"kind"`
+	NPCID     string `json:"npcId,omitempty"`
+	ItemID    string `json:"itemId,omitempty"`
+	Pick      string `json:"pick,omitempty"`
+	TargetID  string `json:"targetId,omitempty"`
+	BreadID   string `json:"breadId,omitempty"`
+	PieceID   string `json:"pieceId,omitempty"`
+	SlotID    string `json:"slotId,omitempty"`
+	IdealAura string `json:"idealAura,omitempty"`
+	IdealBond string `json:"idealBond,omitempty"`
+	Reason    string `json:"reason,omitempty"`
 }
 type Receipt struct {
 	Key             string  `json:"key"`

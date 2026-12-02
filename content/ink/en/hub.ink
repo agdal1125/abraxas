@@ -1,15 +1,15 @@
 -> hub_intro
 
 === hub_intro ===
-The fountain square. Everyone is busy before the festival.
-Lumi: The tent decorations aren't even half done! Can someone help?
-Moka: Bread's almost out. An extra pair of hands would be nice.
-Echo: Where did the festival records go... I'd better sort the library first.
-Or: The bell isn't done. I'll be at the workshop.
-You: Everyone could use a hand. Who should I help first?
+The light spring in Starlight Court. Everyone is busy before tonight.
+Sola: The altar isn't even half decorated! Could someone help?
+Pomu: The dream seeds are almost warm. One more helper would be lovely.
+Selen: I need to find the origin tablet... I should sort the archive first.
+Tors: The resonance bell isn't done. I'll be at the anvil.
+You: Everyone could use some help. Who should I help first?
 -> END
 
 === hub_return ===
-You're back at the fountain square.
+You're back at the light spring in Starlight Court.
 You: Is anyone still waiting for help?
 -> END

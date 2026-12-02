@@ -7,7 +7,7 @@ import { data, translations } from "../content";
 import { episodeStage, nextSegment } from "../core/flow";
 import { fragmentCount, MAX_FRAGMENTS, type FragmentGroups } from "../core/fragments";
 import { npcMatches, score, type Input } from "../core/scoring";
-import { npcChanges, reflection, walkKnot, type Moment } from "../core/reflection";
+import { npcChanges, reflection, resonantPartner, walkKnot, type Moment } from "../core/reflection";
 import type { Village } from "../scenes/village";
 import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
@@ -33,7 +33,7 @@ import { trackSegment } from "../net/events";
 declare const __CONTENT_VERSION__: string;
 
 type Lang = "ko" | "en";
-type Save = { lang: Lang; playId: string; log: Input["log"]; completed: string[]; segment: string; festivalCompanion?: EndingNPC; confession?: { npcId: EndingNPC; reason: ConfessionReason; outcome: "accepted" | "waiting" } };
+type Save = { lang: Lang; playId: string; log: Input["log"]; completed: string[]; segment: string; festivalCompanion?: EndingNPC; confession?: PlaySnapshot["confession"] };
 type Item = typeof data.items[number] | typeof data.tiebreakers[number];
 const ids = ["lumi", "moka", "echo", "or"];
 const quests = ["s1j2", "v1j2", "t1p2", "s2j2"];
@@ -138,7 +138,7 @@ export class Game {
       const music = document.createElement("p"); music.textContent = this.ui.hud.creditsMusic; card.append(music);
       const license = document.createElement("a"); license.href = "http://creativecommons.org/licenses/by/3.0/"; license.target = "_blank"; license.rel = "noopener noreferrer"; license.textContent = "CC BY 3.0"; card.append(license);
       const sounds = document.createElement("p"); sounds.textContent = this.ui.hud.creditsSounds; card.append(sounds);
-      const list = document.createElement("a"); list.href = "cinematics/prelude-v3-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = this.ui.hud.creditsList; card.append(list);
+      const list = document.createElement("a"); list.href = "cinematics/prelude-v4-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = this.ui.hud.creditsList; card.append(list);
       add(this.ui.hud.back, () => this.settings());
     }
     else {
@@ -553,8 +553,8 @@ export class Game {
     const choiceId = npc === "lumi" ? "lumi_03" : phase === "find_sand" ? "or_02" : phase === "review" ? "or_04" : "or_06";
     const pick = snapshot.answers.find(answer => answer.id === choiceId)?.pick;
     const branch = (npc === "lumi" && (phase === "notice_first" || phase === "notice_second")) || (npc === "or" && ["find_sand", "review", "finish"].includes(phase));
-    const finished = (result: CommandResult) => {
-      const done = () => { if (command.kind !== "complete") { this.world(); return; } const hearts = result.snapshot.episodeEnd?.hearts ?? 0; void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(`${"♥".repeat(hearts)}${"♡".repeat(5 - hearts)}`, [[this.ui.next, () => this.world()]])); };
+    const finished = (_result: CommandResult) => {
+      const done = () => { if (command.kind !== "complete") { this.world(); return; } void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); };
       if (branch && pick) void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, done); else done();
     };
     const send = () => void this.command(command, finished);
@@ -573,7 +573,7 @@ export class Game {
     const phase = this.snapshot.moka.phase;
     if (["choose_route", "reservation", "choose_display", "share", "order", "feedback"].includes(phase)) { void this.openMoka(); return; }
     if (phase === "arrange") { void this.mokaNarrative("moka_arrange", () => this.board()); return; }
-    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, result => { const hearts = result.snapshot.episodeEnd?.hearts ?? 0; void this.mokaNarrative("moka_completed", () => this.panel(`${"♥".repeat(hearts)}${"♡".repeat(5 - hearts)}`, [[this.ui.next, () => this.world()]])); }), this.ui.finishErrand); return; }
+    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, () => { void this.mokaNarrative("moka_completed", () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); }), this.ui.finishErrand); return; }
     let command: Command;
     if (phase === "deliver") command = { kind: id === "moka-rest" ? (this.snapshot.moka.basket === "player" ? "set_down" : "pickup") : "deliver", targetId: id };
     else command = { kind: "act", targetId: id };
@@ -652,15 +652,17 @@ export class Game {
     if (!confession) {
       await this.lastWalk();
       await this.narrative("confession", "confession_intro");
+      const idealAura = await this.selectEnding(this.ui.confession.auraPrompt, ["shelter", "spark"] as const, value => this.ui.confession.aura[value], "confess-aura");
+      const idealBond = await this.selectEnding(this.ui.confession.bondPrompt, ["mirror", "horizon"] as const, value => this.ui.confession.bond[value], "confess-bond");
       const npcId = await this.selectEnding(this.ui.confession.targetPrompt, ["lumi", "moka", "echo", "or"] as const, npc => this.ui.npc[npc], "confess-target");
       const reason = await this.selectEnding(this.ui.confession.reasonPrompt, ["similar", "drawn", "both", "unsure"] as const, value => this.ui.confession.reason[value], "confess-reason");
       await this.narrative("confession", "confession_send");
       if (this.snapshot) {
-        confession = await new Promise(resolve => { void this.command({ kind: "confess", npcId, reason }, result => resolve(result.snapshot.confession!)); });
+        confession = await new Promise(resolve => { void this.command({ kind: "confess", npcId, idealAura, idealBond, reason }, result => resolve(result.snapshot.confession!)); });
       } else {
         const local = score({ ...this.state, completedErrands: this.state.completed }, data);
-        const affinity = local.npcs[npcId]!.affinity + (this.state.festivalCompanion === npcId ? data.rules.festivalAffinityGain : 0);
-        confession = { npcId, reason, outcome: affinity >= data.rules.confessionThreshold ? "accepted" : "waiting" };
+        const { resonantNpcId } = resonantPartner(local.s, local.type, data);
+        confession = { npcId, idealAura, idealBond, reason, outcome: npcId === resonantNpcId ? "aligned" : "crossed" };
         this.state.confession = confession; this.state.segment = "result"; this.save();
       }
     }
@@ -676,25 +678,31 @@ export class Game {
     const confession = this.snapshot?.confession ?? this.state.confession;
     if (!confession) return;
     const local = this.snapshot ? null : score({ ...this.state, completedErrands: this.state.completed }, data);
-    const result = this.snapshot?.result ?? (local && { type: local.type, modifier: local.modifier, npcTypes: Object.fromEntries(ids.map(id => [id, (["A", "B", "C", "D"] as const).map((axis, i) => ["OI", "HL", "VK", "GC"][i]![local.npcs[id]!.s[axis] >= 0 ? 0 : 1]).join("")])) as Record<EndingNPC, string> });
+    const localPartner = local ? resonantPartner(local.s, local.type, data) : null;
+    const result = this.snapshot?.result ?? (local && localPartner && { type: local.type, modifier: local.modifier, resonantNpcId: localPartner.resonantNpcId, resonantType: localPartner.resonantType, npcTypes: Object.fromEntries(ids.map(id => [id, (["A", "B", "C", "D"] as const).map((axis, i) => ["OI", "HL", "VK", "GC"][i]![local.npcs[id]!.s[axis] >= 0 ? 0 : 1]).join("")])) as Record<EndingNPC, string> });
     if (!result) return;
     const axes = ["A", "B", "C", "D"] as const;
     const reflected = reflection(this.confirmedInput(), result.type, data);
+    const archetype = this.ui.result.archetypes[result.type as keyof typeof this.ui.result.archetypes] ?? this.ui.result.title;
+    const resonantArchetype = this.ui.result.archetypes[result.resonantType as keyof typeof this.ui.result.archetypes] ?? "";
+    const resonantGuardian = this.ui.npc[result.resonantNpcId];
+    const chosenGuardian = this.ui.npc[confession.npcId];
     const lines = axes.map((axis, i) => this.ui.result.poles[axis][result.type[i] === "OHVG"[i] ? "plus" : "minus"]);
-    const other = axes.map((axis, i) => this.ui.result.poles[axis][result.npcTypes[confession.npcId][i] === "OHVG"[i] ? "plus" : "minus"]);
-    const shared = other.filter((_, i) => result.type[i] === result.npcTypes[confession.npcId][i]);
-    const different = other.filter((_, i) => result.type[i] !== result.npcTypes[confession.npcId][i]);
-    const tasks = this.state.lang === "ko" ? ["루미와 축제 준비", "모카와 빵 나누기", "에코와 책 정리", "오르와 종 고치기"] : ["Preparing the festival with Lumi", "Sharing bread with Moka", "Organizing books with Echo", "Repairing the bell with Or"];
-    const values = `${this.ui.result.values}: ${reflected.topValues.map(value => this.ui.result.valueNames[value as keyof typeof this.ui.result.valueNames]).join(" · ")}`;
-    const start = data.npcs.find(npc => npc.id === confession.npcId)!.start;
-    const changes = reflected.npcChanges[confession.npcId]!.map(({ axis, shift }) => { const poles = this.ui.result.poles[axis], from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus; return this.ui.result.change[shift].replace("{from}", from).replace("{to}", to); });
-    const copy = card === 0 ? [this.ui.result.title, ...(this.snapshot ? [this.ui.result.first] : []), this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], ...lines, values, this.ui.result.disclaimer] : card === 1 ? [this.ui.npc[confession.npcId], ...changes, ...(shared.length ? [this.state.lang === "ko" ? "닮은 점" : "In common", ...shared] : []), ...(different.length ? [this.state.lang === "ko" ? "다른 점" : "Differences", ...different] : []), this.ui.result.reflection[confession.reason]] : [this.ui.result.cards.village, ...tasks, this.ui.festival.companion[(this.snapshot?.festivalCompanion ?? this.state.festivalCompanion)!]];
+    const counterpartLines = axes.map((axis, i) => this.ui.result.poles[axis][result.resonantType[i] === "OHVG"[i] ? "plus" : "minus"]);
+    const gateLine = !reflected.gateAlignment.compared ? "" : !reflected.gateAlignment.matched && reflected.gateAlignment.divergentAxis ? this.ui.result.gateAlignment.shifted.replace("{gate}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.gatePole!]).replace("{walk}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.walkPole!]) : this.ui.result.gateAlignment.matched;
+    const valuesList = reflected.topValues.map(value => this.ui.result.valueNames[value as keyof typeof this.ui.result.valueNames]).join(" · ");
+    const values = `${this.ui.result.values}: ${valuesList}`;
+    const shiftLines = (npcId: EndingNPC) => { const name = this.ui.npc[npcId], start = data.npcs.find(npc => npc.id === npcId)!.start; return reflected.npcChanges[npcId]!.map(({ axis, shift }) => { const poles = this.ui.result.poles[axis], from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus; return this.ui.result.change[shift].replace("{name}", name).replace("{from}", from).replace("{to}", to); }); };
+    const companion = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
+    const copy = card === 0 ? [archetype, ...(this.snapshot ? [this.ui.result.first] : []), this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], ...lines, ...(gateLine ? [gateLine] : []), values, this.ui.result.disclaimer] : card === 1 ? [`${this.ui.result.resonance.guardianLabel}: ${resonantGuardian}`, `${this.ui.result.resonance.counterpartLabel}: ${resonantArchetype}`, ...counterpartLines, ...shiftLines(result.resonantNpcId), this.ui.result.disclaimer] : [`${this.ui.result.ideal.portraitLabel}: ${this.ui.confession.aura[confession.idealAura]} · ${this.ui.confession.bond[confession.idealBond]}`, `${this.ui.result.ideal.chosenLabel}: ${chosenGuardian}`, ...(companion ? [this.ui.festival.companion[companion]] : []), this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian), this.ui.result.reflection[confession.reason], this.ui.result.disclaimer];
     const buttons: [string, () => void, string?][] = [];
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
     if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, lines), "result-moments"]);
     else buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
-    if (card === 0) buttons.push([this.ui.hud.share, () => { void shareResultCard({ title: this.ui.result.title, ...(this.snapshot ? { first: this.ui.result.first } : {}), modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: values.slice(this.ui.result.values.length + 2), disclaimer: this.ui.result.disclaimer }, copy.join("\n")); this.result(card); }, "result-share"]);
-    else if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void navigator.share({ text: copy.join("\n") }).catch(() => {}); this.result(card); }, "result-share"]);
+    if (card === 0) {
+      const mirrorSummary = [`${this.ui.result.resonance.guardianLabel}: ${resonantGuardian} · ${resonantArchetype}`, `${this.ui.result.ideal.chosenLabel}: ${chosenGuardian} · ${this.ui.confession.aura[confession.idealAura]}`];
+      buttons.push([this.ui.hud.share, () => { void shareResultCard({ title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, mirrorSummary, disclaimer: this.ui.result.disclaimer }, copy.join("\n")); this.result(card); }, "result-share"]);
+    } else if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void navigator.share({ text: copy.join("\n") }).catch(() => {}); this.result(card); }, "result-share"]);
     buttons.push([this.ui.result.restart, () => this.restart(), "result-restart"]);
     this.panel([this.ui.result.cards[(["self", "other", "village"] as const)[card]!], ...copy].join("\n"), buttons);
     this.markResultPanel();

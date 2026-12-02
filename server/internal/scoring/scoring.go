@@ -51,16 +51,23 @@ type rules struct {
 	AffinityMin          int `json:"affinityMin"`
 	AffinityMax          int `json:"affinityMax"`
 	FestivalAffinityGain int `json:"festivalAffinityGain"`
-	ConfessionThreshold  int `json:"confessionThreshold"`
+	// Second-mirror weights: theme main axis, other main axis, auxiliary axis E,
+	// and the |s| from which the resonant archetype takes the opposite pole.
+	ResonanceThemeWeight       int `json:"resonanceThemeWeight"`
+	ResonanceMainWeight        int `json:"resonanceMainWeight"`
+	ResonanceAuxWeight         int `json:"resonanceAuxWeight"`
+	ResonanceContrastThreshold int `json:"resonanceContrastThreshold"`
+}
+type NPC struct {
+	ID        string   `json:"id"`
+	Start     Scores   `json:"start"`
+	ThemeAxes []string `json:"themeAxes"`
 }
 type Data struct {
 	Items       []item `json:"items"`
 	Tiebreakers []item `json:"tiebreakers"`
-	NPCs        []struct {
-		ID    string `json:"id"`
-		Start Scores `json:"start"`
-	} `json:"npcs"`
-	Rules rules
+	NPCs        []NPC  `json:"npcs"`
+	Rules       rules
 }
 
 func Load(fsys fs.FS) (Data, error) {

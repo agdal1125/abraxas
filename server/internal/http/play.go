@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -227,6 +228,13 @@ type commandRequest struct {
 	Command          play.Command `json:"command"`
 }
 
+var allowedValues = map[string][]string{
+	"pick":      {"a", "b"},
+	"idealAura": {"shelter", "spark"},
+	"idealBond": {"mirror", "horizon"},
+	"reason":    {"similar", "drawn", "both", "unsure"},
+}
+
 func parseCommand(body map[string]json.RawMessage) (commandRequest, error) {
 	var out commandRequest
 	if len(body) != 2 || body["expectedRevision"] == nil || body["command"] == nil {
@@ -243,7 +251,7 @@ func parseCommand(body map[string]json.RawMessage) (commandRequest, error) {
 	if err := json.Unmarshal(fields["kind"], &kind); err != nil {
 		return out, err
 	}
-	required := map[string][]string{"festival_companion": {"npcId"}, "confess": {"npcId", "reason"}, "open_episode": {"npcId"}, "choice": {"itemId", "pick"}, "pickup": {"targetId"}, "set_down": {"targetId"}, "deliver": {"targetId"}, "act": {"targetId"}, "talk": {"targetId"}, "complete": {"targetId"}, "place": {"breadId", "slotId"}, "place_piece": {"pieceId", "slotId"}, "auto_arrange": {}, "finish_segment": {}}
+	required := map[string][]string{"festival_companion": {"npcId"}, "confess": {"npcId", "idealAura", "idealBond", "reason"}, "open_episode": {"npcId"}, "choice": {"itemId", "pick"}, "pickup": {"targetId"}, "set_down": {"targetId"}, "deliver": {"targetId"}, "act": {"targetId"}, "talk": {"targetId"}, "complete": {"targetId"}, "place": {"breadId", "slotId"}, "place_piece": {"pieceId", "slotId"}, "auto_arrange": {}, "finish_segment": {}}
 	want, ok := required[kind]
 	if !ok || len(fields) != len(want)+1 {
 		return out, errors.New("kind")
@@ -254,11 +262,8 @@ func parseCommand(body map[string]json.RawMessage) (commandRequest, error) {
 		if !ok || string(raw) == "null" || json.Unmarshal(raw, &value) != nil || !idPattern.MatchString(value) {
 			return out, errors.New("field")
 		}
-		if key == "pick" && value != "a" && value != "b" {
-			return out, errors.New("pick")
-		}
-		if key == "reason" && value != "similar" && value != "drawn" && value != "both" && value != "unsure" {
-			return out, errors.New("reason")
+		if allowed, ok := allowedValues[key]; ok && !slices.Contains(allowed, value) {
+			return out, errors.New(key)
 		}
 	}
 	if err := json.Unmarshal(body["command"], &out.Command); err != nil {
@@ -321,7 +326,7 @@ func (h *playHandler) command(w http.ResponseWriter, r *http.Request) {
 		if req.Command.Kind == "festival_companion" && d.Snapshot.FestivalCompanion != nil && *d.Snapshot.FestivalCompanion == req.Command.NPCID {
 			duplicate = true
 		}
-		if req.Command.Kind == "confess" && d.Snapshot.Confession != nil && d.Snapshot.Confession.NPCID == req.Command.NPCID && d.Snapshot.Confession.Reason == req.Command.Reason {
+		if saved := d.Snapshot.Confession; req.Command.Kind == "confess" && saved != nil && saved.NPCID == req.Command.NPCID && saved.IdealAura == req.Command.IdealAura && saved.IdealBond == req.Command.IdealBond && saved.Reason == req.Command.Reason {
 			duplicate = true
 		}
 		if duplicate {

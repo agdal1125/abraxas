@@ -16,7 +16,7 @@ const required = {
   interlude_3: ["interlude_3_intro", ...sequence("interlude_3_", 2), "interlude_3_outro"],
   festival: ["festival_intro", ...sequence("festival_", 5), "festival_lights", "festival_companion_intro", ...residents.map(n => `festival_companion_${n}`), "festival_outro"],
   gate: ["gate_intro", ...["a", "b", "c", "d"].map(n => `gate_${n}`), "gate_outro"],
-  confession: ["demi_reveal", "confession_intro", "confession_send", ...residents.flatMap(n => ["accepted", "waiting"].map(o => `confession_${n}_${o}`))],
+  confession: ["demi_reveal", "confession_intro", "confession_send", ...residents.flatMap(n => ["aligned", "crossed"].map(o => `confession_${n}_${o}`))],
   ending: ["ending_shell", "ending_cards", "ending_walk"],
   last_walk: ["walk_intro", ...Object.entries({ lumi: "AC", moka: "BD", echo: "BC", or: "AD" }).flatMap(([n, axes]) => [...axes].flatMap(a => ["deepened", "steady", "wavering", "turned"].map(s => `walk_${n}_${a}_${s}`)))],
   ...Object.fromEntries(["lumi", "echo", "or"].map(n => [`ep_${n}`, sequence(`${n}_choose_`, 6)])),

@@ -53,46 +53,75 @@ PHASE1_KEYS = [
 ]
 
 # -----------------------------------------------------------------------------
-# Palette & Color Utilities (sRGB -> Linear sRGB, Dream Palette v2)
+# Palette & Color Utilities (sRGB -> Linear sRGB, Astral Sanctum v1)
 # -----------------------------------------------------------------------------
 PALETTE = {
-    "nature_leaf_dark": "#315B38",
-    "nature_leaf": "#45784A",
-    "nature_leaf_light": "#619056",
-    "nature_wood": "#80513A",
-    "nature_stone": "#858982",
-    "nature_stone_light": "#A1A59D",
-    "nature_stone_dark": "#696F6B",
-    "cream": "#FFF8EC",
-    "cream_warm": "#F7EFE2",
-    "cream_shadow": "#E6D8C0",
-    "ink": "#564863",
-    "wood": "#986449",
-    "wood_light": "#B47A58",
-    "wood_dark": "#714632",
-    "stone": "#92958E",
-    "stone_light": "#B0B2A9",
-    "stone_dark": "#737873",
-    "grass": "#7EC4A6",
-    "grass_dark": "#64AD8E",
-    "grass_light": "#9CD4B5",
-    "path": "#EDC9A3",
-    "sea": "#94D2CB",
-    "coral": "#EBA698",
-    "coral_soft": "#F0B8AC",
-    "gold": "#FFE08A",
-    "gold_light": "#FFF0B8",
-    "violet": "#BEA5EB",
-    "violet_muted": "#AA92D6",
-    "violet_slate": "#8A74B5",
-    "teal": "#78CCC0",
-    "teal_muted": "#6FB8AE",
-    "teal_dark": "#56968D",
-    "brick": "#DF9686",
-    "brick_dark": "#C47B6B",
-    "blossom_pink": "#E6A8C7",
+    # Dream flora: teal, silver-blue, lavender, star coral and pale gold instead of one green.
+    "nature_leaf_dark": "#2F6F7A",
+    "nature_leaf": "#3F8E94",
+    "nature_leaf_light": "#67B9B4",
+    "silver_leaf_dark": "#5F86AE",
+    "silver_leaf": "#7FA6C9",
+    "silver_leaf_light": "#A9C4E0",
+    "lavender_leaf_dark": "#7565B0",
+    "lavender_leaf": "#9A88D4",
+    "lavender_leaf_light": "#C9B8F5",
+    "coral_leaf_dark": "#D9708C",
+    "coral_leaf": "#F08CA2",
+    "coral_leaf_light": "#F7B3BF",
+    "pale_gold_dark": "#D9BE84",
+    "pale_gold": "#E8D4A6",
+    "pale_gold_light": "#F6E7BE",
+    "nature_wood": "#8B84B0",
+    "nature_stone": "#8A86AE",
+    "nature_stone_light": "#B4B0D2",
+    "nature_stone_dark": "#5E5A82",
+    # Porcelain eggshell. Kept a step below the player's shell (#FAF5EE) so walls never swallow the player.
+    "cream": "#F4EFF2",
+    "cream_warm": "#E9E3F1",
+    "cream_shadow": "#CFC6DE",
+    "ink": "#2E274D",
+    # Moonstone replaces timber.
+    "wood": "#9E98BF",
+    "wood_light": "#BEB8D9",
+    "wood_dark": "#5B567D",
+    # Constellation slate.
+    "stone": "#746E96",
+    "stone_light": "#A6A0C4",
+    "stone_dark": "#423E63",
+    "indigo": "#3D3278",
+    "indigo_light": "#5A4E9C",
+    # Ground reference, matching build_terrain.py.
+    "grass": "#557082",
+    "grass_dark": "#676694",
+    "grass_light": "#4E7A87",
+    "path": "#DECFC8",
+    "sea": "#314B73",
+    "coral": "#F08CA2",
+    "coral_soft": "#F7B3BF",
+    "gold": "#FFE28A",
+    "gold_light": "#FFF6D6",
+    "shell_gold": "#E8D4A6",
+    "violet": "#C9B8F5",
+    "violet_muted": "#9E8FC7",
+    "violet_slate": "#6F5FA8",
+    "teal": "#67C7C2",
+    "teal_light": "#9FE3DC",
+    "teal_muted": "#3FA39E",
+    "teal_dark": "#2F7F86",
+    "bronze": "#B08D57",
+    "bronze_light": "#D4B27A",
+    "bronze_dark": "#7A5E3C",
+    "amber": "#FFB020",
+    "amber_light": "#FFD27A",
+    "amber_dark": "#E0862E",
+    "amber_cloud": "#FFF4E0",
+    "star_blue": "#8FB8FF",
+    "star_blue_light": "#DCEEFF",
+    "blossom_pink": "#F7B3BF",
     "blossom_white": "#FAF5FF",
 }
+
 
 DREAM_V1_PALETTE = {
     "sky": "#DDD8F1",
@@ -591,9 +620,40 @@ class PartBuilder:
         bmesh.ops.translate(bm, vec=Vector(center), verts=bm.verts)
         self._finalize_part_mesh(bm, color_hex, bevel_width=bevel, bevel_segments=1 if bevel > 0 else 0, smooth=smooth, shade_gradient=0.16)
 
-    def add_foliage(self, radius, center, color_hex, scale=(1.0, 1.0, 1.0), seed=1):
+    def add_loft(self, rings, color_hex):
+        # Faceted closed solid through consecutive vertex rings of equal count; first and last rings are capped.
         bm = bmesh.new()
-        bmesh.ops.create_icosphere(bm, subdivisions=2, radius=radius)
+        loops = [[bm.verts.new(point) for point in ring] for ring in rings]
+        count = len(loops[0])
+        for lower, upper in zip(loops, loops[1:]):
+            for i in range(count):
+                j = (i + 1) % count
+                bm.faces.new((lower[i], lower[j], upper[j], upper[i]))
+        bm.faces.new(loops[0])
+        bm.faces.new(loops[-1])
+        self._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False)
+
+    def add_ring(self, radius, width, thickness, center, color_hex, vertices=12, rot_euler=(0.0, 0.0, 0.0), scale_xy=(1.0, 1.0)):
+        # Square-section hoop lying in XY before rotation.
+        bm = bmesh.new()
+        loops = []
+        for i in range(vertices):
+            c = math.cos(i * math.tau / vertices) * scale_xy[0]
+            s = math.sin(i * math.tau / vertices) * scale_xy[1]
+            outer, inner, half = radius + width * 0.5, radius - width * 0.5, thickness * 0.5
+            loops.append([bm.verts.new(p) for p in ((c * outer, s * outer, -half), (c * outer, s * outer, half), (c * inner, s * inner, half), (c * inner, s * inner, -half))])
+        for i in range(vertices):
+            lower, upper = loops[i], loops[(i + 1) % vertices]
+            for k in range(4):
+                bm.faces.new((lower[k], lower[(k + 1) % 4], upper[(k + 1) % 4], upper[k]))
+        if any(abs(a) > 1e-5 for a in rot_euler):
+            bmesh.ops.transform(bm, matrix=Euler(rot_euler, 'XYZ').to_matrix().to_4x4(), verts=bm.verts)
+        bmesh.ops.translate(bm, vec=Vector(center), verts=bm.verts)
+        self._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False)
+
+    def add_foliage(self, radius, center, color_hex, scale=(1.0, 1.0, 1.0), seed=1, detail=2):
+        bm = bmesh.new()
+        bmesh.ops.create_icosphere(bm, subdivisions=detail, radius=radius)
         for i, v in enumerate(bm.verts):
             n = 1.0 + 0.12 * math.sin(i * 4.7 + seed * 8.3)
             v.co.x *= scale[0] * n
@@ -715,13 +775,7 @@ class PartBuilder:
                     1.0,
                 )
 
-        mat = get_or_create_diorama_material("AbraxasBakeryMat" if key == "bakery" else "AbraxasEnvMat", roughness=0.93 if key == "bakery" else 0.85)
-        mesh.materials.append(mat)
-        if key == "bakery":
-            mesh.materials.append(get_or_create_diorama_material("AbraxasLampShade", roughness=0.75))
-            for poly in mesh.polygons:
-                if palette_list[face_part_indices[poly.index]] == PALETTE["ink"]:
-                    poly.material_index = 1
+        mesh.materials.append(get_or_create_diorama_material("AbraxasEnvMat", roughness=0.85))
 
         obj = bpy.data.objects.new(key, mesh)
         bpy.context.collection.objects.link(obj)
@@ -730,42 +784,108 @@ class PartBuilder:
 
 
 # -----------------------------------------------------------------------------
-# Procedural Asset Constructors (32 Original Designs)
+# Procedural Asset Constructors (Astral Sanctum kit)
 # -----------------------------------------------------------------------------
 STONE_TONES = (PALETTE["stone"], PALETTE["stone_light"], PALETTE["stone_dark"], PALETTE["stone_light"])
-WOOD_TONES = (PALETTE["wood"], PALETTE["wood_light"], PALETTE["wood_dark"], PALETTE["wood"], PALETTE["wood_light"])
-SLATE_TONES = ("#71737D", "#7C7E87", "#666872", "#858790", "#71737D")
-IRON = "#50534C"
+PEARL_TONES = (PALETTE["cream"], PALETTE["cream_warm"], PALETTE["cream_shadow"], PALETTE["cream_warm"], PALETTE["cream"])
+MOON_TONES = (PALETTE["wood"], PALETTE["wood_light"], PALETTE["wood_dark"], PALETTE["wood"], PALETTE["wood_light"])
+TEAL_TONES = (PALETTE["teal_dark"], PALETTE["teal_muted"], PALETTE["teal"], PALETTE["teal_muted"], PALETTE["teal_dark"])
+AMBER_TONES = (PALETTE["amber_dark"], PALETTE["amber"], PALETTE["amber_light"], PALETTE["amber_cloud"])
 
 
-def shingle_roof(pb: PartBuilder, half_span, rise, base_z, depth, rows, cols, tones, center_x=0.0, sag=0.02):
-    # Courses stagger along the ridge and dip mid-span, so the eave never reads as a ruler line.
-    slope = math.atan2(rise, half_span)
-    row_width = half_span / rows
-    col_depth = depth / cols
-    for side in (-1, 1):
-        for row in range(rows):
-            distance = (row + 0.5) * row_width
-            stagger = col_depth * (0.16 if row % 2 else -0.16)
-            for col in range(cols):
-                y = -depth * 0.5 + (col + 0.5) * col_depth + stagger
-                droop = sag * (1.0 - (y / (depth * 0.5)) ** 2) * (row + 1) / rows
-                z = base_z + rise * (1.0 - distance / half_span) + 0.018 - droop
-                tone = tones[(row * 3 + col * 5 + (side > 0)) % len(tones)]
-                pb.add_box((row_width / math.cos(slope) * 1.08, col_depth * 0.96, 0.028), (center_x + side * distance, y, z), tone, rot_euler=(0, side * slope, 0), bevel=0.0)
+def box(pb: PartBuilder, size, center, tone, rot=(0.0, 0.0, 0.0), taper=(1.0, 1.0)):
+    pb.add_box(size, center, tone, rot_euler=rot, bevel=0.0, taper_top=taper)
 
 
-def rafter_tails(pb: PartBuilder, eave_x, eave_z, depth, count, tone, center_x=0.0):
-    for side in (-1, 1):
-        for index in range(count):
-            y = -depth * 0.5 + (index + 0.5) * depth / count
-            pb.add_box((0.11, 0.04, 0.04), (center_x + side * eave_x, y, eave_z), tone, rot_euler=(0, side * 0.5, 0), bevel=0.0)
+def cyl(pb: PartBuilder, radius_bottom, radius_top, depth, center, tone, n=6, rot=(0.0, 0.0, 0.0), sxy=(1.0, 1.0)):
+    pb.add_cylinder(radius_bottom, radius_top, depth, center, tone, vertices=n, rot_euler=rot, bevel=0.0, smooth=False, scale_xy=sxy)
+
+
+def orb(pb: PartBuilder, radius, center, tone, scale=(1.0, 1.0, 1.0)):
+    pb.add_sphere(radius, center, tone, subdivisions=1, scale=scale, smooth=False)
+
+
+def ring_points(cx, cy, z, rx, ry, n, phase=0.0):
+    return [(cx + math.cos(phase + i * math.tau / n) * rx, cy + math.sin(phase + i * math.tau / n) * ry, z) for i in range(n)]
+
+
+def rect_points(cx, cy, z, hx, hy):
+    return [(cx - hx, cy - hy, z), (cx + hx, cy - hy, z), (cx + hx, cy + hy, z), (cx - hx, cy + hy, z)]
+
+
+def gem(pb: PartBuilder, radius, height, center, tone, n=4, phase=0.0):
+    # Bipyramid crystal: the star, bud and lamp shape of the sanctum.
+    x, y, z = center
+    tip = radius * 0.06
+    pb.add_loft([ring_points(x, y, z - height * 0.5, tip, tip, n, phase), ring_points(x, y, z, radius, radius, n, phase), ring_points(x, y, z + height * 0.5, tip, tip, n, phase)], tone)
+
+
+def dome(pb: PartBuilder, base, rx, ry, height, tones, n=8, levels=4, crown=0.12, phase=None):
+    # Faceted egg vault closing to a small flat crown; a tuple of tones paints one band per level.
+    x, y, z = base
+    phase = math.pi / n if phase is None else phase
+    limit = math.acos(crown)
+    rings = []
+    for level in range(levels + 1):
+        a = limit * level / levels
+        rings.append(ring_points(x, y, z + height * math.sin(a) / math.sin(limit), rx * math.cos(a), ry * math.cos(a), n, phase))
+    if isinstance(tones, str):
+        pb.add_loft(rings, tones)
+        return
+    for level in range(levels):
+        pb.add_loft(rings[level:level + 2], tones[level % len(tones)])
+
+
+def arc_band(pb: PartBuilder, center, radius, width, depth, a0, a1, tone, n=8, taper=False, squash=1.0, plane="XZ"):
+    # Square-section arc standing in the XZ (or YZ) plane; taper thins both ends into a crescent.
+    cx, cy, cz = center
+    rings = []
+    for i in range(n + 1):
+        s = i / n
+        a = a0 + (a1 - a0) * s
+        w = width * (max(0.10, math.sin(math.pi * s) ** 0.7) if taper else 1.0)
+        ring = []
+        for r, d in ((radius + w * 0.5, -0.5), (radius + w * 0.5, 0.5), (radius - w * 0.5, 0.5), (radius - w * 0.5, -0.5)):
+            u, v, t = math.cos(a) * r, math.sin(a) * r * squash, d * depth
+            ring.append((cx + u, cy + t, cz + v) if plane == "XZ" else (cx + t, cy + u, cz + v))
+        rings.append(ring)
+    pb.add_loft(rings, tone)
+
+
+def portal(pb: PartBuilder, foot, width, height, frame, glow, facing=(0, -1), border=0.045, depth=0.06):
+    # Arched opening. foot is the arch foot on the wall plane, facing the outward wall normal.
+    nx, ny = facing
+    straight = height - width * 0.5
+    rot = (0.0, math.pi * 0.5, 0.0) if nx else (math.pi * 0.5, 0.0, 0.0)
+    for w, out, tone in ((width, 0.0, frame), (width - border * 2, 0.014, glow)):
+        x, y = foot[0] + nx * out, foot[1] + ny * out
+        box(pb, (depth, w, straight) if nx else (w, depth, straight), (x, y, foot[2] + straight * 0.5), tone)
+        cyl(pb, w * 0.5, w * 0.5, depth, (x, y, foot[2] + straight), tone, n=8, rot=rot)
+
+
+def vein(pb: PartBuilder, points, y, tone, thickness=0.018, proud=0.012):
+    # Thin inlay along an (x, z) polyline on a wall facing along Y: gold cracks and constellation lines.
+    for (x0, z0), (x1, z1) in zip(points, points[1:]):
+        length = math.hypot(x1 - x0, z1 - z0)
+        box(pb, (length + thickness * 0.6, proud, thickness), ((x0 + x1) * 0.5, y, (z0 + z1) * 0.5), tone, rot=(0.0, -math.atan2(z1 - z0, x1 - x0), 0.0))
+
+
+def inlay(pb: PartBuilder, points, z, tone, thickness=0.022, proud=0.012):
+    # The same on a floor or roof top, along an (x, y) polyline.
+    for (x0, y0), (x1, y1) in zip(points, points[1:]):
+        length = math.hypot(x1 - x0, y1 - y0)
+        box(pb, (length + thickness * 0.6, thickness, proud), ((x0 + x1) * 0.5, (y0 + y1) * 0.5, z), tone, rot=(0.0, 0.0, math.atan2(y1 - y0, x1 - x0)))
+
+
+def stud(pb: PartBuilder, center, size, tone):
+    # Diamond star set proud of a wall facing along Y.
+    box(pb, (size, 0.016, size), center, tone, rot=(0.0, math.pi * 0.25, 0.0))
 
 
 def stone_plinth(pb: PartBuilder, width, depth, height, block=0.26, base_z=0.0, center_x=0.0, phase=0):
-    # One proud row of uneven blocks around a dark core; mortar shows as the gaps between them.
+    # One proud row of uneven slate blocks around a dark core; the gaps between them read as joints.
     middle = base_z + height * 0.5
-    pb.add_box((width - 0.04, depth - 0.04, height), (center_x, 0.0, middle), PALETTE["stone_dark"], bevel=0.0)
+    box(pb, (width - 0.04, depth - 0.04, height), (center_x, 0.0, middle), PALETTE["stone_dark"])
     lengths = (1.0, 0.76, 1.2, 0.88)
 
     def pieces(span):
@@ -778,415 +898,341 @@ def stone_plinth(pb: PartBuilder, width, depth, height, block=0.26, base_z=0.0, 
 
     for sign in (-1, 1):
         for x, length, index in pieces(width):
-            pb.add_box((length - 0.012, 0.05, height), (center_x + x, sign * (depth * 0.5 - 0.025), middle), STONE_TONES[index % 4], bevel=0.0)
+            box(pb, (length - 0.012, 0.05, height), (center_x + x, sign * (depth * 0.5 - 0.025), middle), STONE_TONES[index % 4])
         for y, length, index in pieces(depth - 0.1):
-            pb.add_box((0.05, length - 0.012, height), (center_x + sign * (width * 0.5 - 0.025), y, middle), STONE_TONES[(index + 1) % 4], bevel=0.0)
+            box(pb, (0.05, length - 0.012, height), (center_x + sign * (width * 0.5 - 0.025), y, middle), STONE_TONES[(index + 1) % 4])
 
 
-def pennant_line(pb: PartBuilder, center_x, y, z, width, count):
-    pb.add_box((width, 0.012, 0.012), (center_x, y, z), PALETTE["ink"], bevel=0.0)
-    colors = (PALETTE["coral"], PALETTE["gold"], PALETTE["violet"], PALETTE["teal"])
-    for index in range(count):
-        x = center_x - width * 0.5 + (index + 0.5) * width / count
-        pb.add_box((width / count * 0.8, 0.014, 0.11), (x, y, z - 0.06), colors[index % 4], rot_euler=(math.pi, 0, 0), bevel=0.0, taper_top=(0.08, 1.0))
-
-
-def plank_door(pb: PartBuilder, center_x, front_y, width, height, base_z, planks=3, knob_side=1):
-    plank_width = width / planks
-    for plank in range(planks):
-        x = center_x - width * 0.5 + (plank + 0.5) * plank_width
-        pb.add_box((plank_width * 0.94, 0.04, height), (x, front_y, base_z + height * 0.5), WOOD_TONES[plank % 3], bevel=0.0)
-    for z in (0.26, 0.74):
-        pb.add_box((width * 0.82, 0.018, 0.028), (center_x, front_y - 0.026, base_z + height * z), IRON, bevel=0.0)
-    pb.add_box((0.03, 0.03, 0.03), (center_x + knob_side * width * 0.36, front_y - 0.035, base_z + height * 0.46), PALETTE["gold"], bevel=0.0)
-
-
-def window(pb: PartBuilder, center, width, height, facing=(0, -1), glass=None):
-    # facing is the outward (x, y) normal; frame, glass, cross bars and sill step out in that order.
-    nx, ny = facing
-    def box(along, thick, tall, outward, up, tone):
-        size = (thick, along, tall) if nx else (along, thick, tall)
-        pb.add_box(size, (center[0] + nx * outward, center[1] + ny * outward, center[2] + up), tone, bevel=0.0)
-    box(width + 0.05, 0.03, height + 0.05, 0.0, 0.0, PALETTE["wood_dark"])
-    box(width, 0.03, height, 0.008, 0.0, glass or PALETTE["gold_light"])
-    box(0.024, 0.02, height, 0.024, 0.0, PALETTE["wood_dark"])
-    box(width, 0.02, 0.024, 0.024, 0.0, PALETTE["wood_dark"])
-    box(width + 0.09, 0.06, 0.03, 0.022, -height * 0.5 - 0.028, PALETTE["wood_light"])
-
-
-def diagonal_brace(pb: PartBuilder, start, end, tone, facing_x=False, thickness=0.05):
-    # start and end share the wall plane; the brace lies flat against it.
-    du, dz = end[0] - start[0], end[1] - start[1]
-    length = math.hypot(du, dz)
-    plane = start[2]
-    u, z = (start[0] + end[0]) * 0.5, (start[1] + end[1]) * 0.5
-    if facing_x:
-        pb.add_box((0.03, thickness, length), (plane, u, z), tone, rot_euler=(-math.atan2(du, dz), 0, 0), bevel=0.0)
-    else:
-        pb.add_box((thickness, 0.03, length), (u, plane, z), tone, rot_euler=(0, math.atan2(du, dz), 0), bevel=0.0)
+def column(pb: PartBuilder, x, y, base_z, height, radius=0.07, shaft=None, band=None):
+    # Porcelain shaft on a slate foot under a gold capital.
+    box(pb, (radius * 2.5, radius * 2.5, 0.05), (x, y, base_z + 0.025), PALETTE["stone"])
+    cyl(pb, radius, radius * 0.86, height - 0.09, (x, y, base_z + 0.05 + (height - 0.09) * 0.5), shaft or PALETTE["cream"])
+    if band:
+        cyl(pb, radius * 1.12, radius * 1.12, 0.045, (x, y, base_z + height * 0.36), band)
+    box(pb, (radius * 2.5, radius * 2.5, 0.04), (x, y, base_z + height - 0.02), PALETTE["shell_gold"])
 
 
 def build_entrance_house(pb: PartBuilder):
-    stone_plinth(pb, 1.30, 1.10, 0.14)
-    for index, (x, width) in enumerate(((-0.17, 0.18), (0.01, 0.17), (0.18, 0.16))):
-        pb.add_box((width - 0.01, 0.14, 0.08), (x, -0.54, 0.04), STONE_TONES[index], bevel=0.0)
-    pb.add_box((1.16, 0.96, 0.78), (0.0, 0.0, 0.50), PALETTE["cream"], bevel=0.0)
-    # Half-timber frame: posts, sill, plate and mid rail stand proud of the plaster.
-    for sx in (-0.57, 0.57):
-        for sy in (-0.47, 0.47):
-            pb.add_box((0.09, 0.09, 0.80), (sx, sy, 0.50), PALETTE["wood_dark"], bevel=0.0)
-    for z, tone in ((0.17, PALETTE["wood_dark"]), (0.86, PALETTE["wood_dark"])):
-        pb.add_box((1.18, 0.05, 0.06), (0.0, -0.49, z), tone, bevel=0.0)
-        pb.add_box((0.05, 0.98, 0.06), (0.59, 0.0, z), tone, bevel=0.0)
-    for sx in (-0.27, 0.27):
-        pb.add_box((0.05, 0.03, 0.68), (sx, -0.49, 0.51), PALETTE["wood"], bevel=0.0)
-    diagonal_brace(pb, (-0.53, 0.19, -0.49), (-0.29, 0.50, -0.49), PALETTE["wood"])
-    pb.add_box((0.26, 0.03, 0.05), (-0.40, -0.49, 0.60), PALETTE["wood"], bevel=0.0)
-    for sy in (-0.19, 0.19):
-        pb.add_box((0.03, 0.05, 0.68), (0.59, sy, 0.51), PALETTE["wood"], bevel=0.0)
-    diagonal_brace(pb, (-0.44, 0.19, 0.59), (-0.21, 0.50, 0.59), PALETTE["wood"], facing_x=True)
-    diagonal_brace(pb, (0.44, 0.19, 0.59), (0.21, 0.50, 0.59), PALETTE["wood"], facing_x=True)
-    window(pb, (0.59, 0.0, 0.52), 0.26, 0.24, facing=(1, 0))
-    window(pb, (-0.41, -0.49, 0.74), 0.20, 0.17)
-
-    pb.add_prism_roof(1.40, 1.20, 0.52, (0.0, 0.0, 0.88), PALETTE["wood_dark"], ridge_scale=1.0, bevel=0.0, axis='Y')
-    shingle_roof(pb, 0.70, 0.52, 0.88, 1.12, 5, 5, WOOD_TONES)
-    rafter_tails(pb, 0.665, 0.875, 1.08, 6, PALETTE["wood_dark"])
-    pb.add_box((0.13, 1.22, 0.08), (0.0, 0.0, 1.38), PALETTE["wood_dark"], bevel=0.0)
-    # Bargeboards and a king post frame the plastered gable.
-    gable = math.atan2(0.52, 0.70)
-    for side in (-1, 1):
-        pb.add_box((0.90, 0.04, 0.07), (side * 0.35, -0.585, 1.16), PALETTE["wood_dark"], rot_euler=(0, side * gable, 0), bevel=0.0)
-    pb.add_box((0.05, 0.03, 0.40), (0.0, -0.595, 1.08), PALETTE["wood"], bevel=0.0)
-    window(pb, (0.0, -0.595, 1.02), 0.20, 0.15)
-    pb.add_box((0.15, 0.15, 0.36), (-0.34, 0.26, 1.12), PALETTE["stone"], bevel=0.0, taper_top=(0.88, 0.88))
-    pb.add_box((0.18, 0.18, 0.04), (-0.34, 0.26, 1.30), PALETTE["stone_dark"], bevel=0.0)
-
-    # Arched door: frame, then planks inset behind it.
-    pb.add_box((0.42, 0.06, 0.54), (0.0, -0.49, 0.38), PALETTE["wood_dark"], bevel=0.0)
-    pb.add_cylinder(0.21, 0.21, 0.06, (0.0, -0.49, 0.65), PALETTE["wood_dark"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.0), bevel=0.0, smooth=False)
-    plank_door(pb, 0.0, -0.525, 0.32, 0.52, 0.12)
-    # Warm lantern & small signpost on front right
-    pb.add_box((0.05, 0.12, 0.04), (0.40, -0.52, 0.62), IRON, bevel=0.0)
-    pb.add_cylinder(0.055, 0.045, 0.12, (0.40, -0.56, 0.53), PALETTE["gold"], vertices=4, bevel=0.0, smooth=False)
-    pb.add_box((0.24, 0.05, 0.16), (0.46, -0.565, 0.26), PALETTE["cream_warm"], bevel=0.0)
-    pb.add_box((0.05, 0.05, 0.24), (0.46, -0.565, 0.12), PALETTE["wood_dark"], bevel=0.0)
+    # Waking Shore lantern shrine: porcelain vault under a blue star lamp.
+    stone_plinth(pb, 1.40, 1.20, 0.12)
+    box(pb, (1.22, 1.02, 0.06), (0.0, 0.0, 0.15), PALETTE["stone_light"])
+    box(pb, (1.04, 0.84, 0.58), (0.0, 0.0, 0.47), PALETTE["cream"])
+    for sx in (-0.50, 0.50):
+        for sy in (-0.40, 0.40):
+            box(pb, (0.10, 0.10, 0.60), (sx, sy, 0.48), PALETTE["stone"])
+            box(pb, (0.13, 0.13, 0.03), (sx, sy, 0.775), PALETTE["shell_gold"])
+    box(pb, (1.20, 1.00, 0.07), (0.0, 0.0, 0.815), PALETTE["cream_shadow"])
+    box(pb, (1.13, 0.93, 0.03), (0.0, 0.0, 0.865), PALETTE["shell_gold"])
+    dome(pb, (0.0, 0.0, 0.88), 0.57, 0.47, 0.36, (PALETTE["cream_shadow"], PALETTE["cream_warm"], PALETTE["cream"], PALETTE["cream"]), crown=0.24)
+    cyl(pb, 0.16, 0.13, 0.04, (0.0, 0.0, 1.255), PALETTE["bronze"], n=8)
+    gem(pb, 0.115, 0.24, (0.0, 0.0, 1.39), PALETTE["star_blue"], phase=math.pi * 0.25)
+    gem(pb, 0.05, 0.10, (0.0, 0.0, 1.39), PALETTE["star_blue_light"])
+    pb.add_ring(0.125, 0.022, 0.022, (0.0, 0.0, 1.39), PALETTE["gold"], vertices=8)
+    # Arched threshold with a star lamp glowing inside.
+    portal(pb, (0.0, -0.42, 0.18), 0.36, 0.50, PALETTE["stone"], PALETTE["ink"])
+    gem(pb, 0.05, 0.11, (0.0, -0.455, 0.46), PALETTE["star_blue_light"])
+    vein(pb, [(0.28, 0.26), (0.35, 0.38), (0.30, 0.50), (0.38, 0.62)], -0.422, PALETTE["gold"])
+    for sx in (-0.33, 0.33):
+        cyl(pb, 0.03, 0.024, 0.30, (sx, -0.54, 0.33), PALETTE["stone_dark"])
+        gem(pb, 0.05, 0.11, (sx, -0.54, 0.54), PALETTE["star_blue"])
+        box(pb, (0.07, 0.07, 0.016), (sx, -0.54, 0.482), PALETTE["shell_gold"])
+    for sx in (-1, 1):
+        cyl(pb, 0.12, 0.12, 0.04, (sx * 0.52, 0.0, 0.50), PALETTE["stone"], n=8, rot=(0.0, math.pi * 0.5, 0.0))
+        cyl(pb, 0.085, 0.085, 0.04, (sx * 0.535, 0.0, 0.50), PALETTE["star_blue_light"], n=8, rot=(0.0, math.pi * 0.5, 0.0))
 
 
 def build_plaza_hall(pb: PartBuilder):
-    stone_plinth(pb, 1.74, 1.42, 0.14)
-    for index, (x, width) in enumerate(((-0.27, 0.24), (-0.03, 0.26), (0.24, 0.26))):
-        pb.add_box((width - 0.012, 0.18, 0.10), (x, -0.68, 0.05), STONE_TONES[index], bevel=0.0)
-    pb.add_box((1.60, 1.28, 0.78), (0.0, 0.0, 0.50), PALETTE["cream"], bevel=0.0)
-    # Frame: corner posts, plates and wall studs split each face into bays.
-    for sx in (-0.77, 0.77):
-        for sy in (-0.61, 0.61):
-            pb.add_box((0.11, 0.11, 0.80), (sx, sy, 0.50), PALETTE["wood"], bevel=0.0)
-    for z in (0.18, 0.84):
-        pb.add_box((1.58, 0.05, 0.055), (0.0, -0.65, z), PALETTE["wood_dark"], bevel=0.0)
-        pb.add_box((0.05, 1.20, 0.055), (0.81, 0, z), PALETTE["wood_dark"], bevel=0.0)
-    window(pb, (-0.56, -0.65, 0.52), 0.22, 0.28)
-    window(pb, (0.56, -0.65, 0.52), 0.22, 0.28)
-    for sy in (-0.28, 0.28):
-        window(pb, (0.81, sy, 0.52), 0.22, 0.28, facing=(1, 0))
-    # Stepped slate roof: each tier gets a course of separate slabs over the taper.
-    pb.add_box((1.80, 1.50, 0.16), (0.0, 0.0, 0.94), PALETTE["stone_dark"], bevel=0.0, taper_top=(0.94, 0.94))
-    stone_plinth(pb, 1.80, 1.50, 0.06, base_z=0.88)
-    pb.add_box((1.50, 1.24, 0.16), (0.0, 0.0, 1.08), PALETTE["stone"], bevel=0.0, taper_top=(0.90, 0.90))
-    stone_plinth(pb, 1.52, 1.26, 0.06, base_z=1.02, phase=1)
-    pb.add_box((1.16, 0.96, 0.12), (0.0, 0.0, 1.20), PALETTE["stone_light"], bevel=0.0)
-    stone_plinth(pb, 1.18, 0.98, 0.05, block=0.2, base_z=1.14, phase=2)
-    for side in (-1, 1):
-        for index in range(7):
-            pb.add_box((0.05, 0.14, 0.04), (side * 0.88, -0.60 + index * 0.20, 0.855), PALETTE["wood_dark"], bevel=0.0)
-    # Bell turret with a clock frame and hands.
-    pb.add_box((0.38, 0.38, 0.24), (0.0, 0.0, 1.34), PALETTE["cream_warm"], bevel=0.0)
-    for sx in (-0.18, 0.18):
-        pb.add_box((0.04, 0.40, 0.25), (sx, 0.0, 1.34), PALETTE["wood"], bevel=0.0)
-    pb.add_prism_roof(0.46, 0.46, 0.18, (0.0, 0.0, 1.44), PALETTE["stone_dark"], bevel=0.0, axis='X')
-    pb.add_cylinder(0.125, 0.125, 0.03, (0.0, -0.19, 1.34), PALETTE["wood_dark"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.0), bevel=0.0, smooth=False)
-    pb.add_cylinder(0.10, 0.10, 0.03, (0.0, -0.20, 1.34), PALETTE["gold_light"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.0), bevel=0.0, smooth=False)
-    pb.add_box((0.012, 0.012, 0.07), (0.0, -0.22, 1.37), IRON, bevel=0.0)
-    pb.add_box((0.05, 0.012, 0.012), (0.024, -0.22, 1.34), IRON, bevel=0.0)
-    # Double doors of separate planks.
-    pb.add_box((0.62, 0.06, 0.56), (0.0, -0.64, 0.40), PALETTE["wood_dark"], bevel=0.0)
-    plank_door(pb, -0.14, -0.675, 0.26, 0.50, 0.13, knob_side=1)
-    plank_door(pb, 0.14, -0.675, 0.26, 0.50, 0.13, knob_side=-1)
-    # Flags on the roof corners, festival pennants on a line across the facade.
-    for side in (-1, 1):
-        pb.add_box((0.022, 0.022, 0.38), (side * 0.62, -0.60, 1.20), PALETTE["wood_dark"], bevel=0.0)
-        pb.add_box((0.14, 0.012, 0.09), (side * 0.62 + 0.07, -0.60, 1.34), PALETTE["coral"] if side < 0 else PALETTE["gold"], bevel=0.0)
-    pennant_line(pb, 0.0, -0.69, 0.80, 1.40, 9)
+    # Starlight Court temple: indigo cella behind porcelain columns, under a constellation disc.
+    stone_plinth(pb, 1.80, 1.50, 0.12)
+    box(pb, (1.64, 1.34, 0.06), (0.0, 0.0, 0.15), PALETTE["stone_light"])
+    box(pb, (1.22, 0.94, 0.72), (0.0, 0.04, 0.54), PALETTE["indigo"])
+    for x in (-0.74, -0.36, 0.36, 0.74):
+        column(pb, x, -0.58, 0.18, 0.72)
+    for x in (-0.74, 0.74):
+        column(pb, x, 0.0, 0.18, 0.72)
+        column(pb, x, 0.58, 0.18, 0.72)
+    box(pb, (1.72, 1.42, 0.09), (0.0, 0.0, 0.945), PALETTE["cream"])
+    box(pb, (1.76, 1.46, 0.03), (0.0, 0.0, 1.005), PALETTE["shell_gold"])
+    cyl(pb, 0.70, 0.66, 0.11, (0.0, 0.0, 1.075), PALETTE["cream_warm"], n=12, sxy=(1.0, 0.82))
+    cyl(pb, 0.82, 0.78, 0.09, (0.0, 0.0, 1.175), PALETTE["indigo"], n=12, sxy=(1.0, 0.84))
+    pb.add_ring(0.79, 0.06, 0.035, (0.0, 0.0, 1.225), PALETTE["shell_gold"], vertices=12, scale_xy=(1.0, 0.84))
+    # Constellation drawn on the disc: gold lines between star gems.
+    stars = [(-0.56, -0.16), (-0.30, 0.24), (-0.34, -0.36), (0.08, -0.42), (0.40, -0.20), (0.58, 0.14), (0.26, 0.38)]
+    inlay(pb, stars, 1.222, PALETTE["gold"])
+    for index, (x, y) in enumerate(stars):
+        gem(pb, 0.055 if index % 2 else 0.04, 0.05, (x, y, 1.235), PALETTE["gold_light"], phase=index * 0.4)
+    # Astrolabe at the hub.
+    cyl(pb, 0.09, 0.07, 0.10, (0.0, 0.0, 1.27), PALETTE["bronze_dark"], n=6)
+    orb(pb, 0.085, (0.0, 0.0, 1.41), PALETTE["gold_light"])
+    pb.add_ring(0.165, 0.035, 0.03, (0.0, 0.0, 1.41), PALETTE["bronze_light"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.5))
+    pb.add_ring(0.125, 0.03, 0.03, (0.0, 0.0, 1.41), PALETTE["gold"], vertices=10, rot_euler=(1.05, 0.5, 0.0))
+    # Lit doorway and star studs on the cella front.
+    portal(pb, (0.0, -0.43, 0.18), 0.40, 0.58, PALETTE["shell_gold"], PALETTE["gold_light"])
+    for x, z in ((-0.42, 0.62), (-0.50, 0.38), (0.42, 0.62), (0.50, 0.38)):
+        stud(pb, (x, -0.432, z), 0.06, PALETTE["gold"])
+    for sy in (-0.24, 0.30):
+        portal(pb, (0.61, sy, 0.34), 0.16, 0.34, PALETTE["stone_light"], PALETTE["violet"], facing=(1, 0), border=0.03)
 
 
 def build_bakery(pb: PartBuilder):
-    stone_plinth(pb, 1.50, 1.32, 0.12)
-    pb.add_box((1.34, 1.18, 0.86), (0.04, 0.0, 0.52), PALETTE["cream"], bevel=0.015)
-    for sx in (-0.61, 0.69):
-        for sy in (-0.57, 0.57):
-            pb.add_box((0.10, 0.10, 0.86), (sx, sy, 0.52), PALETTE["wood"], bevel=0.01)
-    pb.add_box((1.52, 1.36, 0.14), (0.02, 0.0, 0.98), PALETTE["wood"], bevel=0.02)
-    pb.add_prism_roof(1.54, 1.36, 0.40, (0.02, 0.0, 1.04), PALETTE["brick_dark"], ridge_scale=1.0, bevel=0.01, axis='Y')
-    shingle_roof(pb, 0.77, 0.40, 1.04, 1.28, 4, 6, ("#D89483", "#E4A391", "#C98676", "#DF9C8B", "#E4A391"), center_x=0.02)
-    rafter_tails(pb, 0.735, 1.02, 1.24, 7, PALETTE["wood_dark"], center_x=0.02)
-    pb.add_box((0.10, 1.30, 0.05), (0.02, 0.0, 1.44), PALETTE["brick_dark"], bevel=0.0)
-    # Side wall timbering around the oven-side window.
-    for sy in (-0.20, 0.44):
-        pb.add_box((0.03, 0.05, 0.62), (0.725, sy, 0.50), PALETTE["wood"], bevel=0.0)
-    diagonal_brace(pb, (-0.52, 0.20, 0.725), (-0.24, 0.80, 0.725), PALETTE["wood"], facing_x=True)
-    # A brick stack of offset courses emerges from the sloping roof.
-    for course in range(4):
-        z = 1.20 + course * 0.065
-        pb.add_box((0.18, 0.18, 0.06), (0.43, 0.25, z), PALETTE["brick"] if course % 2 else "#D88E7E", bevel=0.0)
-    pb.add_box((0.21, 0.21, 0.055), (0.43, 0.25, 1.46), PALETTE["brick_dark"], bevel=0.0)
-    for x in (-0.31, -0.12):
-        pb.add_sphere(0.07, (x, -0.665, 0.42), PALETTE["gold"], subdivisions=1, scale=(1.0, 0.35, 0.65))
-    pb.add_box((0.04, 0.54, 0.38), (0.73, 0.12, 0.48), PALETTE["wood_dark"], bevel=0.006)
-    pb.add_box((0.045, 0.44, 0.28), (0.755, 0.12, 0.48), PALETTE["gold_light"], bevel=0.004)
-    pb.add_box((0.05, 0.035, 0.30), (0.78, 0.12, 0.48), PALETTE["wood"], bevel=0.003)
-    pb.add_box((0.56, 0.08, 0.36), (-0.18, -0.59, 0.44), PALETTE["wood_dark"], bevel=0.01)
-    pb.add_box((0.46, 0.06, 0.26), (-0.18, -0.615, 0.44), PALETTE["gold_light"], bevel=0.008)
-    for i in range(6):
-        pb.add_box((0.095, 0.30, 0.035), (-0.4175 + i * 0.095, -0.74, 0.73), PALETTE["coral"] if i % 2 == 0 else PALETTE["cream"], rot_euler=(0.18, 0, 0), bevel=0.002)
-    for x in (-0.46, 0.10):
-        pb.add_box((0.035, 0.31, 0.035), (x, -0.74, 0.70), PALETTE["wood_dark"], rot_euler=(0.18, 0, 0), bevel=0.003)
-    pb.add_box((0.60, 0.04, 0.05), (-0.18, -0.89, 0.70), PALETTE["wood_dark"], bevel=0.003)
-    pb.add_box((0.36, 0.06, 0.58), (0.36, -0.59, 0.39), PALETTE["wood_dark"], bevel=0.0)
-    plank_door(pb, 0.36, -0.625, 0.28, 0.52, 0.12)
-    pb.add_box((0.20, 0.05, 0.05), (0.72, -0.45, 0.72), PALETTE["ink"], bevel=0.006)
-    pb.add_cylinder(0.11, 0.11, 0.05, (0.74, -0.45, 0.56), PALETTE["gold"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.0), bevel=0.008)
-    pb.add_box((0.15, 0.10, 0.045), (0.72, -0.45, 0.65), PALETTE["ink"], bevel=0.008)
-    # Recessed glazing, door boards and structural joints use the existing palette.
-    for x in (-0.45, 0.09):
-        pb.add_box((0.045, 0.10, 0.42), (x, -0.64, 0.44), PALETTE["wood_light"], bevel=0.004)
-    for z in (0.25, 0.63):
-        pb.add_box((0.58, 0.10, 0.04), (-0.18, -0.64, z), PALETTE["wood_light"], bevel=0.004)
-    pb.add_box((0.035, 0.09, 0.31), (-0.18, -0.64, 0.44), PALETTE["wood"], bevel=0.003)
-    pb.add_box((1.37, 0.035, 0.045), (0.04, -0.605, 0.875), PALETTE["wood_dark"], bevel=0.0)
-    pb.add_box((1.36, 0.025, 0.028), (0.04, -0.598, 0.13), PALETTE["stone_dark"], bevel=0.0)
-    for x in (-0.61, 0.69):
-        pb.add_box((0.14, 0.13, 0.07), (x, -0.58, 0.16), PALETTE["stone_dark"], bevel=0.004)
-        pb.add_box((0.15, 0.13, 0.055), (x, -0.58, 0.89), PALETTE["wood_dark"], bevel=0.004)
-    for x in (-0.40, 0.0, 0.40):
-        pb.add_box((0.018, 0.02, 0.10), (x, -0.668, 0.06), PALETTE["stone_dark"], bevel=0.0)
-    for z in (0.20, 0.83):
-        pb.add_box((0.035, 1.02, 0.045), (-0.65, 0, z), PALETTE["wood"], bevel=0.0)
+    # Hearth of Warmth pavilion: an amber cloud-hearth dome under a crescent holding a dream seed.
+    stone_plinth(pb, 1.60, 1.40, 0.12)
+    turn = math.pi / 8
+    pb.add_loft([ring_points(0.0, 0.0, 0.12, 0.66, 0.57, 8, turn), ring_points(0.0, 0.0, 0.68, 0.62, 0.535, 8, turn)], PALETTE["amber_cloud"])
+    pb.add_loft([ring_points(0.0, 0.0, 0.12, 0.68, 0.59, 8, turn), ring_points(0.0, 0.0, 0.20, 0.68, 0.59, 8, turn)], PALETTE["bronze"])
+    # Hearth mouth with flames, flanked by seed bowls.
+    portal(pb, (0.0, -0.525, 0.14), 0.42, 0.46, PALETTE["bronze_dark"], PALETTE["amber_dark"])
+    for x, height, tone in ((-0.085, 0.13, PALETTE["amber"]), (0.0, 0.20, PALETTE["amber_light"]), (0.085, 0.11, PALETTE["amber"]), (0.0, 0.10, PALETTE["gold_light"])):
+        box(pb, (0.085, 0.04, height), (x, -0.575 if height != 0.10 else -0.59, 0.16 + height * 0.5), tone, taper=(0.25, 1.0))
+    for sx in (-0.37, 0.37):
+        cyl(pb, 0.065, 0.085, 0.06, (sx, -0.585, 0.15), PALETTE["cream_shadow"])
+        orb(pb, 0.055, (sx, -0.585, 0.225), PALETTE["amber"], scale=(1.0, 1.0, 1.3))
+    # Warm round windows on the two front diagonal walls.
+    for sx in (-1, 1):
+        cyl(pb, 0.115, 0.115, 0.04, (sx * 0.425, -0.37, 0.44), PALETTE["bronze"], n=8, rot=(math.pi * 0.5, 0.0, sx * math.pi * 0.25))
+        cyl(pb, 0.08, 0.08, 0.04, (sx * 0.437, -0.382, 0.44), PALETTE["amber_light"], n=8, rot=(math.pi * 0.5, 0.0, sx * math.pi * 0.25))
+    # Cloud bank the dome rises out of.
+    pb.add_loft([ring_points(0.0, 0.0, 0.68, 0.70, 0.60, 8, turn), ring_points(0.0, 0.0, 0.74, 0.72, 0.62, 8, turn)], PALETTE["bronze_light"])
+    for index in range(8):
+        angle = index * math.tau / 8 + 0.2
+        pb.add_foliage(0.16 + 0.025 * (index % 2), (math.cos(angle) * 0.60, math.sin(angle) * 0.51, 0.80), PALETTE["amber_cloud"] if index % 2 else PALETTE["cream"], scale=(1.0, 1.0, 0.66), seed=index + 1)
+    dome(pb, (0.0, 0.0, 0.78), 0.54, 0.47, 0.44, AMBER_TONES, crown=0.16)
+    cyl(pb, 0.085, 0.06, 0.07, (0.0, 0.0, 1.25), PALETTE["bronze"])
+    arc_band(pb, (0.0, 0.0, 1.38), 0.12, 0.075, 0.06, math.radians(150), math.radians(390), PALETTE["gold"], n=8, taper=True)
+    orb(pb, 0.05, (0.0, 0.0, 1.40), PALETTE["amber"], scale=(1.0, 1.0, 1.4))
 
 
 def build_library(pb: PartBuilder):
-    stone_plinth(pb, 1.68, 1.40, 0.14)
-    pb.add_box((1.52, 1.24, 0.84), (0.0, 0.0, 0.52), PALETTE["cream"], bevel=0.0)
-    for sx in (-0.74, -0.34, 0.34, 0.74):
-        pb.add_box((0.09, 1.30, 0.84), (sx, 0.0, 0.52), PALETTE["wood"], bevel=0.0)
-    for z in (0.18, 0.90):
-        pb.add_box((1.54, 0.04, 0.05), (0.0, -0.64, z), PALETTE["wood_dark"], bevel=0.0)
-        pb.add_box((0.04, 1.26, 0.05), (0.78, 0.0, z), PALETTE["wood_dark"], bevel=0.0)
-    for x in (-0.54, 0.54):
-        window(pb, (x, -0.64, 0.56), 0.20, 0.42, glass=PALETTE["violet"])
-    pb.add_prism_roof(1.80, 1.50, 0.84, (0.0, 0.0, 0.92), "#5E606A", ridge_scale=1.0, bevel=0.0, axis='Y')
-    shingle_roof(pb, 0.90, 0.84, 0.92, 1.40, 7, 6, SLATE_TONES, sag=0.03)
-    rafter_tails(pb, 0.86, 0.905, 1.36, 7, PALETTE["wood_dark"])
-    pb.add_box((0.14, 1.50, 0.09), (0.0, 0.0, 1.74), PALETTE["wood_dark"], bevel=0.0)
-    gable = math.atan2(0.84, 0.90)
-    for side in (-1, 1):
-        pb.add_box((1.24, 0.04, 0.08), (side * 0.45, -0.74, 1.34), PALETTE["wood_dark"], rot_euler=(0, side * gable, 0), bevel=0.0)
-    # Round reading-room window with spokes.
-    pb.add_cylinder(0.22, 0.22, 0.04, (0.0, -0.72, 1.24), PALETTE["wood"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.0), bevel=0.0, smooth=False)
-    pb.add_cylinder(0.17, 0.17, 0.04, (0.0, -0.735, 1.24), PALETTE["gold_light"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.0), bevel=0.0, smooth=False)
-    pb.add_box((0.34, 0.015, 0.018), (0.0, -0.76, 1.24), PALETTE["wood_dark"], bevel=0.0)
-    pb.add_box((0.018, 0.015, 0.34), (0.0, -0.76, 1.24), PALETTE["wood_dark"], bevel=0.0)
-    # Door with a violet surround and worn steps.
-    pb.add_box((0.48, 0.06, 0.62), (0.0, -0.63, 0.41), PALETTE["violet_slate"], bevel=0.0)
-    plank_door(pb, 0.0, -0.665, 0.36, 0.54, 0.12)
-    for index, (x, width) in enumerate(((-0.17, 0.18), (0.0, 0.16), (0.17, 0.18))):
-        pb.add_box((width - 0.01, 0.07, 0.08), (x, -0.68, 0.04), STONE_TONES[index], bevel=0.0)
-    # Side window showing rows of book spines.
-    pb.add_box((0.05, 0.58, 0.52), (0.76, 0.0, 0.46), PALETTE["wood_dark"], bevel=0.0)
-    spines = (PALETTE["coral"], PALETTE["teal"], PALETTE["gold"], PALETTE["violet"], PALETTE["brick"], PALETTE["teal_muted"], PALETTE["cream_shadow"])
-    for shelf, z in enumerate((0.30, 0.45, 0.60)):
-        pb.add_box((0.05, 0.50, 0.02), (0.775, 0.0, z - 0.07), PALETTE["wood_light"], bevel=0.0)
-        for index in range(7):
-            height = 0.10 + 0.025 * ((index * 3 + shelf) % 3)
-            pb.add_box((0.03, 0.06, height), (0.785, -0.21 + index * 0.07, z - 0.06 + height * 0.5), spines[(index * 2 + shelf * 3) % 7], bevel=0.0)
-    for z in (0.20, 0.83):
-        pb.add_box((0.035, 1.10, 0.045), (-0.78, 0, z), PALETTE["wood"], bevel=0.0)
+    # Archive of Stars observatory: indigo and bronze dome over a porch of constellation tablets.
+    stone_plinth(pb, 1.80, 1.50, 0.12)
+    box(pb, (1.64, 1.34, 0.06), (0.0, 0.0, 0.15), PALETTE["stone_light"])
+    box(pb, (1.50, 1.20, 0.66), (0.0, 0.0, 0.51), PALETTE["cream"])
+    for sx in (-0.70, -0.32, 0.32, 0.70):
+        box(pb, (0.10, 1.26, 0.66), (sx, 0.0, 0.51), PALETTE["stone"])
+    # Tablets set as voussoirs around the door, each carrying one star.
+    for index in range(7):
+        angle = math.radians(12 + index * 26)
+        x, z = math.cos(angle) * 0.315, 0.50 + math.sin(angle) * 0.315
+        box(pb, (0.105, 0.06, 0.135), (x, -0.625, z), PALETTE["indigo"] if index % 2 else PALETTE["indigo_light"], rot=(0.0, math.pi * 0.5 - angle, 0.0))
+        stud(pb, (x, -0.658, z), 0.04, PALETTE["gold_light"])
+    portal(pb, (0.0, -0.61, 0.18), 0.40, 0.52, PALETTE["ink"], PALETTE["violet"])
+    for x in (-0.51, 0.51):
+        portal(pb, (x, -0.605, 0.34), 0.16, 0.36, PALETTE["stone_dark"], PALETTE["violet"], border=0.03)
+    box(pb, (1.66, 1.36, 0.07), (0.0, 0.0, 0.875), PALETTE["cream_shadow"])
+    box(pb, (1.58, 1.28, 0.03), (0.0, 0.0, 0.925), PALETTE["bronze"])
+    cyl(pb, 0.66, 0.64, 0.13, (0.0, 0.0, 1.005), PALETTE["bronze_dark"], n=10, sxy=(1.0, 0.86))
+    dome(pb, (0.0, 0.0, 1.07), 0.62, 0.535, 0.62, (PALETTE["ink"], PALETTE["indigo"], PALETTE["indigo"], PALETTE["indigo_light"]), n=10, crown=0.12)
+    arc_band(pb, (0.0, 0.0, 1.07), 0.63, 0.04, 0.05, math.radians(6), math.radians(174), PALETTE["bronze_light"], n=8)
+    arc_band(pb, (0.0, 0.0, 1.07), 0.545, 0.04, 0.05, math.radians(6), math.radians(174), PALETTE["bronze_light"], n=8, squash=0.63 / 0.545, plane="YZ")
+    gem(pb, 0.05, 0.12, (0.0, 0.0, 1.74), PALETTE["gold"])
+    # Telescope through the dome and stars on its front facets.
+    cyl(pb, 0.05, 0.07, 0.40, (0.27, -0.24, 1.50), PALETTE["bronze"], n=6, rot=(0.62, 0.52, 0.0))
+    for x, z in ((-0.30, 1.34), (-0.14, 1.52), (-0.40, 1.16)):
+        y = -0.535 * math.sqrt(max(0.0, 1.0 - (x / 0.62) ** 2 - ((z - 1.07) / 0.62) ** 2)) - 0.01
+        gem(pb, 0.035, 0.05, (x, y, z), PALETTE["gold_light"])
+    # Side wall shelf of record stones.
+    box(pb, (0.05, 0.58, 0.44), (0.76, 0.0, 0.48), PALETTE["stone_dark"])
+    stones = (PALETTE["violet"], PALETTE["teal"], PALETTE["shell_gold"], PALETTE["coral"], PALETTE["cream_shadow"], PALETTE["teal_muted"], PALETTE["violet_muted"])
+    for shelf, z in enumerate((0.36, 0.52, 0.68)):
+        box(pb, (0.05, 0.50, 0.02), (0.775, 0.0, z - 0.07), PALETTE["stone_light"])
+        for index in range(6):
+            height = 0.08 + 0.02 * ((index * 3 + shelf) % 3)
+            box(pb, (0.03, 0.07, height), (0.785, -0.20 + index * 0.08, z - 0.06 + height * 0.5), stones[(index * 2 + shelf * 3) % 7])
 
 
 def build_smithy(pb: PartBuilder):
-    stone_plinth(pb, 1.76, 1.36, 0.14, block=0.30)
-    # Stone room built from three staggered courses of blocks.
-    pb.add_box((1.06, 1.22, 0.78), (-0.30, 0.0, 0.50), PALETTE["stone"], bevel=0.0)
+    # Anvil of Time forge: slate hall under a faceted verdigris roof, with a planetary clockwork over the open bay.
+    stone_plinth(pb, 1.80, 1.40, 0.12, block=0.30)
+    box(pb, (1.02, 1.14, 0.70), (-0.33, 0.0, 0.47), PALETTE["stone"])
     for course in range(3):
-        stone_plinth(pb, 1.12, 1.28, 0.24, block=0.24, base_z=0.13 + course * 0.24, center_x=-0.30, phase=course * 2 + 1)
-    pb.add_box((1.14, 1.30, 0.09), (-0.30, 0.0, 0.86), PALETTE["wood_dark"], bevel=0.0)
-    for sx in (-0.82, 0.22, 0.78):
-        pb.add_box((0.10, 0.10, 0.76), (sx, -0.58, 0.48), PALETTE["wood_dark"], bevel=0.0)
-        pb.add_box((0.10, 0.10, 0.76), (sx, 0.58, 0.48), PALETTE["wood_dark"], bevel=0.0)
-    pb.add_prism_roof(1.26, 1.40, 0.46, (-0.25, 0.0, 0.90), "#414740", ridge_scale=1.0, bevel=0.0, axis='Y')
-    shingle_roof(pb, 0.63, 0.46, 0.90, 1.30, 4, 5, ("#51564D", "#484E46", "#5B6056", "#484E46", "#51564D"), center_x=-0.25)
-    pb.add_box((0.10, 1.34, 0.06), (-0.25, 0.0, 1.355), "#414740", bevel=0.0)
-    # Open work bay: a board roof on rafters with braces back to the posts.
-    for index in range(9):
-        tone = (PALETTE["wood"], PALETTE["wood_light"], PALETTE["wood"], PALETTE["wood_dark"])[index % 4]
-        pb.add_box((0.74, 0.145, 0.03), (0.52, -0.60 + index * 0.15, 0.835), tone, rot_euler=(0.0, 0.26, 0.0), bevel=0.0)
-    for y in (-0.56, 0.0, 0.56):
-        pb.add_box((0.74, 0.05, 0.06), (0.52, y, 0.79), PALETTE["wood_dark"], rot_euler=(0.0, 0.26, 0.0), bevel=0.0)
-    for y in (-0.65, 0.65):
-        pb.add_box((0.72, 0.07, 0.09), (0.52, y, 0.81), PALETTE["wood"], rot_euler=(0.0, 0.26, 0.0), bevel=0.0)
-    for y in (-0.58, 0.58):
-        diagonal_brace(pb, (0.78, 0.50, y), (0.56, 0.72, y), PALETTE["wood"])
-    # Chimney courses and the glowing hearth under the arch.
-    for course in range(6):
-        pb.add_box((0.36 - course * 0.008, 0.36 - course * 0.008, 0.20), (-0.56, 0.20, 0.42 + course * 0.20), STONE_TONES[course % 4], bevel=0.0)
-    pb.add_box((0.44, 0.44, 0.10), (-0.56, 0.20, 1.44), PALETTE["stone_dark"], bevel=0.0)
-    pb.add_box((0.56, 0.06, 0.48), (-0.30, -0.635, 0.36), PALETTE["stone_light"], bevel=0.0)
-    pb.add_box((0.38, 0.05, 0.34), (-0.30, -0.66, 0.31), "#54473C", bevel=0.0)
-    pb.add_box((0.30, 0.05, 0.05), (-0.30, -0.675, 0.17), IRON, bevel=0.0)
-    for x, y, height, tone in ((-0.37, -0.675, 0.09, "#E8894A"), (-0.30, -0.675, 0.15, "#F2A65A"), (-0.23, -0.675, 0.10, "#E8894A"), (-0.30, -0.69, 0.07, PALETTE["gold"])):
-        pb.add_box((0.07, 0.04, height), (x, y, 0.195 + height * 0.5), tone, bevel=0.0, taper_top=(0.3, 1.0))
-    # Anvil on a stump, a quench tub and hanging tools fill the bay.
-    pb.add_cylinder(0.10, 0.09, 0.14, (0.50, -0.15, 0.21), PALETTE["wood"], vertices=6, bevel=0.0, smooth=False)
-    pb.add_box((0.09, 0.08, 0.05), (0.50, -0.15, 0.30), IRON, bevel=0.0)
-    pb.add_box((0.24, 0.09, 0.05), (0.50, -0.15, 0.345), "#4D504D", bevel=0.0)
-    pb.add_box((0.07, 0.05, 0.03), (0.645, -0.15, 0.35), IRON, rot_euler=(0, 0.3, 0), bevel=0.0)
-    pb.add_cylinder(0.10, 0.11, 0.13, (0.62, 0.30, 0.205), PALETTE["wood_dark"], vertices=6, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.085, 0.085, 0.012, (0.62, 0.30, 0.265), "#668F88", vertices=6, bevel=0.0, smooth=False)
-    pb.add_box((0.42, 0.02, 0.03), (0.50, 0.565, 0.62), PALETTE["wood_dark"], bevel=0.0)
-    for x, length in ((0.38, 0.13), (0.50, 0.16), (0.62, 0.12)):
-        pb.add_box((0.022, 0.018, length), (x, 0.555, 0.60 - length * 0.5), IRON, bevel=0.0)
+        stone_plinth(pb, 1.08, 1.20, 0.235, block=0.24, base_z=0.12 + course * 0.235, center_x=-0.33, phase=course * 2 + 1)
+    box(pb, (1.14, 1.26, 0.06), (-0.33, 0.0, 0.855), PALETTE["bronze"])
+    pb.add_loft([rect_points(-0.33, 0.0, 0.885, 0.60, 0.66), rect_points(-0.33, 0.0, 1.08, 0.40, 0.44)], PALETTE["teal_dark"])
+    box(pb, (0.84, 0.92, 0.035), (-0.33, 0.0, 1.095), PALETTE["bronze_light"])
+    # Upper tier turns a quarter step, so the roof breaks into triangular facets.
+    pb.add_loft([rect_points(-0.33, 0.0, 1.11, 0.38, 0.42), ring_points(-0.33, 0.0, 1.26, 0.30, 0.33, 4, math.pi * 1.5), ring_points(-0.33, 0.0, 1.43, 0.02, 0.02, 4, math.pi * 1.5)], PALETTE["teal_muted"])
+    gem(pb, 0.045, 0.11, (-0.33, 0.0, 1.445), PALETTE["bronze_light"])
+    # Forge stack with a teal glow at its mouth.
+    for course in range(3):
+        box(pb, (0.28 - course * 0.012, 0.28 - course * 0.012, 0.15), (-0.66, 0.34, 0.96 + course * 0.15), STONE_TONES[course % 4])
+    box(pb, (0.32, 0.32, 0.05), (-0.66, 0.34, 1.41), PALETTE["bronze_dark"])
+    box(pb, (0.20, 0.20, 0.03), (-0.66, 0.34, 1.445), PALETTE["teal_light"])
+    # Hearth arch with nebula flames.
+    portal(pb, (-0.33, -0.615, 0.12), 0.50, 0.52, PALETTE["stone_light"], PALETTE["ink"])
+    box(pb, (0.32, 0.05, 0.05), (-0.33, -0.665, 0.155), PALETTE["bronze_dark"])
+    for x, y, height, tone in ((-0.41, -0.665, 0.11, PALETTE["violet"]), (-0.33, -0.665, 0.19, PALETTE["coral"]), (-0.25, -0.665, 0.12, PALETTE["teal"]), (-0.33, -0.685, 0.09, PALETTE["gold_light"])):
+        box(pb, (0.075, 0.04, height), (x, y, 0.18 + height * 0.5), tone, taper=(0.25, 1.0))
+    # Open bay: bronze posts under pitched teal slabs.
+    for sx in (0.26, 0.82):
+        for sy in (-0.58, 0.58):
+            box(pb, (0.09, 0.09, 0.70), (sx, sy, 0.47), PALETTE["bronze_dark"])
+    for index in range(5):
+        box(pb, (0.74, 0.262, 0.03), (0.52, -0.54 + index * 0.27, 0.855), TEAL_TONES[index], rot=(0.0, 0.26, 0.0))
+    for y in (-0.64, 0.64):
+        box(pb, (0.74, 0.06, 0.07), (0.52, y, 0.82), PALETTE["bronze"], rot=(0.0, 0.26, 0.0))
+    # Planetary clockwork: toothed bronze hoop, tilted gold orbit, teal planet.
+    box(pb, (0.06, 0.06, 0.16), (0.52, -0.56, 0.90), PALETTE["bronze_dark"])
+    pb.add_ring(0.27, 0.055, 0.045, (0.52, -0.56, 1.19), PALETTE["bronze_light"], vertices=12, rot_euler=(math.pi * 0.5, 0.0, 0.0))
+    for tooth in range(8):
+        angle = tooth * math.tau / 8 + 0.39
+        box(pb, (0.06, 0.045, 0.06), (0.52 + math.cos(angle) * 0.31, -0.56, 1.19 + math.sin(angle) * 0.31), PALETTE["bronze"], rot=(0.0, -angle, 0.0))
+    pb.add_ring(0.17, 0.035, 0.035, (0.52, -0.56, 1.19), PALETTE["gold"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.75))
+    orb(pb, 0.075, (0.52, -0.56, 1.19), PALETTE["teal"])
+    # Anvil on a slate stump and a quench bowl.
+    cyl(pb, 0.10, 0.09, 0.14, (0.52, -0.12, 0.19), PALETTE["stone"])
+    box(pb, (0.09, 0.08, 0.05), (0.52, -0.12, 0.285), PALETTE["bronze_dark"])
+    box(pb, (0.24, 0.09, 0.05), (0.52, -0.12, 0.335), PALETTE["ink"])
+    box(pb, (0.07, 0.05, 0.03), (0.665, -0.12, 0.34), PALETTE["ink"], rot=(0.0, 0.3, 0.0))
+    cyl(pb, 0.10, 0.12, 0.12, (0.60, 0.30, 0.18), PALETTE["bronze"])
+    cyl(pb, 0.095, 0.095, 0.012, (0.60, 0.30, 0.243), PALETTE["teal_light"])
 
 
 def build_lake_pavilion(pb: PartBuilder):
-    pb.add_box((1.52, 1.32, 0.10), (0.0, 0.0, 0.07), PALETTE["wood_dark"], bevel=0.0)
-    # Deck of separate boards with uneven tones, overhanging the frame.
-    for index in range(9):
-        pb.add_box((1.46 - (index % 2) * 0.03, 0.135, 0.05), (0.0, -0.56 + index * 0.14, 0.15), WOOD_TONES[(index * 3) % 5], bevel=0.0)
-    for sx in (-0.62, 0.62):
-        for sy in (-0.52, 0.52):
-            pb.add_cylinder(0.07, 0.06, 0.78, (sx, sy, 0.54), PALETTE["wood"], vertices=6, bevel=0.0, smooth=False)
-    # Railing with balusters; the front stays open as the entrance.
-    pb.add_box((1.24, 0.05, 0.05), (0.0, 0.52, 0.40), PALETTE["wood"], bevel=0.0)
-    for sx in (-0.62, 0.62):
-        pb.add_box((0.05, 1.04, 0.05), (sx, 0.0, 0.40), PALETTE["wood"], bevel=0.0)
-        pb.add_box((0.36, 0.05, 0.05), (sx * 0.72, -0.52, 0.40), PALETTE["wood"], bevel=0.0)
-        for index in range(5):
-            pb.add_box((0.022, 0.022, 0.20), (sx, -0.38 + index * 0.19, 0.28), PALETTE["wood_dark"], bevel=0.0)
+    # Mirror Lake pavilion: porcelain deck and columns under a teal scale roof.
+    box(pb, (1.52, 1.32, 0.10), (0.0, 0.0, 0.05), PALETTE["stone_dark"])
     for index in range(6):
-        pb.add_box((0.022, 0.022, 0.20), (-0.50 + index * 0.20, 0.52, 0.28), PALETTE["wood_dark"], bevel=0.0)
-    for side in (-1, 1):
+        box(pb, (1.46 - (index % 2) * 0.03, 0.215, 0.05), (0.0, -0.55 + index * 0.22, 0.125), PEARL_TONES[(index * 3) % 5])
+    cyl(pb, 0.24, 0.24, 0.014, (0.0, 0.0, 0.156), PALETTE["teal_light"], n=8)
+    pb.add_ring(0.25, 0.04, 0.02, (0.0, 0.0, 0.158), PALETTE["shell_gold"], vertices=8)
+    for sx in (-0.62, 0.62):
         for sy in (-0.52, 0.52):
-            diagonal_brace(pb, (side * 0.60, 0.76, sy), (side * 0.40, 0.90, sy), PALETTE["wood_dark"])
-    pb.add_box((1.60, 1.40, 0.08), (0.0, 0.0, 0.94), PALETTE["wood"], bevel=0.0)
-    # Hipped roof: overlapping shingles laid radially over two cones.
-    pb.add_cylinder(0.96, 0.42, 0.26, (0.0, 0.0, 1.10), "#667C70", vertices=8, rot_euler=(0.0, 0.0, math.pi * 0.125), bevel=0.0, smooth=False, scale_xy=(1.0, 0.88))
-    pb.add_cylinder(0.44, 0.06, 0.20, (0.0, 0.0, 1.30), "#536B5F", vertices=8, rot_euler=(0.0, 0.0, math.pi * 0.125), bevel=0.0, smooth=False, scale_xy=(1.0, 0.88))
-    greens = ("#667C70", "#5E7468", "#72897C", "#536B5F", "#667C70")
-    for ring, (radius, z, length, width, count, slope) in enumerate(((0.82, 1.052, 0.31, 0.27, 20, 0.449), (0.56, 1.178, 0.31, 0.26, 14, 0.449), (0.26, 1.308, 0.40, 0.16, 10, 0.484))):
+            column(pb, sx, sy, 0.15, 0.76, shaft=PALETTE["cream"], band=PALETTE["teal_muted"])
+    # Low rail; the front stays open as the entrance.
+    box(pb, (1.24, 0.05, 0.05), (0.0, 0.52, 0.40), PALETTE["cream_shadow"])
+    for sx in (-0.62, 0.62):
+        box(pb, (0.05, 1.04, 0.05), (sx, 0.0, 0.40), PALETTE["cream_shadow"])
+        box(pb, (0.36, 0.05, 0.05), (sx * 0.72, -0.52, 0.40), PALETTE["cream_shadow"])
+        for index in range(5):
+            box(pb, (0.03, 0.03, 0.20), (sx, -0.38 + index * 0.19, 0.28), PALETTE["teal_dark"])
+    for index in range(6):
+        box(pb, (0.03, 0.03, 0.20), (-0.50 + index * 0.20, 0.52, 0.28), PALETTE["teal_dark"])
+    box(pb, (1.60, 1.40, 0.07), (0.0, 0.0, 0.945), PALETTE["cream_warm"])
+    box(pb, (1.52, 1.32, 0.03), (0.0, 0.0, 0.995), PALETTE["shell_gold"])
+    # Hipped roof: overlapping scales laid radially over two cones.
+    cyl(pb, 0.96, 0.42, 0.26, (0.0, 0.0, 1.11), PALETTE["teal_dark"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.88))
+    cyl(pb, 0.44, 0.06, 0.20, (0.0, 0.0, 1.31), PALETTE["teal_muted"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.88))
+    scales = (PALETTE["teal_dark"], PALETTE["teal_muted"], PALETTE["teal"], PALETTE["teal_muted"], PALETTE["teal_light"])
+    for ring, (radius, z, length, width, count, slope) in enumerate(((0.82, 1.062, 0.31, 0.27, 20, 0.449), (0.56, 1.188, 0.31, 0.26, 14, 0.449), (0.26, 1.318, 0.40, 0.16, 10, 0.484))):
         for index in range(count):
             angle = (index + ring * 0.5) * math.tau / count
-            pb.add_box((length, width, 0.024), (math.cos(angle) * radius, math.sin(angle) * radius * 0.88, z), greens[(index * 2 + ring) % 5], rot_euler=(0, slope, angle), bevel=0.0)
-    pb.add_sphere(0.06, (0.0, 0.0, 1.38), PALETTE["gold"], subdivisions=1, smooth=False)
+            box(pb, (length, width, 0.024), (math.cos(angle) * radius, math.sin(angle) * radius * 0.88, z), scales[(index * 2 + ring) % 5], rot=(0.0, slope, angle))
+    orb(pb, 0.065, (0.0, 0.0, 1.385), PALETTE["gold_light"])
 
 
 def build_tree_round(pb: PartBuilder):
-    # Root flare reads as a planted tree; offset clumps in three greens break the ball silhouette.
-    pb.add_cylinder(0.175, 0.118, 0.18, (0.0, 0.0, 0.09), PALETTE["nature_wood"], vertices=6, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.118, 0.09, 0.54, (0.0, 0.0, 0.44), PALETTE["nature_wood"], vertices=6, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.065, 0.035, 0.46, (-0.16, -0.03, 0.72), PALETTE["nature_wood"], vertices=6, rot_euler=(0, -0.65, 0), bevel=0.0, smooth=False)
-    pb.add_cylinder(0.06, 0.03, 0.42, (0.16, 0.08, 0.76), PALETTE["nature_wood"], vertices=6, rot_euler=(0, 0.70, 0), bevel=0.0, smooth=False)
+    # Teal dream tree: root flare, faceted crown clumps and pale gold star buds.
+    cyl(pb, 0.175, 0.118, 0.18, (0.0, 0.0, 0.09), PALETTE["nature_wood"])
+    cyl(pb, 0.118, 0.09, 0.54, (0.0, 0.0, 0.44), PALETTE["nature_wood"])
+    cyl(pb, 0.065, 0.035, 0.46, (-0.16, -0.03, 0.72), PALETTE["nature_wood"], rot=(0.0, -0.65, 0.0))
+    cyl(pb, 0.06, 0.03, 0.42, (0.16, 0.08, 0.76), PALETTE["nature_wood"], rot=(0.0, 0.70, 0.0))
     pb.add_foliage(0.31, (-0.25, -0.05, 0.98), PALETTE["nature_leaf_dark"], scale=(1.15, 1.0, 0.84), seed=1)
     pb.add_foliage(0.32, (0.21, 0.12, 1.02), PALETTE["nature_leaf_dark"], scale=(1.08, 1.05, 0.86), seed=2)
     pb.add_foliage(0.31, (0.0, 0.02, 1.24), PALETTE["nature_leaf"], scale=(1.15, 1.05, 0.88), seed=3)
-    pb.add_foliage(0.26, (-0.10, -0.20, 1.08), PALETTE["nature_leaf_light"], scale=(1.1, 0.95, 0.82), seed=4)
-    pb.add_foliage(0.22, (0.30, -0.14, 0.94), PALETTE["nature_leaf_light"], scale=(1.1, 1.0, 0.82), seed=5)
+    pb.add_foliage(0.26, (-0.10, -0.20, 1.08), PALETTE["nature_leaf_light"], scale=(1.1, 0.95, 0.82), seed=4, detail=1)
+    pb.add_foliage(0.22, (0.30, -0.14, 0.94), PALETTE["nature_leaf_light"], scale=(1.1, 1.0, 0.82), seed=5, detail=1)
+    for index, (x, y, z) in enumerate(((-0.30, -0.28, 1.12), (0.12, -0.26, 1.30), (0.38, -0.20, 1.10), (-0.08, 0.10, 1.50))):
+        gem(pb, 0.05, 0.10, (x, y, z), PALETTE["pale_gold_light"], phase=index * 0.5)
 
 
 def build_tree_layered(pb: PartBuilder):
-    pb.add_cylinder(0.18, 0.12, 0.52, (0.0, 0.0, 0.26), PALETTE["nature_wood"], vertices=7, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.55, 0.18, 0.56, (0.0, 0.0, 0.68), PALETTE["nature_leaf_dark"], vertices=7, bevel=0.0, segments=0, smooth=False)
-    pb.add_cylinder(0.44, 0.14, 0.52, (0.0, 0.0, 1.08), PALETTE["nature_leaf"], vertices=7, bevel=0.0, segments=0, smooth=False)
-    pb.add_cylinder(0.32, 0.03, 0.48, (0.0, 0.0, 1.48), PALETTE["nature_leaf_light"], vertices=7, bevel=0.0, segments=0, smooth=False)
+    # Lavender star pine: each tier turns against the one below.
+    cyl(pb, 0.18, 0.12, 0.52, (0.0, 0.0, 0.26), PALETTE["nature_wood"], n=7)
+    tiers = ((0.55, 0.18, 0.40, 0.96, PALETTE["lavender_leaf_dark"]), (0.44, 0.14, 0.82, 1.34, PALETTE["lavender_leaf"]), (0.32, 0.03, 1.24, 1.72, PALETTE["lavender_leaf_light"]))
+    for index, (wide, narrow, low, high, tone) in enumerate(tiers):
+        turn = index * math.pi / 6
+        pb.add_loft([ring_points(0.0, 0.0, low, wide, wide, 6, turn), ring_points(0.0, 0.0, high, narrow, narrow, 6, turn + math.pi / 6)], tone)
+    gem(pb, 0.07, 0.15, (0.0, 0.0, 1.74), PALETTE["pale_gold_light"])
 
 
 def build_tree_slender(pb: PartBuilder):
-    pb.add_cylinder(0.14, 0.10, 0.50, (0.0, 0.0, 0.25), PALETTE["nature_wood"], vertices=7, bevel=0.0, smooth=False)
-    pb.add_foliage(0.35, (0.0, 0.0, 1.02), PALETTE["nature_leaf"], scale=(0.95, 0.95, 1.65))
-    pb.add_foliage(0.26, (0.0, 0.0, 1.32), PALETTE["nature_leaf_light"], scale=(0.85, 0.85, 1.15))
+    # Silver-blue cypress: a twisted spindle in three bands.
+    cyl(pb, 0.14, 0.10, 0.50, (0.0, 0.0, 0.25), PALETTE["nature_wood"], n=7)
+    profile = ((0.42, 0.12), (0.68, 0.32), (0.96, 0.35), (1.24, 0.26), (1.46, 0.12), (1.60, 0.02))
+    rings = [ring_points(0.0, 0.0, z, r, r, 6, index * math.pi / 6) for index, (z, r) in enumerate(profile)]
+    for index, tone in enumerate((PALETTE["silver_leaf_dark"], PALETTE["silver_leaf_dark"], PALETTE["silver_leaf"], PALETTE["silver_leaf"], PALETTE["silver_leaf_light"])):
+        pb.add_loft(rings[index:index + 2], tone)
 
 
 def build_tree_young(pb: PartBuilder):
-    pb.add_cylinder(0.10, 0.06, 0.64, (0.0, 0.0, 0.32), PALETTE["nature_wood"], vertices=7, bevel=0.0, smooth=False)
-    pb.add_foliage(0.24, (0.0, 0.0, 0.92), PALETTE["nature_leaf_light"])
-    pb.add_foliage(0.18, (-0.16, 0.04, 0.72), PALETTE["nature_leaf"])
-    pb.add_foliage(0.17, (0.16, -0.04, 0.78), PALETTE["nature_leaf"])
+    # Star coral sapling.
+    cyl(pb, 0.10, 0.06, 0.64, (0.0, 0.0, 0.32), PALETTE["nature_wood"], n=7)
+    pb.add_foliage(0.24, (0.0, 0.0, 0.92), PALETTE["coral_leaf_light"])
+    pb.add_foliage(0.18, (-0.16, 0.04, 0.72), PALETTE["coral_leaf"], detail=1)
+    pb.add_foliage(0.17, (0.16, -0.04, 0.78), PALETTE["coral_leaf_dark"], detail=1)
+    for x, y, z in ((-0.12, -0.16, 0.98), (0.14, -0.14, 0.86)):
+        gem(pb, 0.04, 0.08, (x, y, z), PALETTE["pale_gold_light"])
 
 
 def build_bush(pb: PartBuilder):
-    pb.add_cylinder(0.035, 0.02, 0.19, (0.0, 0.0, 0.095), PALETTE["nature_wood"], vertices=6, bevel=0.0, smooth=False)
+    cyl(pb, 0.035, 0.02, 0.19, (0.0, 0.0, 0.095), PALETTE["nature_wood"])
     pb.add_foliage(0.19, (-0.13, 0.02, 0.19), PALETTE["nature_leaf_dark"], scale=(1.0, 0.95, 0.9))
-    pb.add_foliage(0.18, (0.10, 0.05, 0.24), PALETTE["nature_leaf"])
-    pb.add_foliage(0.13, (0.22, -0.06, 0.14), PALETTE["nature_leaf_light"])
+    pb.add_foliage(0.18, (0.10, 0.05, 0.24), PALETTE["lavender_leaf"], detail=1)
+    pb.add_foliage(0.13, (0.22, -0.06, 0.14), PALETTE["nature_leaf_light"], detail=1)
+    for x, y, z in ((-0.14, -0.12, 0.30), (0.12, -0.10, 0.34)):
+        gem(pb, 0.035, 0.07, (x, y, z), PALETTE["pale_gold_light"])
 
 
 def build_flower_bed(pb: PartBuilder):
-    pb.add_box((0.68, 0.48, 0.09), (0.0, 0.0, 0.045), PALETTE["nature_wood"], bevel=0.015)
+    # Slate planter of star blossoms.
+    box(pb, (0.68, 0.48, 0.09), (0.0, 0.0, 0.045), PALETTE["stone"])
     pb.add_foliage(0.28, (0.0, 0.0, 0.10), PALETTE["nature_leaf_dark"], scale=(1.1, 0.75, 0.38))
-    flower_specs = [
-        ((-0.18, -0.08, 0.20), PALETTE["coral"]),
-        ((0.0, -0.10, 0.21), PALETTE["gold"]),
-        ((0.18, -0.06, 0.20), PALETTE["violet"]),
-        ((-0.10, 0.08, 0.21), PALETTE["blossom_pink"]),
-        ((0.12, 0.08, 0.20), PALETTE["blossom_white"]),
-    ]
-    for pos, col in flower_specs:
-        pb.add_sphere(0.055, pos, col, subdivisions=1, scale=(1.2, 1.2, 0.65), smooth=False)
-        pb.add_sphere(0.025, (pos[0], pos[1], pos[2] + 0.02), PALETTE["gold_light"], subdivisions=1, smooth=False)
+    blossoms = (
+        ((-0.18, -0.08, 0.215), PALETTE["coral_leaf_light"]),
+        ((0.0, -0.10, 0.225), PALETTE["pale_gold_light"]),
+        ((0.18, -0.06, 0.215), PALETTE["lavender_leaf_light"]),
+        ((-0.10, 0.08, 0.225), PALETTE["star_blue_light"]),
+        ((0.12, 0.08, 0.215), PALETTE["blossom_white"]),
+    )
+    for index, (position, tone) in enumerate(blossoms):
+        gem(pb, 0.065, 0.055, position, tone, phase=index * 0.6)
+        orb(pb, 0.022, (position[0], position[1], position[2] + 0.02), PALETTE["gold"])
 
 
 def build_grass_tuft(pb: PartBuilder):
     # Five angular blades stay within the 160-triangle budget.
-    blades = [
-        ((0.0, 0.0, 0.09), (0.045, 0.035, 0.18), (0.0, 0.0, 0.0), PALETTE["nature_leaf"], 0.0),
-        ((-0.05, -0.02, 0.08), (0.04, 0.03, 0.15), (0.12, -0.28, 0.2), PALETTE["nature_leaf_light"], 0.0),
-        ((0.05, 0.02, 0.08), (0.04, 0.03, 0.15), (-0.12, 0.28, -0.2), PALETTE["nature_leaf_dark"], 0.0),
-        ((0.0, -0.04, 0.07), (0.038, 0.03, 0.13), (0.25, 0.05, 0.0), PALETTE["nature_leaf"], 0.0),
-        ((0.0, 0.04, 0.07), (0.038, 0.03, 0.13), (-0.25, -0.05, 0.0), PALETTE["nature_leaf_light"], 0.0),
-    ]
-    for center, size, rot, col, bev in blades:
-        pb.add_box(size, center, col, rot_euler=rot, bevel=bev, segments=1 if bev > 0 else 0, taper_top=(0.25, 0.35))
+    blades = (
+        ((0.0, 0.0, 0.09), (0.045, 0.035, 0.18), (0.0, 0.0, 0.0), PALETTE["nature_leaf"]),
+        ((-0.05, -0.02, 0.08), (0.04, 0.03, 0.15), (0.12, -0.28, 0.2), PALETTE["silver_leaf"]),
+        ((0.05, 0.02, 0.08), (0.04, 0.03, 0.15), (-0.12, 0.28, -0.2), PALETTE["lavender_leaf"]),
+        ((0.0, -0.04, 0.07), (0.038, 0.03, 0.13), (0.25, 0.05, 0.0), PALETTE["nature_leaf_light"]),
+        ((0.0, 0.04, 0.07), (0.038, 0.03, 0.13), (-0.25, -0.05, 0.0), PALETTE["nature_leaf_dark"]),
+    )
+    for center, size, rot, tone in blades:
+        box(pb, size, center, tone, rot=rot, taper=(0.25, 0.35))
 
 
 def build_mushroom(pb: PartBuilder):
-    # Strictly <= 160 triangles: 3 mushrooms with 6-sided stems + 8-sided low-poly dome caps = 144 tris
-    mushrooms = [
-        ((0.0, 0.0, 0.06), 0.03, 0.12, 0.078, 0.065, PALETTE["wood_light"]),
-        ((-0.07, -0.04, 0.04), 0.022, 0.08, 0.052, 0.045, "#A8725B"),
-        ((0.07, 0.03, 0.045), 0.024, 0.09, 0.058, 0.050, PALETTE["wood"]),
-    ]
-    for (x, y, z), sr, sh, cr, ch, cap_col in mushrooms:
-        pb.add_cylinder(sr, sr * 0.82, sh, (x, y, z), PALETTE["cream"], vertices=6, bevel=0.0, segments=0)
-        pb.add_cylinder(cr, cr * 0.38, ch, (x, y, z + sh * 0.55), cap_col, vertices=8, bevel=0.0, segments=0)
+    # Three glow caps: 6-sided stems and 8-sided caps, 144 triangles.
+    mushrooms = (
+        ((0.0, 0.0, 0.06), 0.03, 0.12, 0.078, 0.065, PALETTE["lavender_leaf_light"]),
+        ((-0.07, -0.04, 0.04), 0.022, 0.08, 0.052, 0.045, PALETTE["coral_leaf_light"]),
+        ((0.07, 0.03, 0.045), 0.024, 0.09, 0.058, 0.050, PALETTE["silver_leaf_light"]),
+    )
+    for (x, y, z), stem_radius, stem_height, cap_radius, cap_height, tone in mushrooms:
+        cyl(pb, stem_radius, stem_radius * 0.82, stem_height, (x, y, z), PALETTE["cream"])
+        cyl(pb, cap_radius, cap_radius * 0.38, cap_height, (x, y, z + stem_height * 0.55), tone, n=8)
 
 
 def build_pebbles(pb: PartBuilder):
-    # Four irregular stones stay within the 160-triangle budget.
-    stones = [
+    # Three slate stones and one pearl shell chip.
+    stones = (
         ((-0.04, -0.02, 0.024), 0.058, 0.042, PALETTE["nature_stone"], (1.0, 0.85)),
-        ((0.06, 0.03, 0.020), 0.044, 0.036, PALETTE["nature_stone_light"], (0.95, 0.82)),
+        ((0.06, 0.03, 0.020), 0.044, 0.036, PALETTE["cream"], (0.95, 0.82)),
         ((-0.03, 0.06, 0.018), 0.034, 0.030, PALETTE["nature_stone_dark"], (0.90, 0.80)),
-        ((0.05, -0.05, 0.016), 0.032, 0.028, PALETTE["nature_stone"], (1.0, 0.88)),
-    ]
-    for pos, r, h, col, sxy in stones:
-        pb.add_rock_poly(r, pos, col, scale=(sxy[0], sxy[1], h / r), seed=int(r * 1000), bevel=0.0)
+        ((0.05, -0.05, 0.016), 0.032, 0.028, PALETTE["nature_stone_light"], (1.0, 0.88)),
+    )
+    for position, radius, height, tone, sxy in stones:
+        pb.add_rock_poly(radius, position, tone, scale=(sxy[0], sxy[1], height / radius), seed=int(radius * 1000), bevel=0.0)
 
 
 def build_fence(pb: PartBuilder):
-    # Hand-split look: posts lean slightly and each rail bends once where two mirrored lengths meet.
+    # Star-line fence: leaning slate posts with star caps, moonstone rails that bend where two lengths meet.
     for px, lean in ((-0.42, 0.05), (0.42, -0.04)):
-        pb.add_box((0.075, 0.075, 0.45), (px, 0.0, 0.225), PALETTE["wood_dark"], rot_euler=(0.03, lean, 0), bevel=0.0, taper_top=(0.72, 0.72))
-    for z, tilt, tone in ((0.33, 0.022, PALETTE["wood_light"]), (0.17, -0.028, PALETTE["wood"])):
+        box(pb, (0.075, 0.075, 0.40), (px, 0.0, 0.20), PALETTE["stone"], rot=(0.03, lean, 0.0), taper=(0.72, 0.72))
+        gem(pb, 0.04, 0.085, (px + lean * 0.4, 0.0, 0.415), PALETTE["gold_light"])
+    for z, tilt, tone in ((0.31, 0.022, PALETTE["wood_light"]), (0.16, -0.028, PALETTE["wood"])):
         for side in (-1, 1):
-            pb.add_box((0.53, 0.04, 0.06), (side * 0.25, -0.035, z), tone, rot_euler=(0, side * tilt, 0), bevel=0.0)
+            box(pb, (0.53, 0.04, 0.06), (side * 0.25, -0.035, z), tone, rot=(0.0, side * tilt, 0.0))
 
 
 def build_rock_small(pb: PartBuilder):
@@ -1196,198 +1242,268 @@ def build_rock_small(pb: PartBuilder):
 def build_rock_large(pb: PartBuilder):
     pb.add_rock_poly(0.36, (-0.04, 0.0, 0.24), PALETTE["nature_stone"], scale=(1.05, 0.92, 0.76), seed=7, bevel=0.0)
     pb.add_rock_poly(0.22, (0.16, -0.08, 0.14), PALETTE["nature_stone_dark"], scale=(0.95, 0.85, 0.68), seed=11, bevel=0.0)
+    gem(pb, 0.06, 0.30, (0.20, -0.16, 0.26), PALETTE["violet"], n=5)
 
 
 def build_streetlight(pb: PartBuilder):
-    # Glass lantern in an iron frame: bright panes, dark corners and cap read as a real lamp at game size.
-    iron = "#50534C"
-    pb.add_cylinder(0.08, 0.065, 0.14, (0.0, 0.0, 0.07), PALETTE["stone_dark"], vertices=6, bevel=0.0, smooth=False)
-    pb.add_box((0.075, 0.075, 0.76), (0.0, 0.0, 0.50), PALETTE["wood_dark"], bevel=0.0, taper_top=(0.74, 0.74))
-    pb.add_box((0.24, 0.042, 0.042), (0.09, 0.0, 0.90), iron, bevel=0.0)
-    pb.add_box((0.03, 0.03, 0.12), (0.06, 0.0, 0.84), iron, rot_euler=(0, 0.7, 0), bevel=0.0)
-    pb.add_box((0.012, 0.012, 0.05), (0.18, 0.0, 0.86), iron, bevel=0.0)
-    pb.add_cylinder(0.062, 0.05, 0.14, (0.18, 0.0, 0.74), PALETTE["gold"], vertices=4, bevel=0.0, smooth=False)
-    for corner in range(4):
-        angle = math.pi * 0.25 + corner * math.pi * 0.5
-        pb.add_box((0.012, 0.012, 0.15), (0.18 + math.cos(angle) * 0.052, math.sin(angle) * 0.052, 0.74), iron, bevel=0.0)
-    pb.add_cylinder(0.052, 0.03, 0.02, (0.18, 0.0, 0.66), iron, vertices=4, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.088, 0.02, 0.06, (0.18, 0.0, 0.84), iron, vertices=4, bevel=0.0, smooth=False)
+    # Starlight lantern: a star gem hung from a crescent hook on a porcelain post.
+    box(pb, (0.22, 0.22, 0.05), (-0.09, 0.0, 0.025), PALETTE["stone_dark"])
+    cyl(pb, 0.08, 0.065, 0.09, (-0.09, 0.0, 0.095), PALETTE["stone"])
+    box(pb, (0.065, 0.065, 0.66), (-0.09, 0.0, 0.47), PALETTE["cream"], taper=(0.72, 0.72))
+    for z in (0.26, 0.66):
+        box(pb, (0.075, 0.075, 0.028), (-0.09, 0.0, z), PALETTE["shell_gold"])
+    arc_band(pb, (0.0, 0.0, 0.80), 0.092, 0.045, 0.04, math.radians(196), math.radians(-12), PALETTE["bronze_light"], n=7, taper=True)
+    box(pb, (0.014, 0.014, 0.05), (0.085, 0.0, 0.775), PALETTE["bronze_dark"])
+    cyl(pb, 0.02, 0.058, 0.03, (0.085, 0.0, 0.745), PALETTE["bronze_dark"], n=4)
+    gem(pb, 0.062, 0.15, (0.085, 0.0, 0.665), PALETTE["gold_light"])
+    cyl(pb, 0.04, 0.012, 0.03, (0.085, 0.0, 0.585), PALETTE["bronze_dark"], n=4)
+    gem(pb, 0.028, 0.06, (-0.09, 0.0, 0.83), PALETTE["gold"])
 
 
 def build_bench(pb: PartBuilder):
-    for lx in (-0.33, 0.33):
-        pb.add_box((0.07, 0.28, 0.22), (lx, 0.0, 0.11), PALETTE["wood_dark"], bevel=0.008)
-        pb.add_box((0.06, 0.06, 0.26), (lx, 0.12, 0.32), PALETTE["wood_dark"], bevel=0.008)
-    pb.add_box((0.80, 0.12, 0.05), (0.0, -0.08, 0.22), PALETTE["wood_light"], bevel=0.0)
-    pb.add_box((0.80, 0.12, 0.05), (0.0, 0.08, 0.22), PALETTE["wood"], bevel=0.0)
-    pb.add_box((0.80, 0.05, 0.075), (0.0, 0.13, 0.32), PALETTE["wood_light"], bevel=0.0)
-    pb.add_box((0.80, 0.05, 0.075), (0.0, 0.13, 0.41), PALETTE["wood"], bevel=0.0)
+    # Porcelain seat and back slab on slate feet.
+    for lx in (-0.30, 0.30):
+        box(pb, (0.10, 0.30, 0.20), (lx, 0.0, 0.10), PALETTE["stone"])
+        box(pb, (0.07, 0.07, 0.24), (lx, 0.135, 0.32), PALETTE["stone_dark"])
+    box(pb, (0.80, 0.31, 0.06), (0.0, -0.02, 0.23), PALETTE["cream"])
+    box(pb, (0.80, 0.055, 0.19), (0.0, 0.145, 0.355), PALETTE["cream_warm"], taper=(0.94, 1.0))
+    box(pb, (0.56, 0.014, 0.02), (0.0, 0.115, 0.36), PALETTE["shell_gold"])
+    box(pb, (0.05, 0.016, 0.05), (0.0, 0.113, 0.36), PALETTE["gold"], rot=(0.0, math.pi * 0.25, 0.0))
+    box(pb, (0.76, 0.02, 0.02), (0.0, -0.172, 0.215), PALETTE["shell_gold"])
 
 
 def build_well(pb: PartBuilder):
-    # Curb from individual blocks in two courses so masonry reads, with a bucket and rope hanging from the winch.
+    # Star spring altar: slate curb under a porcelain rim, shell shards arching over a floating star.
     blocks = 10
     for course, (z, height) in enumerate(((0.09, 0.18), (0.25, 0.14))):
         for block in range(blocks):
             angle = (block + course * 0.5) * math.tau / blocks
-            tone = (PALETTE["stone"], PALETTE["stone_light"], PALETTE["stone_dark"])[(block * 7 + course * 2) % 3]
-            pb.add_box((0.21, 0.13, height), (math.cos(angle) * 0.31, math.sin(angle) * 0.31, z), tone, rot_euler=(0, 0, angle + math.pi * 0.5), bevel=0.0)
-    pb.add_cylinder(0.27, 0.27, 0.02, (0.0, 0.0, 0.22), "#668F88", vertices=8, bevel=0.0, smooth=False)
-    for px in (-0.33, 0.33):
-        pb.add_box((0.075, 0.075, 0.50), (px, 0.0, 0.53), PALETTE["wood_dark"], bevel=0.0)
-        pb.add_box((0.05, 0.22, 0.05), (px, 0.0, 0.70), PALETTE["wood"], bevel=0.0)
-    pb.add_cylinder(0.035, 0.035, 0.62, (0.0, 0.0, 0.56), PALETTE["wood_light"], vertices=6, rot_euler=(0.0, math.pi * 0.5, 0.0), bevel=0.0, smooth=False)
-    pb.add_box((0.018, 0.018, 0.16), (0.08, 0.0, 0.47), PALETTE["cream_shadow"], bevel=0.0)
-    pb.add_cylinder(0.05, 0.065, 0.09, (0.08, 0.0, 0.36), PALETTE["wood"], vertices=6, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.068, 0.068, 0.014, (0.08, 0.0, 0.39), "#50534C", vertices=6, bevel=0.0, smooth=False)
-    pb.add_box((0.74, 0.05, 0.05), (0.0, 0.0, 0.915), PALETTE["wood_dark"], bevel=0.0)
-    slope = math.atan2(0.24, 0.36)
-    for side in (-1, 1):
-        for row in range(3):
-            y = side * (0.05 + row * 0.13)
-            z = 0.66 + 0.24 * (1 - abs(y) / 0.36)
-            for column in range(4):
-                tone = PALETTE["wood_light"] if (row + column) % 2 else PALETTE["wood"]
-                pb.add_box((0.195, 0.145, 0.018), (-0.30 + column * 0.20 + (row % 2) * 0.03, y, z), tone, rot_euler=(-side * slope, 0, 0), bevel=0.0)
+            tones = PEARL_TONES if course else STONE_TONES
+            box(pb, (0.21, 0.13, height), (math.cos(angle) * 0.31, math.sin(angle) * 0.31, z), tones[(block * 7 + course * 2) % 3], rot=(0.0, 0.0, angle + math.pi * 0.5))
+    cyl(pb, 0.27, 0.27, 0.02, (0.0, 0.0, 0.25), PALETTE["teal_light"], n=8)
+    gem(pb, 0.06, 0.14, (0.0, 0.0, 0.44), PALETTE["gold_light"])
+    arc_band(pb, (0.0, 0.0, 0.30), 0.345, 0.07, 0.16, math.radians(176), math.radians(104), PALETTE["cream"], n=5)
+    arc_band(pb, (0.0, 0.0, 0.30), 0.345, 0.07, 0.16, math.radians(4), math.radians(64), PALETTE["cream_warm"], n=4)
+    arc_band(pb, (0.0, 0.0, 0.30), 0.385, 0.014, 0.05, math.radians(170), math.radians(108), PALETTE["gold"], n=5)
+    arc_band(pb, (0.0, 0.0, 0.30), 0.385, 0.014, 0.05, math.radians(10), math.radians(60), PALETTE["gold"], n=4)
+    arc_band(pb, (0.03, 0.0, 0.72), 0.06, 0.04, 0.035, math.radians(150), math.radians(390), PALETTE["gold"], n=7, taper=True)
 
 
 def build_festival_stage(pb: PartBuilder):
+    # Night of Constellations altar: star-map floor between two pillars of light.
+    box(pb, (1.80, 1.20, 0.08), (0.0, 0.0, 0.04), PALETTE["stone_dark"])
+    box(pb, (1.72, 1.12, 0.10), (0.0, 0.0, 0.13), PALETTE["cream_shadow"])
     for i in range(6):
-        pb.add_box((1.80, 0.18, 0.16), (0.0, -0.50 + i * 0.20, 0.12), PALETTE["wood"] if i % 2 else PALETTE["wood_light"], bevel=0.0)
-    pb.add_box((1.72, 1.12, 0.08), (0.0, 0.0, 0.04), PALETTE["wood_dark"], bevel=0.01)
+        box(pb, (1.64, 0.172, 0.03), (0.0, -0.435 + i * 0.174, 0.195), PALETTE["indigo"] if i % 2 else PALETTE["indigo_light"])
+    for sy in (-1, 1):
+        box(pb, (1.72, 0.035, 0.035), (0.0, sy * 0.5425, 0.1975), PALETTE["shell_gold"])
+    for sx in (-1, 1):
+        box(pb, (0.035, 1.05, 0.035), (sx * 0.8425, 0.0, 0.1975), PALETTE["shell_gold"])
+    cyl(pb, 0.17, 0.17, 0.012, (0.0, -0.02, 0.214), PALETTE["teal"], n=8)
+    stars = [(-0.64, -0.30), (-0.38, 0.02), (-0.58, 0.28), (-0.38, 0.02), (0.0, -0.02), (0.36, -0.26), (0.66, -0.06), (0.40, 0.26), (0.0, -0.02)]
+    inlay(pb, stars, 0.214, PALETTE["gold"])
+    for index, (x, y) in enumerate(stars[:8]):
+        if index != 3:
+            gem(pb, 0.05, 0.04, (x, y, 0.225), PALETTE["gold_light"], phase=index * 0.5)
     for px in (-0.80, 0.80):
-        pb.add_box((0.10, 0.10, 0.82), (px, 0.50, 0.58), PALETTE["wood_dark"], bevel=0.012)
-    pb.add_box((1.70, 0.06, 0.06), (0.0, 0.50, 0.94), PALETTE["wood"], bevel=0.008)
-    flag_cols = ["#B47A65", "#B6A06A", "#6F8B78", "#81767D", "#B47A65", "#B6A06A"]
-    for i, col in enumerate(flag_cols):
-        fx = -0.60 + i * 0.24
-        pb.add_box((0.15, 0.04, 0.15), (fx, 0.50, 0.82 - (0.04 if i in (2, 3) else 0.0)), col, bevel=0.006, taper_top=(0.25, 1.0))
+        column(pb, px, 0.50, 0.21, 0.60, radius=0.055)
+        box(pb, (0.06, 0.06, 0.15), (px, 0.50, 0.885), PALETTE["gold_light"], taper=(0.3, 0.3))
+        gem(pb, 0.04, 0.09, (px, 0.50, 0.955), PALETTE["gold"])
+    # A line of lights sags between the pillar tops.
+    lights = (PALETTE["gold"], PALETTE["violet"], PALETTE["teal"], PALETTE["coral"])
+    line = [(-0.76 + i * 0.19, 0.80 - 0.14 * (1.0 - ((-0.76 + i * 0.19) / 0.76) ** 2)) for i in range(9)]
+    vein(pb, line, 0.50, PALETTE["shell_gold"], thickness=0.014, proud=0.014)
+    for index, (x, z) in enumerate(line[1:-1]):
+        gem(pb, 0.04, 0.09, (x, 0.50, z - 0.05), lights[index % 4])
 
 
 def build_memory_gate(pb: PartBuilder):
-    for px in (-0.55, 0.55):
-        pb.add_box((0.30, 0.50, 0.14), (px, 0.0, 0.07), PALETTE["stone_dark"], bevel=0.015)
-        pb.add_box((0.26, 0.42, 1.06), (px, 0.0, 0.67), PALETTE["stone"], bevel=0.018)
-        pb.add_box((0.30, 0.48, 0.12), (px, 0.0, 1.24), PALETTE["stone_light"], bevel=0.015)
-        for z in (0.43, 0.78, 1.08):
-            pb.add_box((0.262, 0.425, 0.018), (px, 0.0, z), PALETTE["stone_dark"], bevel=0.0)
-    pb.add_box((1.40, 0.50, 0.24), (0.0, 0.0, 1.42), PALETTE["stone"], bevel=0.02)
-    pb.add_box((1.32, 0.44, 0.08), (0.0, 0.0, 1.56), PALETTE["stone_light"], bevel=0.015)
+    # Gate of Memory: two halves of one cracked pearl eggshell face each other. Belly at the ground,
+    # crown broken open in interlocking teeth; night-indigo lining inside, gold in every crack.
+    def outline(a):
+        return 0.70 * math.cos(a) ** 0.62, 1.52 * math.sin(a) ** 0.92
+
+    for side, end, reach_outer, reach_inner in ((-1, math.radians(80.0), 0.21, 0.10), (1, math.radians(72.0), 0.09, 0.19)):
+        box(pb, (0.30, 0.50, 0.10), (side * 0.55, 0.0, 0.05), PALETTE["stone_dark"])
+        steps = 9
+        shell, lining = [], []
+        for i in range(steps + 1):
+            a = end * i / steps
+            c, s = math.cos(a), math.sin(a)
+            xo, zo = outline(a)
+            thick, half = 0.27 - 0.13 * s, 0.25 - 0.08 * s
+            xm, zm = xo - (thick - 0.07) * c, zo - (thick - 0.07) * s
+            xi, zi = xo - thick * c, zo - thick * s
+            bulge = 0.06 * s * s  # squared so the belly never widens past the 1.40 m footprint
+            shell.append([(side * xo, -half, zo), (side * (xo + bulge * c), 0.0, zo + bulge * s), (side * xo, half, zo), (side * xm, half, zm), (side * xm, -half, zm)])
+            lining.append([(side * xm, -half + 0.03, zm), (side * xm, half - 0.03, zm), (side * xi, half - 0.03, zi), (side * xi, -half + 0.03, zi)])
+        pb.add_loft(shell, PALETTE["cream"])
+        pb.add_loft(lining, PALETTE["indigo_light"])
+
+        # Broken rim: a gold seam, then two teeth. The halves trade long and short so the crack interlocks.
+        (x0, z0), (x1, z1) = outline(end), outline(end + 0.02)
+        length = math.hypot(x1 - x0, z1 - z0)
+        tx, tz = side * (x1 - x0) / length, (z1 - z0) / length
+        outer, inner = (shell[-1][0][0], shell[-1][0][2]), (lining[-1][3][0], lining[-1][3][2])
+        middle = ((outer[0] + inner[0]) * 0.5, (outer[1] + inner[1]) * 0.5)
+        half = 0.25 - 0.08 * math.sin(end)
+
+        def prism(points, tone, depth):
+            pb.add_loft([[(x, -depth, z) for x, z in points], [(x, depth, z) for x, z in points]], tone)
+
+        def onward(point, distance):
+            return point[0] + tx * distance, point[1] + tz * distance
+
+        prism([outer, inner, onward(inner, 0.02), onward(outer, 0.02)], PALETTE["gold"], half)
+        for start, stop, reach, tone in ((outer, middle, reach_outer, PALETTE["cream"]), (middle, inner, reach_inner, PALETTE["cream_warm"])):
+            apex = onward((start[0] * 0.6 + stop[0] * 0.4, start[1] * 0.6 + stop[1] * 0.4), 0.02 + reach)
+            prism([onward(start, 0.02), onward(stop, 0.02), apex], tone, half - 0.012)
+
+        # Gold cracks zigzag up both faces of the shell, with short branches to the rim.
+        def on_shell(degrees, inset):
+            a = math.radians(degrees)
+            xo, zo = outline(a)
+            run = inset * (0.20 - 0.13 * math.sin(a))
+            return side * (xo - run * math.cos(a)), zo - run * math.sin(a), 0.25 - 0.08 * math.sin(a)
+
+        last = math.degrees(end) - 4.0
+        cracks = (
+            [on_shell(5.0, 0.75), on_shell(15.0, 0.20), on_shell(26.0, 0.80), on_shell(37.0, 0.22), on_shell(49.0, 0.78), on_shell(60.0, 0.25), on_shell(last, 0.70)],
+            [on_shell(26.0, 0.80), on_shell(31.0, 1.0)],
+            [on_shell(49.0, 0.78), on_shell(54.0, 0.0)],
+        )
+        for crack in cracks:
+            for (xa, za, ya), (xb, zb, yb) in zip(crack, crack[1:]):
+                for face in (-1, 1):
+                    # The face narrows toward the crown, so the inlay is deep enough to stay flush at both ends.
+                    vein(pb, [(xa, za), (xb, zb)], face * ((ya + yb) * 0.5 + 0.002), PALETTE["gold"], thickness=0.028, proud=0.034)
+
+    # A star hangs in the open crown among loose shell chips; smaller stars drift under the arch.
+    gem(pb, 0.065, 0.16, (0.04, 0.0, 1.47), PALETTE["gold_light"])
+    gem(pb, 0.04, 0.09, (-0.07, 0.05, 1.33), PALETTE["cream"], n=5)
+    gem(pb, 0.03, 0.07, (0.15, -0.04, 1.30), PALETTE["cream_warm"], n=5)
+    for x, z in ((-0.20, 1.10), (0.22, 1.04)):
+        gem(pb, 0.032, 0.07, (x, 0.0, z), PALETTE["gold"])
 
 
 def build_bridge(pb: PartBuilder):
+    # Star-sand bridge: pearl treads between slate posts and moonstone rails.
     for i in range(9):
         py = -0.88 + i * 0.22
         arch_z = 0.02 * math.cos((py / 1.0) * math.pi * 0.5)
-        pb.add_box((0.92, 0.19, 0.05), (0.0, py, arch_z), PALETTE["wood_light"] if i % 2 == 0 else PALETTE["wood"], bevel=0.0)
+        box(pb, (0.92, 0.19, 0.05), (0.0, py, arch_z), PALETTE["cream_warm"] if i % 2 == 0 else PALETTE["cream_shadow"])
     for sx in (-0.46, 0.46):
         for py in (-0.92, 0.0, 0.92):
-            pb.add_box((0.08, 0.08, 0.32), (sx, py, 0.16), PALETTE["wood_dark"], bevel=0.008)
-        pb.add_box((0.07, 1.98, 0.06), (sx, 0.0, 0.30), PALETTE["wood"], bevel=0.008)
-        pb.add_box((0.07, 1.98, 0.05), (sx, 0.0, 0.16), PALETTE["wood_light"], bevel=0.006)
+            pb.add_box((0.08, 0.08, 0.32), (sx, py, 0.16), PALETTE["stone"], bevel=0.008)
+        pb.add_box((0.07, 1.98, 0.06), (sx, 0.0, 0.30), PALETTE["wood_light"], bevel=0.008)
+        pb.add_box((0.07, 1.98, 0.05), (sx, 0.0, 0.16), PALETTE["shell_gold"], bevel=0.006)
 
 
 def build_water_reed(pb: PartBuilder):
-    reeds = [
+    reeds = (
         ((-0.05, 0.0, 0.17), 0.34, True),
         ((0.04, -0.03, 0.15), 0.30, True),
         ((0.01, 0.04, 0.12), 0.24, False),
         ((-0.06, -0.04, 0.10), 0.20, False),
-    ]
-    for (rx, ry, rz), h, has_head in reeds:
-        pb.add_cylinder(0.018, 0.012, h, (rx, ry, rz), PALETTE["nature_leaf"], vertices=6, bevel=0.0, smooth=False)
+    )
+    for (rx, ry, rz), height, has_head in reeds:
+        cyl(pb, 0.018, 0.012, height, (rx, ry, rz), PALETTE["nature_leaf"])
         if has_head:
-            pb.add_cylinder(0.028, 0.026, 0.09, (rx, ry, h - 0.06), PALETTE["wood_dark"], vertices=8, bevel=0.0, smooth=False)
+            cyl(pb, 0.028, 0.026, 0.09, (rx, ry, height - 0.06), PALETTE["pale_gold"], n=8)
 
 
 def build_water_flower(pb: PartBuilder):
-    pb.add_cylinder(0.13, 0.13, 0.025, (0.0, 0.0, 0.015), PALETTE["nature_leaf"], vertices=8, bevel=0.0, smooth=False)
-    pb.add_sphere(0.065, (0.02, -0.01, 0.065), "#D29B9C", subdivisions=1, scale=(1.2, 1.2, 0.75), smooth=False)
-    pb.add_sphere(0.032, (0.02, -0.01, 0.095), "#CBB37B", subdivisions=1, smooth=False)
+    cyl(pb, 0.13, 0.13, 0.025, (0.0, 0.0, 0.015), PALETTE["teal_dark"], n=8)
+    pb.add_sphere(0.065, (0.02, -0.01, 0.065), PALETTE["lavender_leaf_light"], subdivisions=1, scale=(1.2, 1.2, 0.75), smooth=False)
+    pb.add_sphere(0.032, (0.02, -0.01, 0.095), PALETTE["gold_light"], subdivisions=1, smooth=False)
 
 
 def build_shore_post(pb: PartBuilder):
-    pb.add_box((0.24, 0.24, 0.08), (0.0, 0.0, 0.04), PALETTE["wood_dark"], bevel=0.01)
-    pb.add_cylinder(0.085, 0.078, 0.44, (0.0, 0.0, 0.28), PALETTE["wood"], vertices=8, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.098, 0.098, 0.05, (0.0, 0.0, 0.22), "#B09A73", vertices=8, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.098, 0.098, 0.05, (0.0, 0.0, 0.29), "#B09A73", vertices=8, bevel=0.0, smooth=False)
+    # Shore marker: banded porcelain post under a small star.
+    pb.add_box((0.24, 0.24, 0.08), (0.0, 0.0, 0.04), PALETTE["stone_dark"], bevel=0.01)
+    cyl(pb, 0.085, 0.07, 0.34, (0.0, 0.0, 0.25), PALETTE["cream_shadow"], n=8)
+    cyl(pb, 0.098, 0.098, 0.05, (0.0, 0.0, 0.20), PALETTE["teal_muted"], n=8)
+    cyl(pb, 0.09, 0.09, 0.04, (0.0, 0.0, 0.33), PALETTE["shell_gold"], n=8)
+    gem(pb, 0.05, 0.10, (0.0, 0.0, 0.46), PALETTE["gold_light"])
 
 
 def build_bread_crate(pb: PartBuilder):
-    pb.add_box((0.36, 0.28, 0.025), (0.0, 0.0, 0.0125), PALETTE["wood_dark"], bevel=0.0)
-    for z, color in ((0.05, PALETTE["wood"]), (0.125, PALETTE["wood_light"])):
+    # Dream seed tray: amber seeds resting in a porcelain tray with a gold lip.
+    box(pb, (0.36, 0.28, 0.025), (0.0, 0.0, 0.0125), PALETTE["bronze_dark"])
+    for z, tone in ((0.05, PALETTE["cream_shadow"]), (0.115, PALETTE["cream"])):
         for y in (-0.13, 0.13):
-            pb.add_box((0.36, 0.02, 0.055), (0, y, z), color, bevel=0.0)
+            box(pb, (0.36, 0.02, 0.055), (0.0, y, z), tone)
         for x in (-0.17, 0.17):
-            pb.add_box((0.02, 0.24, 0.055), (x, 0, z), color, bevel=0.0)
-    pb.add_sphere(0.08, (-0.07, 0.0, 0.18), PALETTE["gold"], subdivisions=1, scale=(1.1, 1.5, 0.9), rot_euler=(0.2, -0.2, 0.0))
-    pb.add_sphere(0.08, (0.06, -0.02, 0.19), PALETTE["path"], subdivisions=1, scale=(1.0, 1.4, 0.95), rot_euler=(-0.15, 0.25, 0.0))
-    pb.add_sphere(0.065, (0.0, 0.05, 0.16), PALETTE["gold_light"], subdivisions=1)
+            box(pb, (0.02, 0.24, 0.055), (x, 0.0, z), tone)
+    for y in (-0.13, 0.13):
+        box(pb, (0.36, 0.024, 0.012), (0.0, y, 0.148), PALETTE["shell_gold"])
+    pb.add_sphere(0.08, (-0.07, 0.0, 0.18), PALETTE["amber"], subdivisions=1, scale=(1.0, 1.3, 1.0), rot_euler=(0.2, -0.2, 0.0), smooth=False)
+    pb.add_sphere(0.075, (0.06, -0.02, 0.19), PALETTE["amber_light"], subdivisions=1, scale=(1.0, 1.25, 1.05), rot_euler=(-0.15, 0.25, 0.0), smooth=False)
+    pb.add_sphere(0.06, (0.0, 0.05, 0.16), PALETTE["amber_dark"], subdivisions=1, smooth=False)
+    gem(pb, 0.022, 0.05, (-0.07, 0.0, 0.262), PALETTE["gold_light"])
 
 
 def build_book_stack(pb: PartBuilder):
-    books = [
-        ((0.0, 0.0, 0.05), (0.35, 0.27, 0.09), 0.0, "#76533F"),
-        ((0.0, 0.0, 0.14), (0.33, 0.25, 0.09), 0.12, "#52665A"),
-        ((0.0, 0.0, 0.23), (0.31, 0.24, 0.09), -0.08, "#70585A"),
-    ]
-    for center, sz, rz, col in books:
-        pb.add_box((sz[0] * 0.94, sz[1] * 0.94, sz[2] * 0.70), center, "#C9B99A", rot_euler=(0.0, 0.0, rz), bevel=0.0)
-        for dz in (-0.04, 0.04):
-            pb.add_box((sz[0], sz[1], 0.01), (center[0], center[1], center[2] + dz), col, rot_euler=(0.0, 0.0, rz), bevel=0.0)
-        pb.add_box((sz[0] * 0.04, sz[1] * 0.94, sz[2] * 0.70), (center[0] - sz[0] * 0.48 * math.cos(rz), center[1] - sz[0] * 0.48 * math.sin(rz), center[2]), col, rot_euler=(0.0, 0.0, rz), bevel=0.0)
+    # Record stones: three slate tablets with gold seams and a star line cut into the top one.
+    tablets = (
+        ((0.0, 0.0, 0.05), (0.35, 0.27, 0.085), 0.0, PALETTE["stone"]),
+        ((0.0, 0.0, 0.14), (0.33, 0.25, 0.085), 0.12, PALETTE["indigo_light"]),
+        ((0.0, 0.0, 0.23), (0.31, 0.24, 0.085), -0.08, PALETTE["violet_muted"]),
+    )
+    for center, size, turn, tone in tablets:
+        box(pb, size, center, tone, rot=(0.0, 0.0, turn))
+        box(pb, (size[0] * 0.92, size[1] * 0.92, 0.012), (center[0], center[1], center[2] - 0.045), PALETTE["shell_gold"], rot=(0.0, 0.0, turn))
+    inlay(pb, [(-0.09, -0.05), (-0.01, 0.04), (0.08, -0.02)], 0.274, PALETTE["gold_light"], thickness=0.018, proud=0.008)
+    for x, y in ((-0.09, -0.05), (0.08, -0.02)):
+        gem(pb, 0.022, 0.02, (x, y, 0.28), PALETTE["gold_light"])
 
 
 def build_tool_rack(pb: PartBuilder):
+    # Forge rack: bronze frame holding a slate hammer and teal tongs.
     for x in (-0.23, 0.23):
-        pb.add_box((0.07, 0.07, 0.54), (x, 0, 0.27), PALETTE["wood_dark"])
-        pb.add_box((0.08, 0.24, 0.05), (x, 0, 0.025), PALETTE["wood"])
+        pb.add_box((0.07, 0.07, 0.54), (x, 0, 0.27), PALETTE["bronze_dark"])
+        pb.add_box((0.08, 0.24, 0.05), (x, 0, 0.025), PALETTE["stone"])
     for z in (0.12, 0.45):
-        pb.add_box((0.52, 0.06, 0.06), (0, 0, z), PALETTE["wood"])
+        pb.add_box((0.52, 0.06, 0.06), (0, 0, z), PALETTE["bronze"])
     for x in (-0.11, 0.11):
-        pb.add_cylinder(0.018, 0.018, 0.30, (x, -0.055, 0.27), PALETTE["wood_light"], vertices=6, bevel=0.0, smooth=False)
+        cyl(pb, 0.018, 0.018, 0.30, (x, -0.055, 0.27), PALETTE["wood_light"])
     pb.add_box((0.14, 0.07, 0.07), (-0.11, -0.055, 0.43), PALETTE["stone_dark"])
-    pb.add_box((0.09, 0.04, 0.10), (0.11, -0.055, 0.11), PALETTE["stone"], taper_top=(0.7, 1.0))
+    pb.add_box((0.09, 0.04, 0.10), (0.11, -0.055, 0.11), PALETTE["teal_dark"], taper_top=(0.7, 1.0))
 
 
 def build_barrel(pb: PartBuilder):
-    # Staves in alternating tones, proud iron hoops and a sunken lid, each visible as a separate part.
-    iron = "#50534C"
-    staves = 10
-    for stave in range(staves):
-        angle = stave * math.tau / staves
-        tone = (PALETTE["wood"], PALETTE["wood_dark"], PALETTE["wood_light"], PALETTE["wood"], PALETTE["wood_dark"])[stave % 5]
-        for z, tilt in ((0.105, 0.15), (0.315, -0.15)):
-            pb.add_box((0.086, 0.03, 0.222), (math.cos(angle) * 0.128, math.sin(angle) * 0.128, z), tone, rot_euler=(tilt, 0, angle + math.pi * 0.5), bevel=0.0)
-    for z in (0.11, 0.31):
-        pb.add_cylinder(0.156, 0.156, 0.03, (0.0, 0.0, z), iron, vertices=10, bevel=0.0, smooth=False)
-    pb.add_cylinder(0.112, 0.112, 0.28, (0.0, 0.0, 0.25), PALETTE["wood_light"], vertices=10, bevel=0.0, smooth=False)
-    for plank in (-0.05, 0.05):
-        pb.add_box((0.012, 0.19, 0.006), (plank, 0.0, 0.392), PALETTE["wood_dark"], bevel=0.0)
+    # Star-water urn: faceted porcelain belly, gold hoops, a glowing surface at the mouth.
+    profile = ((0.0, 0.10), (0.13, 0.145), (0.27, 0.145), (0.36, 0.105))
+    pb.add_loft([ring_points(0.0, 0.0, z, r, r, 8, math.pi / 8) for z, r in profile], PALETTE["cream"])
+    for z in (0.13, 0.27):
+        cyl(pb, 0.156, 0.156, 0.028, (0.0, 0.0, z), PALETTE["shell_gold"], n=8, rot=(0.0, 0.0, math.pi / 8))
+    cyl(pb, 0.105, 0.125, 0.045, (0.0, 0.0, 0.3825), PALETTE["cream_shadow"], n=8, rot=(0.0, 0.0, math.pi / 8))
+    cyl(pb, 0.098, 0.098, 0.012, (0.0, 0.0, 0.409), PALETTE["teal_light"], n=8, rot=(0.0, 0.0, math.pi / 8))
+    gem(pb, 0.022, 0.03, (0.03, -0.02, 0.418), PALETTE["gold_light"])
 
 
 def build_log(pb: PartBuilder):
-    pb.add_cylinder(0.095, 0.09, 0.60, (0.0, 0.0, 0.10), PALETTE["wood_dark"], vertices=8, rot_euler=(0.0, math.pi * 0.5, 0.0), bevel=0.0, smooth=False)
-    pb.add_cylinder(0.075, 0.075, 0.605, (0.0, 0.0, 0.10), PALETTE["wood_light"], vertices=8, rot_euler=(0.0, math.pi * 0.5, 0.0), bevel=0.0, smooth=False)
-    pb.add_cylinder(0.035, 0.035, 0.61, (0.0, 0.0, 0.10), PALETTE["wood"], vertices=8, rot_euler=(0.0, math.pi * 0.5, 0.0), bevel=0.0, smooth=False)
-    pb.add_cylinder(0.02, 0.015, 0.08, (-0.08, 0.0, 0.19), PALETTE["wood_dark"], vertices=6, bevel=0.004)
-    pb.add_sphere(0.028, (-0.10, 0.0, 0.22), PALETTE["grass_light"], subdivisions=1, scale=(1.3, 0.7, 0.8))
+    # Fallen column drum: pearl shaft with gold bands, slate core at the breaks and a tuft of teal moss.
+    side = (0.0, math.pi * 0.5, 0.0)
+    cyl(pb, 0.095, 0.09, 0.60, (0.0, 0.0, 0.10), PALETTE["cream_shadow"], n=8, rot=side)
+    cyl(pb, 0.07, 0.07, 0.605, (0.0, 0.0, 0.10), PALETTE["stone_light"], n=8, rot=side)
+    for x in (-0.17, 0.15):
+        cyl(pb, 0.102, 0.102, 0.04, (x, 0.0, 0.10), PALETTE["shell_gold"], n=8, rot=side)
+    orb(pb, 0.03, (-0.05, 0.0, 0.20), PALETTE["nature_leaf_light"], scale=(1.4, 0.8, 0.7))
 
 
 def build_signboard(pb: PartBuilder):
-    # Stone collar base at ground level (z=0)
-    pb.add_cylinder(0.11, 0.095, 0.08, (0.0, 0.02, 0.04), PALETTE["stone"], vertices=8, bevel=0.01)
-    # Sturdy wooden post + rounded top finial (~0.90m total height)
-    pb.add_cylinder(0.052, 0.046, 0.84, (0.0, 0.02, 0.44), PALETTE["wood_dark"], vertices=8, bevel=0.008)
-    pb.add_sphere(0.058, (0.0, 0.02, 0.865), PALETTE["wood"], subdivisions=1, scale=(1.0, 1.0, 0.72))
-    # Rounded-corner wooden signboard frame & protective top cap (-Y is front)
-    pb.add_box((0.46, 0.065, 0.32), (0.0, -0.02, 0.60), PALETTE["wood"], bevel=0.026, segments=2)
-    pb.add_box((0.48, 0.095, 0.045), (0.0, -0.025, 0.77), PALETTE["wood_dark"], bevel=0.012, segments=1)
-    # Inset warm cream notice board face
-    pb.add_box((0.38, 0.035, 0.24), (0.0, -0.045, 0.60), PALETTE["wood_light"], bevel=0.0)
-    # Dark horizontal grooves keep the sign readable at game scale.
-    for z in (0.56, 0.64):
-        pb.add_box((0.34, 0.02, 0.022), (0, -0.068, z), PALETTE["wood_dark"])
+    # Constellation stele: indigo slab with an inscribed porcelain face (-Y is front).
+    box(pb, (0.48, 0.22, 0.07), (0.0, 0.0, 0.035), PALETTE["stone_dark"])
+    box(pb, (0.38, 0.18, 0.05), (0.0, 0.0, 0.095), PALETTE["stone"])
+    box(pb, (0.34, 0.11, 0.60), (0.0, 0.0, 0.42), PALETTE["indigo"], taper=(0.86, 0.9))
+    box(pb, (0.292, 0.099, 0.13), (0.0, 0.0, 0.785), PALETTE["indigo_light"], taper=(0.12, 0.8))
+    gem(pb, 0.032, 0.07, (0.0, 0.0, 0.865), PALETTE["gold"])
+    box(pb, (0.25, 0.03, 0.40), (0.0, -0.05, 0.43), PALETTE["cream"])
+    marks = [(-0.07, 0.30), (0.03, 0.39), (-0.04, 0.50), (0.07, 0.57)]
+    vein(pb, marks, -0.068, PALETTE["indigo"], thickness=0.02, proud=0.012)
+    for x, z in marks:
+        stud(pb, (x, -0.07, z), 0.04, PALETTE["violet_slate"])
 
 
 BUILDERS = {
@@ -1568,7 +1684,8 @@ def setup_preview_studio():
     scene.world = world
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs[0].default_value = hex_to_linear_rgba(PALETTE["cream"])
+        # Twilight backdrop and light colors follow light-rig.ts so previews judge the kit in game mood.
+        bg.inputs[0].default_value = hex_to_linear_rgba("#241F3E")
         bg.inputs[1].default_value = 1.0
 
     cam_data = bpy.data.cameras.new("PreviewCam")
@@ -1578,13 +1695,15 @@ def setup_preview_studio():
     scene.camera = cam_obj
 
     sun_data = bpy.data.lights.new("PreviewSun", type='SUN')
-    sun_data.energy = 3.2
+    sun_data.color = hex_to_linear_rgba("#FFE8D6")[:3]
+    sun_data.energy = 3.0
     sun_obj = bpy.data.objects.new("PreviewSun", sun_data)
     sun_obj.rotation_euler = Euler((math.radians(48), math.radians(-20), math.radians(35)), 'XYZ')
     bpy.context.collection.objects.link(sun_obj)
 
     fill_data = bpy.data.lights.new("PreviewFill", type='SUN')
-    fill_data.energy = 1.1
+    fill_data.color = hex_to_linear_rgba("#C4BEF0")[:3]
+    fill_data.energy = 1.3
     fill_obj = bpy.data.objects.new("PreviewFill", fill_data)
     fill_obj.rotation_euler = Euler((math.radians(60), math.radians(30), math.radians(-140)), 'XYZ')
     bpy.context.collection.objects.link(fill_obj)
@@ -1606,7 +1725,7 @@ def render_4up_preview(obj, key: str, dims, studio):
     span = max(w, d, h, 0.65)
 
     pb = PartBuilder()
-    pb.add_box((0.025, 0.025, 1.00), (0.0, 0.0, 0.50), PALETTE["ink"], bevel=0.0)
+    pb.add_box((0.025, 0.025, 1.00), (0.0, 0.0, 0.50), PALETTE["cream"], bevel=0.0)
     pb.add_box((0.07, 0.025, 0.02), (0.0, 0.0, 0.99), PALETTE["coral"], bevel=0.0)
     pb.add_box((0.07, 0.025, 0.02), (0.0, 0.0, 0.50), PALETTE["gold"], bevel=0.0)
     bar_obj = pb.build_combined_object("_Ruler1m", (0.07, 0.025, 1.00), lock_x_bounds=True)
@@ -1629,7 +1748,7 @@ def render_4up_preview(obj, key: str, dims, studio):
         nt.nodes.clear()
         out_n = nt.nodes.new("ShaderNodeOutputMaterial")
         em_n = nt.nodes.new("ShaderNodeEmission")
-        em_n.inputs["Color"].default_value = (0.03, 0.03, 0.03, 1.0)
+        em_n.inputs["Color"].default_value = (0.82, 0.78, 0.92, 1.0)
         nt.links.new(em_n.outputs["Emission"], out_n.inputs["Surface"])
 
     quad_paths = []
@@ -1690,8 +1809,9 @@ def render_zone_showcase(built_objects, studio, out_name="preview-zone-entrance-
     pb = PartBuilder()
     pb.add_box((8.0, 8.0, 0.08), (0.0, 0.0, -0.04), PALETTE["grass"], bevel=0.01)
     pb.add_box((2.2, 6.8, 0.02), (0.0, 0.0, 0.005), PALETTE["path"], bevel=0.005)
-    pb.add_cylinder(0.16, 0.14, 0.40, (0.0, -0.8, 0.20), CHARACTER_REP_HEX, vertices=12, bevel=0.01)
-    pb.add_sphere(0.14, (0.0, -0.8, 0.50), PALETTE["cream"], subdivisions=2)
+    # 0.6 m egg-shell stand-in for the player: scale reference only.
+    pb.add_sphere(0.17, (0.0, -0.8, 0.30), "#FAF5EE", subdivisions=2, scale=(1.0, 1.0, 1.76))
+    pb.add_sphere(0.085, (0.0, -0.93, 0.38), "#241E38", subdivisions=1, scale=(1.0, 0.5, 1.0))
     ground_obj = pb.build_combined_object("_ShowcaseGround", (8.0, 8.0, 0.64), lock_x_bounds=True, z_ground_offset=-0.04)
 
     layout = {
@@ -1708,6 +1828,10 @@ def render_zone_showcase(built_objects, studio, out_name="preview-zone-entrance-
         "flower-bed": (0.9, -0.9, 0.0),
         "grass-tuft": (-0.5, -1.5, 0.0),
         "pebbles": (0.4, -1.6, 0.0),
+        "memory-gate": (2.3, -1.9, 0.0),
+        "tree-layered": (-3.0, 0.4, 0.0),
+        "tree-slender": (3.2, 1.9, 0.0),
+        "tree-young": (-1.4, -2.4, 0.0),
     }
 
     for k, obj in built_objects.items():
@@ -2253,7 +2377,7 @@ def render_kit_overview(built_objects, studio, out_name="preview-kit-overview.pn
     cam_pos = Vector((8.0, -8.0, 7.5))
     cam_obj.location = cam_pos
     cam_obj.rotation_euler = (target - cam_pos).normalized().to_track_quat('-Z', 'Y').to_euler()
-    cam_obj.data.ortho_scale = 13.5
+    cam_obj.data.ortho_scale = 17.5
 
     out_path = os.path.join(PREVIEWS_ENV_DIR, out_name)
     scene.render.filepath = out_path
@@ -2310,9 +2434,6 @@ def main():
         obj = pb.build_combined_object(key, spec["dims"], lock_x_bounds=lock_x, z_ground_offset=z_offset)
         built_objects[key] = obj
 
-        if not targets and key not in ("bakery", "tree-round", "bush"):
-            continue
-
         for other_k, other_obj in built_objects.items():
             other_obj.hide_render = (other_k != key)
 
@@ -2355,7 +2476,7 @@ def main():
             "dracoCompressed": True,
             "concept": f"assets/source/concepts/environment/{spec['concept_sheet']}",
             "preview": f"assets/source/previews/environment/{key}.png",
-            "revisionAuthor": "Codex (agy quota fallback)",
+            "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
             "colorVerification": color_verify,
         }
         print(f"[OK] {key:16s} | tri={tri_count:4d}/{spec['max_tri']:4d} | bytes={byte_size:6d}/{spec['max_kib']*1024:6d} | bounds={bounds['width']}x{bounds['depth']}x{bounds['height']}")
@@ -2363,6 +2484,9 @@ def main():
     if BUILD_TERRAIN:
         build_terrain_from_v2_map()
 
+    if not targets:
+        render_zone_showcase(built_objects, studio)
+        render_kit_overview(built_objects, studio)
 
     os.makedirs(SOURCE_ENV_DIR, exist_ok=True)
     meta_path = os.path.join(SOURCE_ENV_DIR, "asset-metadata.json")
@@ -2385,8 +2509,8 @@ def main():
     metadata_doc = {
         "version": 2,
         "blenderVersion": bpy.app.version_string,
-        "paletteVersion": "dream-v2",
-        "colorSpaceNote": "몽환 팔레트 v2(2026-11-01): sRGB 팔레트 v2 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
+        "paletteVersion": "astral-sanctum-v1",
+        "colorSpaceNote": "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
         "phase1Only": PHASE1_ONLY,
         "buildTerrain": BUILD_TERRAIN,
         "summary": {

@@ -59,10 +59,10 @@
 
 | 코드 | 한국어 원형명 | 영어 원형명 |
 | --- | --- | --- |
-| `OHVG` | 새벽을 여는 유성록 | Dawn-Breaking Comet Stag |
+| `OHVG` | 새벽을 여는 유성록 | Dawn-Breaking Comet Deer |
 | `OHVC` | 별꽃을 피우는 봄여우 | Star-Blooming Vernal Fox |
 | `OHKG` | 화로를 지키는 태양사자 | Hearth-Keeping Sun Lion |
-| `OHKC` | 온기를 품은 구름양 | Warmth-Cradling Cloud Ram |
+| `OHKC` | 온기를 품은 구름양 | Warmth-Cradling Cloud Sheep |
 | `OLVG` | 성운을 가르는 바람매 | Nebula-Crossing Wind Hawk |
 | `OLVC` | 빛의 지도를 그리는 나비령 | Light-Charting Astral Moth |
 | `OLKG` | 궤도를 세우는 황금산양 | Orbit-Forging Golden Ibex |
@@ -163,7 +163,7 @@ Go(`server/internal/play/ending.go`)와 TypeScript(`client/src/core/reflection.t
 - `result`:
   - `cards`: `{ "self": "나의 우주" / "My Cosmos", "other": "어울리는 상대" / "Resonant Counterpart", "village": "그리는 이상향" / "Desired Ideal" }`
   - `archetypes`: 16개 유형 코드(`OHVG`..`ILKC`) → 원형 이름 string 맵
-  - `gateAlignment`: `{ "matched": string, "shifted": string }` (`{gate}`, `{walk}` 플레이스홀더 포함)
+  - `gateAlignment`: `{ "matched": string, "shifted": string }` (`matched`는 플레이스홀더 없음, `shifted`만 `{gate}`, `{walk}` 플레이스홀더 포함; 네 축이 모두 경계일 때는 문장 생략)
   - `resonance`: `{ "guardianLabel": string, "counterpartLabel": string }`
   - `ideal`: `{ "portraitLabel": string, "chosenLabel": string, "aligned": string, "crossed": string }` (`{resonant}`, `{chosen}` 플레이스홀더 포함)
 - `hud.resonanceChime`: string (에피소드 완료 시 하트 5칸 대신 표시하는 중립 공명 문구)

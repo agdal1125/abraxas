@@ -1,0 +1,17 @@
+{
+  "note": "제2거울(resonantNpcId, resonantType) 공유 기대값. cases는 npcs.json 시작 극과 rules.json 가중치(주제 축 3, 다른 주축 2, 보조축 1, 반대 극 기준 36)로 손계산했다. sweep은 values의 다섯 축 전 조합(A가 가장 바깥, E가 가장 안쪽)마다 유형 16가지(mask 0~15, i번째 글자는 OI·HL·VK·GC의 (mask >> i) & 1번째)를 넣고, 출력 `<npcId>:<resonantType>`의 바이트를 순서대로 FNV-1a 32비트로 누적한 값이다. Go와 TypeScript가 각자 계산해 같은 checksum에 닿아야 한다.",
+  "cases": [
+    { "name": "golden positive", "s": { "A": 99, "B": 99, "C": 99, "D": 99, "E": 72 }, "type": "OHVG", "resonantNpcId": "lumi", "resonantType": "IHVC" },
+    { "name": "golden negative: echo and or tie twice, fixed order picks echo", "s": { "A": -99, "B": -99, "C": -99, "D": -99, "E": -72 }, "type": "ILKC", "resonantNpcId": "echo", "resonantType": "OLKG" },
+    { "name": "golden balanced: weak axes keep every letter", "s": { "A": -3, "B": -3, "C": -3, "D": -3, "E": 0 }, "type": "ILKC", "resonantNpcId": "echo", "resonantType": "ILKC" },
+    { "name": "golden first", "s": { "A": 3, "B": 3, "C": 3, "D": 3, "E": 0 }, "type": "OHVG", "resonantNpcId": "lumi", "resonantType": "OHVG" },
+    { "name": "lumi and or tie at 96, theme score 36 beats 12", "s": { "A": 0, "B": 0, "C": 12, "D": 36, "E": -12 }, "type": "OHVG", "resonantNpcId": "or", "resonantType": "OHVC" },
+    { "name": "lumi and moka tie at 156, theme score 60 beats 12", "s": { "A": 0, "B": 60, "C": 12, "D": 0, "E": 0 }, "type": "OHVG", "resonantNpcId": "moka", "resonantType": "OHVG" },
+    { "name": "A at 35 keeps, D at -36 flips", "s": { "A": 35, "B": -50, "C": 20, "D": -36, "E": 5 }, "type": "OLVC", "resonantNpcId": "echo", "resonantType": "OLVG" },
+    { "name": "A at -36 flips, D at 35 keeps", "s": { "A": -36, "B": 40, "C": -40, "D": 35, "E": -10 }, "type": "IHKG", "resonantNpcId": "or", "resonantType": "OHKG" },
+    { "name": "letters decided by the gate against the score sign stay as given", "s": { "A": -6, "B": 60, "C": -60, "D": 4, "E": 30 }, "type": "OHKC", "resonantNpcId": "moka", "resonantType": "OHKC" },
+    { "name": "all zero falls to the first guardian", "s": { "A": 0, "B": 0, "C": 0, "D": 0, "E": 0 }, "type": "ILVG", "resonantNpcId": "lumi", "resonantType": "ILVG" },
+    { "name": "score limits", "s": { "A": 100, "B": -100, "C": 100, "D": -100, "E": -100 }, "type": "OLVC", "resonantNpcId": "echo", "resonantType": "ILVG" }
+  ],
+  "sweep": { "values": [-100, -36, -35, -12, 0, 12, 35, 36, 100], "checksum": 928102469 }
+}

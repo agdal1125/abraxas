@@ -65,12 +65,62 @@ test("rejects missing fields and unknown phases", async () => {
   await expect(loadCurrentPlay()).rejects.toThrow();
 });
 
-test("validates ending fields and hides results during confession", async () => {
-  const ending = { festivalCompanion: "lumi", confession: { npcId: "moka", reason: "both", outcome: "waiting" }, result: { type: "OHVG", modifier: "today", npcTypes: { lumi: "OHVG", moka: "OHKC", echo: "ILVC", or: "ILKG" } } };
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ ...snapshot, ...ending, segment: "result" })).mockResolvedValueOnce(response({ ...snapshot, ...ending, segment: "confession" })).mockResolvedValueOnce(response({ ...snapshot, ...ending, confession: { ...ending.confession, outcome: "invalid" } })));
-  expect((await loadCurrentPlay()).confession?.npcId).toBe("moka");
+const ending = { festivalCompanion: "lumi", confession: { npcId: "moka", idealAura: "shelter", idealBond: "horizon", reason: "both", outcome: "crossed" }, result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "OHVG", moka: "OHKC", echo: "ILVC", or: "ILKG" } } };
+const ended = { ...snapshot, ...ending, segment: "result" };
+
+test("accepts both mirror outcomes and hides results during confession", async () => {
+  const aligned = { ...ended, confession: { ...ending.confession, npcId: "lumi", outcome: "aligned" } };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(ended)).mockResolvedValueOnce(response(aligned)).mockResolvedValueOnce(response({ ...ended, segment: "confession" })));
+  expect(await loadCurrentPlay()).toMatchObject(ending);
+  expect((await loadCurrentPlay()).confession).toEqual(aligned.confession);
   await expect(loadCurrentPlay()).rejects.toThrow("invalid_response");
-  await expect(loadCurrentPlay()).rejects.toThrow("invalid_response");
+});
+
+test("rejects every malformed confession or result field", async () => {
+  const { idealAura, ...withoutAura } = ending.confession;
+  const { resonantType, ...withoutResonantType } = ending.result;
+  const invalid = [
+    { ...ended, confession: { ...ending.confession, outcome: "accepted" } },
+    { ...ended, confession: { ...ending.confession, outcome: "aligned" } },
+    { ...ended, confession: { ...ending.confession, npcId: "lumi" } },
+    { ...ended, confession: { ...ending.confession, npcId: "demi" } },
+    { ...ended, confession: { ...ending.confession, idealAura: "mirror" } },
+    { ...ended, confession: { ...ending.confession, idealBond: "spark" } },
+    { ...ended, confession: { ...ending.confession, reason: "score" } },
+    { ...ended, confession: withoutAura },
+    { ...ended, confession: { ...ending.confession, affinity: 60 } },
+    { ...ended, result: { ...ending.result, resonantNpcId: "demi" } },
+    { ...ended, result: { ...ending.result, resonantType: "OHV" } },
+    { ...ended, result: { ...ending.result, resonantType: "HOVG" } },
+    { ...ended, result: withoutResonantType },
+    { ...ended, result: { ...ending.result, s: { A: 99 } } },
+    { ...ended, result: { ...ending.result, npcTypes: { ...ending.result.npcTypes, or: "?" } } },
+    { ...ended, confession: null },
+    { ...ended, result: null },
+  ];
+  for (const value of invalid) {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(value)));
+    await expect(loadCurrentPlay(), JSON.stringify([value.confession, value.result])).rejects.toThrow("invalid_response");
+  }
+});
+
+test("accepts a duplicate confession only when every saved answer matches the command", async () => {
+  const command = { kind: "confess" as const, npcId: "moka" as const, idealAura: "shelter" as const, idealBond: "horizon" as const, reason: "both" as const };
+  const confess = { ...pending, expectedRevision: 40, command };
+  const current = { ...ended, revision: 41 };
+  const original = { key: "original", appliedRevision: 41, reaction: null };
+  for (const change of [{ npcId: "lumi", outcome: "aligned" }, { idealAura: "spark" }, { idealBond: "mirror" }, { reason: "drawn" }]) {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ receipt: original, snapshot: { ...current, confession: { ...ending.confession, ...change } } })));
+    await expect(sendCommand("play", confess), JSON.stringify(change)).rejects.toThrow("invalid_response");
+    expect(loadPending()?.pending).toEqual(confess);
+  }
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ receipt: { ...original, reaction: "empathy" }, snapshot: current })).mockResolvedValueOnce(response({ receipt: original, snapshot: current })));
+  await expect(sendCommand("play", confess)).rejects.toThrow("invalid_response");
+  const result = await sendCommand("play", confess);
+  expect(result).toMatchObject({ receipt: original, pendingCleared: true });
+  expect(result.snapshot.confession).toEqual(ending.confession);
+  expect(JSON.parse(vi.mocked(fetch).mock.calls[0]![1]!.body as string)).toEqual({ expectedRevision: 40, command });
+  expect(loadPending()).toBeNull();
 });
 
 test("rejects an invalid receipt without discarding the saved command", async () => {

@@ -1,61 +1,57 @@
 -> demi_follow
 
 === demi_follow ===
-You: ...Where am I?
-You: I can't remember my name, or how I got here.
-A little dog wags its tail and trots ahead.
+You wake beside a cracked eggshell.
+You: ...Where am I? I can't even remember my name.
+A small star-fox spirit sways their glow and drifts ahead.
 You: You want me to follow? Alright, let's go.
 -> END
 
 === postman_intro ===
-At the edge of the village, you meet a mail carrier with a satchel.
-Mail Carrier: Oh, a face I haven't seen. Where did you come from?
-You: I... can't remember.
-Mail Carrier: Visitors like you turn up in Dori Village now and then.
-Mail Carrier: Tonight, when the festival lights go up, the Gate of Memory opens.
-Mail Carrier: Lost visitors have found their memories there.
-Mail Carrier: No address is just fine. Take your time looking around.
+Threshold Wisp: You're awake, little star-child. This is the Astral Sanctum.
+Threshold Wisp: Tonight, on the Night of Constellations, the Gate of Memory opens.
+Threshold Wisp: What you lost will be waiting for you there.
 -> END
 
 === postman_name ===
-Mail Carrier: Neat and blank as a fresh white envelope.
-Mail Carrier: What name should I call you by?
+Threshold Wisp: Like a fresh eggshell, nothing is written on you yet.
+Threshold Wisp: What shall I call you?
 -> END
 
 === postman_named ===
-Mail Carrier: Here, take this memory shard.
-Mail Carrier: The whole village is getting ready for the festival.
-Mail Carrier: Until the lights go up, spend the day however you like.
+Threshold Wisp: Welcome. Here, take this memory fragment.
+Threshold Wisp: The sanctum is busy preparing for the Night of Constellations.
+Threshold Wisp: Until the stars wake, spend the day however you like.
 -> END
 
 === prologue_01 ===
-A lively square lies one way, a quiet lakeside the other.
+Spirits' voices drift from Starlight Court; the quiet Mirror Lake path lies by.
 You: Where should I head first?
-* [Head to the square and take in the scene # item:prologue_01 # pick:a]
+* [Head to Starlight Court and take in the scene # item:prologue_01 # pick:a]
 -> END
-* [Walk by the lake and collect your thoughts # item:prologue_01 # pick:b]
+* [Walk the Mirror Lake path and collect your thoughts # item:prologue_01 # pick:b]
 -> END
 
 === prologue_02 ===
-Two paths lead deeper into the village.
-An old stone wall path and a colorful pinwheel trail.
-The little dog sits at your feet, waiting.
-You: Which path should I choose this time?
-* [Follow the familiar old stone wall # item:prologue_02 # pick:a]
+Two paths lead deeper into the sanctum.
+An old starstone cloister, and a trail of turning light pinwheels.
+The star-fox spirit settles at the fork, waiting.
+You: Which path should I take this time?
+* [Follow the familiar old starstone cloister # item:prologue_02 # pick:a]
 -> END
-* [Take the new path past the pinwheels # item:prologue_02 # pick:b]
+* [Take the new path past the light pinwheels # item:prologue_02 # pick:b]
 -> END
 
 === prologue_03 ===
-You stand before a wooden board at the square entrance.
-Beside the village map hang drawings of today’s events.
-You: What should I take a look at first?
-* [Explore the market while it is open # item:prologue_03 # pick:a]
+You stand before an astral slate at the edge of Starlight Court.
+Beside the sanctum map are carvings of today's small rites.
+You: What should I look at first?
+* [Enjoy the starlit market right in front of you # item:prologue_03 # pick:a]
 -> END
 * [Study the map and plan your day # item:prologue_03 # pick:b]
 -> END
 
 === prologue_outro ===
-Past the board, the square is busy with festival preparations.
-You: Until the lights go up, I'll stay here.
+Past the slate, the court is busy readying the Night of Constellations.
+You: Until the stars wake, I'll stay here.
 -> END

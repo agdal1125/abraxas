@@ -39,7 +39,7 @@ export class ResidentProps {
       const object = this.make(key); object.visible = false; this.carried.set(key, object);
     }
     if (npc === "lumi") {
-      const mailbox = new THREE.Mesh(new THREE.BoxGeometry(.3, .23, .2), new THREE.MeshStandardMaterial({ color: "#d58a79" }));
+      const mailbox = new THREE.Mesh(new THREE.BoxGeometry(.3, .23, .2), new THREE.MeshStandardMaterial({ color: "#9E8FC7" }));
       mailbox.position.y = .625; this.objects.get("lumi-mailbox")?.add(mailbox);
     }
     if (npc === "echo") {
@@ -48,9 +48,9 @@ export class ResidentProps {
       }
       const door = this.objects.get("echo-attic-door");
       door?.traverse(child => { if (child instanceof THREE.Mesh) child.visible = false; });
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(.48, .8, .06), new THREE.MeshStandardMaterial({ color: "#ab8577" }));
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(.48, .8, .06), new THREE.MeshStandardMaterial({ color: "#5B567D" }));
       panel.position.y = .4; panel.castShadow = true; door?.add(panel);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(.42, .3, .32), new THREE.MeshStandardMaterial({ color: "#c9e9ee", transparent: true, opacity: .22, depthWrite: false }));
+      const glass = new THREE.Mesh(new THREE.BoxGeometry(.42, .3, .32), new THREE.MeshStandardMaterial({ color: "#BDEBF5", transparent: true, opacity: .26, depthWrite: false }));
       glass.position.y = .65; this.objects.get("echo-glass-case")?.add(glass);
     }
     const board = this.objects.get(boards[npc]);
@@ -67,7 +67,7 @@ export class ResidentProps {
       const diagram = this.objects.get("or-lantern-link");
       if (!diagram) throw new Error("Missing lantern diagram");
       const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.18, .1, 0), new THREE.Vector3(0, .1, -.1), new THREE.Vector3(.18, .1, 0)]);
-      this.link = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: "#d99c64" })); this.link.name = "lantern-link"; this.link.visible = false; diagram.add(this.link);
+      this.link = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: "#FFE082" })); this.link.name = "lantern-link"; this.link.visible = false; diagram.add(this.link);
     }
     this.group.visible = false;
   }

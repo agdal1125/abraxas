@@ -1,31 +1,40 @@
 :root {
   --font-body: 'Pretendard Variable', system-ui, sans-serif;
   --font-title: var(--font-body);
-  --paper: #F6EAD0;
-  --paper-edge: #C9B48C;
-  --wood: #5D3A24;
-  --wood-edge: #3A2315;
-  --wood-text: #FFF4DC;
-  --plank: #C8743A;
-  --plank-edge: #8A4A20;
-  --plank-text: #2A1608;
-  --ink: #3B2A22;
-  --ink-soft: #776253;
-  --line: #C9B48C;
-  --accent: #C8743A;
-  --marker: #FFD23F;
+  /* Astral slate: a pale nebula slate to read on, a night slate to press, starlight gold for the main action. */
+  --slate: #F5F2FA;
+  --slate-edge: #9E8FC7;
+  --astral: #2C2352;
+  --astral-glow: #382E66;
+  --astral-edge: #17142B;
+  /* Lower edge and outline of a night slate: 3:1 or more against both the slate itself and a dark scene behind it. */
+  --astral-rim: #8477C2;
+  --astral-text: #F6F3FC;
+  --star: #FFE082;
+  --star-edge: #C79A2E;
+  --star-text: #231C35;
+  --ink: #231C35;
+  --ink-soft: #5A4E7A;
+  --line: #9E8FC7;
+  --marker: #FFE082;
+  /* Focus rings and neutral emphasis never borrow a guardian colour: gold on night slate, teal ink on pale surfaces. */
+  --focus: #FFE082;
+  --focus-ink: #0F5F66;
+  --danger-ink: #A3264B;
+  /* game.ts colours the sprite name tag text with this older name. */
+  --paper: var(--slate);
   --char-a: #FF7A59;
   --char-b: #FFB020;
   --char-c: #B9A3FF;
   --char-d: #14B8A6;
-  --char-npc: #3B2A22;
+  --char-npc: #3D3278;
   --title-size: 28px;
   --heading-size: 18px;
   --body-size: 17px;
   --label-size: 12px;
   --caption-size: 12px;
-  --night: #1B1A18;
-  --shadow: 0 6px 18px rgba(59, 42, 34, .18);
+  --night: #17142B;
+  --shadow: 0 6px 18px rgba(23, 20, 43, .28);
 }
 
 html, body, #app { width: 100%; height: 100%; height: 100svh; height: 100dvh; margin: 0; overflow: hidden; }
@@ -33,7 +42,7 @@ body { font: var(--body-size)/1.55 var(--font-body); color: var(--ink); backgrou
 canvas { display: block; touch-action: none; }
 #app { position: fixed; display: block; }
 
-/* The village-sign look: every sign is a board with sawn-off corners and a darker lower edge. */
+/* The astral-slate look: every surface is a cut stone tablet with faceted corners and a deeper lower edge. */
 button, .panel, .speaker, .modifier, .world-notice, .hud-goal, .hud-menu-card, .move-hint {
   --cut: 8px;
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
@@ -41,14 +50,14 @@ button, .panel, .speaker, .modifier, .world-notice, .hud-goal, .hud-menu-card, .
 .speaker, .modifier { --cut: 4px; }
 
 button {
-  --edge: var(--wood-edge);
+  --edge: var(--astral-rim);
   min-width: 48px;
   min-height: 48px;
   padding: 6px 14px;
   border: 0;
-  background: var(--wood);
-  color: var(--wood-text);
-  box-shadow: inset 0 -4px 0 var(--edge);
+  background: linear-gradient(180deg, var(--astral-glow), var(--astral));
+  color: var(--astral-text);
+  box-shadow: inset 0 -4px 0 var(--edge), inset 0 0 0 1.5px var(--edge);
   font: inherit;
   font-weight: 600;
   word-break: keep-all;
@@ -56,28 +65,29 @@ button {
   cursor: pointer;
   transition: transform 80ms;
 }
-button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--edge); }
+button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--edge), inset 0 0 0 1.5px var(--edge); }
 button:disabled { opacity: .55; cursor: default; }
-button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge); }
+button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge), inset 0 0 0 1.5px var(--edge); }
 /* The corner cut clips anything outside the box, so focus rings sit inside it. */
-button:focus-visible, .continue:focus-visible { outline: 3px solid var(--marker); outline-offset: -6px; }
-.continue:focus-visible { outline-color: var(--wood); }
-.title-controls .is-primary:focus-visible, .result button:focus-visible { outline-color: var(--wood-edge); }
+button:focus-visible, .continue:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
+.continue:focus-visible { outline-color: var(--focus-ink); }
+.title-controls .is-primary:focus-visible, .result button:focus-visible { outline-color: var(--focus-ink); }
 .title-controls .is-primary, .result button {
-  --edge: var(--plank-edge);
-  background: var(--plank);
-  color: var(--plank-text);
+  --edge: var(--star-edge);
+  background: var(--star);
+  color: var(--star-text);
 }
 input {
   min-height: 48px;
   box-sizing: border-box;
   padding: 6px 12px;
-  border: 2px solid var(--wood);
+  border: 2px solid var(--astral);
   border-radius: 0;
-  background: #FFF8EC;
+  background: #FCFBFE;
   color: var(--ink);
   font: inherit;
 }
+input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; }
 
 .overlay {
   position: absolute;
@@ -94,8 +104,8 @@ input {
 .panel {
   box-sizing: border-box;
   padding: 12px 16px 16px;
-  background: var(--paper);
-  box-shadow: inset 0 -4px 0 var(--paper-edge);
+  background: var(--slate);
+  box-shadow: inset 0 -4px 0 var(--slate-edge);
   pointer-events: auto;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -105,8 +115,8 @@ input {
 .dialogue .panel { position: relative; display: flex; flex-direction: column; flex-shrink: 0; width: 100%; max-width: 420px; max-height: 38%; min-height: 48px; }
 .dialogue .panel p { min-height: 0; overflow-y: auto; }
 /* Lines nobody speaks read as a caption over the scene, not as the hero talking. */
-.dialogue .panel.narration { background: rgb(27 26 24 / .82); box-shadow: none; color: var(--paper); text-align: center; }
-.dialogue .panel.narration .indicator { color: var(--paper); }
+.dialogue .panel.narration { background: rgb(23 20 43 / .86); box-shadow: none; color: var(--astral-text); text-align: center; }
+.dialogue .panel.narration .indicator { color: var(--star); }
 .speaker {
   align-self: flex-start;
   flex: none;
@@ -130,7 +140,7 @@ input {
 .dialogue.has-choices .choices { grid-row: 2; max-height: calc(60vh - 40px); grid-auto-rows: 1fr; overflow-y: auto; }
 
 .title { justify-content: center; gap: 16px; overflow-y: auto; pointer-events: auto; }
-.title .panel { margin: 0; padding: 10px 24px 14px; background: var(--wood); box-shadow: inset 0 -4px 0 var(--wood-edge); color: var(--wood-text); text-align: center; }
+.title .panel { margin: 0; padding: 10px 24px 14px; background: linear-gradient(180deg, var(--astral-glow), var(--astral)); box-shadow: inset 0 -4px 0 var(--astral-rim), inset 0 0 0 1.5px var(--astral-rim); color: var(--astral-text); text-align: center; }
 .title h1 { margin: 0; font-family: var(--font-title); font-size: var(--title-size); }
 .title p { font-size: var(--body-size); }
 .title-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 320px; pointer-events: auto; }
@@ -142,12 +152,12 @@ input {
 .result h2 { margin: 0 0 10px; font-family: var(--font-title); font-size: var(--heading-size); }
 .result ul { padding-left: 20px; }
 .result button { margin-top: 16px; padding: 9px 16px; }
-.modifier { display: inline-block; padding: 3px 10px; background: var(--plank); color: var(--plank-text); font-weight: 700; }
+.modifier { display: inline-block; padding: 3px 10px; background: var(--astral); color: var(--star); font-weight: 700; }
 .disclaimer { color: var(--ink-soft); font-size: var(--body-size); }
 
 .game-controls { position: absolute; inset: 0; pointer-events: none; }
 .game-controls[hidden] { display: none; }
-.world-notice { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--paper); pointer-events: none; text-align: center; }
+.world-notice { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--slate); pointer-events: none; text-align: center; }
 .world-notice:empty { display: none; }
 .move-pad {
   position: absolute;
@@ -157,9 +167,9 @@ input {
   height: 96px;
   box-sizing: border-box;
   transform: translate(-50%, -50%);
-  border: 2px solid var(--wood);
+  border: 2px solid var(--astral);
   border-radius: 50%;
-  background: var(--paper);
+  background: var(--slate);
   opacity: 0;
   transition: opacity 180ms;
   pointer-events: none;
@@ -169,10 +179,10 @@ input {
 .move-pad.is-active { opacity: .5; }
 .move-pad::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); transform: translate(calc(-50% + var(--knob-x, 0px)), calc(-50% + var(--knob-y, 0px))); }
 
-.loading-screen, .rotate-notice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--paper); color: var(--ink); }
-.loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--night); color: var(--wood-text); transition: opacity 180ms; }
+.loading-screen, .rotate-notice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--slate); color: var(--ink); }
+.loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--night); color: var(--astral-text); transition: opacity 180ms; }
 .loading-screen.is-ready { opacity: 0; pointer-events: none; }
-.loading-screen::before { content: ''; width: 22px; height: 22px; border: 3px solid rgba(255, 244, 220, .25); border-top-color: var(--plank); border-radius: 50%; animation: loading-spin 1.2s linear infinite; }
+.loading-screen::before { content: ''; width: 22px; height: 22px; border: 3px solid rgba(246, 243, 252, .25); border-top-color: var(--star); border-radius: 50%; animation: loading-spin 1.2s linear infinite; }
 .rotate-notice { position: fixed; z-index: 100; padding: 24px; font-size: 1.2rem; text-align: center; }
 .rotate-notice[hidden] { display: none; }
 .rotate-notice::before { content: ''; width: 34px; height: 22px; border: 3px solid var(--ink); border-radius: 5px; animation: rotate-hint 2.4s ease-in-out infinite; }
@@ -187,11 +197,11 @@ input {
   button:active { transform: none; }
 }
 
-.panel, .choices, .hud-menu-card { scrollbar-width: thin; scrollbar-color: var(--paper-edge) transparent; }
+.panel, .choices, .hud-menu-card { scrollbar-width: thin; scrollbar-color: var(--slate-edge) transparent; }
 .panel form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; margin-top: 8px; }
 .panel form label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .panel form input { flex: 1; min-width: 0; width: 100%; }
-.panel form p { grid-column: 1 / -1; grid-row: 2; color: #A33A1E; }
+.panel form p { grid-column: 1 / -1; grid-row: 2; color: var(--danger-ink); }
 .panel form p:empty { display: none; }
 
 /* Phone browsers: a drag that starts on the HUD or a dialogue must not pan, bounce, or zoom the page, which would slide the address bar in and out under the player's thumb. */
@@ -204,7 +214,7 @@ input,textarea{-webkit-user-select:text;user-select:text;touch-action:manipulati
 html.soft-fullscreen,html.soft-fullscreen body{height:auto;overflow:visible}
 html.soft-fullscreen{overflow-y:auto}
 .soft-fullscreen-spacer{height:200vh;height:200lvh;pointer-events:none}
-.swipe-hint{position:fixed;inset:0;z-index:95;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(16px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px));background:rgba(59,42,34,.86);color:#fff;text-align:center;touch-action:pan-y}
+.swipe-hint{position:fixed;inset:0;z-index:95;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(16px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px));background:rgba(23,20,43,.9);color:#fff;text-align:center;touch-action:pan-y}
 .swipe-hint[hidden]{display:none}
 .swipe-hint::before{content:'';width:18px;height:18px;margin-bottom:6px;border-top:4px solid #fff;border-left:4px solid #fff;transform:rotate(45deg);animation:swipe-hint-rise 1.4s ease-in-out infinite}
 .swipe-hint strong{font-size:20px}

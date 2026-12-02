@@ -1,4 +1,4 @@
-"""Build RS1-A props with the existing environment geometry and export pipeline."""
+"""Build the sanctum errand props for Sola, Selen and Tors with the environment geometry and export pipeline."""
 import importlib.util
 import functools
 import json
@@ -17,7 +17,17 @@ spec = importlib.util.spec_from_file_location('environment', ROOT / 'assets/sour
 env = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(env)
 env.PUBLIC_ENV_DIR = str(ROOT / 'client/public/assets/abraxas/environment')
-P = {**env.PALETTE, 'wood': '#986449', 'wood_light': '#B47A58', 'wood_dark': '#714632'}
+# Astral Sanctum ritual palette, kept local so environment palette edits cannot rename a key under these props.
+P = {
+    'pearl': '#FAF5EE', 'pearl_cool': '#EFEAF8', 'vein': '#E8D4A6', 'vein_light': '#F3D9A4', 'star': '#FFF6D6',
+    'amber_soft': '#F2A65A',
+    'slate_deep': '#423E63', 'slate_dark': '#5B567D', 'slate': '#746E96', 'slate_light': '#A6A0C4',
+    'bronze_dark': '#8C6E4A', 'bronze': '#B08D57', 'teal_deep': '#2F7F86',
+    'lavender': '#C9B8F5', 'lavender_deep': '#9E8FC7', 'night': '#2E274D',
+}
+PREVIEW_BACKDROP = '#4B3F72'
+QUARTER = math.pi / 4
+ALONG_X = (0, math.pi / 2, 0)
 
 
 def box(p, size, center, color, **kw):
@@ -25,10 +35,19 @@ def box(p, size, center, color, **kw):
 
 
 def disk(p, radius, depth, center, color, vertices=12):
-    p.add_cylinder(radius, radius, depth, center, P[color], vertices=vertices, bevel=0)
+    p.add_cylinder(radius, radius, depth, center, P[color], vertices=vertices, bevel=0, smooth=False)
 
 
-def mark(p, shape, x, y, z, color='ink', scale=1):
+def cone(p, bottom, top, depth, center, color, vertices=8, **kw):
+    p.add_cylinder(bottom, top, depth, center, P[color], vertices=vertices, bevel=0, smooth=False, **kw)
+
+
+def glint(p, size, x, y, z, color='star'):
+    box(p, (size, size, .008), (x, y, z), color, rot_euler=(0, 0, QUARTER))
+
+
+def mark(p, shape, x, y, z, color='night', scale=1):
+    # Circle, triangle and square are the puzzle's reading; keep their outlines exact.
     if shape == 'circle':
         disk(p, .045 * scale, .008, (x, y, z), color)
     elif shape == 'triangle':
@@ -38,94 +57,132 @@ def mark(p, shape, x, y, z, color='ink', scale=1):
 
 
 def board(p, kind):
-    box(p, (.68, .40, .055), (0, 0, .028), 'wood_dark')
-    box(p, (.62, .34, .018), (0, 0, .065), 'cream_warm')
+    # Constellation slab: slate bed, porcelain face, gold-vein end caps, shape sockets.
+    box(p, (.68, .40, .055), (0, 0, .028), 'slate_dark')
+    box(p, (.62, .34, .018), (0, 0, .065), 'pearl')
+    for x in (-.325, .325):
+        box(p, (.03, .40, .012), (x, 0, .061), 'vein')
     shapes = ('circle', 'triangle', 'square')
     for row in ((0,) if kind == 'or' else (-1, 1)):
         for i, shape in enumerate(shapes):
             x, y = (i - 1) * .19, row * .085
-            mark(p, shape, x, y, .078, 'violet_slate' if kind == 'echo' else 'wood_dark', .7)
+            mark(p, shape, x, y, .078, 'lavender_deep' if kind == 'echo' else 'slate_deep', .7)
             if kind == 'echo':
                 if i == 0:
-                    box(p, (.012, .08, .009), (x, y, .085), 'grass_dark')
-                    box(p, (.07, .012, .009), (x, y, .087), 'grass_dark', rot_euler=(0, 0, .55))
+                    box(p, (.012, .08, .009), (x, y, .085), 'teal_deep')
+                    box(p, (.07, .012, .009), (x, y, .087), 'teal_deep', rot_euler=(0, 0, .55))
                 elif i == 1:
-                    box(p, (.07, .018, .009), (x, y, .086), 'gold')
+                    box(p, (.07, .018, .009), (x, y, .086), 'vein_light')
                 else:
-                    box(p, (.018, .07, .009), (x, y, .086), 'gold')
-                    box(p, (.07, .018, .009), (x, y, .088), 'gold')
+                    box(p, (.018, .07, .009), (x, y, .086), 'vein_light')
+                    box(p, (.07, .018, .009), (x, y, .088), 'vein_light')
 
 
 def piece(p, shape, gear=False):
     if gear:
-        disk(p, .10, .035, (0, 0, .02), 'gold', 12)
+        # Planet gear: bronze wheel, eight verdigris teeth, pale hub carrying the dark shape.
+        disk(p, .10, .035, (0, 0, .02), 'bronze', 12)
         for i in range(8):
             a = i * math.tau / 8
-            box(p, (.075, .035, .035), (.10 * math.cos(a), .10 * math.sin(a), .02), 'gold', rot_euler=(0, 0, a))
+            box(p, (.075, .035, .035), (.10 * math.cos(a), .10 * math.sin(a), .02), 'teal_deep', rot_euler=(0, 0, a))
+        disk(p, .062, .006, (0, 0, .039), 'vein_light', 12)
+        mark(p, shape, 0, 0, .045, 'night', .75)
     else:
-        mark(p, shape, 0, 0, .018, 'coral', 1.7)
-    mark(p, shape, 0, 0, .042 if gear else .025, 'wood_dark' if gear else 'cream', .75)
+        # Constellation ornament: dark outline, warm body, star-cream core in the same shape.
+        mark(p, shape, 0, 0, .010, 'night', 1.9)
+        mark(p, shape, 0, 0, .018, 'amber_soft', 1.55)
+        mark(p, shape, 0, 0, .026, 'star', .7)
 
 
 def notice(p):
-    box(p, (.25, .18, .055), (0, 0, .03), 'cream')
-    box(p, (.04, .18, .06), (0, 0, .035), 'coral')
+    # Herald tablet: porcelain slab, lavender band, gold star seal.
+    box(p, (.25, .18, .05), (0, 0, .025), 'pearl')
+    box(p, (.04, .18, .056), (0, 0, .028), 'lavender_deep')
+    box(p, (.05, .05, .012), (0, 0, .059), 'vein_light', rot_euler=(0, 0, QUARTER))
 
 
 def horn(p):
-    p.add_cylinder(.035, .12, .28, (0, 0, .10), P['gold'], vertices=12, rot_euler=(0, math.pi / 2, 0), bevel=0)
-    p.add_cylinder(.085, .085, .006, (.143, 0, .10), P['wood_dark'], vertices=12, rot_euler=(0, math.pi / 2, 0), bevel=0)
-    box(p, (.035, .035, .10), (-.055, 0, .05), 'wood_dark')
-    disk(p, .025, .025, (-.155, 0, .10), 'wood_dark')
+    # Calling horn: porcelain cone with a gold bell lip and teal band on a slate rest.
+    cone(p, .035, .12, .28, (0, 0, .13), 'pearl', rot_euler=ALONG_X)
+    cone(p, .12, .128, .02, (.145, 0, .13), 'vein_light', rot_euler=ALONG_X)
+    cone(p, .095, .095, .006, (.157, 0, .13), 'night', rot_euler=ALONG_X)
+    cone(p, .08, .087, .03, (0, 0, .13), 'teal_deep', rot_euler=ALONG_X)
+    cone(p, .022, .03, .03, (-.155, 0, .13), 'vein', rot_euler=ALONG_X)
+    box(p, (.04, .04, .09), (-.05, 0, .045), 'slate_dark')
+    box(p, (.12, .10, .02), (-.05, 0, .01), 'slate_deep')
 
 
 def material(p):
-    box(p, (.26, .16, .12), (0, 0, .07), 'grass')
-    box(p, (.045, .17, .13), (0, 0, .075), 'coral')
-    box(p, (.27, .025, .13), (0, 0, .075), 'coral')
+    # Star-thread bundle: three rolled bolts tied with a gold-vein band.
+    for y, z, color in ((-.042, .04, 'lavender'), (.042, .04, 'lavender_deep'), (0, .105, 'pearl_cool')):
+        cone(p, .04, .04, .26, (0, y, z), color, vertices=6, rot_euler=ALONG_X)
+    box(p, (.035, .172, .148), (0, 0, .074), 'vein')
 
 
 def score(p):
-    box(p, (.27, .19, .025), (0, 0, .015), 'cream')
-    box(p, (.018, .19, .028), (-.11, 0, .02), 'violet_slate')
-    for y in (-.045, 0, .045):
-        box(p, (.14, .008, .005), (.025, y, .032), 'wood_dark')
+    # Starlight score: slate sheet, gold scroll bar, three staff lines and four star notes.
+    box(p, (.27, .19, .022), (0, 0, .011), 'slate_deep')
+    box(p, (.018, .19, .028), (-.118, 0, .014), 'vein')
+    for y in (-.05, 0, .05):
+        box(p, (.19, .008, .005), (.025, y, .0245), 'slate_light')
+    for x, y in ((-.04, -.05), (.015, 0), (.075, .05), (.09, -.05)):
+        glint(p, .024, x, y, .027)
 
 
 def book(p):
-    box(p, (.27, .20, .055), (0, 0, .03), 'violet_slate')
-    box(p, (.235, .185, .033), (.012, 0, .035), 'cream')
-    box(p, (.035, .20, .06), (-.12, 0, .033), 'violet')
-    box(p, (.27, .20, .012), (0, 0, .065), 'violet_slate')
+    # Record stone: slate slab, lavender binding band, porcelain face inscribed with a three-star constellation.
+    box(p, (.27, .20, .05), (0, 0, .025), 'slate', taper_top=(.94, .92))
+    box(p, (.03, .188, .058), (-.112, 0, .029), 'lavender_deep')
+    box(p, (.20, .15, .012), (.02, 0, .055), 'pearl_cool')
+    stars = ((-.04, -.035), (.03, .025), (.09, -.03))
+    for (ax, ay), (bx, by) in zip(stars, stars[1:]):
+        box(p, (math.hypot(bx - ax, by - ay), .008, .005), ((ax + bx) / 2, (ay + by) / 2, .0625), 'vein', rot_euler=(0, 0, math.atan2(by - ay, bx - ax)))
+    for x, y in stars:
+        glint(p, .024, x, y, .066, 'slate_deep')
 
 
 def bucket(p, filled):
-    p.add_cylinder(.115, .145, .19, (0, 0, .10), P['wood'], vertices=12, bevel=0)
-    disk(p, .145, .018, (0, 0, .20), 'wood_dark')
-    disk(p, .115, .012, (0, 0, .211), 'path' if filled else 'ink')
+    # Galaxy sand bowl: flared verdigris bowl, gold rim, dark well or pale sand, bronze carrying arch.
+    disk(p, .075, .02, (0, 0, .01), 'slate_deep', 8)
+    cone(p, .10, .145, .17, (0, 0, .095), 'teal_deep')
+    disk(p, .15, .02, (0, 0, .19), 'vein_light', 8)
+    disk(p, .12, .012, (0, 0, .201), 'pearl_cool' if filled else 'night', 8)
+    if filled:
+        glint(p, .035, .03, .025, .209, 'lavender')
+        glint(p, .028, -.04, -.03, .209, 'lavender')
     for x in (-.135, .135):
-        box(p, (.02, .02, .15), (x, 0, .265), 'wood_dark')
-    box(p, (.29, .02, .02), (0, 0, .34), 'wood_dark')
+        box(p, (.02, .02, .15), (x, 0, .265), 'bronze_dark')
+    box(p, (.29, .02, .02), (0, 0, .34), 'bronze')
 
 
 def sand(p):
-    p.add_sphere(.18, (0, 0, .045), P['path'], subdivisions=1, scale=(1, .75, .25))
+    # Galaxy sand mound: pale main heap, lavender side lobe, three gold glints.
+    p.add_sphere(.18, (0, 0, .045), P['pearl_cool'], subdivisions=1, scale=(1, .75, .25))
+    p.add_sphere(.09, (.085, .03, .035), P['lavender'], subdivisions=1, scale=(1, .8, .35))
+    for x, y, z in ((-.05, -.02, .088), (.02, .05, .084), (.04, -.06, .078)):
+        glint(p, .026, x, y, z, 'vein_light')
 
 
 def bell(p):
-    p.add_cylinder(.15, .09, .19, (0, 0, .11), P['gold'], vertices=12, bevel=0)
-    disk(p, .15, .025, (0, 0, .025), 'wood_dark')
-    disk(p, .035, .04, (0, 0, .225), 'wood_dark')
-    box(p, (.10, .025, .025), (0, 0, .255), 'wood_dark')
+    # Resonance bell: verdigris body, gold lip band, bronze crown on a slate ring.
+    disk(p, .15, .03, (0, 0, .015), 'slate_dark', 8)
+    cone(p, .14, .085, .17, (0, 0, .115), 'teal_deep')
+    disk(p, .147, .025, (0, 0, .045), 'vein_light', 8)
+    disk(p, .04, .04, (0, 0, .22), 'bronze', 6)
+    box(p, (.10, .025, .025), (0, 0, .2525), 'bronze_dark')
 
 
 def diagram(p):
-    box(p, (.54, .36, .045), (0, 0, .025), 'wood_dark')
-    box(p, (.49, .31, .014), (0, 0, .055), 'cream')
-    box(p, (.03, .23, .012), (-.12, 0, .07), 'teal_dark')
-    box(p, (.25, .025, .012), (0, .09, .07), 'teal_dark')
-    box(p, (.025, .18, .012), (.11, .01, .07), 'teal_dark')
-    disk(p, .06, .018, (.11, -.08, .075), 'gold')
+    # Lantern branch chart: slate bed, porcelain face, teal branches, gold nodes and an amber lantern.
+    box(p, (.54, .36, .045), (0, 0, .0225), 'slate_dark')
+    box(p, (.49, .31, .014), (0, 0, .052), 'pearl')
+    box(p, (.03, .23, .012), (-.12, 0, .065), 'teal_deep')
+    box(p, (.25, .025, .012), (0, .09, .065), 'teal_deep')
+    box(p, (.025, .18, .012), (.11, .01, .065), 'teal_deep')
+    for x in (-.12, .11):
+        glint(p, .04, x, .09, .074, 'vein_light')
+    disk(p, .06, .018, (.11, -.08, .07), 'amber_soft', 6)
+    glint(p, .04, .11, -.08, .083)
 
 
 ASSETS = {
@@ -180,8 +237,11 @@ def main():
     bpy.ops.object.select_all(action='SELECT')
     bpy.ops.object.delete(use_global=False)
     camera, sun, fill, marker = env.setup_preview_studio()
-    sun.data.energy, fill.data.energy, marker.hide_render = 1.5, .5, True
+    sun.data.energy, fill.data.energy, marker.hide_render = 2.2, .8, True
     scene = bpy.context.scene
+    backdrop = scene.world.node_tree.nodes.get('Background') if scene.world and scene.world.node_tree else None
+    if backdrop:
+        backdrop.inputs[0].default_value = env.hex_to_linear_rgba(PREVIEW_BACKDROP)
     scene.render.resolution_x = scene.render.resolution_y = 384
     scene.render.image_settings.file_format = 'PNG'
     for resident, assets in ASSETS.items():
@@ -189,7 +249,7 @@ def main():
         previews = source / 'previews'
         source.mkdir(parents=True, exist_ok=True)
         previews.mkdir(parents=True, exist_ok=True)
-        metadata = {'paletteVersion': 'dream-v2', 'blenderVersion': bpy.app.version_string,
+        metadata = {'paletteVersion': 'astral-sanctum-v1', 'blenderVersion': bpy.app.version_string,
                     'colorSpace': 'FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication',
                     'origin': 'ground center; glTF Y-up', 'targetAssetReuse': MAPPING[resident], 'assets': {}}
         for name, (builder, dims) in assets.items():
@@ -226,6 +286,7 @@ def main():
                 'preview': f'assets/source/residents-errands/{resident}/previews/{key}-overview.png',
                 'closePreview': f'assets/source/residents-errands/{resident}/previews/{key}-close.png'}
             bpy.data.objects.remove(obj, do_unlink=True)
+            print(f'[OK] {key} | tri={triangles}/700 | bytes={glb.stat().st_size}/40960')
         metadata['totalBytes'] = sum(v['bytes'] for v in metadata['assets'].values())
         (source / 'asset-metadata.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 

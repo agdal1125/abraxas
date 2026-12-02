@@ -309,7 +309,7 @@ func TestPlayHTTP(t *testing.T) {
 	if bad.Code != 400 {
 		t.Fatal(bad.Code, bad.Body)
 	}
-	for _, body := range []string{`{"expectedRevision":0,"command":{"kind":"finish_segment"},"uid":"two"}`, `{"expectedRevision":null,"command":{"kind":"finish_segment"}}`, `{"expectedRevision":1.5,"command":{"kind":"finish_segment"}}`, `{"expectedRevision":0,"command":{"kind":"finish_segment","targetId":"B"}}`, `{"expectedRevision":0,"command":{"kind":"choice","itemId":null,"pick":"a"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","reason":"invalid"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","reason":"both","outcome":"accepted"}}`, `{"expectedRevision":0,"command":{"kind":"festival_companion","npcId":"lumi","result":{}}}`} {
+	for _, body := range []string{`{"expectedRevision":0,"command":{"kind":"finish_segment"},"uid":"two"}`, `{"expectedRevision":null,"command":{"kind":"finish_segment"}}`, `{"expectedRevision":1.5,"command":{"kind":"finish_segment"}}`, `{"expectedRevision":0,"command":{"kind":"finish_segment","targetId":"B"}}`, `{"expectedRevision":0,"command":{"kind":"choice","itemId":null,"pick":"a"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","idealAura":"shelter","idealBond":"mirror","reason":"invalid"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","idealAura":"shelter","idealBond":"mirror","reason":"both","outcome":"aligned"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","reason":"both"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","idealAura":"mirror","idealBond":"mirror","reason":"both"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","idealAura":"shelter","idealBond":"shelter","reason":"both"}}`, `{"expectedRevision":0,"command":{"kind":"confess","npcId":"moka","idealAura":null,"idealBond":"mirror","reason":"both"}}`,`{"expectedRevision":0,"command":{"kind":"festival_companion","npcId":"lumi","result":{}}}`} {
 		got := request("POST", path+"/commands", "one", "00000000-0000-4000-8000-000000000002", body)
 		if got.Code != 400 {
 			t.Fatalf("%s: %d %s", body, got.Code, got.Body)
@@ -326,6 +326,85 @@ func TestPlayHTTP(t *testing.T) {
 	blocked.ServeHTTP(rec, req)
 	if rec.Code != 403 || !strings.Contains(rec.Body.String(), "app_check_failed") {
 		t.Fatal(rec.Code, rec.Body)
+	}
+}
+
+func TestConfessStoresIdealAndRepliesToDuplicates(t *testing.T) {
+	const id = "11111111-1111-4111-8111-111111111111"
+	engine, err := play.Load("../../../content", "test-version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := os.ReadFile("../../../content/scoring/golden/negative.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	snapshot := play.NewSnapshot(id, "test-version")
+	if err := json.Unmarshal(raw, &struct {
+		Log any `json:"log"`
+	}{&snapshot.Answers}); err != nil {
+		t.Fatal(err)
+	}
+	companion := "moka"
+	snapshot.Segment, snapshot.FestivalCompanion = "confession", &companion
+	mem := store.NewMemory()
+	if _, _, err := mem.Create(context.Background(), "one", "create", play.NewDoc(snapshot)); err != nil {
+		t.Fatal(err)
+	}
+	router := httpapi.NewPlayRouter(nil, httpapi.PlayConfig{Store: mem, Engine: engine, Auth: &fakeVerifier{tokens: map[string]string{"one": "one"}}, AllowMissingAppCheck: true})
+	request := func(key int, revision int, command string) *httptest.ResponseRecorder {
+		t.Helper()
+		req := httptest.NewRequest("POST", "/v1/plays/"+id+"/commands", strings.NewReader(fmt.Sprintf(`{"expectedRevision":%d,"command":%s}`, revision, command)))
+		req.Header.Set("Authorization", "Bearer one")
+		req.Header.Set("Idempotency-Key", fmt.Sprintf("00000000-0000-4000-8000-%012d", key))
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec
+	}
+	confess := `{"kind":"confess","npcId":"or","idealAura":"spark","idealBond":"horizon","reason":"drawn"}`
+	first := request(1, 0, confess)
+	if first.Code != 200 {
+		t.Fatal(first.Code, first.Body)
+	}
+	var body struct {
+		Snapshot struct {
+			Segment    string             `json:"segment"`
+			Confession map[string]string  `json:"confession"`
+			Result     *play.EndingResult `json:"result"`
+		} `json:"snapshot"`
+	}
+	if err := json.Unmarshal(first.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	// The all-negative golden log resonates with echo, so choosing or is a crossing.
+	wantConfession := map[string]string{"npcId": "or", "idealAura": "spark", "idealBond": "horizon", "reason": "drawn", "outcome": "crossed"}
+	if body.Snapshot.Segment != "result" || fmt.Sprint(body.Snapshot.Confession) != fmt.Sprint(wantConfession) || body.Snapshot.Result == nil || body.Snapshot.Result.ResonantNPCID != "echo" || body.Snapshot.Result.ResonantType != "OLKG" || body.Snapshot.Result.Type != "ILKC" || len(body.Snapshot.Result.NPCTypes) != 4 {
+		t.Fatalf("snapshot: %s", first.Body)
+	}
+	saved, _ := mem.Get(context.Background(), "one", id)
+	before, _ := json.Marshal(saved)
+	if retry := request(1, 0, confess); retry.Code != 200 || retry.Body.String() != first.Body.String() {
+		t.Fatalf("same key: %d %s", retry.Code, retry.Body)
+	}
+	if again := request(2, 0, confess); again.Code != 200 || again.Body.String() != first.Body.String() {
+		t.Fatalf("same command, new key: %d %s", again.Code, again.Body)
+	}
+	for key, changed := range []string{
+		strings.Replace(confess, "spark", "shelter", 1),
+		strings.Replace(confess, "horizon", "mirror", 1),
+		strings.Replace(confess, "drawn", "both", 1),
+		strings.Replace(confess, `"or"`, `"echo"`, 1),
+	} {
+		if got := request(10+key, 0, changed); got.Code != 409 {
+			t.Fatalf("stale changed answer: %d %s", got.Code, got.Body)
+		}
+		if got := request(20+key, 1, changed); got.Code != 422 {
+			t.Fatalf("second confession: %d %s", got.Code, got.Body)
+		}
+	}
+	saved, _ = mem.Get(context.Background(), "one", id)
+	if after, _ := json.Marshal(saved); string(before) != string(after) {
+		t.Fatal("retry or changed answer mutated the saved confession")
 	}
 }
 

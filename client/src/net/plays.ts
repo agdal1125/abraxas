@@ -40,9 +40,12 @@ function parseSnapshot(value: unknown): PlaySnapshot {
   const npc = (v: unknown) => typeof v === "string" && ["lumi", "moka", "echo", "or"].includes(v);
   const type = (v: unknown) => typeof v === "string" && /^[OI][HL][VK][GC]$/.test(v);
   if (value.festivalCompanion != null && !npc(value.festivalCompanion)) throw new ResponseValidationError();
-  if (value.confession != null && (!object(value.confession) || Object.keys(value.confession).length !== 3 || !npc(value.confession.npcId) || !["similar", "drawn", "both", "unsure"].includes(String(value.confession.reason)) || !["accepted", "waiting"].includes(String(value.confession.outcome)))) throw new ResponseValidationError();
-  if (value.result != null && (!object(value.result) || Object.keys(value.result).length !== 3 || !type(value.result.type) || !["today", "tomorrow", "between"].includes(String(value.result.modifier)) || !object(value.result.npcTypes) || Object.keys(value.result.npcTypes).length !== 4 || !["lumi", "moka", "echo", "or"].every((id) => type((value.result as { npcTypes: Record<string, unknown> }).npcTypes[id])))) throw new ResponseValidationError();
-  if (value.segment === "confession" && (value.result != null || value.confession != null)) throw new ResponseValidationError();
+  const { confession, result } = value;
+  if (confession != null && (!object(confession) || Object.keys(confession).length !== 5 || !npc(confession.npcId) || !["shelter", "spark"].includes(String(confession.idealAura)) || !["mirror", "horizon"].includes(String(confession.idealBond)) || !["similar", "drawn", "both", "unsure"].includes(String(confession.reason)) || !["aligned", "crossed"].includes(String(confession.outcome)))) throw new ResponseValidationError();
+  if (result != null && (!object(result) || Object.keys(result).length !== 5 || !type(result.type) || !["today", "tomorrow", "between"].includes(String(result.modifier)) || !npc(result.resonantNpcId) || !type(result.resonantType) || !object(result.npcTypes) || Object.keys(result.npcTypes).length !== 4 || !["lumi", "moka", "echo", "or"].every((id) => type((result.npcTypes as Record<string, unknown>)[id])))) throw new ResponseValidationError();
+  // The server saves both together, and the third mirror's outcome is only a comparison with the second.
+  if ((confession == null) !== (result == null) || (object(confession) && object(result) && (confession.outcome === "aligned") !== (confession.npcId === result.resonantNpcId))) throw new ResponseValidationError();
+  if (value.segment === "confession" && (result != null || confession != null)) throw new ResponseValidationError();
   const m = value.moka;
   if (!nonempty(m.phase) || !Object.hasOwn(content.phases, m.phase) || !["source", "player", "moka-rest", "delivered"].includes(String(m.basket)) || !object(m.placements) || !(m.completedAt === null || timestamp(m.completedAt))) throw new ResponseValidationError();
   const placements = Object.entries(m.placements);
@@ -165,7 +168,8 @@ export async function sendCommand(playId: string, pending: PendingCommand): Prom
       const npc = command.kind === "complete" ? completed[command.targetId] : undefined;
       const validComplete = npc !== undefined && result.receipt.reaction === null && snapshot.completedEpisodes.includes(npc) && snapshot[npc as "lumi" | "moka" | "echo" | "or"].phase === "completed";
       const validCompanion = command.kind === "festival_companion" && snapshot.festivalCompanion === command.npcId;
-      const validConfession = command.kind === "confess" && snapshot.confession?.npcId === command.npcId && snapshot.confession.reason === command.reason;
+      const saved = snapshot.confession;
+      const validConfession = command.kind === "confess" && saved != null && saved.npcId === command.npcId && saved.idealAura === command.idealAura && saved.idealBond === command.idealBond && saved.reason === command.reason;
       if (!validChoice && !validComplete && !validCompanion && !validConfession) throw new ResponseValidationError();
     }
     let pendingCleared = true;

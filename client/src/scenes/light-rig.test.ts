@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { LightRig } from "./light-rig";
+import { LightRig, type LightMood } from "./light-rig";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -36,4 +36,40 @@ it("puts every point on screen up to character height, and casters as tall as a 
       }
     }
   }
+});
+
+const MOODS: LightMood[] = ["waking", "sanctum", "festival", "gate"];
+const lightsIn = (scene: THREE.Scene) => { let count = 0; scene.traverse(child => { if ((child as THREE.Light).isLight) count++; }); return count; };
+const lookOf = (rig: LightRig, scene: THREE.Scene) => {
+  const shade = scene.children.find((child): child is THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> => child instanceof THREE.Mesh)!;
+  return [rig.sun.color.getHexString(), rig.sun.intensity, rig.sky.color.getHexString(), rig.sky.groundColor.getHexString(), rig.sky.intensity, (shade.material.uniforms.shade!.value as THREE.Color).toArray().join()].join("|");
+};
+
+it("starts in the sanctum mood with the twilight sun and sky colours", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const scene = new THREE.Scene(), rig = new LightRig(scene), fresh = lookOf(rig, scene);
+  expect(rig.mood).toBe("sanctum");
+  expect([rig.sun.color.getHexString(), rig.sky.color.getHexString(), rig.sky.groundColor.getHexString()]).toEqual(["ffe8d6", "c4bef0", "4a426e"]);
+  rig.setMood("sanctum");
+  expect(lookOf(rig, scene)).toBe(fresh);
+});
+
+it("gives each chapter mood its own light, applies the same mood twice without drift, and never adds a light", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const scene = new THREE.Scene(), rig = new LightRig(scene), lights = lightsIn(scene), children = scene.children.length;
+  const looks = MOODS.map(mood => {
+    rig.setMood(mood);
+    const once = lookOf(rig, scene);
+    rig.setMood(mood);
+    expect(lookOf(rig, scene), mood).toBe(once);
+    expect(rig.mood).toBe(mood);
+    return once;
+  });
+  expect(new Set(looks).size).toBe(MOODS.length);
+  // Coming back from another mood lands on the same values as going there first.
+  rig.setMood("waking");
+  expect(lookOf(rig, scene)).toBe(looks[0]);
+  expect(lightsIn(scene)).toBe(lights);
+  expect(scene.children.length).toBe(children);
+  expect(rig.sun.castShadow).toBe(true);
 });

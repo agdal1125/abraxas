@@ -1,167 +1,167 @@
 -> walk_intro
 
 === walk_intro ===
-Today's faces have gathered in the plaza.
-The dog watches quietly beside you.
-You: Let's say hello for a moment.
+The guardians you met today have gathered in the Starlight Court.
+Demi watches quietly at your side.
+You: Let's stop and say goodbye.
 -> END
 
 === walk_lumi_A_deepened ===
-Lumi: Everything's best when we're all together!
-Lumi: Let's invite even more people tomorrow!
+Sola: Everything shines best when we're all together!
+Sola: Next night, let's call even more spirits!
 -> END
 
 === walk_lumi_A_steady ===
-Lumi: I loved being together again today!
-Lumi: I can still hear everyone laughing!
+Sola: Being together again today was the best!
+Sola: The laughter's still ringing in my antlers!
 -> END
 
 === walk_lumi_A_wavering ===
-Lumi: Wow, a quiet moment can be nice sometimes!
-Lumi: Walking with you taught me that!
+Sola: Wow, a quiet dawn can be nice sometimes!
+Sola: Walking with you taught me that!
 -> END
 
 === walk_lumi_A_turned ===
-Lumi: Today I feel like walking alone for a while!
-Lumi: Funny, isn't it?
+Sola: Today I want to run the dawn on my own!
+Sola: Funny, isn't it?
 -> END
 
 === walk_lumi_C_deepened ===
-Lumi: Next time, let's try what nobody has tried!
-Lumi: My heart's racing already!
+Sola: Next time, let's fly where no one has flown!
+Sola: My mane's already blazing!
 -> END
 
 === walk_lumi_C_steady ===
-Lumi: What new thing will tomorrow bring?
-Lumi: Let's go find it together!
+Sola: What new thing will tomorrow's dawn bring?
+Sola: Let's go find it together!
 -> END
 
 === walk_lumi_C_wavering ===
-Lumi: Wow, the old songs are pretty good too!
-Lumi: Even I stopped to listen!
+Sola: Wow, the old star songs are pretty good too!
+Sola: Even I stopped to listen!
 -> END
 
 === walk_lumi_C_turned ===
-Lumi: I want this year's festival to stay just as it is!
-Lumi: Familiar things are lovely too!
+Sola: I want tonight's constellations to stay just as they are!
+Sola: Familiar light is lovely too!
 -> END
 
 === walk_moka_B_deepened ===
-Moka: People's hearts come first. I'm sure of it now.
-Moka: Bread and kindness should both be shared warm.
+Pomu: Feelings come first. I'm sure of it now.
+Pomu: Dream seeds and kindness should both be shared warm.
 -> END
 
 === walk_moka_B_steady ===
-Moka: I looked at my customers' faces first again today.
-Moka: It's okay. That's still me.
+Pomu: I looked at each visitor's face first again today.
+Pomu: It's okay. That's still me.
 -> END
 
 === walk_moka_B_wavering ===
-Moka: Some days, a kind heart isn't quite enough.
-Moka: Even dough needs measuring, you know.
+Pomu: Some days, a kind heart isn't quite enough.
+Pomu: Even cloud sweets need measuring, you know.
 -> END
 
 === walk_moka_B_turned ===
-Moka: These days I open the ledger first.
-Moka: It's okay. This me feels familiar too.
+Pomu: These days I check the promise slate first.
+Pomu: It's okay. This me feels familiar too.
 -> END
 
 === walk_moka_D_deepened ===
-Moka: An oven should warm up slowly, after all.
-Moka: I'm glad nothing was rushed.
+Pomu: A hearth should warm up slowly, after all.
+Pomu: I'm glad nothing was rushed.
 -> END
 
 === walk_moka_D_steady ===
-Moka: I baked slowly again today.
-Moka: Take your time.
+Pomu: I warmed things slowly again today.
+Pomu: Take your time.
 -> END
 
 === walk_moka_D_wavering ===
-Moka: Maybe I can turn the heat up now and then.
-Moka: It's okay. If it burns, I'll bake again.
+Pomu: Maybe I can turn the heat up now and then.
+Pomu: It's okay. If it scorches, I'll warm a new one.
 -> END
 
 === walk_moka_D_turned ===
-Moka: I might bake a new bread first thing tomorrow.
-Moka: I just want to give it a try.
+Pomu: I might warm a new dream seed first thing tomorrow.
+Pomu: I just want to give it a try.
 -> END
 
 === walk_echo_B_deepened ===
-Echo: Records should start with the facts.
-Echo: I confirmed that again today.
+Selen: Star records should start with the facts.
+Selen: I confirmed that again today.
 -> END
 
 === walk_echo_B_steady ===
-Echo: I went through the records again today.
-Echo: One more look, then.
+Selen: I went through the tablets again today.
+Selen: One more look, then.
 -> END
 
 === walk_echo_B_wavering ===
-Echo: I've started reading the feelings outside the records.
-Echo: The margins hold stories too.
+Selen: I've started reading the feelings outside the records.
+Selen: There are stories between the stars too.
 -> END
 
 === walk_echo_B_turned ===
-Echo: Today I looked at the person before the rule.
-Echo: My records have nothing like that.
+Selen: Today I saw the feeling in front of me before the rule.
+Selen: My tablets hold nothing like that.
 -> END
 
 === walk_echo_C_deepened ===
-Echo: The shelves I haven't read interest me even more.
-Echo: I'm off to find a new story.
+Selen: The constellations I haven't read interest me even more.
+Selen: I'm off to find a new tablet.
 -> END
 
 === walk_echo_C_steady ===
-Echo: I found another new story today.
-Echo: I wonder what the next chapter holds.
+Selen: I found another new dream stone today.
+Selen: I wonder what the next line holds.
 -> END
 
 === walk_echo_C_wavering ===
-Echo: I reopened a book I've read for years.
-Echo: The same line read differently.
+Selen: I took out a tablet I've read for ages.
+Selen: The same stars read differently.
 -> END
 
 === walk_echo_C_turned ===
-Echo: I want to go back to my usual shelf.
-Echo: I checked. That's where I feel at ease.
+Selen: I want to go back to my usual shelf.
+Selen: I checked. That's where I feel at ease.
 -> END
 
 === walk_or_A_deepened ===
-Or: Hammering alone.
-Or: I hear it best.
+Tors: Hammering alone.
+Tors: I hear it best.
 -> END
 
 === walk_or_A_steady ===
-Or: The forge again today.
-Or: Good.
+Tors: The anvil again today.
+Tors: Good.
 -> END
 
 === walk_or_A_wavering ===
-Or: The sound of the plaza.
-Or: Not bad.
+Tors: The sound of the court.
+Tors: Not bad.
 -> END
 
 === walk_or_A_turned ===
-Or: Tomorrow, the plaza.
-Or: Company's good too.
+Tors: Tomorrow, the court.
+Tors: Company's good too.
 -> END
 
 === walk_or_D_deepened ===
-Or: A bigger bell.
-Or: I'll make one.
+Tors: A bigger bell.
+Tors: I'll make one.
 -> END
 
 === walk_or_D_steady ===
-Or: Took the next job.
-Or: Let's get our hands on it.
+Tors: Took on the next clockwork.
+Tors: Let's get our hands on it.
 -> END
 
 === walk_or_D_wavering ===
-Or: Measured it once more.
-Or: No need to rush.
+Tors: Measured it once more.
+Tors: No need to rush.
 -> END
 
 === walk_or_D_turned ===
-Or: Kept the fire low today.
-Or: Keeping things safe is work too.
+Tors: Kept the fire low today.
+Tors: Keeping things safe is work too.
 -> END

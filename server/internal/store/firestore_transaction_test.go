@@ -104,8 +104,8 @@ func TestFirestoreTransactionRetryAndAtomicWrites(t *testing.T) {
 		d.Events["completed"] = true
 		companion := "lumi"
 		d.Snapshot.FestivalCompanion = &companion
-		d.Snapshot.Confession = &play.Confession{NPCID: "moka", Reason: "both", Outcome: "waiting"}
-		d.Snapshot.Result = &play.EndingResult{Type: "OHVG", Modifier: "today", NPCTypes: map[string]string{"lumi": "OHVG"}}
+		d.Snapshot.Confession = &play.Confession{NPCID: "moka", IdealAura: "shelter", IdealBond: "mirror", Reason: "both", Outcome: "crossed"}
+		d.Snapshot.Result = &play.EndingResult{Type: "OHVG", Modifier: "today", ResonantNPCID: "lumi", ResonantType: "IHVC", NPCTypes: map[string]string{"lumi": "OHVG"}}
 		d.FirstResult = d.Snapshot.Result
 		d.Receipts["command"] = play.StoredReceipt{Receipt: play.Receipt{Key: "command", AppliedRevision: d.Snapshot.Revision}}
 		return nil

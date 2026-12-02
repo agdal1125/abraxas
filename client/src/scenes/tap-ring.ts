@@ -14,7 +14,8 @@ export function tapRingAt(age: number, still: boolean): TapRingFrame {
 }
 
 // The plane is 1 x 1, so one unit of `p` is half a world unit. The band sits at radius .275 and is .05 wide, like the old ring geometry.
-// A thin wood-coloured rim outside the band keeps the pink readable on the bright dirt path.
+// The star-cream band reads on the dark moss by itself; a thin deep-indigo rim outside it carries the ring across the
+// pale star-sand paths and slate, where cream alone would wash out.
 const FRAGMENT = `
 uniform vec3 uColor, uRim; uniform float uExpand, uWidth, uOpacity;
 varying vec2 vUv;
@@ -22,7 +23,7 @@ void main() {
   float d = length( vUv * 2. - 1. ) - .55 * uExpand;
   float px = fwidth( d ), w = .05 * uWidth, rimW = w + .04 * uWidth;
   float band = 1. - smoothstep( w - px, w + px, abs( d ) );
-  float rim = ( 1. - smoothstep( rimW - px, rimW + px, d ) ) * step( 0., d ) * .5;
+  float rim = ( 1. - smoothstep( rimW - px, rimW + px, d ) ) * step( 0., d ) * .6;
   gl_FragColor = vec4( mix( uRim, uColor, band ), max( band, rim ) * uOpacity );
   #include <colorspace_fragment>
 }`;
@@ -31,7 +32,7 @@ export type TapRing = THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
 
 export function createTapRing(): TapRing {
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    uniforms: { uColor: { value: new THREE.Color("#F4A7B9") }, uRim: { value: new THREE.Color("#5D3A24") }, uExpand: { value: 1 }, uWidth: { value: 1 }, uOpacity: { value: 0 } },
+    uniforms: { uColor: { value: new THREE.Color("#FFF6D6") }, uRim: { value: new THREE.Color("#2E274D") }, uExpand: { value: 1 }, uWidth: { value: 1 }, uOpacity: { value: 0 } },
     vertexShader: "varying vec2 vUv; void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }",
     fragmentShader: FRAGMENT, transparent: true, depthWrite: false, side: THREE.DoubleSide,
   }));

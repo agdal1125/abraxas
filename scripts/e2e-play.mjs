@@ -60,7 +60,7 @@ export function responseClassifier() {
   let checked = false;
   return (method, url, status) => {
     const current = method === "GET" && url === "http://127.0.0.1:5173/v1/plays/current";
-    const expected = status === 404 && ((current && !checked) || (method === "GET" && url === "http://127.0.0.1:5173/cinematics/prelude-v3.mp4"));
+    const expected = status === 404 && ((current && !checked) || (method === "GET" && url === "http://127.0.0.1:5173/cinematics/prelude-v4.mp4"));
     if (current || (method === "POST" && url === "http://127.0.0.1:5173/v1/plays")) checked = true;
     return expected ? "expected" : status >= 400 ? "abnormal" : "ok";
   };
@@ -74,6 +74,7 @@ export function stderrClassifier(source, line) {
   if (source === "vite" && /^(?:(?:(?:오전|오후) )?\d{1,2}:\d{2}:\d{2}(?: [AP]M)? \[vite\] (?:\(client\) )?)?\[console\.warn\] THREE\.WebGLRenderer: KHR_parallel_shader_compile extension not supported\.$/.test(clean)) return "warning";
   if (source === "browser") {
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]fallback_task_provider\.cc(?::\d+|\(\d+\))\] Every renderer should have at least one task provided by a primary task provider(?:\..*)?$/.test(clean)) return "warning";
+    if (/^\[[^\]]*:ERROR:[^\]]*[\\/]on_device_model[\\/]public[\\/]cpp[\\/]service_client\.cc(?::\d+|\(\d+\))\] Unexpected on_device_model service disconnect;.*$/.test(clean)) return "warning";
     return /\b(?:ERROR|FATAL):/.test(clean) ? "error" : "warning";
   }
   return "error";
@@ -108,6 +109,7 @@ const touchEvidence = Object.fromEntries(allResidents.map(id => [id, 0]));
 const interactionEvidence = { direct: 0, pointer: 0, touch: 0, mouse: 0, walked: 0 };
 const captures = new Set();
 const viewportEvidence = { language: lang, count: 0, results: [], keyboard: {} };
+const renderStats = {};
 const pointerMismatches = [];
 let lastSnapshot = null;
 const abnormalStatuses = {};
@@ -327,7 +329,13 @@ try {
         const visibleUI = await evaluate(`(() => { const { game } = window.__abraxas, overlay = document.querySelector('.overlay'); if (game.exploring || !game.settingsMenu.hidden || overlay.inert) return {}; const buttons = [...overlay.querySelectorAll('.choices button')].filter(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'); const texts = buttons.map(b => b.textContent.trim()); const items = ${JSON.stringify(itemText)}; const story = game.story?.currentChoices; const choice = texts.length === 2 && (Object.values(items).some(item => texts[0] === item.picks?.a && texts[1] === item.picks?.b) || (story?.length === 2 && story.every((c, i) => c.text.trim() === texts[i] && c.tags?.some(tag => tag.startsWith('item:'))))); return { choice, report: ${JSON.stringify(info.view?.phase)} === 'report' && texts.length === 1 && texts[0] === game.ui.finishErrand }; })()`);
         for (const kind of ["choice", "report"]) if (visibleUI[kind] && !captures.has(`${kind}-${npc}`)) { await shot(`${kind}-${npc}`); captures.add(`${kind}-${npc}`); }
       }
-      action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(allResidents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${choiceIndex(scenario)}] : buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
+      if (!renderStats[segment] && info.exploring) {
+        await frames();
+        renderStats[segment] = await evaluate(`(() => { const info = window.__abraxas.village.renderer?.info; return info ? { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures } : null; })()`);
+      }
+      const resultCard = await evaluate(`(() => { const overlay = document.querySelector('.overlay[data-scene="result-card"]'); if (!overlay) return null; const hasMoments = !!overlay.querySelector('button[data-action="result-moments"]'); const hasNext = !!overlay.querySelector('button[data-action="result-next"]'); const hasBack = !!overlay.querySelector('button[data-action="result-moments-back"]'); if (hasBack) return null; return hasMoments ? 0 : hasNext ? 1 : 2; })()`);
+      if (resultCard !== null && !captures.has(`result-card-${resultCard}`)) { await shot(`result-card-${resultCard}`); captures.add(`result-card-${resultCard}`); }
+      action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(allResidents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${choiceIndex(scenario)}] : buttons.find(b => b.dataset.action === 'skip') ?? buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
       // The report line opens after an ink fetch, so it can appear between the capture check and this click; shoot it here.
       if (action === "report") { await shot(`report-${npc}`); captures.add(`report-${npc}`); continue; }
       if (action === "world") {
@@ -366,7 +374,7 @@ finally {
   await sleep(500);
   try { rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { errors.push(`Temporary cleanup: ${error.message}`); }
   if (!reached && browserLog) errors.push(`Browser stderr: ${browserLog}`);
-  const summary = { language: lang, scenario, reached, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(allResidents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
+  const summary = { language: lang, scenario, reached, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(allResidents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
   const serialize = () => JSON.stringify(summary, (_key, value) => typeof value === "string" ? value.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/\bdev-[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/(bearer\s+)[^\s]+/ig, "$1[redacted]") : value, 2);
   try { mkdirSync(output, { recursive: true }); writeFileSync(join(output, "run-summary.json"), serialize()); } catch (error) { errors.push(`Summary write: ${error.message}`); }
   console.log(serialize());

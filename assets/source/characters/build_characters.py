@@ -8,9 +8,7 @@ import sys
 from mathutils import Vector, Matrix, Euler
 
 WORKSPACE = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
-ARTIFACT_DIR = "C:/Users/jake1/.gemini/antigravity-cli/brain/101c2ff1-b0d8-495b-baac-4c63174efa87"
 SOURCE_DIR = f"{WORKSPACE}/assets/source/characters"
-CONCEPT_DIR = f"{WORKSPACE}/assets/source/concepts/characters"
 PREVIEW_DIR = f"{WORKSPACE}/assets/source/previews/characters"
 EXPORT_DIR = f"{WORKSPACE}/client/public/assets/abraxas/characters"
 
@@ -44,72 +42,81 @@ def hex_to_srgb_255(hex_str: str):
     return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
 
 
+# Canon colours: docs/design/cosmic-overhaul-canon.md 2.2. No skin tones (the old warm_body is gone).
 PALETTE = {
-    "cream": "#FFF8EC",
-    "warm_body": "#EED6B8",
-    "eggshell": "#E9D7BB",
-    "ink": "#3B2A22",
+    # Shared
+    "night": "#241E38",
+    "starlight": "#FFF6D6",
+    "eye_dark": "#2A2140",
     "wood": "#9B7355",
-    "stone": "#777777",
-    "gray_body": "#A0A0A0",
-    "gray_cap": "#777777",
-    "a": "#FF7A59",
-    "b": "#FFB020",
-    "c": "#8E6BFF",
-    "d": "#14B8A6",
-    # T019 personality accents
-    "sunny": "#FFD23F",
-    "sky": "#5BC0F8",
-    "crust": "#B4692F",
-    "moka_hair": "#7A4E33",
-    "indigo": "#4A3B8F",
-    "leather": "#A0462F",
     "steel": "#8A8F96",
+    "cream": "#FFF8EC",
+    # player: egg-borne hatchling spirit
+    "pearl": "#FAF5EE",
+    "pearl_shade": "#DFD8F2",
+    "crack_gold": "#F3D9A4",
+    "nebula": "#C9B8F5",
+    "hatchling": "#EDE6F7",
+    # char-a Sola, dawn-flame fawn deity
+    "a": "#FF7A59",
+    "a_mane": "#FFB86B",
+    "a_cream": "#FFF0DC",
+    "antler": "#F6E3C2",
+    "hoof": "#6B3F35",
+    "a_nose": "#5A3340",
+    # char-b Pomu, cloud-hearth ram
+    "b": "#FFB020",
+    "wool": "#FFF4E0",
+    "b_face": "#6B4A3A",
+    "b_horn": "#EFA23C",
+    "b_hoof": "#4A3226",
+    "seed": "#FF9F1C",
+    "sprout": "#7FA05A",
+    # char-c Selen, astronomer owl
+    "c": "#8E6BFF",
+    "c_wing": "#3D3278",
+    "c_disc": "#EDE6FA",
+    "c_belly": "#D4C6FA",
+    "c_bag": "#5B4A99",
     "lens": "#BDEBF5",
-    "boot": "#5A3E2B",
-    "npc_vest": "#9FB09A",
-    "npc_shirt": "#D9CBB5",
-    "npc_pants": "#8C7B6B",
-    "npc_cap": "#7A6656",
-    # T026-D resident colours
-    "post_blue": "#4C9BE8",
-    "navy": "#34507A",
-    "leaf": "#6DAA4B",
-    "leaf_dark": "#4F8A3A",
-    "straw": "#E8D07A",
-    "rose": "#E889A8",
-    "auburn": "#8A4B2D",
-    "charcoal": "#55585F",
-    "sand": "#D8C39A",
-    "olive": "#7E8B4A",
-    "wine": "#8E3D52",
-    "dusty_blue": "#7FA0C2",
+    "beak": "#F3D9A4",
+    "talon": "#E8C98A",
+    # char-d Tors, clockwork tortoise
+    "d": "#14B8A6",
+    "d_deep": "#0F8C7E",
+    "bronze": "#7A8B99",
+    "plastron": "#CDEBD9",
+    "d_hammer": "#5C6B78",
+    "d_handle": "#6B4E3A",
+    # sanctum spirits
+    "wisp": "#6E8EF5",
+    "wisp_light": "#E8EEFF",
+    "wisp_foot": "#4A5FA8",
+    "moss": "#6DAA4B",
+    "moss_leaf": "#8CC46A",
+    "moss_belly": "#B5D69A",
+    "peach": "#E889A8",
+    "peach_cloud": "#FFF4E0",
+    "archive": "#43568C",
+    "archive_tail": "#6A7DB5",
+    "slate": "#2E3A63",
+    "ore": "#5D6270",
+    "ore_ear": "#7A8090",
+    "ore_vein": "#A8B0BC",
+    "shore": "#6D8C62",
+    "shore_belly": "#C9D8B0",
+    "lotus": "#4F7A45",
+    "lotus_cup": "#79A86A",
+    "drifter": "#8E4A64",
+    "drifter_shell": "#D8C39A",
+    "drifter_tip": "#F2D4DC",
+    "seedling": "#8FA89B",
+    "seedling_belly": "#C5D3CB",
+    "sprout_leaf": "#9CC47E",
+    "mist": "#7FA0C2",
+    "mist_ear": "#A9C3DE",
+    "mist_belly": "#C8D8EA",
 }
-
-CONCEPT_SOURCES = {
-    "player": f"{ARTIFACT_DIR}/character_concept_player_1793496357497.jpg",
-    "char-a": f"{ARTIFACT_DIR}/character_concept_chara_1793496376028.jpg",
-    "char-b": f"{ARTIFACT_DIR}/character_concept_charb_1793496394723.jpg",
-    "char-c": f"{ARTIFACT_DIR}/char_c_1793496351405.jpg",
-    "char-d": f"{ARTIFACT_DIR}/char_d_1793496370897.jpg",
-    "quest-npc": f"{ARTIFACT_DIR}/quest_npc_1793496386962.jpg",
-}
-
-
-def copy_concepts_to_png():
-    for key, src_path in CONCEPT_SOURCES.items():
-        dst_path = f"{CONCEPT_DIR}/{key}.png"
-        if not os.path.exists(src_path):
-            raise FileNotFoundError(f"Missing concept artifact for {key}: {src_path}")
-        img = bpy.data.images.load(src_path, check_existing=False)
-        w, h = img.size[0], img.size[1]
-        if w > 1536 or h > 1536:
-            img.scale(min(1536, w), min(1536, h))
-        img.filepath_raw = dst_path
-        img.file_format = "PNG"
-        img.save()
-        bpy.data.images.remove(img)
-        print(f"[CONCEPT] Saved {dst_path} ({w}x{h})")
 
 
 def reset_scene():
@@ -241,70 +248,6 @@ def make_torus(major_r, minor_r, center, major_seg=16, minor_seg=8, tilt_euler=(
     return bm
 
 
-def make_eggshell_cap(center, rx=0.132, ry=0.128, rz=0.118, thickness=0.012, num_teeth=8):
-    bm = bmesh.new()
-    u_seg = num_teeth * 2
-    v_seg = 5
-    outer_rings = []
-    inner_rings = []
-
-    for iv in range(v_seg + 1):
-        t = iv / v_seg
-        phi = t * (math.pi * 0.48)
-        ring_out = []
-        ring_in = []
-        for iu in range(u_seg):
-            theta = (iu / u_seg) * math.tau
-            tooth = 1.0 if (iu % 2 == 0) else 0.0
-            rim_z_offset = (-0.025 if tooth > 0.5 else 0.008) * ((1.0 - t) ** 1.5)
-            cos_p = math.cos(phi)
-            sin_p = math.sin(phi)
-            ox = math.cos(theta) * rx * cos_p
-            oy = math.sin(theta) * ry * cos_p
-            oz = rz * sin_p + rim_z_offset
-
-            ix = math.cos(theta) * (rx - thickness) * cos_p
-            iy = math.sin(theta) * (ry - thickness) * cos_p
-            iz = (rz - thickness) * sin_p + rim_z_offset + 0.002
-
-            ring_out.append(bm.verts.new((ox + center[0], oy + center[1], oz + center[2])))
-            ring_in.append(bm.verts.new((ix + center[0], iy + center[1], iz + center[2])))
-        outer_rings.append(ring_out)
-        inner_rings.append(ring_in)
-
-    for iv in range(v_seg):
-        for iu in range(u_seg):
-            nu = (iu + 1) % u_seg
-            bm.faces.new((outer_rings[iv][iu], outer_rings[iv][nu], outer_rings[iv + 1][nu], outer_rings[iv + 1][iu]))
-            bm.faces.new((inner_rings[iv][nu], inner_rings[iv][iu], inner_rings[iv + 1][iu], inner_rings[iv + 1][nu]))
-
-    for iu in range(u_seg):
-        nu = (iu + 1) % u_seg
-        bm.faces.new((inner_rings[0][iu], inner_rings[0][nu], outer_rings[0][nu], outer_rings[0][iu]))
-
-    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.001)
-    return bm
-
-
-def make_pennant_flag(flag_origin):
-    bm = bmesh.new()
-    half_y = 0.007
-    pts_2d = [
-        (0.0, 0.054),
-        (0.0, -0.054),
-        (0.145, 0.004),
-    ]
-    front_v = [bm.verts.new((flag_origin[0] + x, flag_origin[1] - half_y, flag_origin[2] + z)) for x, z in pts_2d]
-    back_v = [bm.verts.new((flag_origin[0] + x, flag_origin[1] + half_y, flag_origin[2] + z)) for x, z in pts_2d]
-    bm.faces.new((front_v[0], front_v[1], front_v[2]))
-    bm.faces.new((back_v[2], back_v[1], back_v[0]))
-    for i in range(3):
-        ni = (i + 1) % 3
-        bm.faces.new((front_v[i], back_v[i], back_v[ni], front_v[ni]))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=0.003, segments=1, profile=0.5, affect="EDGES")
-    return bm
-
-
 def make_flat_prism(pts_xz, origin, half_y, bevel=0.003):
     """Extrude a convex-or-concave outline in the XZ plane by +-half_y (flags, stripes)."""
     bm = bmesh.new()
@@ -321,480 +264,555 @@ def make_flat_prism(pts_xz, origin, half_y, bevel=0.003):
     return bm
 
 
-def add_common_face(parts, head_center, head_rx, head_ry, head_rz, eye_scale=1.0, eye_raise=0.0):
-    eye_y = head_center[1] - head_ry * 0.95
-    eye_z = head_center[2] - 0.008 + eye_raise
-    for side in (-1, 1):
-        bm_eye = make_ellipsoid(0.011 * eye_scale, 0.007, 0.015 * eye_scale, (side * 0.044, eye_y, eye_z), u_seg=6, v_seg=5)
-        parts.append(finish_part_mesh(bm_eye, f"eye_{side}", PALETTE["ink"], {"head": 1.0}))
-    bm_mouth = make_ellipsoid(0.012, 0.006, 0.005, (0.0, head_center[1] - head_ry * 0.97, head_center[2] - 0.038), u_seg=6, v_seg=4)
-    parts.append(finish_part_mesh(bm_mouth, "mouth", PALETTE["ink"], {"head": 1.0}))
+def make_segment(p0, p1, r0, r1, segs=6):
+    """Tapered rod from p0 to p1: antler tines, horns, ladder rails, tong arms."""
+    p0, p1 = Vector(p0), Vector(p1)
+    d = p1 - p0
+    bm = bmesh.new()
+    bmesh.ops.create_cone(bm, cap_ends=True, cap_tris=False, segments=segs, radius1=r0, radius2=r1, depth=d.length)
+    rot = Vector((0.0, 0.0, 1.0)).rotation_difference(d.normalized()).to_matrix().to_4x4()
+    mid = (p0 + p1) / 2.0
+    for v in bm.verts:
+        v.co = (rot @ v.co) + mid
+    return bm
 
 
-def add_common_limbs(parts, leg_color, arm_color, hand_color, shoulder_x=0.092, shoulder_z=0.30, hip_x=0.052, segs=12, foot_color=None, arm_v=8, hand_scale=1.0):
-    for side, suffix in ((-1, "r"), (1, "l")):
-        b_leg = f"leg_{suffix}"
-        bm_leg = make_beveled_cylinder(0.036, 0.038, 0.11, (side * hip_x, 0.0, 0.068), segs=segs, bevel_width=0.009, bevel_segments=1)
-        parts.append(finish_part_mesh(bm_leg, f"leg_{suffix}_mesh", leg_color, {b_leg: 1.0}))
-        bm_foot = make_ellipsoid(0.039, 0.047, 0.025, (side * hip_x, -0.010, 0.021), u_seg=segs, v_seg=6, flatten_bottom=0.28)
-        parts.append(finish_part_mesh(bm_foot, f"foot_{suffix}_mesh", foot_color or leg_color, {b_leg: 1.0}))
-
-    for side, suffix in ((-1, "r"), (1, "l")):
-        b_arm = f"arm_{suffix}"
-        tilt = (0.0, -side * 0.38, 0.0)
-        arm_cx = side * (shoulder_x + 0.020)
-        arm_cz = shoulder_z - 0.046
-        bm_arm = make_ellipsoid(0.029, 0.027, 0.068, (arm_cx, 0.0, arm_cz), u_seg=segs, v_seg=arm_v, taper_top=-0.12, tilt_euler=tilt)
-        parts.append(finish_part_mesh(bm_arm, f"arm_{suffix}_mesh", arm_color, {b_arm: 1.0}))
-        hand_cx = side * (shoulder_x + 0.042)
-        hand_cz = shoulder_z - 0.095
-        hs = hand_scale
-        bm_hand = make_ellipsoid(0.026 * hs, 0.025 * hs, 0.026 * hs, (hand_cx, -0.004, hand_cz), u_seg=10, v_seg=6)
-        parts.append(finish_part_mesh(bm_hand, f"hand_{suffix}_mesh", hand_color, {b_arm: 1.0}))
-
-
-def build_player_parts():
-    parts = []
-    add_common_limbs(
-        parts,
-        leg_color=PALETTE["warm_body"],
-        arm_color=PALETTE["cream"],
-        hand_color=PALETTE["cream"],
-        shoulder_x=0.078,
-        shoulder_z=0.295,
-        hip_x=0.048,
-        segs=10,
-    )
-    bm_torso = make_ellipsoid(0.102, 0.092, 0.118, (0.0, 0.0, 0.215), u_seg=14, v_seg=10, taper_top=0.18, bulge_bottom=0.08)
-    parts.append(finish_part_mesh(bm_torso, "torso", PALETTE["warm_body"], {"body": 1.0}))
-
-    head_center = (0.0, 0.0, 0.432)
-    bm_head = make_ellipsoid(0.122, 0.118, 0.116, head_center, u_seg=14, v_seg=10)
-    parts.append(finish_part_mesh(bm_head, "head_mesh", PALETTE["cream"], {"head": 1.0}))
-
-    bm_shell = make_eggshell_cap((0.0, 0.0, 0.462), rx=0.132, ry=0.128, rz=0.118, thickness=0.012, num_teeth=8)
-    parts.append(finish_part_mesh(bm_shell, "eggshell", PALETTE["eggshell"], {"sec_shell_cap": 1.0}))
-    return parts
+def make_tube(points, radii, sides=6):
+    """Circle swept along a polyline with parallel-transported frames: spiral horns and the snail shell."""
+    bm = bmesh.new()
+    pts = [Vector(p) for p in points]
+    rings, normal = [], None
+    for i, p in enumerate(pts):
+        t = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        if normal is None:
+            ref = Vector((1.0, 0.0, 0.0)) if abs(t.x) < 0.9 else Vector((0.0, 0.0, 1.0))
+            normal = t.cross(ref).normalized()
+        else:
+            normal = (normal - t * normal.dot(t)).normalized()
+        binormal = t.cross(normal)
+        rings.append([bm.verts.new(p + (normal * math.cos(k * math.tau / sides) + binormal * math.sin(k * math.tau / sides)) * radii[i]) for k in range(sides)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(sides):
+            nk = (k + 1) % sides
+            bm.faces.new((a[k], a[nk], b[nk], b[k]))
+    bm.faces.new(rings[0])
+    bm.faces.new(list(reversed(rings[-1])))
+    return bm
 
 
-def build_char_a_parts():
-    parts = []
-    add_common_limbs(
-        parts,
-        leg_color=PALETTE["a"],
-        arm_color=PALETTE["a"],
-        hand_color=PALETTE["cream"],
-        shoulder_x=0.098,
-        shoulder_z=0.302,
-        hip_x=0.054,
-        segs=12,
-        foot_color=PALETTE["sunny"],
-        arm_v=6,
-    )
-    for side, suffix in ((-1, "r"), (1, "l")):
-        cuff = make_beveled_cylinder(0.031, 0.031, 0.018, (side * 0.13, 0.0, 0.231), segs=8, bevel_width=0.002, tilt_euler=(0.0, -side * 0.38, 0.0))
-        parts.append(finish_part_mesh(cuff, f"cuff_{suffix}", PALETTE["cream"], {f"arm_{suffix}": 1.0}))
-    bm_torso = make_ellipsoid(0.132, 0.122, 0.122, (0.0, 0.0, 0.222), u_seg=16, v_seg=10, taper_top=0.04)
-    parts.append(finish_part_mesh(bm_torso, "torso", PALETTE["a"], {"body": 1.0}))
-    hem = make_torus(0.099, 0.008, (0.0, 0.0, 0.137), major_seg=12, minor_seg=4, scale_xyz=(1.0, 0.93, 1.0))
-    parts.append(finish_part_mesh(hem, "hem", PALETTE["cream"], {"body": 1.0}))
-    neck = make_ellipsoid(0.052, 0.050, 0.035, (0.0, 0.0, 0.343), u_seg=8, v_seg=4)
-    parts.append(finish_part_mesh(neck, "neck", PALETTE["a"], {"body": 1.0}))
-    # Sky scarf with one tail blowing to the side: an asymmetric, outgoing accent.
-    scarf = make_torus(0.070, 0.019, (0.0, 0.0, 0.345), major_seg=12, minor_seg=5, scale_xyz=(1.0, 0.95, 1.0))
-    parts.append(finish_part_mesh(scarf, "scarf", PALETTE["sky"], {"body": 1.0}))
-    scarf_tail = make_beveled_box(0.040, 0.014, 0.090, (-0.070, -0.060, 0.300), bevel_width=0.005, tilt_euler=(0.25, 0.0, -0.55))
-    parts.append(finish_part_mesh(scarf_tail, "scarf_tail", PALETTE["sky"], {"sec_cloth_scarf": 1.0}))
-
-    head_center = (0.0, 0.0, 0.468)
-    bm_head = make_ellipsoid(0.128, 0.122, 0.124, head_center, u_seg=16, v_seg=10)
-    parts.append(finish_part_mesh(bm_head, "head_mesh", PALETTE["cream"], {"head": 1.0}))
-    add_common_face(parts, head_center, 0.128, 0.122, 0.124, 1.25, 0.008)
-    for x, y, z, rx, ry, rz in ((0, 0.012, 0.522, 0.132, 0.128, 0.082), (-0.103, 0.005, 0.494, 0.034, 0.100, 0.064), (0.103, 0.005, 0.494, 0.034, 0.100, 0.064), (-0.075, -0.100, 0.526, 0.039, 0.033, 0.037), (0, -0.112, 0.530, 0.044, 0.030, 0.036), (0.075, -0.100, 0.526, 0.039, 0.033, 0.037)):
-        hair = make_ellipsoid(rx, ry, rz, (x, y, z), u_seg=8, v_seg=5)
-        parts.append(finish_part_mesh(hair, "hair", PALETTE["a"], {"head": 1.0}))
-    hair_back = make_ellipsoid(0.119, 0.062, 0.068, (0.0, 0.076, 0.485), u_seg=8, v_seg=4)
-    parts.append(finish_part_mesh(hair_back, "hair_back", PALETTE["a"], {"head": 1.0}))
-    # One springy curl popping up from the crown.
-    curl = make_torus(0.022, 0.009, (0.016, 0.004, 0.582), major_seg=10, minor_seg=4, tilt_euler=(math.radians(90), 0.0, math.radians(-25)))
-    parts.append(finish_part_mesh(curl, "hair_curl", PALETTE["a"], {"sec_hair_curl": 1.0}))
-    # Sunny round bobble clip on the right side of the hair (G1: no star or badge marks).
-    bobble = make_ellipsoid(0.019, 0.016, 0.019, (-0.127, -0.052, 0.536), u_seg=8, v_seg=5)
-    parts.append(finish_part_mesh(bobble, "hair_bobble", PALETTE["sunny"], {"head": 1.0}))
-
-    staff_center = (0.166, -0.004, 0.342)
-    bm_staff = make_beveled_cylinder(0.008, 0.008, 0.280, staff_center, segs=8, bevel_width=0.002, bevel_segments=1, tilt_euler=(0.0, 0.19, 0.0))
-    parts.append(finish_part_mesh(bm_staff, "flag_staff", PALETTE["wood"], {"hand_prop": 1.0}))
-    finial = make_ellipsoid(0.014, 0.014, 0.014, (0.193, -0.004, 0.486), u_seg=8, v_seg=5)
-    parts.append(finish_part_mesh(finial, "flag_finial", PALETTE["sunny"], {"hand_prop": 1.0}))
-    # Swallowtail festival banner: sunny field with a coral band at the hoist.
-    flag_origin = (0.186, -0.004, 0.428)
-    # Two convex halves so the swallowtail notch survives triangulation.
-    for half in ([(0.0, 0.050), (0.165, 0.050), (0.118, 0.0), (0.0, 0.0)], [(0.0, 0.0), (0.118, 0.0), (0.165, -0.050), (0.0, -0.050)]):
-        parts.append(finish_part_mesh(make_flat_prism(half, flag_origin, 0.006, bevel=0.0), "flag_cloth", PALETTE["sunny"], {"sec_cloth_flag": 1.0}, smooth=False))
-    stripe = [(0.0, 0.050), (0.042, 0.050), (0.042, -0.050), (0.0, -0.050)]
-    parts.append(finish_part_mesh(make_flat_prism(stripe, flag_origin, 0.0085, bevel=0.0), "flag_stripe", PALETTE["a"], {"sec_cloth_flag": 1.0}, smooth=False))
-    return parts
+def make_wrap(z_top, z_bot, radius_at, theta_from, theta_to, segs=16, rows=2, thickness=0.0, ry=1.0, center=(0.0, 0.0), top_edge=None, bottom_edge=None, closed=False):
+    """Surface of revolution between two heights over an arc (capes, manes, wing cloaks, crowns).
+    Angles follow x = cos, y = sin, so the front (-Y) is -pi/2. radius_at(z) shapes the profile and
+    top_edge(u) / bottom_edge(u) shift the collar and hem with u in 0..1 along the arc (zigzag cracks, scallops).
+    thickness 0 gives a single surface; the exported material is double-sided."""
+    bm = bmesh.new()
+    n = segs if closed else segs + 1
+    layers = [0.0] if thickness <= 0.0 else [0.0, thickness]
+    grids = []
+    for k in layers:
+        grid = []
+        for i in range(n):
+            u = i / segs
+            th = theta_from + (theta_to - theta_from) * u
+            zt = z_top + (top_edge(u) if top_edge else 0.0)
+            zb = z_bot + (bottom_edge(u) if bottom_edge else 0.0)
+            column = []
+            for j in range(rows + 1):
+                z = zt + (zb - zt) * j / rows
+                r = radius_at(z) - k
+                column.append(bm.verts.new((center[0] + math.cos(th) * r, center[1] + math.sin(th) * r * ry, z)))
+            grid.append(column)
+        grids.append(grid)
+    for grid in grids:
+        for i in range(segs):
+            a, b = grid[i], grid[(i + 1) % n]
+            for j in range(rows):
+                bm.faces.new((a[j], a[j + 1], b[j + 1], b[j]))
+    if len(grids) == 2:
+        outer, inner = grids
+        for i in range(segs):
+            a, b = i, (i + 1) % n
+            bm.faces.new((outer[a][0], outer[b][0], inner[b][0], inner[a][0]))
+            bm.faces.new((outer[a][rows], inner[a][rows], inner[b][rows], outer[b][rows]))
+        if not closed:
+            for i in (0, n - 1):
+                for j in range(rows):
+                    bm.faces.new((outer[i][j], inner[i][j], inner[i][j + 1], outer[i][j + 1]))
+    return bm
 
 
-def build_char_b_parts():
-    parts = []
-    add_common_limbs(
-        parts,
-        leg_color=PALETTE["b"],
-        arm_color=PALETTE["b"],
-        hand_color=PALETTE["cream"],
-        shoulder_x=0.082,
-        shoulder_z=0.305,
-        hip_x=0.054,
-        segs=12,
-        foot_color=PALETTE["moka_hair"],
-        arm_v=6,
-    )
-    bm_torso = make_ellipsoid(0.118, 0.108, 0.126, (0.0, 0.0, 0.222), u_seg=16, v_seg=10, taper_top=0.28, bulge_bottom=0.20)
-    parts.append(finish_part_mesh(bm_torso, "torso", PALETTE["b"], {"body": 1.0}))
-
-    def apron_patch(name, z_min, z_max, x_min, x_max, bone="body", stand_off=0.0025):
-        bm = bmesh.new()
-        rows = []
-        for iz in range(7):
-            z = z_min + (z_max - z_min) * iz / 6
-            zn = (z - 0.222) / 0.126
-            scale = 1.0 - 0.28 * zn + 0.20 * (max(0.0, 0.25 - zn) / 1.25) ** 1.3
-            row = []
-            for ix in range(7):
-                x = x_min + (x_max - x_min) * ix / 6
-                y = -0.108 * scale * math.sqrt(max(0.0, 1 - zn * zn - (x / (0.118 * scale)) ** 2)) - stand_off
-                row.append(bm.verts.new((x, y, z)))
-            rows.append(row)
-        for iz in range(6):
-            for ix in range(6):
-                bm.faces.new((rows[iz][ix], rows[iz + 1][ix], rows[iz + 1][ix + 1], rows[iz][ix + 1]))
-        parts.append(finish_part_mesh(bm, name, PALETTE["cream"], {bone: 1.0}))
-
-    apron_patch("apron_bib", 0.212, 0.285, -0.065, 0.065)
-    # Below the waist tie the apron hangs free, standing off the body so it has room to swing.
-    apron_patch("apron_skirt", 0.145, 0.214, -0.065, 0.065, bone="sec_cloth_apron", stand_off=0.011)
-    for side in (-1, 1):
-        apron_patch(f"apron_strap_{side}", 0.280, 0.322, side * 0.044 - 0.008, side * 0.044 + 0.008)
-    parts.append(finish_part_mesh(make_torus(0.125, 0.005, (0, 0, 0.212), major_seg=32, minor_seg=6, scale_xyz=(1, 0.915, 1)), "apron_waist", PALETTE["cream"], {"body": 1.0}))
-
-    head_center = (0.0, 0.0, 0.468)
-    bm_head = make_ellipsoid(0.128, 0.122, 0.124, head_center, u_seg=16, v_seg=10)
-    parts.append(finish_part_mesh(bm_head, "head_mesh", PALETTE["cream"], {"head": 1.0}))
-    add_common_face(parts, head_center, 0.128, 0.122, 0.124, 1.25, 0.008)
-    # Neat, symmetric warm-brown bob tucked under a centred puffy baker's cap (fixes hair poking through the cap).
-    for name, size, center, color in (
-        ("neck", (0.05, 0.05, 0.035), (0, 0, 0.343), PALETTE["b"]),
-        ("hair", (0.128, 0.110, 0.056), (0, 0.030, 0.520), PALETTE["moka_hair"]),
-        ("hair_back", (0.132, 0.100, 0.070), (0, 0.032, 0.490), PALETTE["moka_hair"]),
-        ("hat_band", (0.132, 0.126, 0.020), (0, 0.004, 0.546), PALETTE["cream"]),
-    ):
-        parts.append(finish_part_mesh(make_ellipsoid(*size, center, u_seg=10, v_seg=5), name, color, {"body" if name == "neck" else "head": 1.0}))
-    puff = make_ellipsoid(0.140, 0.132, 0.052, (0, 0.006, 0.568), u_seg=12, v_seg=6, taper_top=-0.10, flatten_bottom=0.30)
-    parts.append(finish_part_mesh(puff, "hat", PALETTE["b"], {"sec_soft_hat": 1.0}))
-
-    # A round loaf held in the left hand: the baker who shares warm bread with neighbours.
-    loaf_c = (0.160, -0.052, 0.214)
-    loaf = make_ellipsoid(0.060, 0.052, 0.042, loaf_c, u_seg=10, v_seg=5, flatten_bottom=0.20)
-    parts.append(finish_part_mesh(loaf, "loaf", PALETTE["crust"], {"arm_l": 1.0}))
-    for dx in (-0.016, 0.016):
-        score = make_beveled_box(0.009, 0.058, 0.007, (loaf_c[0] + dx * 1.2, loaf_c[1] - 0.004, loaf_c[2] + 0.038), bevel_width=0.002, tilt_euler=(0.0, 0.0, 0.0))
-        parts.append(finish_part_mesh(score, "loaf_score", PALETTE["cream"], {"arm_l": 1.0}))
-    return parts
+def zigzag(segs, amp):
+    """Edge offset for make_wrap: every other vertex along the arc is shifted by amp (cracked shell, flame, scallop)."""
+    return lambda u: amp * (round(u * segs) % 2)
 
 
-def build_char_c_parts():
-    parts = []
-    add_common_limbs(
-        parts,
-        leg_color=PALETTE["c"],
-        arm_color=PALETTE["c"],
-        hand_color=PALETTE["cream"],
-        shoulder_x=0.088,
-        shoulder_z=0.315,
-        hip_x=0.048,
-        segs=12,
-        foot_color=PALETTE["indigo"],
-        arm_v=6,
-    )
-    bm_torso = make_beveled_cylinder(0.096, 0.090, 0.235, (0.0, 0.0, 0.225), segs=16, bevel_width=0.028, bevel_segments=2, scale_xy=(1.0, 0.90))
-    parts.append(finish_part_mesh(bm_torso, "torso", PALETTE["c"], {"body": 1.0}))
+def make_hood(center, rx, ry, rz, hole, segs=16, rows=6, shell=0.012, taper=0.0):
+    """Egg-shaped hood with a face opening towards -Y. Rings run around the front axis so the opening is a clean
+    planar ellipse; `hole` is its polar angle from the front axis. taper narrows the egg towards the top."""
+    bm = bmesh.new()
 
-    head_center = (0.0, 0.0, 0.492)
-    bm_head = make_ellipsoid(0.142, 0.136, 0.138, head_center, u_seg=16, v_seg=10)
-    parts.append(finish_part_mesh(bm_head, "head_mesh", PALETTE["cream"], {"head": 1.0}))
-    add_common_face(parts, head_center, 0.142, 0.136, 0.138, 1.25, 0.008)
-    # Deep indigo bob separates hair from the lavender coat so the head no longer reads as one purple mass.
-    for name, size, center in (
-        ("hair_back", (0.145, 0.075, 0.125), (0, 0.075, 0.493)),
-        ("hair_top", (0.145, 0.130, 0.065), (0, 0.008, 0.568)),
-        ("hair_left", (0.026, 0.090, 0.095), (-0.125, 0.0, 0.477)),
-        ("hair_right", (0.026, 0.090, 0.095), (0.125, 0.0, 0.477)),
-    ):
-        parts.append(finish_part_mesh(make_ellipsoid(*size, center, u_seg=10, v_seg=6), name, PALETTE["indigo"], {"head": 1.0}))
-    # Side-swept fringe: quiet and tidy, leaving the glasses readable.
-    fringe = make_ellipsoid(0.105, 0.030, 0.028, (0.018, -0.116, 0.562), u_seg=10, v_seg=6, tilt_euler=(0.0, 0.16, 0.0))
-    parts.append(finish_part_mesh(fringe, "fringe", PALETTE["indigo"], {"sec_hair_fringe": 1.0}))
-    parts.append(finish_part_mesh(make_ellipsoid(0.05, 0.05, 0.04, (0, 0, 0.355), u_seg=8, v_seg=4), "neck", PALETTE["cream"], {"body": 1.0}))
-    # High cream collar: a reserved, buttoned-up reader.
-    collar = make_beveled_cylinder(0.072, 0.064, 0.036, (0.0, 0.0, 0.350), segs=14, bevel_width=0.008, bevel_segments=1, scale_xy=(1.0, 0.92))
-    parts.append(finish_part_mesh(collar, "collar", PALETTE["cream"], {"body": 1.0}))
+    def point(phi, theta, k):
+        x = math.sin(phi) * math.cos(theta) * (rx - k)
+        y = -math.cos(phi) * (ry - k)
+        z = math.sin(phi) * math.sin(theta) * (rz - k)
+        x *= 1.0 - taper * (z / rz)
+        return (center[0] + x, center[1] + y, center[2] + z)
 
-    # Hardcover book in leather with cream page edges, carried in the left arm.
-    book_c = (0.096, -0.040, 0.215)
-    parts.append(finish_part_mesh(make_beveled_box(0.100, 0.060, 0.128, book_c, bevel_width=0.006), "book", PALETTE["leather"], {"arm_l": 1.0}))
-    parts.append(finish_part_mesh(make_beveled_box(0.096, 0.046, 0.132, (book_c[0] + 0.006, book_c[1], book_c[2]), bevel_width=0.0), "book_pages", PALETTE["cream"], {"arm_l": 1.0}, smooth=False))
-    parts.append(finish_part_mesh(make_beveled_box(0.010, 0.004, 0.050, (book_c[0] - 0.010, book_c[1] - 0.004, book_c[2] - 0.080), bevel_width=0.0), "bookmark", PALETTE["sunny"], {"arm_l": 1.0}, smooth=False))
-
-    # Cross-body satchel (left shoulder to right hip): a reader who keeps books close.
-    # G1: no scroll, no open pages, no magnifier or keys; they echo specific choice options.
-    strap = make_beveled_box(0.020, 0.010, 0.250, (0.006, -0.090, 0.245), bevel_width=0.003, tilt_euler=(0.0, math.radians(38), 0.0))
-    parts.append(finish_part_mesh(strap, "satchel_strap", PALETTE["wood"], {"body": 1.0}))
-    bag = make_beveled_box(0.074, 0.040, 0.066, (-0.092, -0.050, 0.150), bevel_width=0.010, bevel_segments=1, tilt_euler=(0.0, 0.0, math.radians(-12)))
-    parts.append(finish_part_mesh(bag, "satchel", PALETTE["wood"], {"sec_hang_satchel": 1.0}))
-    flap = make_beveled_box(0.076, 0.012, 0.034, (-0.092, -0.074, 0.168), bevel_width=0.004, tilt_euler=(0.0, 0.0, math.radians(-12)))
-    parts.append(finish_part_mesh(flap, "satchel_flap", PALETTE["indigo"], {"sec_hang_satchel": 1.0}))
-    button = make_ellipsoid(0.010, 0.006, 0.010, (-0.094, -0.082, 0.158), u_seg=6, v_seg=4)
-    parts.append(finish_part_mesh(button, "satchel_button", PALETTE["sunny"], {"sec_hang_satchel": 1.0}))
-
-    glass_y = head_center[1] - 0.136
-    glass_z = head_center[2] - 0.006
-    for side in (-1, 1):
-        bm_rim = make_torus(0.036, 0.006, (side * 0.046, glass_y, glass_z), major_seg=16, minor_seg=6, tilt_euler=(math.radians(90), 0.0, 0.0))
-        parts.append(finish_part_mesh(bm_rim, f"glass_rim_{side}", PALETTE["ink"], {"head": 1.0}))
-    bm_bridge = make_beveled_box(0.024, 0.008, 0.008, (0.0, glass_y, glass_z + 0.004), bevel_width=0.002, bevel_segments=1)
-    parts.append(finish_part_mesh(bm_bridge, "glass_bridge", PALETTE["ink"], {"head": 1.0}))
-    return parts
+    layers = []
+    for k in (0.0, shell):
+        rings = []
+        for j in range(rows):
+            phi = hole + (math.pi - hole) * j / rows
+            rings.append([bm.verts.new(point(phi, math.tau * i / segs, k)) for i in range(segs)])
+        layers.append((rings, bm.verts.new(point(math.pi, 0.0, k))))
+    for rings, pole in layers:
+        for j in range(rows - 1):
+            for i in range(segs):
+                ni = (i + 1) % segs
+                bm.faces.new((rings[j][i], rings[j][ni], rings[j + 1][ni], rings[j + 1][i]))
+        for i in range(segs):
+            bm.faces.new((rings[-1][i], rings[-1][(i + 1) % segs], pole))
+    outer, inner = layers[0][0][0], layers[1][0][0]
+    for i in range(segs):
+        ni = (i + 1) % segs
+        bm.faces.new((outer[i], inner[i], inner[ni], outer[ni]))
+    return bm
 
 
-def build_char_d_parts():
-    parts = []
-    add_common_limbs(
-        parts,
-        leg_color=PALETTE["cream"],
-        arm_color=PALETTE["cream"],
-        hand_color=PALETTE["boot"],
-        shoulder_x=0.118,
-        shoulder_z=0.300,
-        hip_x=0.058,
-        segs=12,
-        foot_color=PALETTE["boot"],
-        hand_scale=1.18,
-    )
-    bm_torso = make_beveled_box(0.215, 0.155, 0.225, (0.0, 0.0, 0.222), bevel_width=0.026, bevel_segments=2)
-    parts.append(finish_part_mesh(bm_torso, "torso", PALETTE["d"], {"body": 1.0}))
-
-    for side, suffix in ((-1, "r"), (1, "l")):
-        bm_pad = make_beveled_box(0.072, 0.095, 0.075, (side * 0.122, 0.0, 0.295), bevel_width=0.020, bevel_segments=2, tilt_euler=(0.0, -side * 0.12, 0.0))
-        parts.append(finish_part_mesh(bm_pad, f"shoulder_pad_{suffix}", PALETTE["d"], {"body": 0.6, f"arm_{suffix}": 0.4}))
-        # Thick work-glove cuffs.
-        cuff = make_beveled_cylinder(0.032, 0.032, 0.020, (side * 0.150, -0.002, 0.230), segs=10, bevel_width=0.003, tilt_euler=(0.0, -side * 0.38, 0.0))
-        parts.append(finish_part_mesh(cuff, f"glove_cuff_{suffix}", PALETTE["boot"], {f"arm_{suffix}": 1.0}))
-
-    # Tool belt: steel buckle and a leather pouch on the right hip.
-    bm_belt = make_beveled_box(0.226, 0.166, 0.028, (0.0, 0.0, 0.165), bevel_width=0.006, bevel_segments=1)
-    parts.append(finish_part_mesh(bm_belt, "belt", PALETTE["wood"], {"body": 1.0}))
-    buckle = make_beveled_box(0.036, 0.010, 0.032, (0.0, -0.085, 0.165), bevel_width=0.003)
-    parts.append(finish_part_mesh(buckle, "belt_buckle", PALETTE["steel"], {"body": 1.0}))
-    pouch = make_beveled_box(0.056, 0.034, 0.056, (-0.068, -0.090, 0.142), bevel_width=0.008)
-    parts.append(finish_part_mesh(pouch, "tool_pouch", PALETTE["boot"], {"sec_hang_pouch": 1.0}))
-
-    head_center = (0.0, 0.0, 0.468)
-    bm_head = make_ellipsoid(0.128, 0.122, 0.124, head_center, u_seg=16, v_seg=10)
-    parts.append(finish_part_mesh(bm_head, "head_mesh", PALETTE["cream"], {"head": 1.0}))
-    add_common_face(parts, head_center, 0.128, 0.122, 0.124, 1.25, 0.008)
-    parts.append(finish_part_mesh(make_ellipsoid(0.052, 0.05, 0.035, (0, 0, 0.343), u_seg=8, v_seg=4), "neck", PALETTE["d"], {"body": 1.0}))
-    parts.append(finish_part_mesh(make_ellipsoid(0.124, 0.116, 0.066, (0, 0.008, 0.544), u_seg=12, v_seg=7), "hair", PALETTE["ink"], {"head": 1.0}))
-    parts.append(finish_part_mesh(make_ellipsoid(0.131, 0.104, 0.098, (0, 0.030, 0.480), u_seg=10, v_seg=6), "hair_back", PALETTE["ink"], {"head": 1.0}))
-    parts.append(finish_part_mesh(make_torus(0.122, 0.008, (0, 0.008, 0.535), major_seg=16, minor_seg=4, scale_xyz=(1, 0.94, 1)), "bandana", PALETTE["d"], {"head": 1.0}))
-    parts.append(finish_part_mesh(make_ellipsoid(0.020, 0.025, 0.019, (0.103, 0.043, 0.534), u_seg=8, v_seg=5), "bandana_knot", PALETTE["d"], {"sec_cloth_knot": 1.0}))
-    # Two loose bandana tails behind the knot: the one soft thing on a figure made of blocks and tools.
-    for dx, dy, tilt in ((0.012, 0.012, -0.5), (0.030, 0.030, -0.9)):
-        tail = make_beveled_box(0.018, 0.008, 0.060, (0.108 + dx, 0.046 + dy, 0.500), bevel_width=0.003, tilt_euler=(0.35, tilt, 0.0))
-        parts.append(finish_part_mesh(tail, "bandana_tail", PALETTE["d"], {"sec_cloth_knot": 1.0}))
-
-    # Work goggles pushed up on the bandana: ready to test a fix by hand.
-    goggle_y, goggle_z = -0.110, 0.548
-    for side in (-1, 1):
-        rim = make_beveled_cylinder(0.029, 0.029, 0.022, (side * 0.040, goggle_y, goggle_z), segs=10, bevel_width=0.004, tilt_euler=(math.radians(90), 0.0, 0.0))
-        parts.append(finish_part_mesh(rim, f"goggle_rim_{side}", PALETTE["steel"], {"head": 1.0}))
-        lens = make_beveled_cylinder(0.020, 0.020, 0.024, (side * 0.040, goggle_y - 0.001, goggle_z), segs=10, bevel_width=0.0, tilt_euler=(math.radians(90), 0.0, 0.0))
-        parts.append(finish_part_mesh(lens, f"goggle_lens_{side}", PALETTE["lens"], {"head": 1.0}))
-    bridge = make_beveled_box(0.026, 0.012, 0.010, (0.0, goggle_y + 0.004, goggle_z), bevel_width=0.002)
-    parts.append(finish_part_mesh(bridge, "goggle_bridge", PALETTE["steel"], {"head": 1.0}))
-
-    # Hammer held upright at the left side so its T shape reads at game size.
-    hammer_tilt = (0.0, 0.14, 0.0)
-    handle_c = (0.176, -0.012, 0.250)
-    bm_handle = make_beveled_cylinder(0.011, 0.011, 0.170, handle_c, segs=8, bevel_width=0.002, bevel_segments=1, tilt_euler=hammer_tilt)
-    parts.append(finish_part_mesh(bm_handle, "hammer_handle", PALETTE["wood"], {"sec_heavy_hammer": 1.0}))
-    head_c = (handle_c[0] + 0.085 * math.sin(0.14), handle_c[1], handle_c[2] + 0.085 * math.cos(0.14) + 0.012)
-    bm_hhead = make_beveled_box(0.060, 0.118, 0.058, head_c, bevel_width=0.009, bevel_segments=1, tilt_euler=hammer_tilt)
-    parts.append(finish_part_mesh(bm_hhead, "hammer_head", PALETTE["steel"], {"sec_heavy_hammer": 1.0}))
-    return parts
-
-
-# Residents (T026-D): every supporting villager gets a body colour, a hat or hair shape and one role prop of their own,
-# so the role reads at game size without a name tag. Colours stay clear of the four lead colours (PALETTE a-d).
-# G1: no plates, blueprints, garlands, ribbons, keys, bells or maps; those are measurement choice motifs.
-RESIDENT_HEAD = (0.0, 0.0, 0.425)
-RESIDENT_HAND = (0.124, -0.012, 0.190)
-
-
-def resident_base(parts, torso, sleeves, legs, shape="round", hair="moka_hair", shoes="boot"):
-    """Shared limbs, torso, head, face and back hair. Returns nothing; extras are appended by each builder."""
-    add_common_limbs(parts, leg_color=PALETTE[legs], arm_color=PALETTE[sleeves], hand_color=PALETTE["cream"], shoulder_x=0.082, shoulder_z=0.285, hip_x=0.048, segs=10, foot_color=PALETTE[shoes])
-    if shape == "bell":
-        bm_torso = make_ellipsoid(0.108, 0.098, 0.118, (0.0, 0.0, 0.208), u_seg=10, v_seg=7, taper_top=0.30, bulge_bottom=0.22)
-    elif shape == "block":
-        bm_torso = make_beveled_cylinder(0.100, 0.092, 0.215, (0.0, 0.0, 0.208), segs=10, bevel_width=0.022, bevel_segments=1, scale_xy=(1.0, 0.90))
-    elif shape == "stout":
-        bm_torso = make_ellipsoid(0.120, 0.108, 0.118, (0.0, 0.0, 0.208), u_seg=10, v_seg=7, taper_top=0.05)
-    else:
-        bm_torso = make_ellipsoid(0.104, 0.094, 0.115, (0.0, 0.0, 0.208), u_seg=10, v_seg=7, taper_top=0.15)
-    parts.append(finish_part_mesh(bm_torso, "torso", PALETTE[torso], {"body": 1.0}))
-    parts.append(finish_part_mesh(make_ellipsoid(0.120, 0.116, 0.114, RESIDENT_HEAD, u_seg=12, v_seg=8), "head_mesh", PALETTE["cream"], {"head": 1.0}))
-    add_common_face(parts, RESIDENT_HEAD, 0.120, 0.116, 0.114, 1.25, 0.008)
-    parts.append(finish_part_mesh(make_ellipsoid(0.05, 0.05, 0.035, (0, 0, 0.317), u_seg=8, v_seg=4), "neck", PALETTE[sleeves], {"body": 1.0}))
-    if hair:
-        parts.append(finish_part_mesh(make_ellipsoid(0.118, 0.066, 0.084, (0.0, 0.058, 0.452), u_seg=8, v_seg=5), "hair_back", PALETTE[hair], {"head": 1.0}))
+def make_ring_xz(center, ax, az, minor, segs=16, sides=4, t0=0.0, t1=math.tau, warp=None):
+    """Elliptical tube ring (or arc) standing in the XZ plane facing -Y: face rims, lens rims, brow crescents."""
+    closed = abs((t1 - t0) - math.tau) < 1e-6
+    count = segs if closed else segs + 1
+    bm = bmesh.new()
+    rings = []
+    for i in range(count):
+        t = t0 + (t1 - t0) * i / segs
+        c = Vector((ax * math.cos(t), 0.0, az * math.sin(t)))
+        n = Vector((math.cos(t) / ax, 0.0, math.sin(t) / az)).normalized()
+        ring = []
+        for k in range(sides):
+            a = math.tau * k / sides
+            p = c + n * minor * math.cos(a) + Vector((0.0, -minor * math.sin(a), 0.0))
+            if warp:
+                p = warp(p)
+            ring.append(bm.verts.new(Vector(center) + p))
+        rings.append(ring)
+    for i in range(segs):
+        a, b = rings[i], rings[(i + 1) % count]
+        for k in range(sides):
+            nk = (k + 1) % sides
+            bm.faces.new((a[k], a[nk], b[nk], b[k]))
+    if not closed:
+        bm.faces.new(rings[0])
+        bm.faces.new(list(reversed(rings[-1])))
+    return bm
 
 
 def add_part(parts, bm, name, color, bone, smooth=True):
     parts.append(finish_part_mesh(bm, name, PALETTE[color], {bone: 1.0}, smooth=smooth))
 
 
-def build_resident_postman_parts():
-    # Knows every road: sky-blue uniform, peaked cap and a full mailbag swinging on the hip.
+def surface_y(center, r, x, z):
+    """Front (-Y) surface of an axis-aligned ellipsoid at (x, z)."""
+    k = 1.0 - ((x - center[0]) / r[0]) ** 2 - ((z - center[2]) / r[2]) ** 2
+    return center[1] - r[1] * math.sqrt(max(0.0, k))
+
+
+def add_eyes(parts, center, r, spread, z, size, style="dark", bone="head"):
+    """Two eyes on the front of a head ellipsoid, turned to follow its surface. No mouths anywhere (neutral faces).
+    'dark' is a glossy night eye with one starlight glint, 'star' a glowing starlight eye for dark faces."""
+    for side in (-1, 1):
+        x = side * spread
+        y = surface_y(center, r, x, z)
+        yaw = (0.0, 0.0, side * math.asin(min(0.9, spread / r[0])))
+        if style == "star":
+            add_part(parts, make_ellipsoid(size * 0.78, size * 0.42, size, (x, y + size * 0.12, z), u_seg=8, v_seg=6, tilt_euler=yaw), "eye_star", "starlight", bone)
+        else:
+            add_part(parts, make_ellipsoid(size * 0.8, size * 0.45, size, (x, y + size * 0.1, z), u_seg=8, v_seg=6, tilt_euler=yaw), "eye", "eye_dark", bone)
+            add_part(parts, make_ellipsoid(size * 0.32, size * 0.2, size * 0.32, (x - size * 0.28, y - size * 0.30, z + size * 0.38), u_seg=6, v_seg=4), "eye_glint", "starlight", bone)
+
+
+def add_legs(parts, leg, foot, hip_x, segs, foot_scale=1.0):
+    fs = foot_scale
+    for side, suffix in ((-1, "r"), (1, "l")):
+        bone = f"leg_{suffix}"
+        add_part(parts, make_beveled_cylinder(0.036, 0.038, 0.11, (side * hip_x, 0.0, 0.068), segs=segs, bevel_width=0.009), f"leg_{suffix}_mesh", leg, bone)
+        add_part(parts, make_ellipsoid(0.039 * fs, 0.047 * fs, 0.025 * fs, (side * hip_x, -0.010, 0.021 * fs), u_seg=segs, v_seg=6, flatten_bottom=0.28), f"foot_{suffix}_mesh", foot, bone)
+
+
+def add_arms(parts, arm, hand, shoulder_x, shoulder_z, segs, arm_v=6, hand_scale=1.0):
+    hs = hand_scale
+    for side, suffix in ((-1, "r"), (1, "l")):
+        bone = f"arm_{suffix}"
+        add_part(parts, make_ellipsoid(0.029, 0.027, 0.068, (side * (shoulder_x + 0.020), 0.0, shoulder_z - 0.046), u_seg=segs, v_seg=arm_v, taper_top=-0.12, tilt_euler=(0.0, -side * 0.38, 0.0)), f"arm_{suffix}_mesh", arm, bone)
+        add_part(parts, make_ellipsoid(0.026 * hs, 0.025 * hs, 0.026 * hs, (side * (shoulder_x + 0.042), -0.004, shoulder_z - 0.095), u_seg=8, v_seg=6), f"hand_{suffix}_mesh", hand, bone)
+
+
+def add_common_limbs(parts, leg, arm, hand, shoulder_x, shoulder_z, hip_x, segs, foot=None, arm_v=6, hand_scale=1.0, foot_scale=1.0):
+    add_legs(parts, leg, foot or leg, hip_x, segs, foot_scale)
+    add_arms(parts, arm, hand, shoulder_x, shoulder_z, segs, arm_v, hand_scale)
+
+
+# Every being is a genderless archetypal spirit (docs/design/cosmic-overhaul-canon.md 2.2): no skin tones, human hair,
+# beards, skirts or work uniforms. G1 (docs/psych T019, T026-D): no ribbons, scrolls, quills, magnifiers, keys, bells,
+# gears, maps, plates or sliced food; no #FFD23F ball or "!" shape near head height; no five-fold repeats, stars as
+# badges, crowns as awards, ticks or scales; idle amplitude stays fixed per being.
+
+
+def build_player_parts():
+    # Egg-borne hatchling spirit: a pearl eggshell hood and cape around a night-sky face with two warm starlight eyes.
     parts = []
-    resident_base(parts, torso="post_blue", sleeves="post_blue", legs="navy")
-    add_part(parts, make_ellipsoid(0.100, 0.102, 0.052, (0.0, 0.004, 0.528), u_seg=12, v_seg=6, flatten_bottom=0.45), "cap_crown", "post_blue", "head")
-    add_part(parts, make_torus(0.096, 0.008, (0.0, 0.004, 0.512), major_seg=10, minor_seg=4, scale_xyz=(1.0, 1.03, 1.0)), "cap_band", "cream", "head")
-    add_part(parts, make_ellipsoid(0.082, 0.066, 0.011, (0.0, -0.082, 0.508), u_seg=10, v_seg=4, tilt_euler=(0.10, 0.0, 0.0)), "cap_brim", "navy", "head")
-    add_part(parts, make_beveled_box(0.018, 0.010, 0.240, (0.004, -0.090, 0.235), bevel_width=0.003, tilt_euler=(0.0, math.radians(38), 0.0)), "bag_strap", "wood", "body")
-    add_part(parts, make_beveled_box(0.092, 0.048, 0.080, (-0.100, -0.050, 0.150), bevel_width=0.010, tilt_euler=(0.0, 0.0, math.radians(-12))), "mailbag", "sand", "sec_hang_bag")
-    add_part(parts, make_beveled_box(0.094, 0.012, 0.034, (-0.100, -0.078, 0.174), bevel_width=0.004, tilt_euler=(0.0, 0.0, math.radians(-12))), "mailbag_flap", "wood", "sec_hang_bag")
-    add_part(parts, make_beveled_box(0.052, 0.008, 0.044, (-0.092, -0.036, 0.204), bevel_width=0.0, tilt_euler=(0.0, 0.22, math.radians(-12))), "envelope", "cream", "sec_hang_bag", smooth=False)
+    add_legs(parts, "hatchling", "hatchling", hip_x=0.050, segs=10, foot_scale=1.28)
+    for side, suffix in ((-1, "r"), (1, "l")):
+        shoulder, hand = (side * 0.068, -0.012, 0.288), (side * 0.060, -0.090, 0.206)
+        add_part(parts, make_segment(shoulder, hand, 0.022, 0.023, segs=8), f"arm_{suffix}_mesh", "hatchling", f"arm_{suffix}")
+        add_part(parts, make_ellipsoid(0.026, 0.024, 0.026, hand, u_seg=8, v_seg=5), f"hand_{suffix}_mesh", "hatchling", f"arm_{suffix}")
+    add_part(parts, make_ellipsoid(0.095, 0.088, 0.108, (0.0, 0.0, 0.212), u_seg=10, v_seg=7, taper_top=0.15, bulge_bottom=0.10), "torso", "hatchling", "body")
+    add_part(parts, make_ellipsoid(0.031, 0.014, 0.035, (0.0, -0.086, 0.232), u_seg=8, v_seg=5), "nebula_core", "nebula", "body")
+    add_part(parts, make_ellipsoid(0.011, 0.008, 0.013, (0.0, -0.099, 0.234), u_seg=6, v_seg=4), "core_spark", "starlight", "body")
+
+    face_c, face_r = (0.0, -0.004, 0.448), (0.104, 0.098, 0.100)
+    add_part(parts, make_ellipsoid(*face_r, face_c, u_seg=12, v_seg=8), "night_face", "night", "head")
+    add_eyes(parts, face_c, face_r, spread=0.038, z=0.450, size=0.030, style="star")
+    hood_c, hood_r, hole, taper = (0.0, 0.010, 0.462), (0.130, 0.124, 0.142), math.radians(41), 0.10
+    add_part(parts, make_hood(hood_c, *hood_r, hole, segs=16, rows=6, shell=0.012, taper=taper), "egg_hood", "pearl", "head")
+    k = 0.006
+    rim_c = (hood_c[0], hood_c[1] - math.cos(hole) * (hood_r[1] - k), hood_c[2])
+    warp = lambda p: Vector((p.x * (1.0 - taper * (p.z / hood_r[2])), p.y, p.z))
+    add_part(parts, make_ring_xz(rim_c, math.sin(hole) * (hood_r[0] - k), math.sin(hole) * (hood_r[2] - k), 0.0075, segs=16, sides=4, warp=warp), "crack_rim", "crack_gold", "head")
+    # The broken top of the egg: a small pearl ring of shell teeth, the same white as the hood so it reads as shell, not a crown award.
+    crown = make_wrap(0.630, 0.586, lambda z: 0.050 + (z - 0.586) * 0.35, 0.0, math.tau, segs=12, rows=1, thickness=0.006, center=(0.0, 0.010), top_edge=zigzag(12, -0.024), closed=True)
+    add_part(parts, crown, "shell_crown", "pearl", "sec_shell_cap")
+
+    # Cape open at the front so the nebula core, hands and feet show. The lower half swings on a spring bone.
+    gap = 0.70
+    th0, th1 = -math.pi / 2 + gap, 3 * math.pi / 2 - gap
+    cloak_r = lambda z: 0.088 + 0.076 * min(1.0, max(0.0, (0.335 - z) / 0.275)) ** 0.7
+    add_part(parts, make_wrap(0.338, 0.230, lambda z: cloak_r(z) + 0.002, th0, th1, segs=16, rows=2), "cape_mantle", "pearl", "body")
+    add_part(parts, make_wrap(0.240, 0.064, cloak_r, th0, th1, segs=16, rows=2, bottom_edge=zigzag(16, 0.024)), "cape_skirt", "pearl", "sec_soft_cape")
+    add_part(parts, make_wrap(0.130, 0.050, lambda z: cloak_r(z) - 0.004, th0, th1, segs=16, rows=1), "cape_lining", "pearl_shade", "sec_soft_cape")
+    add_part(parts, make_wrap(0.079, 0.062, lambda z: cloak_r(z) + 0.0025, th0, th1, segs=16, rows=1, top_edge=zigzag(16, 0.024), bottom_edge=zigzag(16, 0.024)), "cape_crack", "crack_gold", "sec_soft_cape")
+    return parts
+
+
+def build_char_a_parts():
+    # Sola, dawn-flame fawn deity: coral fawn with a cream muzzle, big ears, round star-bud antlers and a meteor mane cape.
+    parts = []
+    add_common_limbs(parts, "a", "a", "a_cream", shoulder_x=0.098, shoulder_z=0.302, hip_x=0.054, segs=10, foot="hoof")
+    add_part(parts, make_ellipsoid(0.120, 0.112, 0.122, (0.0, 0.0, 0.222), u_seg=14, v_seg=9, taper_top=0.06), "torso", "a", "body")
+    add_part(parts, make_ellipsoid(0.068, 0.030, 0.074, (0.0, -0.090, 0.232), u_seg=8, v_seg=5), "chest", "a_cream", "body")
+    add_part(parts, make_ellipsoid(0.055, 0.052, 0.040, (0.0, 0.0, 0.345), u_seg=8, v_seg=4), "neck", "a", "body")
+    add_part(parts, make_ellipsoid(0.030, 0.024, 0.034, (0.0, 0.114, 0.168), u_seg=6, v_seg=4), "tail", "a_cream", "body")
+
+    head_c, head_r = (0.0, 0.0, 0.468), (0.118, 0.110, 0.112)
+    add_part(parts, make_ellipsoid(*head_r, head_c, u_seg=14, v_seg=10), "head_mesh", "a", "head")
+    add_part(parts, make_ellipsoid(0.058, 0.052, 0.044, (0.0, -0.090, 0.430), u_seg=8, v_seg=6), "muzzle", "a_cream", "head")
+    add_part(parts, make_ellipsoid(0.018, 0.012, 0.012, (0.0, -0.140, 0.446), u_seg=6, v_seg=4), "nose", "a_nose", "head")
+    add_eyes(parts, head_c, head_r, spread=0.054, z=0.480, size=0.021)
+    for side in (-1, 1):
+        tilt = (0.0, -side * 0.42, 0.0)
+        add_part(parts, make_ellipsoid(0.072, 0.017, 0.034, (side * 0.148, 0.012, 0.506), u_seg=8, v_seg=5, tilt_euler=tilt), "ear", "a", "head")
+        add_part(parts, make_ellipsoid(0.050, 0.010, 0.020, (side * 0.150, 0.000, 0.508), u_seg=6, v_seg=4, tilt_euler=tilt), "ear_inner", "a_cream", "head")
+        # Round star-bud antlers: a beam and one tine per side, each ending in a dawn-tinted bud (never one sphere on top).
+        base, tip, fork, tine = (side * 0.046, 0.014, 0.552), (side * 0.098, 0.030, 0.652), (side * 0.072, 0.022, 0.604), (side * 0.128, 0.004, 0.622)
+        add_part(parts, make_segment(base, tip, 0.013, 0.009), "antler", "antler", "head")
+        add_part(parts, make_segment(fork, tine, 0.009, 0.007), "antler_tine", "antler", "head")
+        for p in (tip, tine):
+            add_part(parts, make_ellipsoid(0.016, 0.016, 0.016, p, u_seg=6, v_seg=4), "antler_bud", "a_mane", "head")
+    add_part(parts, make_ellipsoid(0.030, 0.022, 0.044, (0.0, -0.058, 0.566), u_seg=6, v_seg=5, tilt_euler=(0.55, 0.0, 0.0), taper_top=0.45), "forelock", "a", "sec_hair_tuft")
+
+    # Meteor mane: a collar around the neck and a flame-tipped cape down the back.
+    add_part(parts, make_wrap(0.392, 0.300, lambda z: 0.072 + (0.392 - z) * 0.48, -math.pi / 2 + 1.0, 3 * math.pi / 2 - 1.0, segs=14, rows=2, thickness=0.008), "mane_collar", "a_mane", "body")
+    add_part(parts, make_wrap(0.318, 0.128, lambda z: 0.118 + (0.318 - z) * 0.16, math.pi / 2 - 0.95, math.pi / 2 + 0.95, segs=8, rows=3, thickness=0.008, bottom_edge=zigzag(8, 0.034)), "mane_cape", "a_mane", "sec_cloth_mane")
+
+    staff_center = (0.166, -0.004, 0.342)
+    add_part(parts, make_beveled_cylinder(0.008, 0.008, 0.280, staff_center, segs=8, bevel_width=0.002, tilt_euler=(0.0, 0.19, 0.0)), "flag_staff", "wood", "hand_prop")
+    add_part(parts, make_ellipsoid(0.010, 0.010, 0.020, (0.193, -0.004, 0.490), u_seg=6, v_seg=4, taper_top=0.6), "flag_finial", "a_cream", "hand_prop")
+    # Swallowtail constellation banner. Two convex halves so the swallowtail notch survives triangulation (G1: no ribbons).
+    flag_origin = (0.186, -0.004, 0.428)
+    for half in ([(0.0, 0.050), (0.165, 0.050), (0.118, 0.0), (0.0, 0.0)], [(0.0, 0.0), (0.118, 0.0), (0.165, -0.050), (0.0, -0.050)]):
+        add_part(parts, make_flat_prism(half, flag_origin, 0.006, bevel=0.0), "flag_cloth", "a_mane", "sec_cloth_flag", smooth=False)
+    add_part(parts, make_flat_prism([(0.0, 0.050), (0.040, 0.050), (0.040, -0.050), (0.0, -0.050)], flag_origin, 0.0085, bevel=0.0), "flag_stripe", "a_cream", "sec_cloth_flag", smooth=False)
+    return parts
+
+
+def build_char_b_parts():
+    # Pomu, cloud-hearth ram: cloud wool body and collar, an amber hearth cape, curled moon horns and one dream seed.
+    parts = []
+    add_common_limbs(parts, "b_face", "wool", "b_face", shoulder_x=0.082, shoulder_z=0.305, hip_x=0.054, segs=10, foot="b_hoof")
+    add_part(parts, make_ellipsoid(0.112, 0.102, 0.118, (0.0, 0.0, 0.222), u_seg=12, v_seg=8, taper_top=0.20, bulge_bottom=0.15), "torso", "wool", "body")
+    for i in range(8):
+        a = math.tau * i / 8 + 0.2
+        z = 0.168 if i % 2 else 0.262
+        r = 0.106 if i % 2 else 0.090
+        add_part(parts, make_ellipsoid(0.050, 0.046, 0.048, (math.cos(a) * r, math.sin(a) * r * 0.95, z), u_seg=6, v_seg=4), "wool_puff", "wool", "body")
+    for i in range(7):
+        a = math.tau * i / 7 - math.pi / 2
+        add_part(parts, make_ellipsoid(0.034, 0.032, 0.030, (math.cos(a) * 0.074, math.sin(a) * 0.070, 0.340), u_seg=6, v_seg=4), "wool_collar", "wool", "body")
+    # The cape wraps well round the sides so the amber reads from the front too.
+    back = (math.pi / 2 - 2.05, math.pi / 2 + 2.05)
+    hearth_r = lambda z: 0.124 + (0.338 - z) * 0.24
+    add_part(parts, make_wrap(0.338, 0.250, hearth_r, *back, segs=12, rows=1, thickness=0.008), "hearth_cape", "b", "body")
+    add_part(parts, make_wrap(0.262, 0.140, lambda z: hearth_r(z) - 0.002, *back, segs=12, rows=2, thickness=0.008, bottom_edge=zigzag(12, 0.020)), "hearth_cape_hem", "b", "sec_cloth_cloak")
+
+    head_c, head_r = (0.0, -0.012, 0.455), (0.098, 0.095, 0.108)
+    add_part(parts, make_ellipsoid(*head_r, head_c, u_seg=14, v_seg=9), "face", "b_face", "head")
+    add_part(parts, make_ellipsoid(0.056, 0.050, 0.046, (0.0, -0.082, 0.418), u_seg=8, v_seg=5), "muzzle", "b_face", "head")
+    for side in (-1, 1):
+        x = side * 0.040
+        y = surface_y(head_c, head_r, x, 0.468)
+        add_part(parts, make_ellipsoid(0.018, 0.009, 0.021, (x, y + 0.002, 0.468), u_seg=8, v_seg=6, tilt_euler=(0.0, 0.0, side * 0.42)), "eye_star", "starlight", "head")
+        add_part(parts, make_ellipsoid(0.009, 0.006, 0.011, (x + side * 0.003, y - 0.006, 0.464), u_seg=6, v_seg=4), "pupil", "night", "head")
+        add_part(parts, make_ellipsoid(0.050, 0.016, 0.024, (side * 0.104, -0.040, 0.414), u_seg=6, v_seg=4, tilt_euler=(0.0, side * 0.55, 0.0)), "ear", "b_face", "head")
+        pts, radii = [], []
+        for i in range(12):
+            f = i / 11
+            a = f * 1.7 * math.pi
+            r = 0.050 - 0.028 * f
+            pts.append((side * (0.086 + 0.040 * f), 0.012 + r * math.sin(a), 0.470 + r * math.cos(a)))
+            radii.append(0.021 - 0.012 * f)
+        add_part(parts, make_tube(pts, radii, sides=5), "moon_horn", "b_horn", "head")
+    for size, center in (((0.058, 0.054, 0.046), (0.0, 0.004, 0.536)), ((0.040, 0.036, 0.034), (-0.048, -0.020, 0.526)), ((0.040, 0.036, 0.034), (0.048, -0.020, 0.526)), ((0.036, 0.030, 0.030), (0.0, -0.058, 0.528))):
+        add_part(parts, make_ellipsoid(*size, center, u_seg=6, v_seg=4), "wool_cap", "wool", "head")
+    add_part(parts, make_ellipsoid(0.034, 0.032, 0.030, (0.0, 0.010, 0.584), u_seg=6, v_seg=4), "wool_tuft", "wool", "sec_soft_tuft")
+
+    # One warm dream seed cradled at the waist (G1: no plates, ledgers or sliced portions).
+    add_part(parts, make_ellipsoid(0.034, 0.032, 0.040, (0.146, -0.044, 0.222), u_seg=8, v_seg=6, taper_top=0.25), "dream_seed", "seed", "arm_l")
+    add_part(parts, make_ellipsoid(0.020, 0.008, 0.010, (0.156, -0.044, 0.266), u_seg=6, v_seg=4, tilt_euler=(0.0, -0.5, 0.0)), "seed_leaf", "sprout", "arm_l")
+    return parts
+
+
+def build_char_c_parts():
+    # Selen, astronomer owl: a night-feather wing cloak, crescent-rimmed facial discs with sky lenses, ear tufts and a closed star tablet.
+    parts = []
+    add_common_limbs(parts, "c_wing", "c_wing", "c_wing", shoulder_x=0.088, shoulder_z=0.315, hip_x=0.048, segs=10, foot="talon")
+    add_part(parts, make_ellipsoid(0.112, 0.104, 0.132, (0.0, 0.0, 0.230), u_seg=14, v_seg=9, taper_top=0.10), "torso", "c", "body")
+    add_part(parts, make_ellipsoid(0.072, 0.034, 0.092, (0.0, -0.078, 0.220), u_seg=8, v_seg=6), "belly", "c_belly", "body")
+    gap = 0.85
+    add_part(parts, make_wrap(0.352, 0.128, lambda z: 0.100 + 0.044 * min(1.0, (0.352 - z) / 0.16) ** 0.8, -math.pi / 2 + gap, 3 * math.pi / 2 - gap, segs=14, rows=3, thickness=0.008, bottom_edge=zigzag(14, 0.026)), "wing_cloak", "c_wing", "body")
+
+    head_c, head_r = (0.0, 0.0, 0.490), (0.135, 0.128, 0.126)
+    add_part(parts, make_ellipsoid(*head_r, head_c, u_seg=14, v_seg=10), "head_mesh", "c", "head")
+    for side in (-1, 1):
+        x = side * 0.046
+        y = surface_y(head_c, head_r, x, 0.488)
+        yaw = (0.0, 0.0, side * 0.36)
+        add_part(parts, make_ellipsoid(0.058, 0.020, 0.060, (x, y + 0.010, 0.486), u_seg=10, v_seg=6, tilt_euler=yaw), "face_disc", "c_disc", "head")
+        add_part(parts, make_ellipsoid(0.024, 0.010, 0.026, (x, y - 0.008, 0.488), u_seg=8, v_seg=6, tilt_euler=yaw), "eye", "eye_dark", "head")
+        add_part(parts, make_ellipsoid(0.008, 0.005, 0.008, (x - 0.008, y - 0.016, 0.497), u_seg=6, v_seg=4), "eye_glint", "starlight", "head")
+        add_part(parts, make_ring_xz((x, y - 0.010, 0.488), 0.040, 0.040, 0.0065, segs=14, sides=4), "lens_rim", "lens", "head")
+        add_part(parts, make_segment((side * 0.068, 0.004, 0.588), (side * 0.112, 0.012, 0.660), 0.026, 0.004, segs=5), "ear_tuft", "c_wing", "sec_soft_tufts")
+    add_part(parts, make_segment((0.0, -0.126, 0.470), (0.0, -0.148, 0.444), 0.015, 0.003, segs=5), "beak", "beak", "head")
+    # Crescent brow over the facial discs.
+    add_part(parts, make_ring_xz((0.0, -0.106, 0.478), 0.104, 0.074, 0.007, segs=12, sides=4, t0=0.12 * math.pi, t1=0.88 * math.pi), "crescent_brow", "beak", "head")
+
+    # Closed constellation tablet held to the chest (G1: never open, no quill, scroll or magnifier).
+    book_c, book_tilt = (0.052, -0.108, 0.218), (0.0, 0.0, -0.30)
+    add_part(parts, make_beveled_box(0.088, 0.034, 0.112, book_c, bevel_width=0.005, tilt_euler=book_tilt), "tablet", "c_wing", "arm_l")
+    add_part(parts, make_beveled_box(0.084, 0.022, 0.116, (book_c[0] + 0.005, book_c[1] + 0.002, book_c[2]), bevel_width=0.0, tilt_euler=book_tilt), "tablet_pages", "c_disc", "arm_l", smooth=False)
+    add_part(parts, make_beveled_box(0.010, 0.004, 0.040, (book_c[0] - 0.010, book_c[1] - 0.012, book_c[2] - 0.070), bevel_width=0.0, tilt_euler=book_tilt), "tablet_mark", "lens", "arm_l", smooth=False)
+    # Small satchel on the other hip.
+    add_part(parts, make_beveled_box(0.018, 0.010, 0.250, (-0.004, -0.104, 0.250), bevel_width=0.003, tilt_euler=(0.0, math.radians(-38), 0.0)), "satchel_strap", "c_bag", "body")
+    add_part(parts, make_beveled_box(0.064, 0.036, 0.058, (-0.072, -0.102, 0.152), bevel_width=0.009, tilt_euler=(0.0, 0.0, math.radians(18))), "satchel", "c_bag", "sec_hang_satchel")
+    add_part(parts, make_beveled_box(0.066, 0.012, 0.028, (-0.072, -0.122, 0.168), bevel_width=0.004, tilt_euler=(0.0, 0.0, math.radians(18))), "satchel_flap", "c_wing", "sec_hang_satchel")
+    add_part(parts, make_ellipsoid(0.008, 0.005, 0.008, (-0.072, -0.130, 0.160), u_seg=6, v_seg=4), "satchel_button", "lens", "sec_hang_satchel")
+    return parts
+
+
+def build_char_d_parts():
+    # Tors, clockwork tortoise: teal scaled body under a big hexagonal bronze-and-teal shell, rock horns, gauntlets and a forge hammer.
+    parts = []
+    add_common_limbs(parts, "d_deep", "d", "bronze", shoulder_x=0.118, shoulder_z=0.300, hip_x=0.058, segs=10, foot="d_deep", hand_scale=1.2, foot_scale=1.1)
+    add_part(parts, make_ellipsoid(0.140, 0.120, 0.124, (0.0, 0.0, 0.215), u_seg=14, v_seg=9, taper_top=0.05), "torso", "d", "body")
+    add_part(parts, make_ellipsoid(0.092, 0.030, 0.105, (0.0, -0.100, 0.210), u_seg=6, v_seg=5), "plastron", "plastron", "body", smooth=False)
+    # Hexagonal shell on the back, wider than the body so it frames the silhouette from the front.
+    back_tilt = (-math.pi / 2, 0.0, 0.0)
+    add_part(parts, make_beveled_cylinder(0.168, 0.130, 0.070, (0.0, 0.116, 0.248), segs=6, bevel_width=0.012, tilt_euler=back_tilt), "shell_rim", "bronze", "body", smooth=False)
+    add_part(parts, make_beveled_cylinder(0.128, 0.100, 0.034, (0.0, 0.160, 0.248), segs=6, bevel_width=0.008, tilt_euler=back_tilt), "shell_plate", "d_deep", "body", smooth=False)
+    add_part(parts, make_beveled_cylinder(0.056, 0.044, 0.022, (0.0, 0.180, 0.248), segs=6, bevel_width=0.004, tilt_euler=back_tilt), "shell_boss", "bronze", "body", smooth=False)
+    for side, suffix in ((-1, "r"), (1, "l")):
+        add_part(parts, make_beveled_box(0.070, 0.090, 0.060, (side * 0.122, 0.0, 0.296), bevel_width=0.018, tilt_euler=(0.0, -side * 0.18, 0.0)), f"scale_plate_{suffix}", "d_deep", "body", smooth=False)
+        add_part(parts, make_beveled_cylinder(0.033, 0.033, 0.022, (side * 0.150, -0.002, 0.230), segs=8, bevel_width=0.003, tilt_euler=(0.0, -side * 0.38, 0.0)), f"gauntlet_cuff_{suffix}", "bronze", f"arm_{suffix}")
+    add_part(parts, make_torus(0.140, 0.009, (0.0, 0.0, 0.160), major_seg=14, minor_seg=4, scale_xyz=(1.0, 0.86, 1.0)), "sash_ring", "bronze", "body")
+    add_part(parts, make_beveled_box(0.050, 0.030, 0.050, (-0.074, -0.098, 0.138), bevel_width=0.008), "pouch", "d_hammer", "sec_hang_pouch")
+
+    head_c, head_r = (0.0, -0.010, 0.445), (0.115, 0.112, 0.092)
+    add_part(parts, make_ellipsoid(*head_r, head_c, u_seg=14, v_seg=9), "head_mesh", "d", "head")
+    add_part(parts, make_ellipsoid(0.060, 0.048, 0.040, (0.0, -0.090, 0.428), u_seg=8, v_seg=5), "snout", "d", "head")
+    add_eyes(parts, head_c, head_r, spread=0.052, z=0.462, size=0.019)
+    for side in (-1, 1):
+        add_part(parts, make_segment((side * 0.044, 0.000, 0.516), (side * 0.062, 0.006, 0.572), 0.022, 0.008, segs=5), "rock_horn", "bronze", "head", smooth=False)
+
+    hammer_tilt = (0.0, 0.14, 0.0)
+    handle_c = (0.176, -0.012, 0.250)
+    add_part(parts, make_beveled_cylinder(0.011, 0.011, 0.170, handle_c, segs=8, bevel_width=0.002, tilt_euler=hammer_tilt), "hammer_handle", "d_handle", "sec_heavy_hammer")
+    head_pos = (handle_c[0] + 0.085 * math.sin(0.14), handle_c[1], handle_c[2] + 0.085 * math.cos(0.14) + 0.012)
+    add_part(parts, make_beveled_box(0.060, 0.118, 0.058, head_pos, bevel_width=0.009, tilt_euler=hammer_tilt), "hammer_head", "d_hammer", "sec_heavy_hammer")
+    return parts
+
+
+# Sanctum spirits (resident-*): one shared small spirit body, then ears, colour and a single role prop each.
+# Colours stay clear of the four lead colours. Internal IDs are unchanged (canon 1.3).
+RESIDENT_HEAD = (0.0, 0.0, 0.425)
+RESIDENT_HEAD_R = (0.120, 0.114, 0.112)
+
+
+def spirit_base(parts, body, limb=None, foot=None, belly=None, shape="round", eyes="dark", head=None, head_smooth=True):
+    limb = limb or body
+    add_common_limbs(parts, limb, body, limb, shoulder_x=0.082, shoulder_z=0.285, hip_x=0.048, segs=8, foot=foot or limb)
+    if shape == "bell":
+        # Long flared bell that hides most of the legs: a floating stone statue rather than a figure in a coat.
+        add_part(parts, make_ellipsoid(0.115, 0.106, 0.150, (0.0, 0.0, 0.200), u_seg=12, v_seg=7, taper_top=0.30, bulge_bottom=0.30), "torso", body, "body")
+    elif shape == "block":
+        add_part(parts, make_beveled_box(0.200, 0.172, 0.210, (0.0, 0.0, 0.205), bevel_width=0.035), "torso", body, "body", smooth=False)
+    elif shape == "stout":
+        add_part(parts, make_ellipsoid(0.122, 0.110, 0.118, (0.0, 0.0, 0.208), u_seg=10, v_seg=7, taper_top=0.05), "torso", body, "body")
+    else:
+        add_part(parts, make_ellipsoid(0.106, 0.098, 0.116, (0.0, 0.0, 0.208), u_seg=10, v_seg=7, taper_top=0.15), "torso", body, "body")
+    if belly:
+        add_part(parts, make_ellipsoid(0.066, 0.030, 0.070, (0.0, -0.080, 0.200), u_seg=8, v_seg=5), "belly", belly, "body")
+    head_r = RESIDENT_HEAD_R
+    seg = (12, 8) if head_smooth else (8, 6)
+    add_part(parts, make_ellipsoid(*head_r, RESIDENT_HEAD, u_seg=seg[0], v_seg=seg[1]), "head_mesh", head or body, "head", smooth=head_smooth)
+    if eyes:
+        add_eyes(parts, RESIDENT_HEAD, head_r, spread=0.046, z=0.418, size=0.022 if eyes == "star" else 0.020, style=eyes)
+
+
+def build_resident_postman_parts():
+    # Threshold Wisp: a floating owl-and-bell shaped stone spirit with a night face, carrying a small starlight lantern.
+    parts = []
+    spirit_base(parts, "wisp", limb="wisp_foot", shape="bell", eyes=None)
+    add_part(parts, make_torus(0.112, 0.010, (0.0, 0.0, 0.090), major_seg=14, minor_seg=4, scale_xyz=(1.0, 0.92, 1.0)), "bell_rim", "wisp_light", "body")
+    disc_c, disc_r = (0.0, surface_y(RESIDENT_HEAD, RESIDENT_HEAD_R, 0.0, 0.420) + 0.014, 0.420), (0.082, 0.030, 0.074)
+    add_part(parts, make_ellipsoid(*disc_r, disc_c, u_seg=10, v_seg=6), "night_face", "night", "head")
+    add_eyes(parts, disc_c, disc_r, spread=0.032, z=0.424, size=0.024, style="star")
+    add_part(parts, make_ring_xz((0.0, disc_c[1] + 0.006, 0.420), 0.092, 0.084, 0.008, segs=12, sides=4, t0=0.10 * math.pi, t1=0.90 * math.pi), "brow_arch", "wisp_light", "head")
+    for side in (-1, 1):
+        add_part(parts, make_segment((side * 0.068, 0.0, 0.512), (side * 0.100, 0.006, 0.582), 0.026, 0.004, segs=5), "ear_tuft", "wisp", "head", smooth=False)
+    # Starlight lantern hanging below the hand (pale, never the marker yellow).
+    add_part(parts, make_segment((0.126, -0.012, 0.190), (0.134, -0.030, 0.164), 0.004, 0.004, segs=4), "lantern_hook", "wisp_light", "sec_hang_lantern")
+    add_part(parts, make_beveled_cylinder(0.026, 0.020, 0.012, (0.134, -0.030, 0.160), segs=6, bevel_width=0.002), "lantern_cap", "wisp_light", "sec_hang_lantern")
+    add_part(parts, make_ellipsoid(0.021, 0.021, 0.028, (0.134, -0.030, 0.128), u_seg=8, v_seg=5), "lantern_light", "starlight", "sec_hang_lantern")
+    add_part(parts, make_beveled_cylinder(0.020, 0.025, 0.010, (0.134, -0.030, 0.097), segs=6, bevel_width=0.002), "lantern_base", "wisp_light", "sec_hang_lantern")
     return parts
 
 
 def build_resident_stage_parts():
-    # Keeps the stage in order: green overalls, a knitted hat with a bobble and a broom held upright.
+    # Garland Sprite: a moss-green sprite with two leaf ears, carrying a small wooden ladder (G1: no ribbons, garlands or rope).
     parts = []
-    resident_base(parts, torso="leaf", sleeves="cream", legs="leaf", hair="ink")
+    spirit_base(parts, "moss", belly="moss_belly")
     for side in (-1, 1):
-        add_part(parts, make_beveled_box(0.020, 0.014, 0.090, (side * 0.046, -0.078, 0.272), bevel_width=0.003, tilt_euler=(-0.28, 0.0, 0.0)), "overall_strap", "leaf", "body")
-    add_part(parts, make_beveled_box(0.072, 0.012, 0.050, (0.0, -0.094, 0.222), bevel_width=0.004), "bib_pocket", "leaf_dark", "body")
-    add_part(parts, make_ellipsoid(0.125, 0.121, 0.076, (0.0, 0.004, 0.506), u_seg=10, v_seg=5, flatten_bottom=0.35), "knit_hat", "straw", "head")
-    add_part(parts, make_torus(0.118, 0.012, (0.0, 0.004, 0.480), major_seg=10, minor_seg=4), "knit_fold", "cream", "head")
-    add_part(parts, make_ellipsoid(0.030, 0.030, 0.030, (0.0, 0.004, 0.596), u_seg=8, v_seg=5), "knit_bobble", "cream", "sec_soft_bobble")
-    add_part(parts, make_beveled_cylinder(0.008, 0.008, 0.380, (0.146, -0.012, 0.330), segs=6, bevel_width=0.002, tilt_euler=(0.0, 0.10, 0.0)), "broom_pole", "wood", "sec_heavy_broom")
-    add_part(parts, make_beveled_box(0.086, 0.034, 0.016, (0.164, -0.012, 0.512), bevel_width=0.004, tilt_euler=(0.0, 0.10, 0.0)), "broom_binding", "wood", "sec_heavy_broom")
-    add_part(parts, make_beveled_box(0.080, 0.028, 0.066, (0.168, -0.012, 0.552), bevel_width=0.006, tilt_euler=(0.0, 0.10, 0.0), taper_top=-0.25), "broom_bristles", "straw", "sec_heavy_broom")
+        add_part(parts, make_ellipsoid(0.028, 0.011, 0.066, (side * 0.064, 0.0, 0.566), u_seg=6, v_seg=5, taper_top=0.55, tilt_euler=(0.0, side * 0.38, 0.0)), "leaf_ear", "moss_leaf", "sec_soft_leaf")
+    for x in (0.136, 0.186):
+        add_part(parts, make_segment((x, -0.024, 0.090), (x + 0.010, -0.024, 0.470), 0.007, 0.006, segs=5), "ladder_rail", "wood", "sec_heavy_ladder")
+    for z in (0.180, 0.280, 0.380):
+        add_part(parts, make_segment((0.136 + 0.010 * (z - 0.09) / 0.38, -0.024, z), (0.186 + 0.010 * (z - 0.09) / 0.38, -0.024, z), 0.006, 0.006, segs=4), "ladder_rung", "wood", "sec_heavy_ladder")
     return parts
 
 
 def build_resident_tasting_parts():
-    # Shares food warmly: rose dress, white head kerchief and apron, a clean cloth over the arm.
+    # Hearth Sprite: a round peach spirit wrapped in cloud fluff, with cloud-puff ears (G1: no bread, slices or plates).
     parts = []
-    resident_base(parts, torso="rose", sleeves="rose", legs="cream", shape="bell", hair="auburn")
-    add_part(parts, make_torus(0.100, 0.007, (0.0, 0.0, 0.226), major_seg=10, minor_seg=4, scale_xyz=(1.0, 0.92, 1.0)), "apron_tie", "cream", "body")
-    add_part(parts, make_ellipsoid(0.094, 0.016, 0.070, (0.0, -0.103, 0.162), u_seg=10, v_seg=6), "apron_skirt", "cream", "sec_cloth_apron")
-    add_part(parts, make_ellipsoid(0.108, 0.040, 0.030, (0.0, -0.086, 0.498), u_seg=10, v_seg=4), "hair_front", "auburn", "head")
-    add_part(parts, make_ellipsoid(0.127, 0.123, 0.082, (0.0, 0.014, 0.492), u_seg=10, v_seg=5, flatten_bottom=0.30), "kerchief", "cream", "head")
-    add_part(parts, make_ellipsoid(0.026, 0.020, 0.022, (0.0, 0.126, 0.470), u_seg=8, v_seg=4), "kerchief_knot", "cream", "head")
-    for side, tilt in ((-1, 0.35), (1, -0.35)):
-        add_part(parts, make_beveled_box(0.026, 0.008, 0.074, (side * 0.020, 0.134, 0.428), bevel_width=0.003, tilt_euler=(-0.25, tilt, 0.0)), "kerchief_tail", "cream", "sec_cloth_kerchief")
-    add_part(parts, make_beveled_box(0.054, 0.060, 0.012, (0.128, -0.014, 0.214), bevel_width=0.004), "towel_fold", "cream", "arm_l")
-    add_part(parts, make_beveled_box(0.052, 0.010, 0.086, (0.128, -0.046, 0.172), bevel_width=0.003), "towel_drop", "cream", "sec_cloth_towel")
-    add_part(parts, make_beveled_box(0.054, 0.012, 0.012, (0.128, -0.047, 0.142), bevel_width=0.0), "towel_stripe", "rose", "sec_cloth_towel", smooth=False)
+    spirit_base(parts, "peach", limb="peach", belly="peach_cloud", shape="stout")
+    for i in range(6):
+        a = math.tau * i / 6 - math.pi / 2
+        add_part(parts, make_ellipsoid(0.034, 0.032, 0.030, (math.cos(a) * 0.074, math.sin(a) * 0.070, 0.318), u_seg=6, v_seg=4), "cloud_collar", "peach_cloud", "body")
+    for side in (-1, 1):
+        add_part(parts, make_ellipsoid(0.040, 0.034, 0.036, (side * 0.096, 0.010, 0.512), u_seg=6, v_seg=5), "cloud_ear", "peach_cloud", "sec_soft_ears")
+        add_part(parts, make_ellipsoid(0.026, 0.024, 0.024, (side * 0.122, 0.004, 0.540), u_seg=6, v_seg=4), "cloud_ear_tip", "peach_cloud", "sec_soft_ears")
+    add_part(parts, make_ellipsoid(0.038, 0.034, 0.034, (0.0, 0.112, 0.160), u_seg=6, v_seg=4), "cloud_tail", "peach_cloud", "body")
     return parts
 
 
 def build_resident_books_parts():
-    # Finds every book its place: navy smock, neat collar, a wooden pin through the hair bun and a feather duster.
+    # Archive Sprite: an indigo star-dust spirit with little twig antlers and a closed slate (G1: no pencil, quill or keys).
     parts = []
-    resident_base(parts, torso="navy", sleeves="navy", legs="charcoal", hair="auburn")
-    add_part(parts, make_beveled_cylinder(0.068, 0.060, 0.030, (0.0, 0.0, 0.320), segs=10, bevel_width=0.006, scale_xy=(1.0, 0.92)), "collar", "cream", "body")
-    for z in (0.252, 0.196):
-        add_part(parts, make_ellipsoid(0.010, 0.006, 0.010, (0.0, -0.098, z), u_seg=6, v_seg=4), "button", "cream", "body")
-    add_part(parts, make_ellipsoid(0.125, 0.119, 0.070, (0.0, 0.010, 0.500), u_seg=10, v_seg=5, flatten_bottom=0.25), "hair_top", "auburn", "head")
-    add_part(parts, make_ellipsoid(0.044, 0.044, 0.040, (0.0, 0.034, 0.580), u_seg=8, v_seg=6), "hair_bun", "auburn", "sec_hair_bun")
-    add_part(parts, make_beveled_cylinder(0.005, 0.005, 0.120, (0.0, 0.034, 0.584), segs=5, bevel_width=0.0, tilt_euler=(0.0, 1.25, 0.0)), "bun_pin", "wood", "sec_hair_bun")
-    add_part(parts, make_beveled_cylinder(0.007, 0.007, 0.170, (0.140, -0.012, 0.262), segs=6, bevel_width=0.002, tilt_euler=(0.0, 0.14, 0.0)), "duster_stick", "wood", "hand_prop")
-    for dx, dz, size in ((0.0, 0.0, 1.0), (-0.022, -0.018, 0.75), (0.022, -0.014, 0.75), (0.004, 0.030, 0.70)):
-        add_part(parts, make_ellipsoid(0.030 * size, 0.030 * size, 0.046 * size, (0.158 + dx, -0.012, 0.378 + dz), u_seg=6, v_seg=4), "duster_feathers", "straw", "sec_soft_duster")
+    spirit_base(parts, "archive", eyes="star")
+    for side in (-1, 1):
+        add_part(parts, make_segment((side * 0.040, 0.004, 0.528), (side * 0.070, 0.012, 0.600), 0.009, 0.006, segs=5), "twig_antler", "wood", "head")
+        add_part(parts, make_segment((side * 0.056, 0.008, 0.566), (side * 0.088, 0.004, 0.584), 0.006, 0.004, segs=4), "twig_tine", "wood", "head")
+    for x, z in ((-0.050, 0.250), (0.034, 0.182), (0.062, 0.268)):
+        add_part(parts, make_ellipsoid(0.008, 0.006, 0.008, (x, surface_y((0.0, 0.0, 0.208), (0.106, 0.098, 0.116), x, z) - 0.001, z), u_seg=6, v_seg=4), "star_dust", "wisp_light", "body")
+    add_part(parts, make_beveled_box(0.062, 0.020, 0.082, (0.140, -0.036, 0.200), bevel_width=0.006, tilt_euler=(0.0, 0.0, -0.25)), "slate", "slate", "hand_prop")
+    add_part(parts, make_beveled_box(0.058, 0.010, 0.078, (0.140, -0.048, 0.200), bevel_width=0.0, tilt_euler=(0.0, 0.0, -0.25)), "slate_face", "archive_tail", "hand_prop", smooth=False)
+    add_part(parts, make_ellipsoid(0.036, 0.032, 0.034, (0.0, 0.110, 0.160), u_seg=6, v_seg=4), "dust_tail", "archive_tail", "sec_soft_tail")
     return parts
 
 
 def build_resident_workshop_parts():
-    # Hands over parts that fit: leather apron, flat cap, a pencil behind the ear and a try square.
+    # Anvil Sprite: a faceted charcoal ore spirit with angular stone ears and plain forge tongs (G1: no markings or scales).
     parts = []
-    resident_base(parts, torso="charcoal", sleeves="charcoal", legs="sand", shape="block", hair="ink")
-    add_part(parts, make_beveled_box(0.112, 0.012, 0.072, (0.0, -0.090, 0.262), bevel_width=0.004), "apron_bib", "leather", "body")
-    add_part(parts, make_beveled_box(0.160, 0.016, 0.016, (0.0, -0.090, 0.224), bevel_width=0.003), "apron_belt", "boot", "body")
-    add_part(parts, make_beveled_box(0.150, 0.014, 0.104, (0.0, -0.096, 0.166), bevel_width=0.005), "apron_skirt", "leather", "sec_hang_apron")
-    add_part(parts, make_ellipsoid(0.120, 0.124, 0.046, (0.0, -0.004, 0.522), u_seg=12, v_seg=5, flatten_bottom=0.40), "cap_crown", "sand", "head")
-    add_part(parts, make_ellipsoid(0.076, 0.060, 0.010, (0.0, -0.092, 0.506), u_seg=10, v_seg=4, tilt_euler=(0.12, 0.0, 0.0)), "cap_brim", "npc_cap", "head")
-    add_part(parts, make_beveled_cylinder(0.005, 0.005, 0.070, (0.121, -0.030, 0.462), segs=5, bevel_width=0.0, tilt_euler=(1.30, 0.0, 0.0)), "ear_pencil", "crust", "head")
-    add_part(parts, make_beveled_box(0.020, 0.010, 0.210, (0.146, -0.012, 0.268), bevel_width=0.002), "square_blade", "steel", "sec_heavy_square")
-    add_part(parts, make_beveled_box(0.096, 0.016, 0.024, (0.184, -0.012, 0.364), bevel_width=0.003), "square_stock", "wood", "sec_heavy_square")
+    spirit_base(parts, "ore", shape="block", eyes="star", head_smooth=False)
+    for side in (-1, 1):
+        add_part(parts, make_beveled_box(0.040, 0.026, 0.052, (side * 0.086, 0.004, 0.520), bevel_width=0.006, tilt_euler=(0.0, side * 0.42, 0.0)), "stone_ear", "ore_ear", "head", smooth=False)
+    for x, z, lean in ((-0.088, 0.300, 0.5), (0.096, 0.296, -0.4)):
+        add_part(parts, make_segment((x, 0.010, z - 0.010), (x * 1.22, 0.014, z + 0.042), 0.018, 0.004, segs=4), "ore_crystal", "ore_vein", "body", smooth=False)
+    for a, b in (((0.124, -0.020, 0.170), (0.158, -0.030, 0.372)), ((0.156, -0.020, 0.170), (0.136, -0.030, 0.372))):
+        add_part(parts, make_segment(a, b, 0.006, 0.005, segs=4), "tong_arm", "steel", "sec_heavy_tongs", smooth=False)
+    add_part(parts, make_beveled_cylinder(0.009, 0.009, 0.020, (0.147, -0.028, 0.330), segs=6, bevel_width=0.0, tilt_euler=(math.pi / 2, 0.0, 0.0)), "tong_pin", "steel", "sec_heavy_tongs")
+    for x in (-0.012, 0.012):
+        add_part(parts, make_beveled_box(0.012, 0.014, 0.024, (0.147 + x, -0.030, 0.382), bevel_width=0.002), "tong_jaw", "steel", "sec_heavy_tongs", smooth=False)
     return parts
 
 
 def build_resident_fisher_parts():
-    # Waits by the water: wide straw hat, grey beard, olive vest and a rod with a float that dangles.
+    # Shore Sprite: a small amphibian droplet spirit under a lotus-leaf hat, holding a droplet rod whose float hangs below the shoulder.
     parts = []
-    resident_base(parts, torso="olive", sleeves="cream", legs="npc_pants", hair="npc_shirt")
-    add_part(parts, make_ellipsoid(0.058, 0.026, 0.034, (0.0, -0.096, 0.350), u_seg=8, v_seg=5), "beard", "npc_shirt", "head")
-    add_part(parts, make_ellipsoid(0.186, 0.180, 0.014, (0.0, 0.0, 0.520), u_seg=14, v_seg=4), "hat_brim", "straw", "sec_soft_hat")
-    add_part(parts, make_ellipsoid(0.098, 0.096, 0.062, (0.0, 0.0, 0.546), u_seg=12, v_seg=6, flatten_bottom=0.30), "hat_crown", "straw", "sec_soft_hat")
-    add_part(parts, make_torus(0.094, 0.008, (0.0, 0.0, 0.534), major_seg=10, minor_seg=4), "hat_band", "leather", "sec_soft_hat")
+    spirit_base(parts, "shore", belly="shore_belly", eyes=None)
+    for side in (-1, 1):
+        mound = (side * 0.056, -0.040, 0.500)
+        add_part(parts, make_ellipsoid(0.036, 0.034, 0.032, mound, u_seg=8, v_seg=5), "eye_mound", "shore", "head")
+        y = mound[1] - 0.030
+        add_part(parts, make_ellipsoid(0.016, 0.009, 0.018, (mound[0], y, 0.502), u_seg=8, v_seg=6), "eye", "eye_dark", "head")
+        add_part(parts, make_ellipsoid(0.006, 0.004, 0.006, (mound[0] - 0.005, y - 0.007, 0.509), u_seg=6, v_seg=4), "eye_glint", "starlight", "head")
+    add_part(parts, make_ellipsoid(0.168, 0.162, 0.013, (0.0, 0.010, 0.548), u_seg=12, v_seg=4), "lotus_hat", "lotus", "sec_soft_hat")
+    add_part(parts, make_ellipsoid(0.090, 0.088, 0.024, (0.0, 0.010, 0.562), u_seg=10, v_seg=4, flatten_bottom=0.4), "lotus_cup", "lotus_cup", "sec_soft_hat")
     rod_tilt = 0.35
     add_part(parts, make_beveled_cylinder(0.006, 0.004, 0.500, (0.150, -0.012, 0.400), segs=5, bevel_width=0.0, tilt_euler=(0.0, rod_tilt, 0.0)), "rod", "wood", "hand_prop")
     tip = (0.150 + 0.250 * math.sin(rod_tilt), -0.012, 0.400 + 0.250 * math.cos(rod_tilt))
-    # G1: a yellow ball under a vertical line reads as the "!" progress marker, so the float is cream and wood and hangs below the shoulder.
+    # G1: never a yellow ball under a vertical line; the droplet float is cream and wood and hangs below the shoulder.
     add_part(parts, make_beveled_box(0.004, 0.004, 0.350, (tip[0], tip[1], tip[2] - 0.175), bevel_width=0.0), "line", "cream", "sec_hang_float", smooth=False)
-    add_part(parts, make_ellipsoid(0.015, 0.015, 0.024, (tip[0], tip[1], tip[2] - 0.368), u_seg=6, v_seg=5), "float", "cream", "sec_hang_float")
+    add_part(parts, make_ellipsoid(0.016, 0.016, 0.026, (tip[0], tip[1], tip[2] - 0.370), u_seg=6, v_seg=5, taper_top=0.55), "float", "cream", "sec_hang_float")
     add_part(parts, make_beveled_cylinder(0.008, 0.005, 0.018, (tip[0], tip[1], tip[2] - 0.342), segs=5, bevel_width=0.0), "float_cap", "wood", "sec_hang_float")
     return parts
 
 
 def build_resident_merchant_parts():
-    # Carries the shop on the road: wine coat, round hat, moustache and a big bundle on the back.
+    # Drifter Sprite: a wine-coloured snail spirit carrying its spiral shell as its pack, with two small eye-stalk feelers.
     parts = []
-    resident_base(parts, torso="wine", sleeves="wine", legs="sand", shape="stout", hair="ink")
-    add_part(parts, make_torus(0.118, 0.010, (0.0, 0.0, 0.196), major_seg=10, minor_seg=4, scale_xyz=(1.0, 0.90, 1.0)), "sash", "cream", "body")
-    add_part(parts, make_beveled_cylinder(0.082, 0.074, 0.058, (0.0, 0.0, 0.552), segs=10, bevel_width=0.008), "round_hat", "wine", "head")
-    add_part(parts, make_torus(0.082, 0.007, (0.0, 0.0, 0.530), major_seg=10, minor_seg=4), "hat_band", "cream", "head")
+    spirit_base(parts, "drifter", shape="stout", eyes="star")
     for side in (-1, 1):
-        add_part(parts, make_ellipsoid(0.024, 0.010, 0.010, (side * 0.022, -0.113, 0.394), u_seg=6, v_seg=4, tilt_euler=(0.0, side * 0.35, 0.0)), "moustache", "ink", "head")
-    add_part(parts, make_beveled_box(0.018, 0.010, 0.250, (-0.004, -0.092, 0.240), bevel_width=0.003, tilt_euler=(0.0, math.radians(-38), 0.0)), "bundle_strap", "cream", "body")
-    add_part(parts, make_ellipsoid(0.098, 0.074, 0.088, (0.0, 0.132, 0.236), u_seg=10, v_seg=6), "bundle", "sand", "sec_hang_bundle")
-    add_part(parts, make_ellipsoid(0.030, 0.026, 0.026, (0.0, 0.118, 0.328), u_seg=8, v_seg=4), "bundle_knot", "sand", "sec_hang_bundle")
+        tip = (side * 0.064, -0.030, 0.600)
+        add_part(parts, make_segment((side * 0.036, -0.010, 0.522), tip, 0.010, 0.007, segs=5), "feeler", "drifter", "head")
+        add_part(parts, make_ellipsoid(0.016, 0.016, 0.016, tip, u_seg=6, v_seg=4), "feeler_tip", "drifter_tip", "head")
+    pts, radii = [], []
+    for i in range(24):
+        f = i / 23
+        a = 3.5 * math.pi - (1.0 - f) * 2.5 * math.pi
+        r = 0.006 + 0.068 * f
+        pts.append((0.0, 0.156 + r * math.sin(a), 0.300 + r * math.cos(a)))
+        radii.append(0.010 + 0.050 * f)
+    add_part(parts, make_tube(pts, radii, sides=8), "spiral_shell", "drifter_shell", "sec_heavy_shell")
     return parts
 
 
 def build_resident_villager_a_parts():
-    # A neighbour passing by: sage vest, short hair and a cream neckerchief.
+    # Little Sprite: a sage seed spirit with a two-leaf sprout (G1: no tired face, sweat, tears or bow knots).
     parts = []
-    resident_base(parts, torso="npc_vest", sleeves="npc_shirt", legs="npc_pants")
-    add_part(parts, make_ellipsoid(0.125, 0.119, 0.066, (0.0, 0.012, 0.500), u_seg=10, v_seg=5, flatten_bottom=0.20), "hair_top", "moka_hair", "head")
-    add_part(parts, make_torus(0.058, 0.014, (0.0, 0.0, 0.322), major_seg=10, minor_seg=4), "neckerchief", "cream", "body")
-    add_part(parts, make_beveled_box(0.030, 0.008, 0.056, (0.016, -0.090, 0.284), bevel_width=0.003, tilt_euler=(-0.2, 0.0, -0.3)), "neckerchief_tail", "cream", "sec_cloth_tie")
+    spirit_base(parts, "seedling", belly="seedling_belly")
+    add_part(parts, make_segment((0.0, 0.004, 0.528), (0.006, 0.004, 0.580), 0.007, 0.005, segs=5), "sprout_stem", "moss", "sec_soft_sprout")
+    for side in (-1, 1):
+        add_part(parts, make_ellipsoid(0.032, 0.008, 0.016, (side * 0.030, 0.004, 0.588), u_seg=6, v_seg=4, tilt_euler=(0.0, -side * 0.45, 0.0)), "sprout_leaf", "sprout_leaf", "sec_soft_sprout")
     return parts
 
 
 def build_resident_villager_b_parts():
-    # Another neighbour: dusty-blue dress, headband and a long braid down the back.
+    # Little Sprite: a mist-sky droplet spirit with droplet ears (G1: no worried face or bow knots).
     parts = []
-    resident_base(parts, torso="dusty_blue", sleeves="cream", legs="cream", shape="bell", hair="ink")
-    add_part(parts, make_ellipsoid(0.125, 0.119, 0.068, (0.0, 0.012, 0.500), u_seg=10, v_seg=5, flatten_bottom=0.20), "hair_top", "ink", "head")
-    add_part(parts, make_torus(0.118, 0.008, (0.0, 0.006, 0.512), major_seg=10, minor_seg=4, tilt_euler=(0.25, 0.0, 0.0)), "headband", "cream", "head")
-    for i in range(4):
-        add_part(parts, make_ellipsoid(0.026 - 0.003 * i, 0.024 - 0.003 * i, 0.028, (0.0, 0.112 + 0.006 * i, 0.420 - 0.040 * i), u_seg=6, v_seg=4), "braid", "ink", "sec_hair_braid")
-    add_part(parts, make_ellipsoid(0.014, 0.014, 0.014, (0.0, 0.132, 0.272), u_seg=6, v_seg=4), "braid_tie", "cream", "sec_hair_braid")
+    spirit_base(parts, "mist", belly="mist_belly")
+    for side in (-1, 1):
+        # Hanging droplets: narrow where they meet the head, round at the bottom (not pointed upright ears).
+        add_part(parts, make_ellipsoid(0.034, 0.025, 0.052, (side * 0.124, 0.006, 0.392), u_seg=6, v_seg=5, taper_top=0.55, tilt_euler=(0.0, -side * 0.22, 0.0)), "droplet_ear", "mist_ear", "sec_soft_ears")
     return parts
 
 
@@ -934,6 +952,10 @@ def create_armature_and_bind(mesh_obj, char_key: str, shoulder_x=0.092, shoulder
     bpy.ops.object.mode_set(mode="EDIT")
 
     eb = arm_data.edit_bones
+    # Neck and shoulder pivots are authored in part coordinates, so they follow the height fit like the mesh does.
+    # The legs stay at the fixed hip height the walk clip's foot-grounding check is written for.
+    scale_f, min_z = mesh_obj["fit_scale"], mesh_obj["fit_min_z"]
+    fit = lambda x, y, z: Vector((x * scale_f, y * scale_f, (z - min_z) * scale_f))
 
     b_root = eb.new("root")
     b_root.head = (0.0, 0.0, 0.0)
@@ -942,20 +964,20 @@ def create_armature_and_bind(mesh_obj, char_key: str, shoulder_x=0.092, shoulder
 
     b_body = eb.new("body")
     b_body.head = (0.0, 0.0, 0.12)
-    b_body.tail = (0.0, 0.0, 0.34)
+    b_body.tail = fit(0.0, 0.0, 0.34)
     b_body.parent = b_root
     b_body.use_deform = True
 
     b_head = eb.new("head")
-    b_head.head = (0.0, 0.0, 0.34)
-    b_head.tail = (0.0, 0.0, 0.56)
+    b_head.head = fit(0.0, 0.0, 0.34)
+    b_head.tail = fit(0.0, 0.0, 0.56)
     b_head.parent = b_body
     b_head.use_deform = True
 
     for side, suffix in ((-1, "r"), (1, "l")):
         b_arm = eb.new(f"arm_{suffix}")
-        b_arm.head = (side * shoulder_x, 0.0, shoulder_z)
-        b_arm.tail = (side * (shoulder_x + 0.042), 0.0, shoulder_z - 0.095)
+        b_arm.head = fit(side * shoulder_x, 0.0, shoulder_z)
+        b_arm.tail = fit(side * (shoulder_x + 0.042), 0.0, shoulder_z - 0.095)
         b_arm.parent = b_body
         b_arm.use_deform = True
 
@@ -966,12 +988,11 @@ def create_armature_and_bind(mesh_obj, char_key: str, shoulder_x=0.092, shoulder
         b_leg.use_deform = True
 
     b_prop = eb.new("hand_prop")
-    b_prop.head = (shoulder_x + 0.042, -0.012, shoulder_z - 0.095)
-    b_prop.tail = (shoulder_x + 0.042, -0.012, shoulder_z - 0.015)
+    b_prop.head = fit(shoulder_x + 0.042, -0.012, shoulder_z - 0.095)
+    b_prop.tail = fit(shoulder_x + 0.042, -0.012, shoulder_z - 0.015)
     b_prop.parent = eb["arm_l"]
     b_prop.use_deform = True
 
-    scale_f, min_z = mesh_obj["fit_scale"], mesh_obj["fit_min_z"]
     for name, parent, pivot, tip in SECONDARY_BONES.get(char_key, []):
         head = Vector((pivot[0] * scale_f, pivot[1] * scale_f, (pivot[2] - min_z) * scale_f))
         tail = Vector((tip[0] * scale_f, tip[1] * scale_f, (tip[2] - min_z) * scale_f))
@@ -1004,51 +1025,41 @@ def create_armature_and_bind(mesh_obj, char_key: str, shoulder_x=0.092, shoulder
 # (name, parent bone, pivot, tip) in part coordinates, before the height fit.
 SECONDARY_BONES = {
     "player": [
-        ("sec_shell_cap", "head", (0.0, 0.0, 0.470), (0.0, 0.0, 0.580)),
+        ("sec_shell_cap", "head", (0.0, 0.010, 0.590), (0.0, 0.010, 0.640)),
+        ("sec_soft_cape", "body", (0.0, 0.060, 0.240), (0.0, 0.100, 0.100)),
     ],
     "char-a": [
-        ("sec_cloth_scarf", "body", (-0.058, -0.048, 0.338), (-0.092, -0.072, 0.255)),
-        ("sec_hair_curl", "head", (0.016, 0.004, 0.560), (0.016, 0.004, 0.606)),
+        ("sec_cloth_mane", "body", (0.0, 0.110, 0.318), (0.0, 0.140, 0.140)),
+        ("sec_hair_tuft", "head", (0.0, -0.040, 0.548), (0.0, -0.080, 0.598)),
         ("sec_cloth_flag", "hand_prop", (0.186, -0.004, 0.428), (0.330, -0.004, 0.428)),
     ],
     "char-b": [
-        ("sec_soft_hat", "head", (0.0, 0.006, 0.546), (0.0, 0.006, 0.624)),
-        ("sec_cloth_apron", "body", (0.0, -0.112, 0.214), (0.0, -0.126, 0.146)),
+        ("sec_soft_tuft", "head", (0.0, 0.010, 0.560), (0.0, 0.010, 0.614)),
+        ("sec_cloth_cloak", "body", (0.0, 0.120, 0.262), (0.0, 0.150, 0.150)),
     ],
     "char-c": [
-        ("sec_hang_satchel", "body", (-0.086, -0.062, 0.218), (-0.094, -0.060, 0.118)),
-        ("sec_hair_fringe", "head", (0.018, -0.104, 0.584), (0.018, -0.128, 0.540)),
+        ("sec_hang_satchel", "body", (-0.066, -0.108, 0.212), (-0.074, -0.106, 0.120)),
+        ("sec_soft_tufts", "head", (0.0, 0.006, 0.580), (0.0, 0.010, 0.650)),
     ],
     "char-d": [
-        ("sec_hang_pouch", "body", (-0.068, -0.092, 0.172), (-0.068, -0.094, 0.112)),
-        ("sec_cloth_knot", "head", (0.104, 0.044, 0.536), (0.138, 0.070, 0.470)),
+        ("sec_hang_pouch", "body", (-0.074, -0.098, 0.168), (-0.074, -0.100, 0.108)),
         ("sec_heavy_hammer", "hand_prop", (0.160, -0.012, 0.205), (0.188, -0.012, 0.345)),
     ],
-    "resident-postman": [("sec_hang_bag", "body", (-0.094, -0.062, 0.222), (-0.102, -0.058, 0.112))],
+    "resident-postman": [("sec_hang_lantern", "hand_prop", (0.126, -0.012, 0.190), (0.134, -0.030, 0.092))],
     "resident-stage": [
-        ("sec_soft_bobble", "head", (0.0, 0.004, 0.568), (0.0, 0.004, 0.612)),
-        ("sec_heavy_broom", "hand_prop", (0.126, -0.012, 0.190), (0.168, -0.012, 0.560)),
+        ("sec_soft_leaf", "head", (0.0, 0.0, 0.520), (0.0, 0.0, 0.620)),
+        ("sec_heavy_ladder", "hand_prop", (0.126, -0.012, 0.190), (0.166, -0.024, 0.470)),
     ],
-    "resident-tasting": [
-        ("sec_cloth_apron", "body", (0.0, -0.100, 0.224), (0.0, -0.112, 0.110)),
-        ("sec_cloth_kerchief", "head", (0.0, 0.126, 0.468), (0.0, 0.146, 0.396)),
-        ("sec_cloth_towel", "arm_l", (0.128, -0.044, 0.214), (0.128, -0.048, 0.132)),
-    ],
-    "resident-books": [
-        ("sec_hair_bun", "head", (0.0, 0.034, 0.548), (0.0, 0.034, 0.606)),
-        ("sec_soft_duster", "hand_prop", (0.152, -0.012, 0.340), (0.164, -0.012, 0.420)),
-    ],
-    "resident-workshop": [
-        ("sec_hang_apron", "body", (0.0, -0.094, 0.218), (0.0, -0.100, 0.116)),
-        ("sec_heavy_square", "hand_prop", (0.130, -0.012, 0.190), (0.150, -0.012, 0.370)),
-    ],
+    "resident-tasting": [("sec_soft_ears", "head", (0.0, 0.006, 0.500), (0.0, 0.006, 0.556))],
+    "resident-books": [("sec_soft_tail", "body", (0.0, 0.092, 0.180), (0.0, 0.140, 0.150))],
+    "resident-workshop": [("sec_heavy_tongs", "hand_prop", (0.130, -0.012, 0.190), (0.147, -0.028, 0.380))],
     "resident-fisher": [
-        ("sec_soft_hat", "head", (0.0, 0.0, 0.514), (0.0, 0.0, 0.600)),
+        ("sec_soft_hat", "head", (0.0, 0.0, 0.530), (0.0, 0.0, 0.600)),
         ("sec_hang_float", "hand_prop", (0.2357, -0.012, 0.6348), (0.2357, -0.012, 0.2600)),
     ],
-    "resident-merchant": [("sec_hang_bundle", "body", (0.0, 0.090, 0.330), (0.0, 0.134, 0.200))],
-    "resident-villager-a": [("sec_cloth_tie", "body", (0.012, -0.088, 0.310), (0.022, -0.094, 0.256))],
-    "resident-villager-b": [("sec_hair_braid", "head", (0.0, 0.108, 0.440), (0.0, 0.132, 0.270))],
+    "resident-merchant": [("sec_heavy_shell", "body", (0.0, 0.092, 0.330), (0.0, 0.150, 0.200))],
+    "resident-villager-a": [("sec_soft_sprout", "head", (0.0, 0.004, 0.526), (0.006, 0.004, 0.590))],
+    "resident-villager-b": [("sec_soft_ears", "head", (0.0, 0.004, 0.480), (0.0, 0.004, 0.400))],
 }
 
 # The game moves characters at 1.4 units per second (client/src/core/world/move.ts). The walk clip plants each
@@ -1216,45 +1227,23 @@ def export_character_glb(arm_obj, mesh_obj, char_key: str) -> str:
     return out_path
 
 
-CHAR_REP_COLORS = {
-    "player": [
-        ("warm_body", PALETTE["warm_body"]),
-        ("cream", PALETTE["cream"]),
-        ("eggshell", PALETTE["eggshell"]),
-    ],
-    "char-a": [
-        ("a", PALETTE["a"]),
-        ("cream", PALETTE["cream"]),
-        ("sky", PALETTE["sky"]),
-        ("sunny", PALETTE["sunny"]),
-    ],
-    "char-b": [
-        ("b", PALETTE["b"]),
-        ("cream", PALETTE["cream"]),
-        ("moka_hair", PALETTE["moka_hair"]),
-        ("crust", PALETTE["crust"]),
-    ],
-    "char-c": [
-        ("c", PALETTE["c"]),
-        ("cream", PALETTE["cream"]),
-        ("ink", PALETTE["ink"]),
-        ("indigo", PALETTE["indigo"]),
-        ("leather", PALETTE["leather"]),
-    ],
-    "char-d": [
-        ("d", PALETTE["d"]),
-        ("cream", PALETTE["cream"]),
-        ("wood", PALETTE["wood"]),
-        ("steel", PALETTE["steel"]),
-        ("boot", PALETTE["boot"]),
-    ],
-    "quest-npc": [
-        ("npc_vest", PALETTE["npc_vest"]),
-        ("npc_shirt", PALETTE["npc_shirt"]),
-        ("npc_pants", PALETTE["npc_pants"]),
-        ("cream", PALETTE["cream"]),
-    ],
-}
+# Palette entries each GLB must still carry after Draco and AO (checked on the re-imported file).
+CHAR_REP_COLORS = {key: [(label, PALETTE[label]) for label in labels] for key, labels in {
+        "player": ("pearl", "crack_gold", "starlight", "nebula", "hatchling"),
+        "char-a": ("a", "a_mane", "a_cream"),
+        "char-b": ("b", "wool", "b_face", "b_horn"),
+        "char-c": ("c", "c_wing", "c_disc", "lens"),
+        "char-d": ("d", "d_deep", "bronze", "plastron"),
+        "resident-postman": ("wisp", "wisp_light"),
+        "resident-stage": ("moss", "moss_leaf"),
+        "resident-tasting": ("peach", "peach_cloud"),
+        "resident-books": ("archive",),
+        "resident-workshop": ("ore",),
+        "resident-fisher": ("shore", "lotus"),
+        "resident-merchant": ("drifter", "drifter_shell"),
+        "resident-villager-a": ("seedling",),
+        "resident-villager-b": ("mist",),
+}.items()}
 
 
 def verify_glb_colors(glb_path: str, char_key: str):
@@ -1557,8 +1546,7 @@ def render_character_preview(arm_obj, mesh_obj, char_key: str):
     out_preview = f"{PREVIEW_DIR}/{char_key}.png"
     comp_img.filepath_raw = out_preview
     comp_img.file_format = "PNG"
-    if char_key != "player":
-        comp_img.save()
+    comp_img.save()
     bpy.data.images.remove(comp_img)
 
     cleanup_preview_helpers(helper_col)
@@ -1810,8 +1798,8 @@ def main():
     print(f"[BLENDER] Running Blender {blender_ver}")
 
     specs = [
-        ("player", 0.58, build_player_parts, 0.078, 0.295, 0.048, 0.18, 2000, 120),
-        ("char-a", 0.60, build_char_a_parts, 0.098, 0.302, 0.054, 0.18, 3000, 180),
+        ("player", 0.60, build_player_parts, 0.068, 0.288, 0.048, 0.18, 2000, 120),
+        ("char-a", 0.65, build_char_a_parts, 0.098, 0.302, 0.054, 0.18, 3000, 180),
         ("char-b", 0.60, build_char_b_parts, 0.082, 0.305, 0.054, 0.18, 3000, 180),
         ("char-c", 0.65, build_char_c_parts, 0.088, 0.315, 0.048, 0.18, 3500, 180),
         ("char-d", 0.60, build_char_d_parts, 0.118, 0.300, 0.058, 0.20, 3000, 180),
@@ -1853,7 +1841,7 @@ def main():
             "scale": 1,
             "collision": [{"type": "circle", "x": 0, "z": 0, "radius": col_r}],
             "clips": ["idle", "walk", "talk"],
-            "revisionAuthor": "Claude (T026-D)" if key.startswith("resident-") else "Claude (T026-C)",
+            "revisionAuthor": "Claude (R1 cosmic sanctum)",
             "budget": {
                 "maxTriangles": max_tri,
                 "maxKiB": max_kib,

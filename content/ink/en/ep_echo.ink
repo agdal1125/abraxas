@@ -1,78 +1,77 @@
 -> echo_choose_01
 
 === echo_choose_01 ===
-The library's return box is close to overflowing.
-Echo: You came to help? ...Thank you. I was short on hands.
-Echo: You look like an empty bookshelf.
-Echo: What you write there will be up to you.
-Echo: There's a tea stain on this picture book.
-Echo: What should we send along to the borrower?
+Dream stones are piled high in the archive's return niche.
+Selen: You came to help? ...Thank you. I was short on hands.
+Selen: A freshly woken star-child.
+Selen: This stone came back with a dew stain. I wiped it clean.
+Selen: What should we send along to the spirit who borrowed it?
 * [Reassure them that it is all right # item:echo_01 # pick:a]
 -> END
-* [Include the library’s borrowing rules # item:echo_01 # pick:b]
+* [Include the reading rules for the next borrower # item:echo_01 # pick:b]
 -> END
 
 === echo_choose_02 ===
-Echo: The records have festival stories too.
-Echo: Where should we look first for the chronicle?
-* [Search the familiar corner shelves # item:echo_02 # pick:a]
+Selen: One tablet tells how the Night of Constellations began.
+Selen: Where should we look for it first?
+* [Search the familiar constellation shelves # item:echo_02 # pick:a]
 -> END
-* [Open the annex you have never visited # item:echo_02 # pick:b]
+* [Open the annex unsealed for the first time today # item:echo_02 # pick:b]
 -> END
 
 === echo_choose_03 ===
-Echo: This is a neighbor's recipe notebook.
-Echo: Turning the pages brings a scent of cinnamon.
-Echo: Where should we place this notebook?
-* [File it with cookbooks by category # item:echo_03 # pick:a]
+Selen: A moss spirit next door left this song stone with us.
+Selen: Touch it and a low tune hums out.
+Selen: Where should we put it?
+* [File it with the song records by category # item:echo_03 # pick:a]
 -> END
 * [Display it by the entrance with its story # item:echo_03 # pick:b]
 -> END
 
 === echo_choose_04 ===
-Echo: A bit dusty here. Achoo!
-Echo: The books are unharmed. I'm fine too.
-Echo: How should we organize these books?
+Selen: Star dust everywhere. Achoo!
+Selen: The stones are unharmed. So am I.
+Selen: How should we arrange them?
 * [Make new groups by color and theme # item:echo_04 # pick:a]
 -> END
-* [Keep the familiar library arrangement # item:echo_04 # pick:b]
+* [Keep the archive's familiar arrangement # item:echo_04 # pick:b]
 -> END
 
 === echo_choose_05 ===
-Echo: The sisters in this story met in spring.
-Echo: Which part stayed with you the most?
-* [Remember the words the characters shared while missing each other # item:echo_05 # pick:a]
+Selen: The two stars in this tale found each other again.
+Selen: Which part would you pick?
+* [Remember the words two stars shared while missing each other # item:echo_05 # pick:a]
 -> END
 * [Admire how the clues fit together # item:echo_05 # pick:b]
 -> END
 
 === echo_choose_06 ===
-Echo: The end of this village legend is blank.
-Echo: How should we share this story?
-* [Preserve the book behind glass # item:echo_06 # pick:a]
+Selen: The last face of this legend tablet is blank.
+Selen: How should we show it on the Night of Constellations?
+* [Preserve the tablet in a crystal case # item:echo_06 # pick:a]
 -> END
-* [Let readers add their own endings # item:echo_06 # pick:b]
+* [Let readers carve their own endings # item:echo_06 # pick:b]
 -> END
 
 === echo_organizer ===
-Book Keeper: You're helping Echo? I look after the shelves.
-Book Keeper: Shall we find where these books belong?
+Archive Sprite: You're helping Selen? I look after the shelves.
+Archive Sprite: Shall we find where these stones belong?
 -> END
 
 === echo_reading ===
-Book Keeper: While sorting, I found an old story.
-Echo joins you at the table and opens the volume.
-A letter from a sister far away reads:
-'I miss you. When spring comes, I'll return.'
-The older sister checked dates and bridge repairs.
-Come spring, they met once more upon that bridge.
+Archive Sprite: While sorting, I found an old dream stone.
+Selen comes to the desk and shines a light into the stone.
+A message rises, left by a star that drifted to a far orbit.
+'I miss you. When the orbit comes around, I'll return.'
+The star left behind matched orbit dates with star-bridge repairs.
+When the orbit came around, they met again upon that bridge.
 -> END
 
 === echo_report ===
-Echo: The shelves have found their places.
+Selen: The shelves have found their places.
 -> END
 
 === echo_completed ===
-Echo: The books seem to breathe again. Thanks to you.
-Echo: I'll record tonight too. Every bit of it.
+Selen: The stones seem to breathe again. Thanks to you.
+Selen: I'll carve tonight into a tablet too. Every bit of it.
 -> END

@@ -1,15 +1,15 @@
 {
   "version": 2,
   "blenderVersion": "5.2.3 LTS",
-  "paletteVersion": "dream-v2",
-  "colorSpaceNote": "몽환 팔레트 v2(2026-11-01): sRGB 팔레트 v2 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
+  "paletteVersion": "astral-sanctum-v1",
+  "colorSpaceNote": "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
   "phase1Only": false,
   "buildTerrain": false,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 33448,
-    "totalBytes": 366992,
-    "totalKiB": 358.39
+    "totalTriangles": 29822,
+    "totalBytes": 360972,
+    "totalKiB": 352.51
   },
   "assets": {
     "entrance-house": {
@@ -24,8 +24,8 @@
           "halfZ": 0.55
         }
       ],
-      "triangles": 1656,
-      "bytes": 14224,
+      "triangles": 1016,
+      "bytes": 10432,
       "maxTriangles": 4000,
       "maxBytes": 184320,
       "bounds": {
@@ -41,170 +41,185 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/buildings-part1.png",
       "preview": "assets/source/previews/environment/entrance-house.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
           "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
+            46.0,
+            39.0,
+            77.0
           ],
           "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
-          "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0273,
+            0.0203,
+            0.0742
           ],
           "maxDiff255": 0.0
         },
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115.0,
-            120.0,
-            115.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
+            0.0545,
+            0.0482,
+            0.1248
           ],
           "maxDiff255": 0.0
         },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146.0,
-            149.0,
-            142.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            143.0,
+            184.0,
+            255.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.2747,
+            0.4793,
+            1.0
           ],
           "maxDiff255": 0.0
         },
         "stone_light": {
-          "paletteHex": "#B0B2A9",
-          "measuredHex": "#B0B2A9",
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
           "measuredSrgb255": [
-            176.0,
-            178.0,
-            169.0
+            166.0,
+            160.0,
+            196.0
           ],
           "measuredLinear": [
-            0.4342,
-            0.4452,
-            0.3968
+            0.3813,
+            0.3515,
+            0.552
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
+            176.0,
+            141.0,
+            87.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
+          "measuredSrgb255": [
+            207.0,
+            198.0,
+            222.0
+          ],
+          "measuredLinear": [
+            0.624,
+            0.5647,
+            0.7305
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
         "cream_warm": {
-          "paletteHex": "#F7EFE2",
-          "measuredHex": "#F7EFE2",
+          "paletteHex": "#E9E3F1",
+          "measuredHex": "#E9E3F1",
           "measuredSrgb255": [
-            247.0,
-            239.0,
-            226.0
+            233.0,
+            227.0,
+            241.0
           ],
           "measuredLinear": [
-            0.9301,
-            0.8632,
-            0.7605
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
-          "measuredSrgb255": [
-            255.0,
-            224.0,
-            138.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.7454,
-            0.2542
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF0B8",
-          "measuredHex": "#FFF0B8",
-          "measuredSrgb255": [
-            255.0,
-            240.0,
-            184.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.8714,
-            0.4793
+            0.8148,
+            0.7682,
+            0.8796
           ],
           "maxDiff255": 0.0
         },
         "cream": {
-          "paletteHex": "#FFF8EC",
-          "measuredHex": "#FFF8EC",
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
             255.0,
-            248.0,
-            236.0
+            226.0,
+            138.0
           ],
           "measuredLinear": [
             1.0,
-            0.9387,
-            0.8388
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         }
@@ -222,8 +237,8 @@
           "halfZ": 0.7
         }
       ],
-      "triangles": 2260,
-      "bytes": 14632,
+      "triangles": 1632,
+      "bytes": 17536,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -239,230 +254,185 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/buildings-part1.png",
       "preview": "assets/source/previews/environment/plaza-hall.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
           "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
+            61.0,
+            50.0,
+            120.0
           ],
           "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
-          ],
-          "maxDiff255": 0.0
-        },
-        "ink": {
-          "paletteHex": "#564863",
-          "measuredHex": "#564863",
-          "measuredSrgb255": [
-            86.0,
-            72.0,
-            99.0
-          ],
-          "measuredLinear": [
-            0.0931,
-            0.0648,
-            0.1248
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
-          "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0467,
+            0.0319,
+            0.1878
           ],
           "maxDiff255": 0.0
         },
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115.0,
-            120.0,
-            115.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
-          ],
-          "maxDiff255": 0.0
-        },
-        "teal": {
-          "paletteHex": "#78CCC0",
-          "measuredHex": "#78CCC0",
-          "measuredSrgb255": [
-            120.0,
-            204.0,
-            192.0
-          ],
-          "measuredLinear": [
-            0.1878,
-            0.6038,
-            0.5271
+            0.0545,
+            0.0482,
+            0.1248
           ],
           "maxDiff255": 0.0
         },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146.0,
-            149.0,
-            142.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            122.0,
+            94.0,
+            60.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.1946,
+            0.1119,
+            0.0452
           ],
           "maxDiff255": 0.0
         },
         "stone_light": {
-          "paletteHex": "#B0B2A9",
-          "measuredHex": "#B0B2A9",
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
           "measuredSrgb255": [
-            176.0,
-            178.0,
-            169.0
+            166.0,
+            160.0,
+            196.0
           ],
           "measuredLinear": [
-            0.4342,
-            0.4452,
-            0.3968
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
-          "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
-          ],
-          "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.3813,
+            0.3515,
+            0.552
           ],
           "maxDiff255": 0.0
         },
         "violet": {
-          "paletteHex": "#BEA5EB",
-          "measuredHex": "#BEA5EB",
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            190.0,
-            165.0,
-            235.0
+            201.0,
+            184.0,
+            245.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.3763,
-            0.8308
+            0.5841,
+            0.4793,
+            0.9131
           ],
           "maxDiff255": 0.0
         },
-        "coral": {
-          "paletteHex": "#EBA698",
-          "measuredHex": "#EBA698",
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
           "measuredSrgb255": [
-            235.0,
-            166.0,
-            152.0
+            212.0,
+            178.0,
+            122.0
           ],
           "measuredLinear": [
-            0.8308,
-            0.3813,
-            0.314
+            0.6584,
+            0.4452,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
         "cream_warm": {
-          "paletteHex": "#F7EFE2",
-          "measuredHex": "#F7EFE2",
+          "paletteHex": "#E9E3F1",
+          "measuredHex": "#E9E3F1",
           "measuredSrgb255": [
-            247.0,
-            239.0,
-            226.0
+            233.0,
+            227.0,
+            241.0
           ],
           "measuredLinear": [
-            0.9301,
+            0.8148,
+            0.7682,
+            0.8796
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
             0.8632,
-            0.7605
+            0.8879
           ],
           "maxDiff255": 0.0
         },
         "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
             255.0,
-            224.0,
+            226.0,
             138.0
           ],
           "measuredLinear": [
             1.0,
-            0.7454,
+            0.7605,
             0.2542
           ],
           "maxDiff255": 0.0
         },
         "gold_light": {
-          "paletteHex": "#FFF0B8",
-          "measuredHex": "#FFF0B8",
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            240.0,
-            184.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.8714,
-            0.4793
-          ],
-          "maxDiff255": 0.0
-        },
-        "cream": {
-          "paletteHex": "#FFF8EC",
-          "measuredHex": "#FFF8EC",
-          "measuredSrgb255": [
-            255.0,
-            248.0,
-            236.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9387,
-            0.8388
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -480,8 +450,8 @@
           "halfZ": 0.65
         }
       ],
-      "triangles": 2872,
-      "bytes": 33872,
+      "triangles": 1588,
+      "bytes": 28124,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -491,296 +461,221 @@
         "minY": 0.0,
         "maxY": 1.5
       },
-      "materials": 2,
+      "materials": 1,
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/buildings-part1.png",
       "preview": "assets/source/previews/environment/bakery.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
-          ],
-          "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
-          ],
-          "maxDiff255": 0.0
-        },
-        "ink": {
-          "paletteHex": "#564863",
-          "measuredHex": "#564863",
-          "measuredSrgb255": [
-            86.0,
-            72.0,
+            66.0,
+            62.0,
             99.0
           ],
           "measuredLinear": [
-            0.0931,
-            0.0648,
+            0.0545,
+            0.0482,
             0.1248
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
-          "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
-          ],
-          "maxDiff255": 0.0
-        },
-        "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
-          "measuredSrgb255": [
-            115.0,
-            120.0,
-            115.0
-          ],
-          "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
-          ],
-          "maxDiff255": 0.0
-        },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146.0,
-            149.0,
-            142.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            122.0,
+            94.0,
+            60.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.1946,
+            0.1119,
+            0.0452
           ],
           "maxDiff255": 0.0
         },
         "stone_light": {
-          "paletteHex": "#B0B2A9",
-          "measuredHex": "#B0B2A9",
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
           "measuredSrgb255": [
             176.0,
-            178.0,
-            169.0
+            141.0,
+            87.0
           ],
           "measuredLinear": [
             0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
+          "measuredSrgb255": [
+            207.0,
+            198.0,
+            222.0
+          ],
+          "measuredLinear": [
+            0.624,
+            0.5647,
+            0.7305
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
+          "measuredSrgb255": [
+            212.0,
+            178.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.6584,
             0.4452,
-            0.3968
+            0.1946
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "amber_dark": {
+          "paletteHex": "#E0862E",
+          "measuredHex": "#E0862E",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
-          ],
-          "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
-          ],
-          "maxDiff255": 0.0
-        },
-        "brick_dark": {
-          "paletteHex": "#C47B6B",
-          "measuredHex": "#C47B6B",
-          "measuredSrgb255": [
-            196.0,
-            123.0,
-            107.0
-          ],
-          "measuredLinear": [
-            0.552,
-            0.1981,
-            0.147
-          ],
-          "maxDiff255": 0.0
-        },
-        "#C98676": {
-          "paletteHex": "#C98676",
-          "measuredHex": "#C98676",
-          "measuredSrgb255": [
-            201.0,
-            134.0,
-            118.0
-          ],
-          "measuredLinear": [
-            0.5841,
-            0.2384,
-            0.1812
-          ],
-          "maxDiff255": 0.0
-        },
-        "#D88E7E": {
-          "paletteHex": "#D88E7E",
-          "measuredHex": "#D88E7E",
-          "measuredSrgb255": [
-            216.0,
-            142.0,
-            126.0
-          ],
-          "measuredLinear": [
-            0.6867,
-            0.2705,
-            0.2086
-          ],
-          "maxDiff255": 0.0
-        },
-        "#D89483": {
-          "paletteHex": "#D89483",
-          "measuredHex": "#D89483",
-          "measuredSrgb255": [
-            216.0,
-            148.0,
-            131.0
-          ],
-          "measuredLinear": [
-            0.6867,
-            0.2961,
-            0.227
-          ],
-          "maxDiff255": 0.0
-        },
-        "brick": {
-          "paletteHex": "#DF9686",
-          "measuredHex": "#DF9686",
-          "measuredSrgb255": [
-            223.0,
-            150.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.7379,
-            0.305,
-            0.2384
-          ],
-          "maxDiff255": 0.0
-        },
-        "#DF9C8B": {
-          "paletteHex": "#DF9C8B",
-          "measuredHex": "#DF9C8B",
-          "measuredSrgb255": [
-            223.0,
-            156.0,
-            139.0
-          ],
-          "measuredLinear": [
-            0.7379,
-            0.3325,
-            0.2582
-          ],
-          "maxDiff255": 0.0
-        },
-        "#E4A391": {
-          "paletteHex": "#E4A391",
-          "measuredHex": "#E4A391",
-          "measuredSrgb255": [
-            228.0,
-            163.0,
-            145.0
-          ],
-          "measuredLinear": [
-            0.7758,
-            0.3663,
-            0.2831
-          ],
-          "maxDiff255": 0.0
-        },
-        "coral": {
-          "paletteHex": "#EBA698",
-          "measuredHex": "#EBA698",
-          "measuredSrgb255": [
-            235.0,
-            166.0,
-            152.0
-          ],
-          "measuredLinear": [
-            0.8308,
-            0.3813,
-            0.314
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
-          "measuredSrgb255": [
-            255.0,
             224.0,
-            138.0
+            134.0,
+            46.0
           ],
           "measuredLinear": [
-            1.0,
             0.7454,
-            0.2542
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF0B8",
-          "measuredHex": "#FFF0B8",
-          "measuredSrgb255": [
-            255.0,
-            240.0,
-            184.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.8714,
-            0.4793
+            0.2384,
+            0.0273
           ],
           "maxDiff255": 0.0
         },
         "cream": {
-          "paletteHex": "#FFF8EC",
-          "measuredHex": "#FFF8EC",
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber": {
+          "paletteHex": "#FFB020",
+          "measuredHex": "#FFB020",
           "measuredSrgb255": [
             255.0,
-            248.0,
-            236.0
+            176.0,
+            32.0
           ],
           "measuredLinear": [
             1.0,
-            0.9387,
-            0.8388
+            0.4342,
+            0.0144
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber_light": {
+          "paletteHex": "#FFD27A",
+          "measuredHex": "#FFD27A",
+          "measuredSrgb255": [
+            255.0,
+            210.0,
+            122.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.6445,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber_cloud": {
+          "paletteHex": "#FFF4E0",
+          "measuredHex": "#FFF4E0",
+          "measuredSrgb255": [
+            255.0,
+            244.0,
+            224.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9047,
+            0.7454
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -798,8 +693,8 @@
           "halfZ": 0.7
         }
       ],
-      "triangles": 2312,
-      "bytes": 20664,
+      "triangles": 1532,
+      "bytes": 15124,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -815,335 +710,290 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/buildings-part2.png",
       "preview": "assets/source/previews/environment/library.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
           "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
+            46.0,
+            39.0,
+            77.0
           ],
           "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
+            0.0273,
+            0.0203,
+            0.0742
           ],
           "maxDiff255": 0.0
         },
-        "#5E606A": {
-          "paletteHex": "#5E606A",
-          "measuredHex": "#5E606A",
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
           "measuredSrgb255": [
-            94.0,
-            96.0,
-            106.0
+            61.0,
+            50.0,
+            120.0
           ],
           "measuredLinear": [
-            0.1119,
-            0.117,
-            0.1441
-          ],
-          "maxDiff255": 0.0
-        },
-        "#666872": {
-          "paletteHex": "#666872",
-          "measuredHex": "#666872",
-          "measuredSrgb255": [
-            102.0,
-            104.0,
-            114.0
-          ],
-          "measuredLinear": [
-            0.1329,
-            0.1384,
-            0.1683
+            0.0467,
+            0.0319,
+            0.1878
           ],
           "maxDiff255": 0.0
         },
         "teal_muted": {
-          "paletteHex": "#6FB8AE",
-          "measuredHex": "#6FB8AE",
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
           "measuredSrgb255": [
-            111.0,
-            184.0,
-            174.0
+            63.0,
+            163.0,
+            158.0
           ],
           "measuredLinear": [
-            0.159,
-            0.4793,
-            0.4233
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
-          "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
-          ],
-          "maxDiff255": 0.0
-        },
-        "#71737D": {
-          "paletteHex": "#71737D",
-          "measuredHex": "#71737D",
-          "measuredSrgb255": [
-            113.0,
-            115.0,
-            125.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.1714,
-            0.2051
+            0.0497,
+            0.3663,
+            0.3419
           ],
           "maxDiff255": 0.0
         },
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115.0,
-            120.0,
-            115.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
+          "measuredSrgb255": [
+            90.0,
+            78.0,
+            156.0
+          ],
+          "measuredLinear": [
+            0.1022,
+            0.0762,
+            0.3325
           ],
           "maxDiff255": 0.0
         },
         "teal": {
-          "paletteHex": "#78CCC0",
-          "measuredHex": "#78CCC0",
+          "paletteHex": "#67C7C2",
+          "measuredHex": "#67C7C2",
           "measuredSrgb255": [
-            120.0,
-            204.0,
-            192.0
+            103.0,
+            199.0,
+            194.0
           ],
           "measuredLinear": [
-            0.1878,
-            0.6038,
-            0.5271
-          ],
-          "maxDiff255": 0.0
-        },
-        "#7C7E87": {
-          "paletteHex": "#7C7E87",
-          "measuredHex": "#7C7E87",
-          "measuredSrgb255": [
-            124.0,
-            126.0,
-            135.0
-          ],
-          "measuredLinear": [
-            0.2016,
-            0.2086,
-            0.2423
-          ],
-          "maxDiff255": 0.0
-        },
-        "#858790": {
-          "paletteHex": "#858790",
-          "measuredHex": "#858790",
-          "measuredSrgb255": [
-            133.0,
-            135.0,
-            144.0
-          ],
-          "measuredLinear": [
-            0.2346,
-            0.2423,
-            0.2789
-          ],
-          "maxDiff255": 0.0
-        },
-        "violet_slate": {
-          "paletteHex": "#8A74B5",
-          "measuredHex": "#8A74B5",
-          "measuredSrgb255": [
-            138.0,
-            116.0,
-            181.0
-          ],
-          "measuredLinear": [
-            0.2542,
-            0.1746,
-            0.4621
+            0.1356,
+            0.5711,
+            0.5395
           ],
           "maxDiff255": 0.0
         },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146.0,
-            149.0,
-            142.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            122.0,
+            94.0,
+            60.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.1946,
+            0.1119,
+            0.0452
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet_muted": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
+          "measuredSrgb255": [
+            158.0,
+            143.0,
+            199.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.2747,
+            0.5711
           ],
           "maxDiff255": 0.0
         },
         "stone_light": {
-          "paletteHex": "#B0B2A9",
-          "measuredHex": "#B0B2A9",
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
           "measuredSrgb255": [
-            176.0,
-            178.0,
-            169.0
+            166.0,
+            160.0,
+            196.0
           ],
           "measuredLinear": [
-            0.4342,
-            0.4452,
-            0.3968
+            0.3813,
+            0.3515,
+            0.552
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
+            176.0,
+            141.0,
+            87.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.4342,
+            0.2664,
+            0.0953
           ],
           "maxDiff255": 0.0
         },
         "violet": {
-          "paletteHex": "#BEA5EB",
-          "measuredHex": "#BEA5EB",
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            190.0,
-            165.0,
-            235.0
+            201.0,
+            184.0,
+            245.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.3763,
-            0.8308
-          ],
-          "maxDiff255": 0.0
-        },
-        "brick": {
-          "paletteHex": "#DF9686",
-          "measuredHex": "#DF9686",
-          "measuredSrgb255": [
-            223.0,
-            150.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.7379,
-            0.305,
-            0.2384
+            0.5841,
+            0.4793,
+            0.9131
           ],
           "maxDiff255": 0.0
         },
         "cream_shadow": {
-          "paletteHex": "#E6D8C0",
-          "measuredHex": "#E6D8C0",
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            230.0,
-            216.0,
-            192.0
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.7913,
-            0.6867,
-            0.5271
+            0.624,
+            0.5647,
+            0.7305
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
+          "measuredSrgb255": [
+            212.0,
+            178.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.6584,
+            0.4452,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
         "coral": {
-          "paletteHex": "#EBA698",
-          "measuredHex": "#EBA698",
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
           "measuredSrgb255": [
-            235.0,
-            166.0,
-            152.0
+            240.0,
+            140.0,
+            162.0
           ],
           "measuredLinear": [
-            0.8308,
-            0.3813,
-            0.314
+            0.8714,
+            0.2623,
+            0.3613
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
           ],
           "maxDiff255": 0.0
         },
         "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
             255.0,
-            224.0,
+            226.0,
             138.0
           ],
           "measuredLinear": [
             1.0,
-            0.7454,
+            0.7605,
             0.2542
           ],
           "maxDiff255": 0.0
         },
         "gold_light": {
-          "paletteHex": "#FFF0B8",
-          "measuredHex": "#FFF0B8",
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            240.0,
-            184.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.8714,
-            0.4793
-          ],
-          "maxDiff255": 0.0
-        },
-        "cream": {
-          "paletteHex": "#FFF8EC",
-          "measuredHex": "#FFF8EC",
-          "measuredSrgb255": [
-            255.0,
-            248.0,
-            236.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9387,
-            0.8388
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -1161,8 +1011,8 @@
           "halfZ": 0.65
         }
       ],
-      "triangles": 2228,
-      "bytes": 16740,
+      "triangles": 1876,
+      "bytes": 16484,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -1178,260 +1028,230 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/buildings-part2.png",
       "preview": "assets/source/previews/environment/smithy.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#414740": {
-          "paletteHex": "#414740",
-          "measuredHex": "#414740",
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
           "measuredSrgb255": [
-            65.0,
-            71.0,
-            64.0
-          ],
-          "measuredLinear": [
-            0.0529,
-            0.063,
-            0.0513
-          ],
-          "maxDiff255": 0.0
-        },
-        "#484E46": {
-          "paletteHex": "#484E46",
-          "measuredHex": "#484E46",
-          "measuredSrgb255": [
-            72.0,
-            78.0,
-            70.0
-          ],
-          "measuredLinear": [
-            0.0648,
-            0.0762,
-            0.0612
-          ],
-          "maxDiff255": 0.0
-        },
-        "#4D504D": {
-          "paletteHex": "#4D504D",
-          "measuredHex": "#4D504D",
-          "measuredSrgb255": [
-            77.0,
-            80.0,
+            46.0,
+            39.0,
             77.0
           ],
           "measuredLinear": [
-            0.0742,
-            0.0802,
+            0.0273,
+            0.0203,
             0.0742
           ],
           "maxDiff255": 0.0
         },
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
           "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
+            47.0,
+            127.0,
+            134.0
           ],
           "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
+            0.0284,
+            0.2122,
+            0.2384
           ],
           "maxDiff255": 0.0
         },
-        "#51564D": {
-          "paletteHex": "#51564D",
-          "measuredHex": "#51564D",
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
           "measuredSrgb255": [
-            81.0,
-            86.0,
-            77.0
+            63.0,
+            163.0,
+            158.0
           ],
           "measuredLinear": [
-            0.0823,
-            0.0931,
-            0.0742
-          ],
-          "maxDiff255": 0.0
-        },
-        "#54473C": {
-          "paletteHex": "#54473C",
-          "measuredHex": "#54473C",
-          "measuredSrgb255": [
-            84.0,
-            71.0,
-            60.0
-          ],
-          "measuredLinear": [
-            0.0887,
-            0.063,
-            0.0452
-          ],
-          "maxDiff255": 0.0
-        },
-        "#5B6056": {
-          "paletteHex": "#5B6056",
-          "measuredHex": "#5B6056",
-          "measuredSrgb255": [
-            91.0,
-            96.0,
-            86.0
-          ],
-          "measuredLinear": [
-            0.1046,
-            0.117,
-            0.0931
-          ],
-          "maxDiff255": 0.0
-        },
-        "#668F88": {
-          "paletteHex": "#668F88",
-          "measuredHex": "#668F88",
-          "measuredSrgb255": [
-            102.0,
-            143.0,
-            136.0
-          ],
-          "measuredLinear": [
-            0.1329,
-            0.2747,
-            0.2462
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
-          "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0497,
+            0.3663,
+            0.3419
           ],
           "maxDiff255": 0.0
         },
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115.0,
-            120.0,
-            115.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal": {
+          "paletteHex": "#67C7C2",
+          "measuredHex": "#67C7C2",
+          "measuredSrgb255": [
+            103.0,
+            199.0,
+            194.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.5711,
+            0.5395
           ],
           "maxDiff255": 0.0
         },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146.0,
-            149.0,
-            142.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            122.0,
+            94.0,
+            60.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.1946,
+            0.1119,
+            0.0452
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
+          "measuredSrgb255": [
+            159.0,
+            227.0,
+            220.0
+          ],
+          "measuredLinear": [
+            0.3467,
+            0.7682,
+            0.7157
           ],
           "maxDiff255": 0.0
         },
         "stone_light": {
-          "paletteHex": "#B0B2A9",
-          "measuredHex": "#B0B2A9",
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
           "measuredSrgb255": [
             176.0,
-            178.0,
-            169.0
+            141.0,
+            87.0
           ],
           "measuredLinear": [
             0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
+          "measuredSrgb255": [
+            212.0,
+            178.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.6584,
             0.4452,
-            0.3968
+            0.1946
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
+            240.0,
+            140.0,
+            162.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
-          ],
-          "maxDiff255": 0.0
-        },
-        "#E8894A": {
-          "paletteHex": "#E8894A",
-          "measuredHex": "#E8894A",
-          "measuredSrgb255": [
-            232.0,
-            137.0,
-            74.0
-          ],
-          "measuredLinear": [
-            0.807,
-            0.2502,
-            0.0685
-          ],
-          "maxDiff255": 0.0
-        },
-        "#F2A65A": {
-          "paletteHex": "#F2A65A",
-          "measuredHex": "#F2A65A",
-          "measuredSrgb255": [
-            242.0,
-            166.0,
-            90.0
-          ],
-          "measuredLinear": [
-            0.8879,
-            0.3813,
-            0.1022
+            0.8714,
+            0.2623,
+            0.3613
           ],
           "maxDiff255": 0.0
         },
         "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
             255.0,
-            224.0,
+            226.0,
             138.0
           ],
           "measuredLinear": [
             1.0,
-            0.7454,
+            0.7605,
             0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -1449,8 +1269,8 @@
           "halfZ": 0.65
         }
       ],
-      "triangles": 1116,
-      "bytes": 15136,
+      "triangles": 1312,
+      "bytes": 17164,
       "maxTriangles": 4000,
       "maxBytes": 184320,
       "bounds": {
@@ -1466,125 +1286,170 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/buildings-part2.png",
       "preview": "assets/source/previews/environment/lake-pavilion.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#536B5F": {
-          "paletteHex": "#536B5F",
-          "measuredHex": "#536B5F",
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
           "measuredSrgb255": [
-            83.0,
-            107.0,
-            95.0
+            47.0,
+            127.0,
+            134.0
           ],
           "measuredLinear": [
-            0.0865,
-            0.147,
-            0.1144
+            0.0284,
+            0.2122,
+            0.2384
           ],
           "maxDiff255": 0.0
         },
-        "#5E7468": {
-          "paletteHex": "#5E7468",
-          "measuredHex": "#5E7468",
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
           "measuredSrgb255": [
-            94.0,
+            63.0,
+            163.0,
+            158.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.3663,
+            0.3419
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal": {
+          "paletteHex": "#67C7C2",
+          "measuredHex": "#67C7C2",
+          "measuredSrgb255": [
+            103.0,
+            199.0,
+            194.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.5711,
+            0.5395
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
             116.0,
-            104.0
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.1119,
             0.1746,
-            0.1384
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "#667C70": {
-          "paletteHex": "#667C70",
-          "measuredHex": "#667C70",
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
           "measuredSrgb255": [
-            102.0,
-            124.0,
-            112.0
+            159.0,
+            227.0,
+            220.0
           ],
           "measuredLinear": [
-            0.1329,
-            0.2016,
-            0.162
+            0.3467,
+            0.7682,
+            0.7157
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.624,
+            0.5647,
+            0.7305
           ],
           "maxDiff255": 0.0
         },
-        "#72897C": {
-          "paletteHex": "#72897C",
-          "measuredHex": "#72897C",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            114.0,
-            137.0,
-            124.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.1683,
-            0.2502,
-            0.2016
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "cream_warm": {
+          "paletteHex": "#E9E3F1",
+          "measuredHex": "#E9E3F1",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            233.0,
+            227.0,
+            241.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.8148,
+            0.7682,
+            0.8796
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
+            244.0,
+            239.0,
+            242.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.9047,
+            0.8632,
+            0.8879
           ],
           "maxDiff255": 0.0
         },
-        "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            224.0,
-            138.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.7454,
-            0.2542
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -1601,8 +1466,8 @@
           "radius": 0.16
         }
       ],
-      "triangles": 480,
-      "bytes": 11580,
+      "triangles": 440,
+      "bytes": 10324,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1618,65 +1483,80 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-round.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_leaf_dark": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49.0,
-            91.0,
-            56.0
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
           "maxDiff255": 0.0
         },
         "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69.0,
-            120.0,
-            74.0
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
           "maxDiff255": 0.0
         },
         "nature_leaf_light": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
           "measuredSrgb255": [
-            97.0,
-            144.0,
-            86.0
+            103.0,
+            185.0,
+            180.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.1356,
+            0.4851,
+            0.4564
           ],
           "maxDiff255": 0.0
         },
         "nature_wood": {
-          "paletteHex": "#80513A",
-          "measuredHex": "#80513A",
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
           "measuredSrgb255": [
-            128.0,
-            81.0,
-            58.0
+            139.0,
+            132.0,
+            176.0
           ],
           "measuredLinear": [
-            0.2159,
-            0.0823,
-            0.0423
+            0.2582,
+            0.2307,
+            0.4342
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
           ],
           "maxDiff255": 0.0
         }
@@ -1688,20 +1568,20 @@
       "collision": [
         {
           "type": "circle",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "radius": 0.2
         }
       ],
-      "triangles": 96,
-      "bytes": 2572,
+      "triangles": 104,
+      "bytes": 3104,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
         "width": 1.1,
         "depth": 1.1,
         "height": 1.8,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 1.8
       },
       "materials": 1,
@@ -1710,67 +1590,82 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-layered.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "nature_leaf_dark": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+        "lavender_leaf_dark": {
+          "paletteHex": "#7565B0",
+          "measuredHex": "#7565B0",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            117.0,
+            101.0,
+            176.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.1779,
+            0.1301,
+            0.4342
           ],
-          "maxDiff255": 0
-        },
-        "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
-          "measuredSrgb255": [
-            69,
-            120,
-            74
-          ],
-          "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
-          ],
-          "maxDiff255": 0
-        },
-        "nature_leaf_light": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
-          "measuredSrgb255": [
-            97,
-            144,
-            86
-          ],
-          "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "nature_wood": {
-          "paletteHex": "#80513A",
-          "measuredHex": "#80513A",
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
           "measuredSrgb255": [
-            128,
-            81,
-            58
+            139.0,
+            132.0,
+            176.0
           ],
           "measuredLinear": [
-            0.2159,
-            0.0823,
-            0.0423
+            0.2582,
+            0.2307,
+            0.4342
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -1780,20 +1675,20 @@
       "collision": [
         {
           "type": "circle",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "radius": 0.16
         }
       ],
-      "triangles": 184,
-      "bytes": 5400,
+      "triangles": 124,
+      "bytes": 3420,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
         "width": 0.7,
         "depth": 0.7,
         "height": 1.6,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 1.6
       },
       "materials": 1,
@@ -1802,52 +1697,67 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-slender.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "silver_leaf_dark": {
+          "paletteHex": "#5F86AE",
+          "measuredHex": "#5F86AE",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            95.0,
+            134.0,
+            174.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.1144,
+            0.2384,
+            0.4233
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "nature_leaf_light": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+        "silver_leaf": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            127.0,
+            166.0,
+            201.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.2122,
+            0.3813,
+            0.5841
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "nature_wood": {
-          "paletteHex": "#80513A",
-          "measuredHex": "#80513A",
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
           "measuredSrgb255": [
-            128,
-            81,
-            58
+            139.0,
+            132.0,
+            176.0
           ],
           "measuredLinear": [
-            0.2159,
-            0.0823,
-            0.0423
+            0.2582,
+            0.2307,
+            0.4342
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "silver_leaf_light": {
+          "paletteHex": "#A9C4E0",
+          "measuredHex": "#A9C4E0",
+          "measuredSrgb255": [
+            169.0,
+            196.0,
+            224.0
+          ],
+          "measuredLinear": [
+            0.3968,
+            0.552,
+            0.7454
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -1857,20 +1767,20 @@
       "collision": [
         {
           "type": "circle",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "radius": 0.12
         }
       ],
-      "triangles": 264,
-      "bytes": 7172,
+      "triangles": 184,
+      "bytes": 5316,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
         "width": 0.66,
         "depth": 0.66,
         "height": 1.2,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 1.2
       },
       "materials": 1,
@@ -1879,52 +1789,82 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-young.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
-          "measuredSrgb255": [
-            69,
-            120,
-            74
-          ],
-          "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
-          ],
-          "maxDiff255": 0
-        },
-        "nature_leaf_light": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
-          "measuredSrgb255": [
-            97,
-            144,
-            86
-          ],
-          "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
-          ],
-          "maxDiff255": 0
-        },
         "nature_wood": {
-          "paletteHex": "#80513A",
-          "measuredHex": "#80513A",
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
           "measuredSrgb255": [
-            128,
-            81,
-            58
+            139.0,
+            132.0,
+            176.0
           ],
           "measuredLinear": [
-            0.2159,
-            0.0823,
-            0.0423
+            0.2582,
+            0.2307,
+            0.4342
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "coral_leaf_dark": {
+          "paletteHex": "#D9708C",
+          "measuredHex": "#D9708C",
+          "measuredSrgb255": [
+            217.0,
+            112.0,
+            140.0
+          ],
+          "measuredLinear": [
+            0.6939,
+            0.162,
+            0.2623
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
+          "measuredSrgb255": [
+            240.0,
+            140.0,
+            162.0
+          ],
+          "measuredLinear": [
+            0.8714,
+            0.2623,
+            0.3613
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "blossom_pink": {
+          "paletteHex": "#F7B3BF",
+          "measuredHex": "#F7B3BF",
+          "measuredSrgb255": [
+            247.0,
+            179.0,
+            191.0
+          ],
+          "measuredLinear": [
+            0.9301,
+            0.4508,
+            0.521
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -1934,20 +1874,20 @@
       "collision": [
         {
           "type": "circle",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "radius": 0.22
         }
       ],
-      "triangles": 260,
-      "bytes": 7216,
+      "triangles": 180,
+      "bytes": 5192,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
         "width": 0.6,
         "depth": 0.5,
         "height": 0.4,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.4
       },
       "materials": 1,
@@ -1956,67 +1896,82 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/bush.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_leaf_dark": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
-        },
-        "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
-          "measuredSrgb255": [
-            69,
-            120,
-            74
-          ],
-          "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "nature_leaf_light": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            103.0,
+            185.0,
+            180.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.1356,
+            0.4851,
+            0.4564
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "nature_wood": {
-          "paletteHex": "#80513A",
-          "measuredHex": "#80513A",
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
           "measuredSrgb255": [
-            128,
-            81,
-            58
+            139.0,
+            132.0,
+            176.0
           ],
           "measuredLinear": [
-            0.2159,
-            0.0823,
-            0.0423
+            0.2582,
+            0.2307,
+            0.4342
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2024,15 +1979,15 @@
       "path": "assets/abraxas/environment/flower-bed.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 324,
-      "bytes": 8120,
+      "triangles": 292,
+      "bytes": 7276,
       "maxTriangles": 600,
       "maxBytes": 35840,
       "bounds": {
         "width": 0.7,
         "depth": 0.5,
         "height": 0.25,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.25
       },
       "materials": 1,
@@ -2041,127 +1996,127 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flower-bed.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_leaf_dark": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "nature_wood": {
-          "paletteHex": "#80513A",
-          "measuredHex": "#80513A",
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            128,
-            81,
-            58
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2159,
-            0.0823,
-            0.0423
+            0.1746,
+            0.1559,
+            0.305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "violet": {
-          "paletteHex": "#BEA5EB",
-          "measuredHex": "#BEA5EB",
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            190,
-            165,
-            235
+            201.0,
+            184.0,
+            245.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.3763,
-            0.8308
+            0.5841,
+            0.4793,
+            0.9131
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
         },
         "blossom_pink": {
-          "paletteHex": "#E6A8C7",
-          "measuredHex": "#E6A8C7",
+          "paletteHex": "#F7B3BF",
+          "measuredHex": "#F7B3BF",
           "measuredSrgb255": [
-            230,
-            168,
-            199
+            247.0,
+            179.0,
+            191.0
           ],
           "measuredLinear": [
-            0.7913,
-            0.3916,
-            0.5711
+            0.9301,
+            0.4508,
+            0.521
           ],
-          "maxDiff255": 0
-        },
-        "coral": {
-          "paletteHex": "#EBA698",
-          "measuredHex": "#EBA698",
-          "measuredSrgb255": [
-            235,
-            166,
-            152
-          ],
-          "measuredLinear": [
-            0.8308,
-            0.3813,
-            0.314
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "blossom_white": {
           "paletteHex": "#FAF5FF",
           "measuredHex": "#FAF5FF",
           "measuredSrgb255": [
-            250,
-            245,
-            255
+            250.0,
+            245.0,
+            255.0
           ],
           "measuredLinear": [
             0.956,
             0.9131,
-            1
+            1.0
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
-            255,
-            224,
-            138
+            255.0,
+            226.0,
+            138.0
           ],
           "measuredLinear": [
-            1,
-            0.7454,
+            1.0,
+            0.7605,
             0.2542
           ],
-          "maxDiff255": 0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF0B8",
-          "measuredHex": "#FFF0B8",
-          "measuredSrgb255": [
-            255,
-            240,
-            184
-          ],
-          "measuredLinear": [
-            1,
-            0.8714,
-            0.4793
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2170,14 +2125,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 60,
-      "bytes": 2364,
+      "bytes": 2380,
       "maxTriangles": 160,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.22,
         "depth": 0.2,
         "height": 0.18,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.18
       },
       "materials": 1,
@@ -2186,52 +2141,82 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/grass-tuft.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_leaf_dark": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "nature_leaf_light": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            103.0,
+            185.0,
+            180.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.1356,
+            0.4851,
+            0.4564
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "silver_leaf": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
+          "measuredSrgb255": [
+            127.0,
+            166.0,
+            201.0
+          ],
+          "measuredLinear": [
+            0.2122,
+            0.3813,
+            0.5841
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2240,14 +2225,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 144,
-      "bytes": 2540,
+      "bytes": 3108,
       "maxTriangles": 160,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.24,
         "depth": 0.22,
         "height": 0.2,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.2
       },
       "materials": 1,
@@ -2256,67 +2241,67 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/mushroom.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "silver_leaf_light": {
+          "paletteHex": "#A9C4E0",
+          "measuredHex": "#A9C4E0",
           "measuredSrgb255": [
-            152,
-            100,
-            73
+            169.0,
+            196.0,
+            224.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.3968,
+            0.552,
+            0.7454
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#A8725B": {
-          "paletteHex": "#A8725B",
-          "measuredHex": "#A8725B",
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            168,
-            114,
-            91
+            201.0,
+            184.0,
+            245.0
           ],
           "measuredLinear": [
-            0.3916,
-            0.1683,
-            0.1046
+            0.5841,
+            0.4793,
+            0.9131
           ],
-          "maxDiff255": 0
-        },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
-          "measuredSrgb255": [
-            180,
-            122,
-            88
-          ],
-          "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "cream": {
-          "paletteHex": "#FFF8EC",
-          "measuredHex": "#FFF8EC",
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
           "measuredSrgb255": [
-            255,
-            248,
-            236
+            244.0,
+            239.0,
+            242.0
           ],
           "measuredLinear": [
-            1,
-            0.9387,
-            0.8388
+            0.9047,
+            0.8632,
+            0.8879
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "blossom_pink": {
+          "paletteHex": "#F7B3BF",
+          "measuredHex": "#F7B3BF",
+          "measuredSrgb255": [
+            247.0,
+            179.0,
+            191.0
+          ],
+          "measuredLinear": [
+            0.9301,
+            0.4508,
+            0.521
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2325,14 +2310,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 80,
-      "bytes": 3104,
+      "bytes": 3084,
       "maxTriangles": 160,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.26,
         "depth": 0.24,
         "height": 0.06,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.06
       },
       "materials": 1,
@@ -2341,52 +2326,67 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/pebbles.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_stone_dark": {
-          "paletteHex": "#696F6B",
-          "measuredHex": "#696F6B",
+          "paletteHex": "#5E5A82",
+          "measuredHex": "#5E5A82",
           "measuredSrgb255": [
-            105,
-            111,
-            107
+            94.0,
+            90.0,
+            130.0
           ],
           "measuredLinear": [
-            0.1413,
-            0.159,
-            0.147
-          ],
-          "maxDiff255": 0
-        },
-        "nature_stone": {
-          "paletteHex": "#858982",
-          "measuredHex": "#858982",
-          "measuredSrgb255": [
-            133,
-            137,
-            130
-          ],
-          "measuredLinear": [
-            0.2346,
-            0.2502,
+            0.1119,
+            0.1022,
             0.2232
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "nature_stone_light": {
-          "paletteHex": "#A1A59D",
-          "measuredHex": "#A1A59D",
+        "nature_stone": {
+          "paletteHex": "#8A86AE",
+          "measuredHex": "#8A86AE",
           "measuredSrgb255": [
-            161,
-            165,
-            157
+            138.0,
+            134.0,
+            174.0
           ],
           "measuredLinear": [
-            0.3564,
-            0.3763,
-            0.3372
+            0.2542,
+            0.2384,
+            0.4233
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "nature_stone_light": {
+          "paletteHex": "#B4B0D2",
+          "measuredHex": "#B4B0D2",
+          "measuredSrgb255": [
+            180.0,
+            176.0,
+            210.0
+          ],
+          "measuredLinear": [
+            0.4564,
+            0.4342,
+            0.6445
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2402,8 +2402,8 @@
           "halfZ": 0.06
         }
       ],
-      "triangles": 72,
-      "bytes": 2404,
+      "triangles": 112,
+      "bytes": 3056,
       "maxTriangles": 400,
       "maxBytes": 25600,
       "bounds": {
@@ -2419,50 +2419,65 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/fence.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
         "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+          "paletteHex": "#9E98BF",
+          "measuredHex": "#9E98BF",
           "measuredSrgb255": [
+            158.0,
             152.0,
-            100.0,
-            73.0
+            191.0
           ],
           "measuredLinear": [
+            0.3419,
             0.314,
-            0.1274,
-            0.0666
+            0.521
           ],
           "maxDiff255": 0.0
         },
         "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
+            190.0,
+            184.0,
+            217.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -2474,8 +2489,8 @@
       "collision": [
         {
           "type": "circle",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "radius": 0.18
         }
       ],
@@ -2487,7 +2502,7 @@
         "width": 0.4,
         "depth": 0.36,
         "height": 0.28,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.28
       },
       "materials": 1,
@@ -2496,22 +2511,22 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/rock-small.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_stone": {
-          "paletteHex": "#858982",
-          "measuredHex": "#858982",
+          "paletteHex": "#8A86AE",
+          "measuredHex": "#8A86AE",
           "measuredSrgb255": [
-            133,
-            137,
-            130
+            138.0,
+            134.0,
+            174.0
           ],
           "measuredLinear": [
-            0.2346,
-            0.2502,
-            0.2232
+            0.2542,
+            0.2384,
+            0.4233
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2521,20 +2536,20 @@
       "collision": [
         {
           "type": "circle",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "radius": 0.36
         }
       ],
-      "triangles": 40,
-      "bytes": 2272,
+      "triangles": 66,
+      "bytes": 2688,
       "maxTriangles": 600,
       "maxBytes": 35840,
       "bounds": {
         "width": 0.8,
         "depth": 0.72,
         "height": 0.52,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.52
       },
       "materials": 1,
@@ -2543,37 +2558,52 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/rock-large.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_stone_dark": {
-          "paletteHex": "#696F6B",
-          "measuredHex": "#696F6B",
+          "paletteHex": "#5E5A82",
+          "measuredHex": "#5E5A82",
           "measuredSrgb255": [
-            105,
-            111,
-            107
+            94.0,
+            90.0,
+            130.0
           ],
           "measuredLinear": [
-            0.1413,
-            0.159,
-            0.147
-          ],
-          "maxDiff255": 0
-        },
-        "nature_stone": {
-          "paletteHex": "#858982",
-          "measuredHex": "#858982",
-          "measuredSrgb255": [
-            133,
-            137,
-            130
-          ],
-          "measuredLinear": [
-            0.2346,
-            0.2502,
+            0.1119,
+            0.1022,
             0.2232
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "nature_stone": {
+          "paletteHex": "#8A86AE",
+          "measuredHex": "#8A86AE",
+          "measuredSrgb255": [
+            138.0,
+            134.0,
+            174.0
+          ],
+          "measuredLinear": [
+            0.2542,
+            0.2384,
+            0.4233
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2588,8 +2618,8 @@
           "radius": 0.1
         }
       ],
-      "triangles": 152,
-      "bytes": 2792,
+      "triangles": 204,
+      "bytes": 3856,
       "maxTriangles": 650,
       "maxBytes": 40960,
       "bounds": {
@@ -2605,65 +2635,125 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/streetlight.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
-          "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
-          ],
-          "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
-          "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
-          ],
-          "maxDiff255": 0.0
-        },
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115.0,
-            120.0,
-            115.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
+          "measuredSrgb255": [
+            122.0,
+            94.0,
+            60.0
+          ],
+          "measuredLinear": [
+            0.1946,
+            0.1119,
+            0.0452
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
+          "measuredSrgb255": [
+            212.0,
+            178.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.6584,
+            0.4452,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
           ],
           "maxDiff255": 0.0
         },
         "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
             255.0,
-            224.0,
+            226.0,
             138.0
           ],
           "measuredLinear": [
             1.0,
-            0.7454,
+            0.7605,
             0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -2675,21 +2765,21 @@
       "collision": [
         {
           "type": "box",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "halfX": 0.4,
           "halfZ": 0.18
         }
       ],
-      "triangles": 224,
-      "bytes": 3472,
+      "triangles": 108,
+      "bytes": 2404,
       "maxTriangles": 800,
       "maxBytes": 46080,
       "bounds": {
         "width": 0.8,
         "depth": 0.35,
         "height": 0.45,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.45
       },
       "materials": 1,
@@ -2698,52 +2788,97 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/bench.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0545,
+            0.0482,
+            0.1248
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            152,
-            100,
-            73
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.1746,
+            0.1559,
+            0.305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            180,
-            122,
-            88
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.807,
+            0.6584,
+            0.3813
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "cream_warm": {
+          "paletteHex": "#E9E3F1",
+          "measuredHex": "#E9E3F1",
+          "measuredSrgb255": [
+            233.0,
+            227.0,
+            241.0
+          ],
+          "measuredLinear": [
+            0.8148,
+            0.7682,
+            0.8796
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -2758,8 +2893,8 @@
           "radius": 0.38
         }
       ],
-      "triangles": 688,
-      "bytes": 7732,
+      "triangles": 508,
+      "bytes": 6596,
       "maxTriangles": 1500,
       "maxBytes": 71680,
       "bounds": {
@@ -2775,140 +2910,140 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/well.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
-          "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
-          ],
-          "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
-          ],
-          "maxDiff255": 0.0
-        },
-        "#668F88": {
-          "paletteHex": "#668F88",
-          "measuredHex": "#668F88",
-          "measuredSrgb255": [
-            102.0,
-            143.0,
-            136.0
-          ],
-          "measuredLinear": [
-            0.1329,
-            0.2747,
-            0.2462
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
-          "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
-          ],
-          "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
-          ],
-          "maxDiff255": 0.0
-        },
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115.0,
-            120.0,
-            115.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
+            0.0545,
+            0.0482,
+            0.1248
           ],
           "maxDiff255": 0.0
         },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146.0,
-            149.0,
-            142.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            159.0,
+            227.0,
+            220.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.3467,
+            0.7682,
+            0.7157
           ],
           "maxDiff255": 0.0
         },
         "stone_light": {
-          "paletteHex": "#B0B2A9",
-          "measuredHex": "#B0B2A9",
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
           "measuredSrgb255": [
-            176.0,
-            178.0,
-            169.0
+            166.0,
+            160.0,
+            196.0
           ],
           "measuredLinear": [
-            0.4342,
-            0.4452,
-            0.3968
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
-          "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
-          ],
-          "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.3813,
+            0.3515,
+            0.552
           ],
           "maxDiff255": 0.0
         },
         "cream_shadow": {
-          "paletteHex": "#E6D8C0",
-          "measuredHex": "#E6D8C0",
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            230.0,
-            216.0,
-            192.0
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.7913,
-            0.6867,
-            0.5271
+            0.624,
+            0.5647,
+            0.7305
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream_warm": {
+          "paletteHex": "#E9E3F1",
+          "measuredHex": "#E9E3F1",
+          "measuredSrgb255": [
+            233.0,
+            227.0,
+            241.0
+          ],
+          "measuredLinear": [
+            0.8148,
+            0.7682,
+            0.8796
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -2920,22 +3055,22 @@
       "collision": [
         {
           "type": "box",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "halfX": 0.9,
           "halfZ": 0.6
         }
       ],
-      "triangles": 512,
-      "bytes": 7208,
+      "triangles": 796,
+      "bytes": 10180,
       "maxTriangles": 2500,
       "maxBytes": 102400,
       "bounds": {
         "width": 1.8,
         "depth": 1.2,
-        "height": 1,
-        "minY": 0,
-        "maxY": 1
+        "height": 1.0,
+        "minY": 0.0,
+        "maxY": 1.0
       },
       "materials": 1,
       "vertexColorAttribute": "COLOR_0",
@@ -2943,112 +3078,187 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/festival-stage.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#6F8B78": {
-          "paletteHex": "#6F8B78",
-          "measuredHex": "#6F8B78",
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
           "measuredSrgb255": [
-            111,
-            139,
-            120
+            61.0,
+            50.0,
+            120.0
           ],
           "measuredLinear": [
-            0.159,
-            0.2582,
+            0.0467,
+            0.0319,
             0.1878
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0545,
+            0.0482,
+            0.1248
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#81767D": {
-          "paletteHex": "#81767D",
-          "measuredHex": "#81767D",
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
           "measuredSrgb255": [
-            129,
-            118,
-            125
+            90.0,
+            78.0,
+            156.0
           ],
           "measuredLinear": [
-            0.2195,
-            0.1812,
-            0.2051
+            0.1022,
+            0.0762,
+            0.3325
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "teal": {
+          "paletteHex": "#67C7C2",
+          "measuredHex": "#67C7C2",
           "measuredSrgb255": [
-            152,
-            100,
-            73
+            103.0,
+            199.0,
+            194.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.1356,
+            0.5711,
+            0.5395
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            180,
-            122,
-            88
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.1746,
+            0.1559,
+            0.305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#B47A65": {
-          "paletteHex": "#B47A65",
-          "measuredHex": "#B47A65",
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            180,
-            122,
-            101
+            201.0,
+            184.0,
+            245.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.1301
+            0.5841,
+            0.4793,
+            0.9131
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#B6A06A": {
-          "paletteHex": "#B6A06A",
-          "measuredHex": "#B6A06A",
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            182,
-            160,
-            106
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.4678,
-            0.3515,
-            0.1441
+            0.624,
+            0.5647,
+            0.7305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
+          "measuredSrgb255": [
+            240.0,
+            140.0,
+            162.0
+          ],
+          "measuredLinear": [
+            0.8714,
+            0.2623,
+            0.3613
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3059,27 +3269,27 @@
         {
           "type": "box",
           "x": -0.55,
-          "z": 0,
+          "z": 0.0,
           "halfX": 0.15,
           "halfZ": 0.25
         },
         {
           "type": "box",
           "x": 0.55,
-          "z": 0,
+          "z": 0.0,
           "halfX": 0.15,
           "halfZ": 0.25
         }
       ],
-      "triangles": 424,
-      "bytes": 5152,
+      "triangles": 920,
+      "bytes": 16440,
       "maxTriangles": 2500,
       "maxBytes": 102400,
       "bounds": {
         "width": 1.4,
         "depth": 0.5,
         "height": 1.6,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 1.6
       },
       "materials": 1,
@@ -3088,52 +3298,97 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/memory-gate.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115,
-            120,
-            115
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
+            0.0545,
+            0.0482,
+            0.1248
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
           "measuredSrgb255": [
-            146,
-            149,
-            142
+            90.0,
+            78.0,
+            156.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1022,
+            0.0762,
+            0.3325
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "stone_light": {
-          "paletteHex": "#B0B2A9",
-          "measuredHex": "#B0B2A9",
+        "cream_warm": {
+          "paletteHex": "#E9E3F1",
+          "measuredHex": "#E9E3F1",
           "measuredSrgb255": [
-            176,
-            178,
-            169
+            233.0,
+            227.0,
+            241.0
           ],
           "measuredLinear": [
-            0.4342,
-            0.4452,
-            0.3968
+            0.8148,
+            0.7682,
+            0.8796
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3144,25 +3399,25 @@
         {
           "type": "box",
           "x": -0.48,
-          "z": 0,
+          "z": 0.0,
           "halfX": 0.05,
-          "halfZ": 1
+          "halfZ": 1.0
         },
         {
           "type": "box",
           "x": 0.48,
-          "z": 0,
+          "z": 0.0,
           "halfX": 0.05,
-          "halfZ": 1
+          "halfZ": 1.0
         }
       ],
       "triangles": 548,
-      "bytes": 6048,
+      "bytes": 6092,
       "maxTriangles": 1800,
       "maxBytes": 81920,
       "bounds": {
-        "width": 1,
-        "depth": 2,
+        "width": 1.0,
+        "depth": 2.0,
         "height": 0.35,
         "minY": -0.025,
         "maxY": 0.325
@@ -3173,52 +3428,82 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/bridge.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.1746,
+            0.1559,
+            0.305
           ],
-          "maxDiff255": 0
-        },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
-          "measuredSrgb255": [
-            152,
-            100,
-            73
-          ],
-          "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
           "measuredSrgb255": [
-            180,
-            122,
-            88
+            190.0,
+            184.0,
+            217.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.5149,
+            0.4793,
+            0.6939
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
+          "measuredSrgb255": [
+            207.0,
+            198.0,
+            222.0
+          ],
+          "measuredLinear": [
+            0.624,
+            0.5647,
+            0.7305
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream_warm": {
+          "paletteHex": "#E9E3F1",
+          "measuredHex": "#E9E3F1",
+          "measuredSrgb255": [
+            233.0,
+            227.0,
+            241.0
+          ],
+          "measuredLinear": [
+            0.8148,
+            0.7682,
+            0.8796
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3234,7 +3519,7 @@
         "width": 0.26,
         "depth": 0.24,
         "height": 0.35,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.35
       },
       "materials": 1,
@@ -3243,37 +3528,37 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/water-reed.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.807,
+            0.6584,
+            0.3813
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3282,14 +3567,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 68,
-      "bytes": 2680,
+      "bytes": 2672,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
         "width": 0.28,
         "depth": 0.26,
         "height": 0.12,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.12
       },
       "materials": 1,
@@ -3298,52 +3583,52 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/water-flower.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "nature_leaf": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            47.0,
+            127.0,
+            134.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0284,
+            0.2122,
+            0.2384
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#CBB37B": {
-          "paletteHex": "#CBB37B",
-          "measuredHex": "#CBB37B",
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            203,
-            179,
-            123
+            201.0,
+            184.0,
+            245.0
           ],
           "measuredLinear": [
-            0.5972,
-            0.4508,
-            0.1981
+            0.5841,
+            0.4793,
+            0.9131
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#D29B9C": {
-          "paletteHex": "#D29B9C",
-          "measuredHex": "#D29B9C",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
-            210,
-            155,
-            156
+            255.0,
+            246.0,
+            214.0
           ],
           "measuredLinear": [
-            0.6445,
-            0.3278,
-            0.3325
+            1.0,
+            0.9216,
+            0.6724
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3353,20 +3638,20 @@
       "collision": [
         {
           "type": "circle",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "radius": 0.08
         }
       ],
-      "triangles": 128,
-      "bytes": 2648,
+      "triangles": 148,
+      "bytes": 2880,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
         "width": 0.24,
         "depth": 0.24,
         "height": 0.5,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.5
       },
       "materials": 1,
@@ -3375,52 +3660,82 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/shore-post.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            63.0,
+            163.0,
+            158.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0497,
+            0.3663,
+            0.3419
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            152,
-            100,
-            73
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.0545,
+            0.0482,
+            0.1248
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#B09A73": {
-          "paletteHex": "#B09A73",
-          "measuredHex": "#B09A73",
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            176,
-            154,
-            115
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.4342,
-            0.3231,
-            0.1714
+            0.624,
+            0.5647,
+            0.7305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3430,21 +3745,21 @@
       "collision": [
         {
           "type": "box",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "halfX": 0.18,
           "halfZ": 0.14
         }
       ],
-      "triangles": 168,
-      "bytes": 3928,
+      "triangles": 212,
+      "bytes": 4864,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.36,
         "depth": 0.28,
         "height": 0.26,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.26
       },
       "materials": 1,
@@ -3453,97 +3768,127 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/bread-crate.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            122.0,
+            94.0,
+            60.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
-          ],
-          "maxDiff255": 0
-        },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
-          "measuredSrgb255": [
-            152,
-            100,
-            73
-          ],
-          "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
-          ],
-          "maxDiff255": 0
-        },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
-          "measuredSrgb255": [
-            180,
-            122,
-            88
-          ],
-          "measuredLinear": [
-            0.4564,
             0.1946,
-            0.0976
+            0.1119,
+            0.0452
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "path": {
-          "paletteHex": "#EDC9A3",
-          "measuredHex": "#EDC9A3",
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            237,
-            201,
-            163
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.8469,
-            0.5841,
-            0.3663
+            0.624,
+            0.5647,
+            0.7305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "amber_dark": {
+          "paletteHex": "#E0862E",
+          "measuredHex": "#E0862E",
           "measuredSrgb255": [
-            255,
-            224,
-            138
+            224.0,
+            134.0,
+            46.0
           ],
           "measuredLinear": [
-            1,
             0.7454,
-            0.2542
+            0.2384,
+            0.0273
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber": {
+          "paletteHex": "#FFB020",
+          "measuredHex": "#FFB020",
+          "measuredSrgb255": [
+            255.0,
+            176.0,
+            32.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.4342,
+            0.0144
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber_light": {
+          "paletteHex": "#FFD27A",
+          "measuredHex": "#FFD27A",
+          "measuredSrgb255": [
+            255.0,
+            210.0,
+            122.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.6445,
+            0.1946
+          ],
+          "maxDiff255": 0.0
         },
         "gold_light": {
-          "paletteHex": "#FFF0B8",
-          "measuredHex": "#FFF0B8",
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
-            255,
-            240,
-            184
+            255.0,
+            246.0,
+            214.0
           ],
           "measuredLinear": [
-            1,
-            0.8714,
-            0.4793
+            1.0,
+            0.9216,
+            0.6724
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3553,21 +3898,21 @@
       "collision": [
         {
           "type": "box",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "halfX": 0.18,
           "halfZ": 0.14
         }
       ],
-      "triangles": 144,
-      "bytes": 2748,
+      "triangles": 136,
+      "bytes": 3140,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.36,
         "depth": 0.28,
         "height": 0.3,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.3
       },
       "materials": 1,
@@ -3576,67 +3921,82 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/book-stack.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#52665A": {
-          "paletteHex": "#52665A",
-          "measuredHex": "#52665A",
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
           "measuredSrgb255": [
-            82,
-            102,
-            90
+            90.0,
+            78.0,
+            156.0
           ],
           "measuredLinear": [
-            0.0844,
-            0.1329,
-            0.1022
+            0.1022,
+            0.0762,
+            0.3325
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#70585A": {
-          "paletteHex": "#70585A",
-          "measuredHex": "#70585A",
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            112,
-            88,
-            90
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.162,
-            0.0976,
-            0.1022
+            0.1746,
+            0.1559,
+            0.305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#76533F": {
-          "paletteHex": "#76533F",
-          "measuredHex": "#76533F",
+        "violet_muted": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
-            118,
-            83,
-            63
+            158.0,
+            143.0,
+            199.0
           ],
           "measuredLinear": [
-            0.1812,
-            0.0865,
-            0.0497
+            0.3419,
+            0.2747,
+            0.5711
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#C9B99A": {
-          "paletteHex": "#C9B99A",
-          "measuredHex": "#C9B99A",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            201,
-            185,
-            154
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.5841,
-            0.4851,
-            0.3231
+            0.807,
+            0.6584,
+            0.3813
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3646,21 +4006,21 @@
       "collision": [
         {
           "type": "box",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "halfX": 0.28,
           "halfZ": 0.16
         }
       ],
       "triangles": 392,
-      "bytes": 5512,
+      "bytes": 5364,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.56,
         "depth": 0.32,
         "height": 0.55,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.55
       },
       "materials": 1,
@@ -3669,82 +4029,97 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/tool-rack.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            47.0,
+            127.0,
+            134.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0284,
+            0.2122,
+            0.2384
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "stone_dark": {
-          "paletteHex": "#737873",
-          "measuredHex": "#737873",
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            115,
-            120,
-            115
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1714,
-            0.1878,
-            0.1714
+            0.0545,
+            0.0482,
+            0.1248
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146,
-            149,
-            142
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
           "measuredSrgb255": [
-            152,
-            100,
-            73
+            122.0,
+            94.0,
+            60.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.1946,
+            0.1119,
+            0.0452
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
         },
         "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
           "measuredSrgb255": [
-            180,
-            122,
-            88
+            190.0,
+            184.0,
+            217.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.5149,
+            0.4793,
+            0.6939
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3759,8 +4134,8 @@
           "radius": 0.15
         }
       ],
-      "triangles": 372,
-      "bytes": 5660,
+      "triangles": 192,
+      "bytes": 3236,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -3776,65 +4151,80 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/barrel.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "#50534C": {
-          "paletteHex": "#50534C",
-          "measuredHex": "#50534C",
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
           "measuredSrgb255": [
-            80.0,
-            83.0,
-            76.0
+            159.0,
+            227.0,
+            220.0
           ],
           "measuredLinear": [
-            0.0802,
-            0.0865,
-            0.0723
+            0.3467,
+            0.7682,
+            0.7157
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.624,
+            0.5647,
+            0.7305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
+            244.0,
+            239.0,
+            242.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -3846,21 +4236,21 @@
       "collision": [
         {
           "type": "box",
-          "x": 0,
-          "z": 0,
+          "x": 0.0,
+          "z": 0.0,
           "halfX": 0.3,
           "halfZ": 0.1
         }
       ],
-      "triangles": 172,
-      "bytes": 3380,
+      "triangles": 132,
+      "bytes": 3168,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.6,
         "depth": 0.2,
         "height": 0.22,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.22
       },
       "materials": 1,
@@ -3869,67 +4259,67 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/log.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "nature_leaf_light": {
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
           "measuredSrgb255": [
-            113,
-            70,
-            50
+            103.0,
+            185.0,
+            180.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.1356,
+            0.4851,
+            0.4564
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
           "measuredSrgb255": [
-            152,
-            100,
-            73
+            166.0,
+            160.0,
+            196.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.3813,
+            0.3515,
+            0.552
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "grass_light": {
-          "paletteHex": "#9CD4B5",
-          "measuredHex": "#9CD4B5",
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            156,
-            212,
-            181
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.3325,
+            0.624,
+            0.5647,
+            0.7305
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
             0.6584,
-            0.4621
+            0.3813
           ],
-          "maxDiff255": 0
-        },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
-          "measuredSrgb255": [
-            180,
-            122,
-            88
-          ],
-          "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -3939,7 +4329,7 @@
       "coast": "organic-v3",
       "collision": [],
       "triangles": 12948,
-      "bytes": 87864,
+      "bytes": 88980,
       "maxTriangles": 30000,
       "maxBytes": 1048576,
       "bounds": {
@@ -3960,92 +4350,92 @@
       "preview": "assets/source/previews/environment/terrain.png",
       "colorVerification": {
         "grass": {
-          "paletteHex": "#80A76D",
-          "measuredHex": "#80A76D",
+          "paletteHex": "#557082",
+          "measuredHex": "#557082",
           "measuredSrgb255": [
-            128.0,
-            167.0,
-            109.0
+            85.0,
+            112.0,
+            130.0
           ],
           "measuredLinear": [
-            0.2159,
-            0.3864,
-            0.1529
+            0.0908,
+            0.162,
+            0.2232
           ],
           "maxDiff255": 0.0
         },
         "grass_dark": {
-          "paletteHex": "#7CA269",
-          "measuredHex": "#7CA269",
+          "paletteHex": "#676694",
+          "measuredHex": "#676694",
           "measuredSrgb255": [
-            124.0,
-            162.0,
-            105.0
+            103.0,
+            102.0,
+            148.0
           ],
           "measuredLinear": [
-            0.2016,
-            0.3613,
-            0.1413
+            0.1356,
+            0.1329,
+            0.2961
           ],
           "maxDiff255": 0.0
         },
         "grass_light": {
-          "paletteHex": "#84AB71",
-          "measuredHex": "#84AB71",
+          "paletteHex": "#4E7A87",
+          "measuredHex": "#4E7A87",
           "measuredSrgb255": [
-            132.0,
-            171.0,
-            113.0
+            78.0,
+            122.0,
+            135.0
           ],
           "measuredLinear": [
-            0.2307,
-            0.4072,
-            0.1651
+            0.0762,
+            0.1946,
+            0.2423
           ],
           "maxDiff255": 0.0
         },
         "path": {
-          "paletteHex": "#B98D5D",
-          "measuredHex": "#B98D5D",
+          "paletteHex": "#DECFC8",
+          "measuredHex": "#DECFC8",
           "measuredSrgb255": [
-            185.0,
-            141.0,
-            93.0
+            222.0,
+            207.0,
+            200.0
           ],
           "measuredLinear": [
-            0.4851,
-            0.2664,
-            0.1095
+            0.7305,
+            0.624,
+            0.5776
           ],
           "maxDiff255": 0.0
         },
         "path_center": {
-          "paletteHex": "#BB9060",
-          "measuredHex": "#BB9060",
+          "paletteHex": "#E6D9C8",
+          "measuredHex": "#E6D9C8",
           "measuredSrgb255": [
-            187.0,
-            144.0,
-            96.0
+            230.0,
+            217.0,
+            200.0
           ],
           "measuredLinear": [
-            0.4969,
-            0.2789,
-            0.117
+            0.7913,
+            0.6939,
+            0.5776
           ],
           "maxDiff255": 0.0
         },
         "path_edge": {
-          "paletteHex": "#B78B5C",
-          "measuredHex": "#B78B5C",
+          "paletteHex": "#D6C8DC",
+          "measuredHex": "#D6C8DC",
           "measuredSrgb255": [
-            183.0,
-            139.0,
-            92.0
+            214.0,
+            200.0,
+            220.0
           ],
           "measuredLinear": [
-            0.4735,
-            0.2582,
-            0.107
+            0.6724,
+            0.5776,
+            0.7157
           ],
           "maxDiff255": 0.0
         }
@@ -4056,14 +4446,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 280,
-      "bytes": 7308,
+      "bytes": 7444,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
         "depth": 0.28,
         "height": 0.16,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.16
       },
       "materials": 1,
@@ -4073,80 +4463,80 @@
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
       "colorVerification": {
-        "#315B38": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+        "#2F6F7A": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#45784A": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "#3F8E94": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#619056": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+        "#7FA6C9": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            127.0,
+            166.0,
+            201.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.2122,
+            0.3813,
+            0.5841
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#E8949A": {
-          "paletteHex": "#E8949A",
-          "measuredHex": "#E8949A",
+        "#F29BAE": {
+          "paletteHex": "#F29BAE",
+          "measuredHex": "#F29BAE",
           "measuredSrgb255": [
-            232,
-            148,
-            154
+            242.0,
+            155.0,
+            174.0
           ],
           "measuredLinear": [
-            0.807,
-            0.2961,
-            0.3231
+            0.8879,
+            0.3278,
+            0.4233
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#FFE08A": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "#FFF6D6": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
-            255,
-            224,
-            138
+            255.0,
+            246.0,
+            214.0
           ],
           "measuredLinear": [
-            1,
-            0.7454,
-            0.2542
+            1.0,
+            0.9216,
+            0.6724
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -4155,14 +4545,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 280,
-      "bytes": 7324,
+      "bytes": 7576,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
         "depth": 0.28,
         "height": 0.15,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.15
       },
       "materials": 1,
@@ -4172,80 +4562,80 @@
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
       "colorVerification": {
-        "#315B38": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+        "#2F6F7A": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#45784A": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "#3F8E94": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#619056": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+        "#7FA6C9": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            127.0,
+            166.0,
+            201.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.2122,
+            0.3813,
+            0.5841
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#E5A86B": {
-          "paletteHex": "#E5A86B",
-          "measuredHex": "#E5A86B",
+        "#FFD27A": {
+          "paletteHex": "#FFD27A",
+          "measuredHex": "#FFD27A",
           "measuredSrgb255": [
-            229,
-            168,
-            107
+            255.0,
+            210.0,
+            122.0
           ],
           "measuredLinear": [
-            0.7835,
-            0.3916,
-            0.147
+            1.0,
+            0.6445,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#FFE08A": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "#FFE8A3": {
+          "paletteHex": "#FFE8A3",
+          "measuredHex": "#FFE8A3",
           "measuredSrgb255": [
-            255,
-            224,
-            138
+            255.0,
+            232.0,
+            163.0
           ],
           "measuredLinear": [
-            1,
-            0.7454,
-            0.2542
+            1.0,
+            0.807,
+            0.3663
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -4254,14 +4644,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 280,
-      "bytes": 7360,
+      "bytes": 7308,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
         "depth": 0.28,
         "height": 0.14,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.14
       },
       "materials": 1,
@@ -4271,80 +4661,80 @@
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
       "colorVerification": {
-        "#315B38": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+        "#2F6F7A": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#45784A": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "#3F8E94": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#619056": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+        "#7FA6C9": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            127.0,
+            166.0,
+            201.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.2122,
+            0.3813,
+            0.5841
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#FFE08A": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "#FAF5FF": {
+          "paletteHex": "#FAF5FF",
+          "measuredHex": "#FAF5FF",
           "measuredSrgb255": [
-            255,
-            224,
-            138
+            250.0,
+            245.0,
+            255.0
           ],
           "measuredLinear": [
-            1,
-            0.7454,
+            0.956,
+            0.9131,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "#FFE28A": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
             0.2542
           ],
-          "maxDiff255": 0
-        },
-        "#FFF8EC": {
-          "paletteHex": "#FFF8EC",
-          "measuredHex": "#FFF8EC",
-          "measuredSrgb255": [
-            255,
-            248,
-            236
-          ],
-          "measuredLinear": [
-            1,
-            0.9387,
-            0.8388
-          ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -4353,14 +4743,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 280,
-      "bytes": 7252,
+      "bytes": 7456,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
         "depth": 0.28,
         "height": 0.16,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.16
       },
       "materials": 1,
@@ -4370,80 +4760,80 @@
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
       "colorVerification": {
-        "#315B38": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+        "#2F6F7A": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#45784A": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "#3F8E94": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#619056": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+        "#7FA6C9": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            127.0,
+            166.0,
+            201.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.2122,
+            0.3813,
+            0.5841
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#E6A8C7": {
-          "paletteHex": "#E6A8C7",
-          "measuredHex": "#E6A8C7",
+        "#F6E2FF": {
+          "paletteHex": "#F6E2FF",
+          "measuredHex": "#F6E2FF",
           "measuredSrgb255": [
-            230,
-            168,
-            199
+            246.0,
+            226.0,
+            255.0
           ],
           "measuredLinear": [
-            0.7913,
-            0.3916,
-            0.5711
+            0.9216,
+            0.7605,
+            1.0
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#FFE08A": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "#FFE28A": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
-            255,
-            224,
-            138
+            255.0,
+            226.0,
+            138.0
           ],
           "measuredLinear": [
-            1,
-            0.7454,
+            1.0,
+            0.7605,
             0.2542
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -4452,14 +4842,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 280,
-      "bytes": 7256,
+      "bytes": 7520,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
         "depth": 0.28,
         "height": 0.17,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.17
       },
       "materials": 1,
@@ -4469,80 +4859,80 @@
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
       "colorVerification": {
-        "#315B38": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+        "#2F6F7A": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#45784A": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "#3F8E94": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            63.0,
+            142.0,
+            148.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0497,
+            0.2705,
+            0.2961
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#619056": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+        "#7FA6C9": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            127.0,
+            166.0,
+            201.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.2122,
+            0.3813,
+            0.5841
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#BEA5EB": {
-          "paletteHex": "#BEA5EB",
-          "measuredHex": "#BEA5EB",
+        "#C9B8F5": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            190,
-            165,
-            235
+            201.0,
+            184.0,
+            245.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.3763,
-            0.8308
+            0.5841,
+            0.4793,
+            0.9131
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#FFE08A": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "#FFF6D6": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
-            255,
-            224,
-            138
+            255.0,
+            246.0,
+            214.0
           ],
           "measuredLinear": [
-            1,
-            0.7454,
-            0.2542
+            1.0,
+            0.9216,
+            0.6724
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         }
       }
     },
@@ -4551,14 +4941,14 @@
       "scale": 1,
       "collision": [],
       "triangles": 48,
-      "bytes": 2304,
+      "bytes": 2284,
       "maxTriangles": 120,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.18,
         "depth": 0.18,
         "height": 0.1,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.1
       },
       "materials": 1,
@@ -4568,50 +4958,65 @@
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
       "colorVerification": {
-        "#315B38": {
-          "paletteHex": "#315B38",
-          "measuredHex": "#315B38",
+        "#2F6F7A": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
-            49,
-            91,
-            56
+            47.0,
+            111.0,
+            122.0
           ],
           "measuredLinear": [
-            0.0307,
-            0.1046,
-            0.0395
+            0.0284,
+            0.159,
+            0.1946
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#45784A": {
-          "paletteHex": "#45784A",
-          "measuredHex": "#45784A",
+        "#4A8E96": {
+          "paletteHex": "#4A8E96",
+          "measuredHex": "#4A8E96",
           "measuredSrgb255": [
-            69,
-            120,
-            74
+            74.0,
+            142.0,
+            150.0
           ],
           "measuredLinear": [
-            0.0595,
-            0.1878,
-            0.0685
+            0.0685,
+            0.2705,
+            0.305
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
         },
-        "#619056": {
-          "paletteHex": "#619056",
-          "measuredHex": "#619056",
+        "#7FA6C9": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
           "measuredSrgb255": [
-            97,
-            144,
-            86
+            127.0,
+            166.0,
+            201.0
           ],
           "measuredLinear": [
-            0.1195,
-            0.2789,
-            0.0931
+            0.2122,
+            0.3813,
+            0.5841
           ],
-          "maxDiff255": 0
+          "maxDiff255": 0.0
+        },
+        "#8E86C4": {
+          "paletteHex": "#8E86C4",
+          "measuredHex": "#8E86C4",
+          "measuredSrgb255": [
+            142.0,
+            134.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.2705,
+            0.2384,
+            0.552
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -4627,8 +5032,8 @@
           "halfZ": 0.1
         }
       ],
-      "triangles": 456,
-      "bytes": 6816,
+      "triangles": 164,
+      "bytes": 3164,
       "maxTriangles": 600,
       "maxBytes": 35840,
       "bounds": {
@@ -4644,65 +5049,110 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/signboard.png",
-      "revisionAuthor": "Codex (agy quota fallback)",
+      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
           "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
+            61.0,
+            50.0,
+            120.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.0467,
+            0.0319,
+            0.1878
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
+          "measuredSrgb255": [
+            90.0,
+            78.0,
+            156.0
+          ],
+          "measuredLinear": [
+            0.1022,
+            0.0762,
+            0.3325
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet_slate": {
+          "paletteHex": "#6F5FA8",
+          "measuredHex": "#6F5FA8",
+          "measuredSrgb255": [
+            111.0,
+            95.0,
+            168.0
+          ],
+          "measuredLinear": [
+            0.159,
+            0.1144,
+            0.3916
           ],
           "maxDiff255": 0.0
         },
         "stone": {
-          "paletteHex": "#92958E",
-          "measuredHex": "#92958E",
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
           "measuredSrgb255": [
-            146.0,
-            149.0,
-            142.0
+            116.0,
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2874,
-            0.3005,
-            0.2705
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#986449",
-          "measuredHex": "#986449",
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
           "measuredSrgb255": [
-            152.0,
-            100.0,
-            73.0
+            244.0,
+            239.0,
+            242.0
           ],
           "measuredLinear": [
-            0.314,
-            0.1274,
-            0.0666
+            0.9047,
+            0.8632,
+            0.8879
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#B47A58",
-          "measuredHex": "#B47A58",
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
-            180.0,
-            122.0,
-            88.0
+            255.0,
+            226.0,
+            138.0
           ],
           "measuredLinear": [
-            0.4564,
-            0.1946,
-            0.0976
+            1.0,
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         }

@@ -37,28 +37,30 @@ MAX_BYTES = 1024 * 1024  # 1 MiB
 # Palette & Color Utilities (sRGB -> Linear sRGB once, matching build_environment.py)
 # -----------------------------------------------------------------------------
 PALETTE = {
-    "cream": "#FFF8EC",
-    "cream_warm": "#F7EFE2",
-    "cream_shadow": "#E6D8C0",
-    "ink": "#564863",
-    "wood": "#92704F",
-    "wood_light": "#A88862",
-    "wood_dark": "#705741",
-    "stone": "#8D897C",
-    "stone_light": "#A7A394",
-    "stone_dark": "#706E65",
-    "grass": "#80A76D",
-    "grass_dark": "#7CA269",
-    "grass_light": "#84AB71",
-    "path": "#B98D5D",
-    "path_center": "#BB9060",
-    "path_edge": "#B78B5C",
-    "sea": "#94D2CB",
-    "sea_shallow": "#B0E2DC",
-    "sea_deep": "#78BEB6",
-    "coral": "#EBA698",
-    "gold": "#FFE08A",
-    "teal": "#78CCC0",
+    "cream": "#F6F2FA",
+    "cream_warm": "#EFE8F4",
+    "cream_shadow": "#D5CCE2",
+    "shell_pearl": "#EFEAF8",
+    "shell_gold": "#E8D4A6",
+    "ink": "#362F54",
+    "wood": "#9E98BF",
+    "wood_light": "#BEB8D9",
+    "wood_dark": "#5B567D",
+    "stone": "#746E96",
+    "stone_light": "#A6A0C4",
+    "stone_dark": "#423E63",
+    "grass": "#557082",
+    "grass_dark": "#676694",
+    "grass_light": "#4E7A87",
+    "path": "#DECFC8",
+    "path_center": "#E6D9C8",
+    "path_edge": "#D6C8DC",
+    "sea": "#314B73",
+    "sea_shallow": "#4A7C89",
+    "sea_deep": "#232952",
+    "coral": "#F08CA2",
+    "gold": "#FFE28A",
+    "teal": "#67C7C2",
 }
 
 HEX_TO_PALETTE_NAME = {v: k for k, v in PALETTE.items()}
@@ -431,6 +433,8 @@ class TerrainColorEvaluator:
         self.c_stone = hex_to_linear_rgb(PALETTE["stone"])
         self.c_stone_light = hex_to_linear_rgb(PALETTE["stone_light"])
         self.c_stone_dark = hex_to_linear_rgb(PALETTE["stone_dark"])
+        self.c_shell_pearl = hex_to_linear_rgb(PALETTE["shell_pearl"])
+        self.c_shell_gold = hex_to_linear_rgb(PALETTE["shell_gold"])
         self.c_sea = hex_to_linear_rgb(PALETTE["sea"])
         self.c_sea_shallow = hex_to_linear_rgb(PALETTE["sea_shallow"])
         self.c_sea_deep = hex_to_linear_rgb(PALETTE["sea_deep"])
@@ -553,36 +557,38 @@ class TerrainColorEvaluator:
 
     def outer_rim_rgba(self, x: float, z: float, ring_idx: int, nx: float, nz: float):
         """
-        6-ring cushion/diorama cliff cross-section (single linear AO multiplication):
-        0: inner grass lip (y = 0.00)
-        1: rounded grass bevel upper (y = -0.025)
-        2: rounded grass bevel lower / turf lip (y = -0.070)
-        3: upper warm dirt cliff (y = -0.145)
-        4: mid warm dirt/stone cliff (y = -0.255)
-        5: bottom beveled base (y = -0.350)
+        6-ring Astral Sanctum eggshell shoreline & twilight cliff cross-section:
+        0: inner astral moss lip (y = 0.00)
+        1: pearlescent eggshell shoulder bevel (y = -0.025)
+        2: iridescent pearl & gold-veined eggshell shoreline rim (y = -0.070)
+        3: upper pale porcelain-stone cliff (y = -0.145)
+        4: mid constellation slate cliff (y = -0.255)
+        5: deep nebula indigo base (y = -0.350)
         """
         if ring_idx == 0:
             return self.top_surface_rgba(x, z)
 
         sun_boost = 1.0 + 0.04 * (nx * 0.6 + nz * 0.8)
         strata = 0.5 + 0.5 * math.sin(x * 0.45 - z * 0.38)
+        gold_vein = smoothstep(0.72, 0.96, 0.5 + 0.5 * math.sin(x * 1.15 + z * 0.92))
 
         if ring_idx == 1:
             top_base = self.top_surface_base_rgb(x, z)
-            col = lerp_rgb(top_base, self.c_grass_dark, 0.32)
-            ao = 0.94 * sun_boost
+            shell_rim = lerp_rgb(self.c_shell_pearl, self.c_shell_gold, gold_vein * 0.35)
+            col = lerp_rgb(top_base, shell_rim, 0.62)
+            ao = 0.96 * sun_boost
         elif ring_idx == 2:
-            col = lerp_rgb(self.c_grass_dark, self.c_wood_light, 0.38)
-            ao = 0.91 * sun_boost
+            col = lerp_rgb(self.c_shell_pearl, self.c_shell_gold, gold_vein * 0.42)
+            ao = 0.95 * sun_boost
         elif ring_idx == 3:
-            col = lerp_rgb(self.c_wood_light, self.c_wood, 0.40 + 0.25 * strata)
-            ao = 0.88 * sun_boost
+            col = lerp_rgb(self.c_wood_light, self.c_wood, 0.42 + 0.28 * strata)
+            ao = 0.90 * sun_boost
         elif ring_idx == 4:
-            col = lerp_rgb(self.c_wood, self.c_stone_dark, 0.32 + 0.22 * strata)
-            ao = 0.83 * sun_boost
+            col = lerp_rgb(self.c_stone, self.c_wood_dark, 0.36 + 0.24 * strata)
+            ao = 0.84 * sun_boost
         else:
-            col = lerp_rgb(self.c_wood_dark, self.c_stone_dark, 0.45)
-            ao = 0.78 * sun_boost
+            col = lerp_rgb(self.c_wood_dark, self.c_stone_dark, 0.55)
+            ao = 0.79 * sun_boost
 
         ao = max(0.78, min(1.0, ao))
         return (
@@ -597,13 +603,13 @@ class TerrainColorEvaluator:
             return self.top_surface_rgba(x, z)
         elif ring_idx == 1:
             top_base = self.top_surface_base_rgb(x, z)
-            col = lerp_rgb(top_base, self.c_grass_dark, 0.42)
-            ao = 0.92
+            col = lerp_rgb(top_base, self.c_shell_pearl, 0.48)
+            ao = 0.94
         elif ring_idx == 2:
-            col = lerp_rgb(self.c_wood_light, self.c_stone_light, 0.52)
-            ao = 0.88
+            col = lerp_rgb(self.c_shell_pearl, self.c_path_edge, 0.45)
+            ao = 0.91
         else:
-            col = lerp_rgb(self.c_sea_shallow, self.c_sea, 0.30)
+            col = lerp_rgb(self.c_sea_shallow, self.c_sea, 0.32)
             ao = 0.92
         return (col[0] * ao, col[1] * ao, col[2] * ao, 1.0)
 
@@ -1119,7 +1125,12 @@ def inspect_glb_position_bounds(glb_path: str):
 
     pos_idx = gltf_json["meshes"][0]["primitives"][0]["attributes"]["POSITION"]
     acc = gltf_json["accessors"][pos_idx]
-    return acc["min"], acc["max"], acc["count"]
+    tri_total = sum(
+        gltf_json["accessors"][prim["indices"]]["count"] // 3
+        for mesh in gltf_json.get("meshes", [])
+        for prim in mesh.get("primitives", [])
+    )
+    return acc["min"], acc["max"], acc["count"], tri_total
 
 
 def verify_glb_colors(glb_path: str, key: str, expected_hex_list: list):
@@ -1222,7 +1233,7 @@ def render_terrain_quarter_view(terrain_obj):
     scene.world = world
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs[0].default_value = hex_to_linear_rgba(PALETTE["cream"])
+        bg.inputs[0].default_value = hex_to_linear_rgba("#241F3E")
         bg.inputs[1].default_value = 1.0
 
     cam_data = bpy.data.cameras.new("TerrainPreviewCam")
@@ -1240,13 +1251,15 @@ def render_terrain_quarter_view(terrain_obj):
     cam_obj.rotation_euler = (target - cam_pos).normalized().to_track_quat('-Z', 'Y').to_euler()
 
     sun_data = bpy.data.lights.new("TerrainSun", type='SUN')
-    sun_data.energy = 3.2
+    sun_data.color = hex_to_linear_rgb("#FFE8D6")
+    sun_data.energy = 2.75
     sun_obj = bpy.data.objects.new("TerrainSun", sun_data)
     sun_obj.rotation_euler = Euler((math.radians(48), math.radians(-20), math.radians(35)), 'XYZ')
     bpy.context.collection.objects.link(sun_obj)
 
     fill_data = bpy.data.lights.new("TerrainFill", type='SUN')
-    fill_data.energy = 1.15
+    fill_data.color = hex_to_linear_rgb("#B8B4E8")
+    fill_data.energy = 1.25
     fill_obj = bpy.data.objects.new("TerrainFill", fill_data)
     fill_obj.rotation_euler = Euler((math.radians(60), math.radians(30), math.radians(-140)), 'XYZ')
     bpy.context.collection.objects.link(fill_obj)
@@ -1274,9 +1287,8 @@ def main():
     color_verify = verify_glb_colors(glb_path, "terrain", list(terrain_obj.get("used_palette_colors", TERRAIN_VERIFY_HEX_LIST)))
     preview_path = render_terrain_quarter_view(terrain_obj)
 
-    tri_count = len(terrain_obj.data.polygons)
     byte_size = os.path.getsize(glb_path)
-    gltf_min, gltf_max, gltf_vert_count = inspect_glb_position_bounds(glb_path)
+    gltf_min, gltf_max, gltf_vert_count, tri_count = inspect_glb_position_bounds(glb_path)
 
     # gltf_min / gltf_max are in Three.js world space: [X, Y, Z]
     min_x, min_y, min_z = [round(v, 4) for v in gltf_min]
@@ -1317,9 +1329,9 @@ def main():
         }
 
     meta_doc["version"] = 2
-    meta_doc["paletteVersion"] = "dream-v2"
+    meta_doc["paletteVersion"] = "astral-sanctum-v1"
     meta_doc["blenderVersion"] = bpy.app.version_string
-    meta_doc["colorSpaceNote"] = "??? ?????v2(2026-11-01): sRGB ?????v2 ??? Linear-sRGB??????? ????? COLOR_0(FLOAT_COLOR)???????? ??? ?????? AO ??? ????? ???"
+    meta_doc["colorSpaceNote"] = "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용"
     meta_doc["buildTerrain"] = True
     meta_doc.setdefault("assets", {})["terrain"] = {
         "path": "assets/abraxas/environment/terrain.glb",

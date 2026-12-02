@@ -19,31 +19,27 @@ SOURCE_ENV_DIR = os.path.join(ROOT_DIR, "assets", "source", "environment")
 PREVIEWS_ENV_DIR = os.path.join(ROOT_DIR, "assets", "source", "previews", "environment")
 PUBLIC_ENV_DIR = os.path.join(ROOT_DIR, "client", "public", "assets", "abraxas", "environment")
 
+# Astral Sanctum v1. Asset keys keep their old color names; the blossoms are now star flowers in
+# star coral, pale gold, pearl, lilac and lavender over teal and silver-blue leaves.
 PALETTE = {
-    "nature_leaf_dark": "#315B38",
-    "nature_leaf": "#45784A",
-    "nature_leaf_light": "#619056",
-    "cream": "#FFF8EC",
-    "cream_warm": "#F7EFE2",
-    "ink": "#564863",
-    "wood": "#C69D80",
-    "stone": "#C8BFE0",
-    "grass": "#7EC4A6",
-    "grass_dark": "#64AD8E",
-    "grass_light": "#9CD4B5",
-    "path": "#EDC9A3",
-    "coral": "#EBA698",
-    "gold": "#FFE08A",
-    "gold_Center": "#FFE08A",
-    "amber_center": "#E5A86B",
-    "flower_red": "#E8949A",
-    "flower_yellow": "#FFE08A",
-    "flower_white": "#FFF8EC",
-    "flower_pink": "#E6A8C7",
-    "flower_purple": "#BEA5EB",
+    "nature_leaf_dark": "#2F6F7A",
+    "nature_leaf": "#3F8E94",
+    "nature_leaf_light": "#7FA6C9",
+    "blade_teal": "#4A8E96",
+    "blade_silver": "#7FA6C9",
+    "blade_lavender": "#8E86C4",
+    "cream": "#FAF5EE",
+    "ink": "#241E38",
+    "stone": "#557082",
+    "gold": "#FFE28A",
+    "gold_light": "#FFF6D6",
+    "amber_center": "#FFD27A",
+    "flower_red": "#F29BAE",
+    "flower_yellow": "#FFE8A3",
+    "flower_white": "#FAF5FF",
+    "flower_pink": "#F6E2FF",
+    "flower_purple": "#C9B8F5",
 }
-
-CHARACTER_REP_HEX = "#FF7A59"
 
 FLOWER_SPECS = {
     "flower-cluster-red": {
@@ -51,7 +47,7 @@ FLOWER_SPECS = {
         "max_tri": 300,
         "max_bytes": 20000,
         "petal_color": PALETTE["flower_red"],
-        "center_color": PALETTE["flower_yellow"],
+        "center_color": PALETTE["gold_light"],
         "seed": 1,
         "collision": [],
         "concept_sheet": "nature-foliage.png",
@@ -81,7 +77,7 @@ FLOWER_SPECS = {
         "max_tri": 300,
         "max_bytes": 20000,
         "petal_color": PALETTE["flower_pink"],
-        "center_color": PALETTE["flower_yellow"],
+        "center_color": PALETTE["gold"],
         "seed": 4,
         "collision": [],
         "concept_sheet": "nature-foliage.png",
@@ -91,7 +87,7 @@ FLOWER_SPECS = {
         "max_tri": 300,
         "max_bytes": 20000,
         "petal_color": PALETTE["flower_purple"],
-        "center_color": PALETTE["flower_yellow"],
+        "center_color": PALETTE["gold_light"],
         "seed": 5,
         "collision": [],
         "concept_sheet": "nature-foliage.png",
@@ -251,16 +247,16 @@ class PartBuilder:
 
     def add_plump_petal(self, length, width, thickness, center, rot_euler, color_hex):
         """
-        Builds a chunky 3D low-poly petal with a broad rounded outer tip (8 triangles).
+        Builds a chunky 3D low-poly petal that narrows to a star point (8 triangles).
         Top has 5 domed triangles; bottom has a 3-triangle pentagon base.
         """
         bm = bmesh.new()
         v_base = bm.verts.new((0.0, 0.0, 0.0))
-        v_l = bm.verts.new((length * 0.52, -width * 0.52, thickness * 0.12))
-        v_tip_l = bm.verts.new((length * 0.96, -width * 0.28, thickness * 0.08))
-        v_tip_r = bm.verts.new((length * 0.96, width * 0.28, thickness * 0.08))
-        v_r = bm.verts.new((length * 0.52, width * 0.52, thickness * 0.12))
-        v_top = bm.verts.new((length * 0.50, 0.0, thickness))
+        v_l = bm.verts.new((length * 0.40, -width * 0.46, thickness * 0.12))
+        v_tip_l = bm.verts.new((length * 1.04, -width * 0.07, thickness * 0.08))
+        v_tip_r = bm.verts.new((length * 1.04, width * 0.07, thickness * 0.08))
+        v_r = bm.verts.new((length * 0.40, width * 0.46, thickness * 0.12))
+        v_top = bm.verts.new((length * 0.42, 0.0, thickness))
 
         # Top domed facets (5 tris)
         bm.faces.new((v_base, v_l, v_top))
@@ -519,10 +515,10 @@ def build_grass_small(pb: PartBuilder):
     Uses four angular blades.
     """
     blades = [
-        ((0.0, 0.0, 0.050), (0.036, 0.028, 0.100), (0.05, 0.0, 0.0), PALETTE["nature_leaf"], 0.0),
-        ((-0.038, -0.015, 0.044), (0.032, 0.024, 0.086), (0.14, -0.30, 0.25), PALETTE["nature_leaf_light"], 0.0),
-        ((0.038, 0.018, 0.042), (0.032, 0.024, 0.082), (-0.14, 0.30, -0.22), PALETTE["nature_leaf_dark"], 0.0),
-        ((0.005, 0.036, 0.038), (0.030, 0.022, 0.074), (-0.28, -0.08, 0.15), PALETTE["nature_leaf"], 0.0),
+        ((0.0, 0.0, 0.050), (0.036, 0.028, 0.100), (0.05, 0.0, 0.0), PALETTE["blade_teal"], 0.0),
+        ((-0.038, -0.015, 0.044), (0.032, 0.024, 0.086), (0.14, -0.30, 0.25), PALETTE["blade_silver"], 0.0),
+        ((0.038, 0.018, 0.042), (0.032, 0.024, 0.082), (-0.14, 0.30, -0.22), PALETTE["blade_lavender"], 0.0),
+        ((0.005, 0.036, 0.038), (0.030, 0.022, 0.074), (-0.28, -0.08, 0.15), PALETTE["nature_leaf_dark"], 0.0),
     ]
     for center, size, rot, col, bev in blades:
         pb.add_box(
@@ -639,7 +635,7 @@ def setup_preview_studio():
     scene.world = world
     bg = world.node_tree.nodes.get("Background")
     if bg:
-        bg.inputs[0].default_value = hex_to_linear_rgba(PALETTE["cream"])
+        bg.inputs[0].default_value = hex_to_linear_rgba("#241F3E")
         bg.inputs[1].default_value = 1.0
 
     cam_data = bpy.data.cameras.new("PreviewCam")
@@ -665,27 +661,18 @@ def setup_preview_studio():
 
 def build_mannequin_and_stage():
     """
-    Builds a 0.60m SD 3-head-tall character mannequin + ground strip for scale comparison.
+    Builds a 0.60m egg-shell stand-in for the player + ground strip for scale comparison.
     """
     pb = PartBuilder()
     # Ground stage strip (z <= 0 so y=0 ground contact is clearly visible)
     pb.add_box((2.90, 0.72, 0.04), (0.0, 0.0, -0.02), PALETTE["stone"], bevel=0.005, segments=1)
-    # 0.60m SD mannequin at x = -1.05
     mx = -1.05
-    # Legs (0.0 ~ 0.16m)
-    pb.add_cylinder(0.038, 0.042, 0.16, (mx - 0.048, 0.0, 0.08), PALETTE["ink"], vertices=8)
-    pb.add_cylinder(0.038, 0.042, 0.16, (mx + 0.048, 0.0, 0.08), PALETTE["ink"], vertices=8)
-    # Rounded torso/tunic (0.14 ~ 0.40m) — keep character signature coral #FF7A59
-    pb.add_cylinder(0.115, 0.085, 0.26, (mx, 0.0, 0.27), CHARACTER_REP_HEX, vertices=12, bevel=0.01, segments=1)
-    # Arms
-    pb.add_cylinder(0.032, 0.028, 0.18, (mx - 0.115, 0.0, 0.28), PALETTE["cream_warm"], vertices=8, rot_euler=(0.0, 0.22, 0.0))
-    pb.add_cylinder(0.032, 0.028, 0.18, (mx + 0.115, 0.0, 0.28), PALETTE["cream_warm"], vertices=8, rot_euler=(0.0, -0.22, 0.0))
-    # SD Head (0.40 ~ 0.60m, diameter 0.20m -> total height = 0.60m)
-    pb.add_sphere(0.10, (mx, 0.0, 0.50), PALETTE["cream_warm"], subdivisions=2)
-    # 0.60m reference tick bar next to mannequin
-    pb.add_box((0.015, 0.015, 0.60), (mx - 0.22, 0.0, 0.30), PALETTE["ink"])
-    pb.add_box((0.05, 0.015, 0.012), (mx - 0.22, 0.0, 0.594), CHARACTER_REP_HEX)
-    pb.add_box((0.05, 0.015, 0.012), (mx - 0.22, 0.0, 0.20), PALETTE["gold"])
+    pb.add_sphere(0.17, (mx, 0.0, 0.30), PALETTE["cream"], subdivisions=2, scale=(1.0, 1.0, 1.76))
+    pb.add_sphere(0.085, (mx, -0.13, 0.38), PALETTE["ink"], subdivisions=1, scale=(1.0, 0.5, 1.0))
+    # 0.60m reference tick bar next to the stand-in
+    pb.add_box((0.015, 0.015, 0.60), (mx - 0.24, 0.0, 0.30), PALETTE["cream"])
+    pb.add_box((0.05, 0.015, 0.012), (mx - 0.24, 0.0, 0.594), PALETTE["flower_red"])
+    pb.add_box((0.05, 0.015, 0.012), (mx - 0.24, 0.0, 0.20), PALETTE["gold"])
 
     return pb.build_combined_object("_MannequinStage", (2.90, 0.72, 0.64), lock_x_bounds=True, z_ground_offset=-0.04)
 
@@ -781,8 +768,8 @@ def update_asset_metadata(new_entries: dict):
     total_tris = sum(item["triangles"] for item in assets_map.values())
     total_bytes = sum(item["bytes"] for item in assets_map.values())
     meta_doc["version"] = 2
-    meta_doc["paletteVersion"] = "dream-v2"
-    meta_doc["colorSpaceNote"] = "몽환 팔레트 v2(2026-11-01): sRGB 팔레트 v2 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용"
+    meta_doc["paletteVersion"] = "astral-sanctum-v1"
+    meta_doc["colorSpaceNote"] = "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용"
     meta_doc["assets"] = assets_map
     meta_doc["summary"] = {
         "assetCount": len(assets_map),

@@ -9,5 +9,8 @@
   "affinityMin": 0,
   "affinityMax": 100,
   "festivalAffinityGain": 10,
-  "confessionThreshold": 60
+  "resonanceThemeWeight": 3,
+  "resonanceMainWeight": 2,
+  "resonanceAuxWeight": 1,
+  "resonanceContrastThreshold": 36
 }

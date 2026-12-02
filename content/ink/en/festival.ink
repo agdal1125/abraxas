@@ -1,96 +1,96 @@
 -> festival_intro
 
 === festival_intro ===
-Garlands, fresh bread, records, and the bell are all here.
-The four villagers gather before the remaining budget.
-Lumi: Everyone came! The garlands look like they're dancing!
-Echo: A night truly worth writing down.
-Or: How should we spend what's left?
+The four guardians' light gathers in the Starlight Court.
+Overhead, the sleeping constellations still glow faintly.
+Sola: Everyone's here! The star garlands look like they're dancing!
+Selen: A night worth carving into the tablets.
+Tors: One pouch of stardust left. Where should it go?
 -> END
 
 === festival_01 ===
-* [Buy fireworks and treats for tonight # item:festival_01 # pick:a]
+* [Spend it on meteor sparks and treats for tonight # item:festival_01 # pick:a]
 -> END
-* [Save it for winter roof repairs # item:festival_01 # pick:b]
+* [Save it for winter repairs to the star towers # item:festival_01 # pick:b]
 -> END
 
 === festival_02 ===
-Two village bands arrive at the stage at the same time.
-Lumi: More musicians are here!
-Echo: The sign-up records are here.
-Moka: I'll bring some fresh water for the players.
-Or: Bring more chairs. How should we set the order?
+Two spirit bands reach the altar for the same slot.
+Sola: More musicians are here!
+Selen: The sign-up tablet is right here.
+Pomu: I'll warm some dew tea for the players.
+Tors: More seats. What should we do?
 * [Use the order in which requests arrived # item:festival_02 # pick:a]
 -> END
 * [Arrange a joint performance # item:festival_02 # pick:b]
 -> END
 
 === festival_03 ===
-It is time to illuminate the grand lantern in the plaza.
-Moka: A little guest is chasing crumbs over there.
-Lumi: Hey there, pup, want to dance with us!
-Echo: That tail is keeping rhythm.
-Or: Watch your step. How should we trim the lantern?
-* [Use colored glass for a new pattern # item:festival_03 # pick:a]
+It is time to light the great star lantern in the court.
+A little star-fox spirit circles past, tail scattering stardust like meteors.
+Sola: Little star-fox, come dance with us!
+Selen: That tail-light is drawing the rhythm.
+Tors: Mind your step. Which light for the lantern?
+* [Use colored star glass for a new pattern # item:festival_03 # pick:a]
 -> END
 * [Use the traditional warm amber candle # item:festival_03 # pick:b]
 -> END
 
 === festival_04 ===
-You stand before the board to connect the plaza lights.
-Lumi: Let's light the grand lantern too!
-Or: Wick is here.
-Moka: Careful, it gets quite warm.
-Echo: Check the connections. Where should we begin?
+You stand before the board that links the court's star lanterns.
+Tors: Star-fire wicks. This many.
+Sola: I'll light them from my antlers!
+Pomu: The star-fire glows so softly.
+Selen: Where should we begin?
 * [Light the nearby lanterns safely # item:festival_04 # pick:a]
 -> END
 * [Aim for the farthest lantern # item:festival_04 # pick:b]
 -> END
 
 === festival_lights ===
-You light each connected lantern in turn.
-A warm glow traces the arch, spilling across the square.
+You light each linked lantern in turn.
+The glow climbs the arch and touches the sleeping stars.
 -> END
 
 === festival_05 ===
-The plaza fills with radiant lantern light.
-Lumi: Look how bright the square is!
-Moka: The light touches your white silhouette too.
-Echo: The light keeps shifting.
-Or: Clear view. All the way over there.
-You: What thoughts come to me on this night?
-* [Imagine the village’s days to come # item:festival_05 # pick:a]
+One by one, the sleeping constellations open their eyes.
+Sola: The sky's awake!
+Pomu: Starlight is settling on your shell cloak too.
+Selen: The constellations keep changing shape.
+Tors: The bell. Ringing clear.
+You: What comes to me on this night?
+* [Imagine the sanctum's days to come # item:festival_05 # pick:a]
 -> END
 * [Lose yourself in the lights and music # item:festival_05 # pick:b]
 -> END
 
 === festival_companion_intro ===
-Choose someone to spend the end of the festival with.
-Take a quiet walk together along the edge of the square.
+Choose a guardian to walk with as the night winds down.
+Stroll the edge of the court side by side and share the night.
 -> END
 
 === festival_companion_lumi ===
-Lumi: I'm so glad we're walking together! Everything sparkles!
-You stroll around the plaza with Lumi.
+Sola: Every constellation's awake! Look, there's the dawn star!
+You stroll around the court with Sola.
 -> END
 
 === festival_companion_moka ===
-Moka: Walking with you makes the night air feel so gentle.
-You stroll around the plaza with Moka.
+Pomu: The night breeze is soft. Even the clouds feel warm.
+You stroll around the court with Pomu.
 -> END
 
 === festival_companion_echo ===
-Echo: Looking at the lanterns from the quiet edge is lovely.
-You stroll around the plaza with Echo.
+Selen: From here, the constellations are clear.
+You stroll around the court with Selen.
 -> END
 
 === festival_companion_or ===
-Or: Good night for a walk. Bell sounded right.
-You stroll around the plaza with Or.
+Tors: Good night for a walk. The bell carried far.
+You stroll around the court with Tors.
 -> END
 
 === festival_outro ===
-You: I wish this day could last a little longer.
-A low creak of a door sounds from the village edge.
-The little dog gazes toward the Gate of Memory.
+You: I wish this night could last a little longer.
+A low hum ripples out from the edge of the sanctum.
+The little star-fox spirit gazes toward the Gate of Memory.
 -> END

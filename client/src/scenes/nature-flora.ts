@@ -19,7 +19,7 @@ class Soup {
     })();
     for (const [p, col] of [[a, ca], [b, cb], [c, cc]] as [V3, number | V3][]) {
       this.position.push(...p); this.normal.push(...n);
-      if (typeof col === "number") this.color.push(col, col, col * .93); else this.color.push(-col[0], -col[1], -col[2]);
+      if (typeof col === "number") this.color.push(col * .95, col, col); else this.color.push(-col[0], -col[1], -col[2]);
     }
     return this;
   }
@@ -32,16 +32,17 @@ class Soup {
   }
 }
 
-const STEM: V3 = [.3, .55, .2];
+// Fixed colours are linear, like the terrain's vertex colours: a teal stem a step lighter than the moss it grows from.
+const STEM: V3 = [.13, .27, .28];
 
-/** A five-petal blossom, ankle high, on a hair-thin stem with one leaf. */
+/** A five-petal star blossom, ankle high, on a hair-thin stem with one leaf. */
 function flowerGeometry(): THREE.BufferGeometry {
   const soup = new Soup(), h = .085, r = .042;
   const rim = (k: number): V3 => [Math.cos(k * Math.PI * .4) * r, h - .012, Math.sin(k * Math.PI * .4) * r];
   for (let k = 0; k < 5; k++) soup.tri([0, h, 0], rim(k), rim(k + 1), 1, .84, .9);
-  for (let k = 0; k < 3; k++) soup.tri([0, h + .003, 0], [Math.cos(k * 2.09) * .014, h + .001, Math.sin(k * 2.09) * .014], [Math.cos((k + 1) * 2.09) * .014, h + .001, Math.sin((k + 1) * 2.09) * .014], [.95, .78, .25]);
-  soup.tri([-.004, 0, 0], [.004, 0, 0], [0, h - .006, 0], STEM, STEM, [.45, .7, .3], false);
-  soup.tri([0, .024, 0], [.036, .05, .014], [0, .04, .004], STEM, [.4, .65, .26], STEM, false);
+  for (let k = 0; k < 3; k++) soup.tri([0, h + .003, 0], [Math.cos(k * 2.09) * .014, h + .001, Math.sin(k * 2.09) * .014], [Math.cos((k + 1) * 2.09) * .014, h + .001, Math.sin((k + 1) * 2.09) * .014], [1, .92, .68]);
+  soup.tri([-.004, 0, 0], [.004, 0, 0], [0, h - .006, 0], STEM, STEM, [.2, .38, .38], false);
+  soup.tri([0, .024, 0], [.036, .05, .014], [0, .04, .004], STEM, [.17, .33, .34], STEM, false);
   return soup.build();
 }
 
@@ -58,7 +59,7 @@ function tallGeometry(): THREE.BufferGeometry {
   return soup.build();
 }
 
-/** Three small leaflets lying on the ground. Tinted green they read as clover; tinted russet, as a few fallen leaves. */
+/** Three small leaflets lying on the ground. Tinted teal they read as star clover; tinted pale, as a few fallen petals and shell flecks. */
 function coverGeometry(): THREE.BufferGeometry {
   const soup = new Soup();
   for (let k = 0; k < 3; k++) {
@@ -89,9 +90,9 @@ function shrubGeometry(): THREE.BufferGeometry {
   return soup.build();
 }
 
-const CREAM: V3 = [.93, .88, .76];
+const CREAM: V3 = [.9, .87, .93];
 
-/** Three mushrooms of different sizes: cream stems, caps that take the instance tint. */
+/** Three mushrooms of different sizes: pearl stems, caps that take the instance tint. */
 function mushroomGeometry(): THREE.BufferGeometry {
   const soup = new Soup();
   for (const [ox, oz, h, r] of [[0, 0, .07, .05], [.07, .03, .045, .032], [-.04, .06, .035, .026]] as const) {
@@ -118,12 +119,14 @@ function floraMaterial(key: string, wind?: { amp: number; height: number }, flat
 }
 
 const hex = (value: string) => new THREE.Color(value);
-const FLOWERS = ["#f3f0e6", "#e895b6", "#a98cd8", "#f1d664"].map(hex);
-const CLOVER = ["#3f8f3c", "#4f9d45", "#6db553", "#357f3d"].map(hex);
-const LEAVES = ["#c68a3b", "#a8672f", "#d6b04a", "#8f5a2a"].map(hex);
-const SHRUBS = ["#2f7a3a", "#3b8a42", "#4a9a4a", "#2a6f45"].map(hex);
-const CAPS = ["#b98a5a", "#d9c7a0", "#a8765f", "#c9a06a"].map(hex);
-const STRAW = hex("#b9ad5c");
+// Everything is tuned against the terrain's moonlit moss (#557082, #676694, #4E7A87). Blossoms are the only pale
+// accents, in the order the biome palette counts them: pearl, star coral, lilac, pale gold.
+const FLOWERS = ["#e9e4f2", "#e8a0a8", "#b3a1e6", "#ead9a0"].map(hex);
+const CLOVER = ["#3f7f86", "#4c8f92", "#6aa7a4", "#55679a"].map(hex);
+const LEAVES = ["#b9ab86", "#9a8bbd", "#cfc6dc", "#b08894"].map(hex);
+const SHRUBS = ["#3d6f7c", "#4a8088", "#5a6aa0", "#6b5f9a"].map(hex);
+const CAPS = ["#e39aa6", "#b7a4ea", "#ead9a0", "#8fd6cf"].map(hex);
+const STRAW = hex("#9a917f");
 
 const PER_UNIT = 96; // candidate points per square unit; every layer thins this by its own rate
 const GRASS_CAPACITY = 5600;
@@ -186,7 +189,7 @@ export class Meadow {
         while (kind < 3 && pick > biome.palette[kind]!) { pick -= biome.palette[kind]!; kind++; }
         this.flowers.add(px, y, pz, yaw, .8 + r[7] * .7, rank, color.copy(FLOWERS[kind]!).multiplyScalar(.94 + r[4] * .1));
       }
-      // Clover everywhere, with a thicker mat in some places; russet leaf litter mostly under trees and walls.
+      // Clover everywhere, with a thicker mat in some places; pale petal and shell litter mostly under trees and walls.
       const mat = .35 + .65 * (patchNoise(px - 5, pz + 3, 1.05) * .5 + .5);
       if (r[3] < rate(biome.clover * 2.5 * mat)) this.cover.add(px, y, pz, yaw, .8 + r[4] * .8, rank, color.copy(CLOVER[Math.floor(r[6] * CLOVER.length)]!).multiplyScalar(.92 + r[7] * .16));
       else if (r[3] > 1 - rate(biome.litter * .45) && (r[4] < .3 || near(.8))) this.cover.add(px, y, pz, yaw, .9 + r[7] * .7, rank, color.copy(LEAVES[Math.floor(r[6] * LEAVES.length)]!));

@@ -1,5 +1,5 @@
 {
-  "paletteVersion": "dream-v2",
+  "paletteVersion": "astral-sanctum-v1",
   "blenderVersion": "5.2.3 LTS",
   "colorSpace": "FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication",
   "origin": "ground center; glTF Y-up",
@@ -14,8 +14,8 @@
   "assets": {
     "prop-echo-book": {
       "path": "assets/abraxas/environment/prop-echo-book.glb",
-      "triangles": 48,
-      "bytes": 1848,
+      "triangles": 96,
+      "bytes": 2440,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -27,48 +27,78 @@
       },
       "collision": [],
       "colorVerification": {
-        "violet_slate": {
-          "paletteHex": "#8A74B5",
-          "measuredHex": "#8A74B5",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            138.0,
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
             116.0,
-            181.0
+            110.0,
+            150.0
           ],
           "measuredLinear": [
-            0.2542,
             0.1746,
-            0.4621
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
-        "violet": {
-          "paletteHex": "#BEA5EB",
-          "measuredHex": "#BEA5EB",
+        "violet_muted": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
-            190.0,
-            165.0,
-            235.0
+            158.0,
+            143.0,
+            199.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.3763,
-            0.8308
+            0.3419,
+            0.2747,
+            0.5711
           ],
           "maxDiff255": 0.0
         },
-        "cream": {
-          "paletteHex": "#FFF8EC",
-          "measuredHex": "#FFF8EC",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            255.0,
-            248.0,
-            236.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            1.0,
-            0.9387,
-            0.8388
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "#EFEAF8": {
+          "paletteHex": "#EFEAF8",
+          "measuredHex": "#EFEAF8",
+          "measuredSrgb255": [
+            239.0,
+            234.0,
+            248.0
+          ],
+          "measuredLinear": [
+            0.8632,
+            0.8228,
+            0.9387
           ],
           "maxDiff255": 0.0
         }
@@ -83,8 +113,8 @@
     },
     "prop-echo-books-board": {
       "path": "assets/abraxas/environment/prop-echo-books-board.glb",
-      "triangles": 272,
-      "bytes": 3340,
+      "triangles": 296,
+      "bytes": 3580,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -96,78 +126,93 @@
       },
       "collision": [],
       "colorVerification": {
-        "grass_dark": {
-          "paletteHex": "#64AD8E",
-          "measuredHex": "#64AD8E",
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
           "measuredSrgb255": [
-            100.0,
-            173.0,
-            142.0
+            47.0,
+            127.0,
+            134.0
           ],
           "measuredLinear": [
-            0.1274,
-            0.4179,
-            0.2705
+            0.0284,
+            0.2122,
+            0.2384
           ],
           "maxDiff255": 0.0
         },
         "wood_dark": {
-          "paletteHex": "#714632",
-          "measuredHex": "#714632",
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
           "measuredSrgb255": [
-            113.0,
-            70.0,
-            50.0
+            91.0,
+            86.0,
+            125.0
           ],
           "measuredLinear": [
-            0.1651,
-            0.0612,
-            0.0319
+            0.1046,
+            0.0931,
+            0.2051
           ],
           "maxDiff255": 0.0
         },
-        "violet_slate": {
-          "paletteHex": "#8A74B5",
-          "measuredHex": "#8A74B5",
+        "violet_muted": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
-            138.0,
-            116.0,
-            181.0
+            158.0,
+            143.0,
+            199.0
           ],
           "measuredLinear": [
-            0.2542,
-            0.1746,
-            0.4621
+            0.3419,
+            0.2747,
+            0.5711
           ],
           "maxDiff255": 0.0
         },
-        "cream_warm": {
-          "paletteHex": "#F7EFE2",
-          "measuredHex": "#F7EFE2",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            247.0,
-            239.0,
-            226.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.9301,
-            0.8632,
-            0.7605
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
-        "gold": {
-          "paletteHex": "#FFE08A",
-          "measuredHex": "#FFE08A",
+        "#F3D9A4": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
-            255.0,
-            224.0,
-            138.0
+            243.0,
+            217.0,
+            164.0
           ],
           "measuredLinear": [
-            1.0,
-            0.7454,
-            0.2542
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        },
+        "#FAF5EE": {
+          "paletteHex": "#FAF5EE",
+          "measuredHex": "#FAF5EE",
+          "measuredSrgb255": [
+            250.0,
+            245.0,
+            238.0
+          ],
+          "measuredLinear": [
+            0.956,
+            0.9131,
+            0.855
           ],
           "maxDiff255": 0.0
         }
@@ -181,5 +226,5 @@
       "closePreview": "assets/source/residents-errands/echo/previews/prop-echo-books-board-close.png"
     }
   },
-  "totalBytes": 5188
+  "totalBytes": 6020
 }

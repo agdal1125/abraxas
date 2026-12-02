@@ -3,32 +3,32 @@
     "prologue_01": {
       "speaker": "player",
       "empathy": "Either way gives me a look around.",
-      "thinking": "What kind of day awaits me in this village?"
+      "thinking": "What kind of day waits for me in this sanctum?"
     },
     "prologue_02": {
       "speaker": "player",
-      "empathy": "Any path my feet choose is fine.",
-      "thinking": "What will I find down this road?"
+      "empathy": "Any path I wander onto is fine.",
+      "thinking": "What will I find down this path?"
     },
     "prologue_03": {
       "speaker": "player",
       "empathy": "I'll follow whatever catches my eye.",
-      "thinking": "How will today's journey unfold?"
+      "thinking": "How will today unfold?"
     },
     "lumi_01": {
       "speaker": "lumi",
-      "empathy": "Yes! That spot will be wonderful!",
+      "empathy": "Yes! That spot will sparkle!",
       "thinking": "Oh, I wonder what you'll make there!"
     },
     "lumi_02": {
       "speaker": "lumi",
-      "empathy": "Wow! I can't wait to see that stage!",
-      "thinking": "What will that performance look like!"
+      "empathy": "Wow! I can't wait to see that rite!",
+      "thinking": "What light will fill the altar!"
     },
     "lumi_03": {
       "speaker": "lumi",
-      "empathy": "Yes! Let's get the word out like that!",
-      "thinking": "Aha! Who will hear it first!"
+      "empathy": "Yes! Let's spread the word like that!",
+      "thinking": "Aha! Who will it reach first!"
     },
     "lumi_04": {
       "speaker": "lumi",
@@ -38,7 +38,7 @@
     "lumi_05": {
       "speaker": "lumi",
       "empathy": "Yes! Let's give everyone a warm welcome!",
-      "thinking": "Oh, what faces will we see today!"
+      "thinking": "Oh, which spirits will we meet tonight!"
     },
     "lumi_06": {
       "speaker": "lumi",
@@ -58,7 +58,7 @@
     "moka_01": {
       "speaker": "moka",
       "empathy": "Yes, let's take that path.",
-      "thinking": "I wonder what the path looks like right now."
+      "thinking": "I wonder what breeze is on that path right now."
     },
     "moka_02": {
       "speaker": "moka",
@@ -67,23 +67,23 @@
     },
     "moka_03": {
       "speaker": "moka",
-      "empathy": "Yes, the bread will fit right in.",
-      "thinking": "Ah, I wonder how the display will turn out."
+      "empathy": "Yes, the cloud sweets will fit right in.",
+      "thinking": "Ah, I wonder how the shelf will turn out."
     },
     "moka_04": {
       "speaker": "moka",
-      "empathy": "Yes, let's share every warm bite.",
-      "thinking": "Ah, I wonder who will enjoy these slices."
+      "empathy": "Yes, let's share every sweet bite.",
+      "thinking": "Ah, I wonder who will enjoy these pieces."
     },
     "moka_05": {
       "speaker": "moka",
-      "empathy": "Yes, let's make that many.",
-      "thinking": "Ah, what rich aroma will fill the oven today."
+      "empathy": "Yes, let's shape that many.",
+      "thinking": "Ah, what aroma will fill the hearth today."
     },
     "moka_06": {
       "speaker": "moka",
-      "empathy": "Thank you, your words warm my heart.",
-      "thinking": "Ah, you see that kind of story in the cookies too."
+      "empathy": "Okay, I'll keep that in mind for the next batch.",
+      "thinking": "Ah, so that's how they look to you."
     },
     "interlude_2_01": {
       "speaker": "player",
@@ -98,22 +98,22 @@
     "echo_01": {
       "speaker": "echo",
       "empathy": "Yes, that note is worth sending along.",
-      "thinking": "Those words will become part of this book's story."
+      "thinking": "Those words will become part of this stone's story."
     },
     "echo_02": {
       "speaker": "echo",
-      "empathy": "Good, let's check that section first.",
-      "thinking": "I wonder what records await us there."
+      "empathy": "Good, let's check there first.",
+      "thinking": "I wonder what records wait for us there."
     },
     "echo_03": {
       "speaker": "echo",
       "empathy": "Yes, that spot has a meaning of its own.",
-      "thinking": "I wonder how the notebook will be read there."
+      "thinking": "I wonder how the song will be read there."
     },
     "echo_04": {
       "speaker": "echo",
       "empathy": "Good, that arrangement works nicely.",
-      "thinking": "I wonder which book will catch someone's eye."
+      "thinking": "I wonder which stone will catch a reader's eye."
     },
     "echo_05": {
       "speaker": "echo",
@@ -148,7 +148,7 @@
     "or_03": {
       "speaker": "or",
       "empathy": "Good. Let's hang it.",
-      "thinking": "Let's see how the bell chimes."
+      "thinking": "Let's see how the bell rings."
     },
     "or_04": {
       "speaker": "or",
@@ -158,7 +158,7 @@
     "or_05": {
       "speaker": "or",
       "empathy": "Good. Let's work on it.",
-      "thinking": "Let's see how the hook turns out."
+      "thinking": "Let's see how the hanger turns out."
     },
     "or_06": {
       "speaker": "or",
@@ -177,7 +177,7 @@
     },
     "festival_03": {
       "speaker": "moka",
-      "empathy": "Yes, that will be a cozy sight.",
+      "empathy": "Yes, that light will brighten the whole court.",
       "thinking": "Ah, I wonder whose faces that light will touch."
     },
     "festival_04": {
@@ -192,13 +192,13 @@
     },
     "gate_a": {
       "speaker": "player",
-      "empathy": "That scenery is part of my day too.",
-      "thinking": "There was a feeling like that in that scenery."
+      "empathy": "That scene is part of my day too.",
+      "thinking": "There was a feeling like that in that scene."
     },
     "gate_b": {
       "speaker": "player",
       "empathy": "It is fine to hold that dear.",
-      "thinking": "That moment can be looked at from here as well."
+      "thinking": "That moment can be seen this way as well."
     },
     "gate_c": {
       "speaker": "player",

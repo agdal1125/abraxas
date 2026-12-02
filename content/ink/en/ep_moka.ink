@@ -1,68 +1,69 @@
 -> END
 
 === moka_meet ===
-The bakery is full of a warm, toasty smell.
-Moka: Welcome. I could use a hand right now.
-Moka: Freshly baked walnut bread! Could you take it to the workshop?
-Moka: I checked the basket. Which path will you take?
-* [Run up the steep shortcut to deliver it warm # item:moka_01 # pick:a]
+The hearth is full of a soft, cozy warmth.
+Pomu: Welcome. I could use a hand right now.
+Pomu: Freshly warmed dream seeds. Could you take them to the Anvil of Time?
+Pomu: There are two paths up the hill. Which one will you take?
+* [Run up the steep shortcut to deliver them warm # item:moka_01 # pick:a]
 -> END
-* [Take the gentler path to keep it from getting crushed # item:moka_01 # pick:b]
+* [Take the gentler path to keep them from getting crushed # item:moka_01 # pick:b]
 -> END
 
 === moka_delivered ===
-Tasting Guide: Moka's walnut bread? A snack for the workshop?
-Tasting Guide: I'll share it out with the workers. Thank you!
+Hearth Sprite: Pomu's dream seeds? A snack for the Anvil Sprites?
+Hearth Sprite: I'll share them out at the anvil. Thank you!
 -> END
 
 === moka_reservation ===
-A regular came for bread they ordered.
-The ledger lists a different kind of loaf.
-Moka: What should we do?
-* [Check the order with them # item:moka_02 # pick:a]
+A regular spirit came for the cloud sweets they were promised.
+The promise slate names a different kind.
+Pomu: What should we do?
+* [Check the promise slate with them # item:moka_02 # pick:a]
 -> END
-* [Reassure them and give them the bread they asked for # item:moka_02 # pick:b]
+* [Reassure them and give them the sweets they asked for # item:moka_02 # pick:b]
 -> END
 
 === moka_choose_display ===
-Moka: Would you help with the display? How should we arrange it?
+Pomu: Would you fill the display shelf? How should we arrange it?
 * [Stack one layer safely # item:moka_03 # pick:a]
 -> END
-* [Try a taller three-layer display # item:moka_03 # pick:b]
+* [Go for an eye-catching three-layer display # item:moka_03 # pick:b]
 -> END
 
 === moka_arrange ===
-Moka: Take your time.
+Pomu: Take your time.
 -> END
 
 === moka_share ===
-Moka: The display is all set. Thank you.
-Moka: How should we share what is left?
-* [Offer it first to a tired neighbor # item:moka_04 # pick:a]
+Pomu: The shelf is all set. Thank you.
+Pomu: How should we share the cloud sweets that are left?
+* [Offer them first to a tired little spirit # item:moka_04 # pick:a]
 -> END
 * [Cut equal portions for everyone # item:moka_04 # pick:b]
 -> END
 
 === moka_order ===
-Moka: Time to bake evening pies. How much should we make?
-* [Bake extra for a possible rush # item:moka_05 # pick:a]
+Pomu: I still need to shape star-honey sweets for the Night.
+Pomu: How many should we make?
+* [Make twice as many to make the most of the crowd # item:moka_05 # pick:a]
 -> END
-* [Bake the reserved amount to avoid waste # item:moka_05 # pick:b]
+* [Make the promised amount to avoid waste # item:moka_05 # pick:b]
 -> END
 
 === moka_feedback ===
-Moka: These blossom cookies tilted slightly in the oven.
-Moka: How do they look to you?
+Pomu: These star-flower sweets puffed up, but they tilted a little.
+Pomu: How do they look to you?
 * [Point out what may have caused the tilt # item:moka_06 # pick:a]
 -> END
-* [Praise the care and delicious aroma # item:moka_06 # pick:b]
+* [Praise the care and the sweet aroma # item:moka_06 # pick:b]
 -> END
 
 === moka_report ===
-Moka: That's everything for today. You gave me room to breathe.
+Pomu: That's everything for today. You gave me room to breathe.
 -> END
 
 === moka_completed ===
-Moka: Thank you so much. The smell will reach the square.
-Moka: I'll save you a fresh one for the festival.
+Pomu: Thank you so much. The warmth will reach the court.
+Pomu: I'll save you a freshly warmed one for the Night.
 -> END

@@ -1,20 +1,20 @@
 {
   "title": {
     "name": "Abraxas",
-    "subtitle": "You wake up in a strange village with no memory",
+    "subtitle": "Wake from the egg called “I” and find the shape of your own cosmos",
     "start": "Start",
     "language": "한국어"
   },
   "intent": {
-    "text": "Even without memories, your steps lead somewhere.\nIn this village, there is no one to impress.\nStay a while, and go where your heart leads.",
+    "text": "A thin crack runs through the egg you slept in for so long.\nIn this sanctum, there is no one to impress.\nWalk where your heart leans, and your cosmos will take shape.",
     "prompt": "Tap the screen to continue"
   },
   "howTo": {
     "moveTouch": "Drag in the lower left to walk",
     "moveKeys": "Use the arrow keys or WASD to walk",
-    "examine": "Tap people and things to look closer",
-    "dog": "Tap the dog to pet it or call it over",
-    "visit": "Visit the villagers and hear their requests",
+    "examine": "Tap spirits and things to look closer",
+    "dog": "Tap the little star-fox spirit beside you to call them close",
+    "visit": "Visit the guardians and hear their requests",
     "choose": "Pick whichever feels right to you.\nYou can't take a choice back, but there are no right answers."
   },
   "installGuide": {
@@ -33,14 +33,14 @@
     ]
   },
   "hub": {
-    "prompt": "Who will you visit next?"
+    "prompt": "Which guardian will you visit next?"
   },
   "names": {
     "player": "You",
-    "postman": "Mail Carrier",
+    "postman": "Threshold Wisp",
     "dogUnknown": "???",
     "demi": "Demi",
-    "village": "Dori Village"
+    "village": "Astral Sanctum"
   },
   "nameInput": {
     "prompt": "What name should I call you by?",
@@ -55,18 +55,28 @@
     "skip": "Skip",
     "mute": "Mute",
     "unmute": "Unmute",
-    "fallback": "You wake up in the meadow. A small white dog is by your side."
+    "fallback": "You wake from an egg above the sea of mirrors. A small star-fox spirit glows softly beside you."
   },
   "festival": {
     "companion": {
-      "lumi": "Walk with Lumi",
-      "moka": "Walk with Moka",
-      "echo": "Walk with Echo",
-      "or": "Walk with Or"
+      "lumi": "Walk with Sola",
+      "moka": "Walk with Pomu",
+      "echo": "Walk with Selen",
+      "or": "Walk with Tors"
     }
   },
   "confession": {
-    "targetPrompt": "Choose who to share your feelings with.",
+    "auraPrompt": "What light does the one you long for carry?",
+    "aura": {
+      "shelter": "A sheltering light that holds you gently",
+      "spark": "A spark of light that leads somewhere new"
+    },
+    "bondPrompt": "What orbit would you like to trace together?",
+    "bond": {
+      "mirror": "A mirror orbit, reflecting and growing alike",
+      "horizon": "A horizon orbit, widening each other's worlds"
+    },
+    "targetPrompt": "Choose the guardian whose starlight you wish to breathe beside.",
     "reasonPrompt": "Why were you drawn to them?",
     "reason": {
       "similar": "Because they are like me",
@@ -76,15 +86,15 @@
     }
   },
   "npc": {
-    "lumi": "Lumi",
-    "moka": "Moka",
-    "echo": "Echo",
-    "or": "Or"
+    "lumi": "Sola",
+    "moka": "Pomu",
+    "echo": "Selen",
+    "or": "Tors"
   },
-  "questNpc": { "s1j2": "Stagehand", "v1j2": "Tasting Guide", "t1p2": "Book Keeper", "s2j2": "Workshop Apprentice" },
+  "questNpc": { "s1j2": "Garland Sprite", "v1j2": "Hearth Sprite", "t1p2": "Archive Sprite", "s2j2": "Anvil Sprite" },
   "segment": {
     "interlude": "A quiet moment alone",
-    "festival": "Festival night",
+    "festival": "Night of Constellations",
     "gate": "The Gate of Memory"
   },
   "next": "Next",
@@ -92,13 +102,45 @@
   "localExperience": "Local experience: this progress is not saved on the server.",
   "continueLocal": "Continue local experience",
   "carrying": "Carrying",
-  "finishErrand": "Finish the errand",
+  "finishErrand": "Finish the request",
   "result": {
     "title": "Who you are beyond the shell",
     "cards": {
-      "self": "You",
-      "other": "The other",
-      "village": "Village"
+      "self": "My Cosmos",
+      "other": "Resonant Counterpart",
+      "village": "Desired Ideal"
+    },
+    "archetypes": {
+      "OHVG": "Dawn-Breaking Comet Deer",
+      "OHVC": "Star-Blooming Vernal Fox",
+      "OHKG": "Hearth-Keeping Sun Lion",
+      "OHKC": "Warmth-Cradling Cloud Sheep",
+      "OLVG": "Nebula-Crossing Wind Hawk",
+      "OLVC": "Light-Charting Astral Moth",
+      "OLKG": "Orbit-Forging Golden Ibex",
+      "OLKC": "Beacon-Tending Shore Crane",
+      "IHVG": "Star-Bearing Abyssal Whale",
+      "IHVC": "Dream-Walking Moon Fawn",
+      "IHKG": "Quiet-Ember Guardian Bear",
+      "IHKC": "Mist-Weaving Mirror Swan",
+      "ILVG": "Night-Gazing Star Owl",
+      "ILVC": "Memory-Threading Galaxy Egret",
+      "ILKG": "Time-Tempering Bronze Tortoise",
+      "ILKC": "Stillness-Keeping Crystal Lynx"
+    },
+    "gateAlignment": {
+      "matched": "The self you named at the gate and the path your steps took traced the same orbit.",
+      "shifted": "At the gate you named “{gate}”; your steps leaned toward “{walk}.” Where the two lights cross, you grow wider."
+    },
+    "resonance": {
+      "guardianLabel": "The guardian who resonates with you",
+      "counterpartLabel": "An archetype to pair with your cosmos"
+    },
+    "ideal": {
+      "portraitLabel": "The one you long for",
+      "chosenLabel": "The guardian you chose to walk beside",
+      "aligned": "Your heart reached for {chosen}, and your natural resonance is {resonant}. The two orbits overlap as one.",
+      "crossed": "Your natural resonance is {resonant}; your heart reaches toward {chosen}. Crossing starlight widens your cosmos."
     },
     "reflection": {
       "similar": "In what ways do we mirror each other?",
@@ -106,10 +148,10 @@
       "both": "How do our similarities and differences blend?",
       "unsure": "What remains at the end of being drawn in?"
     },
-    "first": "First Self",
+    "first": "Your first recorded cosmos",
     "continueEnding": "To the final scene",
     "poles": {
-      "A": { "plus": "Recharged by being around people", "minus": "Recharged by time alone" },
+      "A": { "plus": "Recharged by being around others", "minus": "Recharged by time alone" },
       "B": { "plus": "Checks the heart first", "minus": "Checks the facts first" },
       "C": { "plus": "Drawn to new paths", "minus": "Cherishes the familiar" },
       "D": { "plus": "Jumps in for what can be gained", "minus": "Weighs what could be lost" }
@@ -125,15 +167,16 @@
     "valueNames": { "자율": "Independence", "자극": "Excitement", "즐거움": "Enjoyment", "성취": "Achievement", "영향력": "Influence", "안전": "Security", "조화": "Harmony", "전통": "Tradition", "박애": "Caring", "보편": "Fairness" },
     "moments": { "open": "The moments behind this", "title": "The moments you chose", "boundary": "Both sides of you showed here.", "back": "Back" },
     "change": {
-      "deepened": "More than ever: {from}.",
-      "steady": "Still the same: {from}.",
-      "wavering": "{from}, and now also listening to this: {to}.",
-      "turned": "At first: {from}. Now closer to this: {to}."
+      "deepened": "{name} today: “{from}” grew even deeper.",
+      "steady": "{name} today: still “{from}.”",
+      "wavering": "{name} today: once “{from},” now also open to “{to}.”",
+      "turned": "{name} today: began as “{from},” now closer to “{to}.”"
     }
   },
-  "map": { "open": "Map", "title": "Village map", "here": "You are here", "target": "Places to go", "zones": { "plaza": "Plaza", "bakery": "Bakery", "library": "Library", "smithy": "Smithy", "lake": "Lakeside", "entrance": "Entrance", "gate": "Gate of Memory" } },
+  "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
   "hud": {
-    "goal": { "hub": "Find someone to help with the festival", "character": "Find the person waiting for you", "quest": "Find the villager who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by the lake", "festival": "Head to the plaza", "gate": "Head to the Gate of Memory" },
+    "goal": { "hub": "Find a guardian preparing the Night of Constellations", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Head to the Gate of Memory" },
+    "resonanceChime": "✦ A quiet resonance settles in the stars",
     "settings": "Settings", "close": "Close", "language": "Language", "largeText": "Large text", "sound": "Sound", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Start over", "confirm": "Erase your progress and start over?", "cancel": "Cancel", "share": "Share",
     "howTo": "How to play", "credits": "Credits", "creditsMusic": "Music: The Day We Smiled (60s Edit) — HoneyTune, Internet Archive", "creditsSounds": "Sound effects use CC0 materials.", "creditsList": "Full sound effects list", "back": "Back",
     "fragments": "Memory fragments {n}/{max}", "fragmentFound": "Found a memory fragment ({n}/{max})", "fragmentsGate": "Memory fragments gathered so far", "fragmentsContinue": "Tap to continue"

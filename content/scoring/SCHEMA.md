@@ -63,6 +63,9 @@
 정책 수치를 코드 대신 데이터로 둔다. 값은 `game-design-policy.md`와 같아야 하고 `check-scoring.mjs`가 확인한다.
 
 - `scoreLimit`: 플레이어·NPC 성향 범위(±100), `tieThreshold`: 경계 구간과 수식어 기준(10)
-- `npcStep`: NPC 성향 이동 폭(20), `affinityStart`·`affinityGain`·`affinityMin`·`affinityMax`: 호감도 시작(20)·일치 시 증가(+12)·범위(0~100)
-- `affinityThinkingGain`: 불일치 시 호감도 증가(+4)
-- `errandAffinityGain`: 담당 심부름 완료 시 호감도 증가(+8). 서버가 검증한 완료 사건을 회차당 한 번 합산하고 기존 범위로 제한한다.
+- `npcStep`: NPC 성향 이동 폭(20), `affinityStart`·`affinityGain`·`affinityMin`·`affinityMax`: 내부 공명치 시작(20)·일치 시 증가(+12)·범위(0~100)
+- `affinityThinkingGain`: 불일치 시 내부 공명치 증가(+4)
+- `errandAffinityGain`: 담당 의식 완료 시 내부 공명치 증가(+8). 서버가 검증한 완료 사건을 회차당 한 번 합산하고 기존 범위로 제한한다.
+- `festivalAffinityGain`: 성좌의 밤 동행 가산치(+10)
+- `resonanceThemeWeight`·`resonanceMainWeight`·`resonanceAuxWeight`: 제2거울(나와 어울리는 상대) 정수 가중치 — 신수 주제 축(3), 비주제 주축(2), 보조축 E(1)
+- `resonanceContrastThreshold`: 제2거울 상보 원형(`resonantType`) 산출 시 A·D축 반대 극 전환 절댓값 기준(36)

@@ -96,9 +96,9 @@ export class Village {
   private ready = false;
   readonly whenReady: Promise<void>;
   private auto?: { id: string; path: Vec2[]; best: number; stalled: number };
-  private nearbyMarker = this.ring("#BFE3F2", .38);
+  private nearbyMarker = this.ring("#9CE8F2", .44);
   private tapMarker = createTapRing();
-  private destinationMarker = this.ring("#FFF6E9", .55);
+  private destinationMarker = this.ring("#FFF6D6", .62);
   private tapAge = Infinity;
   private portrait = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
@@ -119,10 +119,10 @@ export class Village {
     draco.setDecoderPath(`${import.meta.env.BASE_URL}assets/abraxas/decoders/`); draco.setWorkerLimit(1); this.loader.setDRACOLoader(draco);
     // Nothing moves the scene root. Left on auto-update it would force a full matrix pass over every descendant each frame.
     this.scene.matrixAutoUpdate = false;
-    this.scene.fog = new THREE.Fog("#eae3f7", 19, 40);
+    this.scene.fog = new THREE.Fog("#2D2552", 20, 42);
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.NoToneMapping;
-    this.renderer.domElement.style.background = "linear-gradient(to bottom, #eae3f7 0%, #d8d0f0 38%, #f3d5c5 72%, #94d2cb 100%)";
+    this.renderer.domElement.style.background = "linear-gradient(to bottom, #1E1B38 0%, #4B3F72 40%, #8B6FA8 74%, #4A7C89 100%)";
     app.append(this.renderer.domElement);
     this.effects = new DreamEffects(this.scene, map.props, map.zones.lake);
     const loading: Promise<unknown>[] = [this.ground()];
@@ -176,7 +176,7 @@ export class Village {
       performance.measure("village:prepare", "village:start", "village:ready");
     }).catch(error => {
       console.error("Village assets failed to load", error); this.enabled = false;
-      const message = document.createElement("div"); message.textContent = "마을을 불러오지 못했어요. 새로고침해 주세요."; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#fff8ec", color: "#3b2a22", zIndex: "1000" }); app.append(message);
+      const message = document.createElement("div"); message.textContent = "성소를 불러오지 못했어요. 새로고침해 주세요."; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
       throw error;
     });
     window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
@@ -202,6 +202,7 @@ export class Village {
     const wasGathered = this.gathered;
     this.gathered = scene === "confession" || scene === "ending";
     this.postman.visible = scene === "entrance";
+    this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
     this.positionResidents();
     const spot = map.zones["ending-player"];
     if (this.gathered && !wasGathered && spot) { this.player.position.set(spot.x, 0, spot.z); this.cameraTarget.copy(this.player.position); }
@@ -584,7 +585,7 @@ export class Village {
     const polygon = (points: Vec2[]) => points.map(point => new THREE.Vector2(point.x, -point.z));
     const shape = new THREE.Shape(polygon(map.bounds.outer));
     for (const hole of map.bounds.holes) shape.holes.push(new THREE.Path(polygon(hole)));
-    const ground = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: "#6BCB6B", side: THREE.DoubleSide }));
+    const ground = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshStandardMaterial({ color: "#52647A", side: THREE.DoubleSide }));
     ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; this.scene.add(ground);
   }
   private load(key: string): Promise<GLTF> {
@@ -615,7 +616,7 @@ export class Village {
     if (key === "player") whitenPlayer(object);
     object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
     const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64; const ctx = canvas.getContext("2d")!;
-    const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 32); gradient.addColorStop(0, "rgba(55,38,42,.26)"); gradient.addColorStop(1, "rgba(55,38,42,0)");
+    const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 32); gradient.addColorStop(0, "rgba(26,20,48,.34)"); gradient.addColorStop(1, "rgba(26,20,48,0)");
     ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
     const shadow = new THREE.Mesh(new THREE.PlaneGeometry(.55, .55), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false }));
     shadow.rotation.x = -Math.PI / 2; shadow.position.y = .012; parent.add(shadow);

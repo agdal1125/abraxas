@@ -4,4 +4,5 @@
 .moka-grid.moka-low { grid-template-columns: repeat(6, minmax(0, 1fr)); }
 .moka-grid.moka-high { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .moka-board button { min-height: 48px; padding: 4px 6px; }
-.moka-board button[aria-pressed="true"] { outline: 3px solid var(--marker); outline-offset: -6px; }
+/* A picked piece is marked with starlight gold, never with a guardian colour. */
+.moka-board button[aria-pressed="true"] { outline: 3px solid var(--star); outline-offset: -6px; }

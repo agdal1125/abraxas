@@ -86,3 +86,6 @@
 - git · 중첩 저장소를 `git add`하면 파일 없이 gitlink만 커밋되고, 안쪽 `.git`이 깨지면 바깥 `git status`도 실패 → 작업 폴더를 커밋하기 전에 안쪽 `.git` 유무 확인 (2026-11-07)
 - E2E · 다른 브랜치의 E2E가 통과로 나왔는데 실제로는 엉뚱한 브랜치에서 돌았음 → 대상 브랜치가 다른 worktree에 잡혀 있어 `git checkout`이 실패했고 스크립트가 계속 진행함 → 체크아웃이 실패하면 멈추고, 돌리기 전에 HEAD와 그 브랜치에만 있는 파일을 출력해 확인한다. 브랜치가 잡혀 있으면 `git checkout --detach origin/<브랜치>`를 쓴다 (2026-11-17)
 - 협업 · 쌓인 PR을 아래부터 squash로 넣기 → 아래 PR을 넣은 뒤 `git diff --quiet origin/main <아래 브랜치 끝>`으로 트리가 같은지 확인하고, 위 브랜치에서 `git merge -s ours origin/main`으로 main을 기록한 다음 base를 main으로 바꿔 CI를 다시 돌린다. 트리가 다르면 멈추고 손으로 푼다 (2026-11-17)
+- 아트·렌더 · 지형(`terrain.glb`) 정점 색을 초록 들판에서 황혼 이끼색(`#557082`~`#676694`)으로 바꿨더니 절차적 잔디(`nature-grass.ts`)가 사라짐 → 잔디 산포 함수가 `g > r && g > b` 녹색 우세만 땅으로 판정했음 → 황혼 이끼 정점 색 범위를 함께 판정하도록 `groundCover()`를 갱신한다 (2026-12-02)
+- 영상·아트 · Blender에서 회전 힌지(`Empty`)에 자식을 붙일 때 `view_layer.update()` 전에 `hinge.matrix_world.inverted()`를 쓰면 단위 행렬이 반환돼 알 꽃잎 아귀가 벌어짐 → 회전 힌지 기준 로컬 좌표를 해석적으로 계산해 0.008 rad 겹침 여유를 두고 첫 정지 프레임 렌더로 아귀를 먼저 확인한다 (2026-12-02)
+- E2E · H.264 영상이 실제로 들어 있는 상태에서 `.cinematic`이 열리면 하네스가 첫 버튼(`play`)을 반복 클릭해 재생·일시정지를 토글하고, 최신 Chrome은 `on_device_model/public/cpp/service_client.cc` 백그라운드 로그를 stderr로 남김 → 시네마틱에서는 `data-action="skip"`을 우선 선택하고 해당 Chrome 내부 서비스 로그만 `stderrClassifier` 경고로 분류한다 (2026-12-02)

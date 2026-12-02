@@ -49,7 +49,7 @@ export class GroundSampler {
       for (let k = 0; k < 3; k++) {
         const vertex = index ? index.getX(t + k) : t + k;
         p[k]!.fromBufferAttribute(position, vertex).applyMatrix4(mesh.matrixWorld);
-        c[k] = color ? [color.getX(vertex), color.getY(vertex), color.getZ(vertex)] : [.2, .36, .14];
+        c[k] = color ? [color.getX(vertex), color.getY(vertex), color.getZ(vertex)] : [.09, .16, .22];
       }
       const [a, b, d] = p as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
       const det = (b.z - d.z) * (a.x - d.x) + (d.x - b.x) * (a.z - d.z);
@@ -64,7 +64,7 @@ export class GroundSampler {
         if (y <= this.top[cell]!) continue;
         const r = w0 * c[0]![0]! + w1 * c[1]![0]! + w2 * c[2]![0]!, g = w0 * c[0]![1]! + w1 * c[1]![1]! + w2 * c[2]![1]!, bl = w0 * c[0]![2]! + w1 * c[1]![2]! + w2 * c[2]![2]!;
         this.top[cell] = y;
-        this.kind[cell] = y <= -.012 ? 3 : g > r * 1.15 && g > bl * 1.3 ? 1 : 2;
+        this.kind[cell] = y <= -.012 ? 3 : groundCover(r, g, bl) ? 1 : 2;
         this.rgb[cell * 3] = Math.min(255, r * 255); this.rgb[cell * 3 + 1] = Math.min(255, g * 255); this.rgb[cell * 3 + 2] = Math.min(255, bl * 255);
       }
     }
@@ -107,8 +107,17 @@ export class GroundSampler {
   waterDistance(x: number, z: number): number { const i = this.at(x, z); return i < 0 ? 0 : this.toWater[i]!; }
   edgeDistance(x: number, z: number): number { const i = this.at(x, z); return i < 0 ? 0 : this.toEdge[i]!; }
   height(x: number, z: number): number { const i = this.at(x, z); return i >= 0 ? this.top[i]! : 0; }
-  color(x: number, z: number, into: THREE.Color): THREE.Color { const i = this.at(x, z); return i < 0 ? into.setRGB(.2, .36, .14) : into.setRGB(this.rgb[i * 3]! / 255, this.rgb[i * 3 + 1]! / 255, this.rgb[i * 3 + 2]! / 255); }
+  color(x: number, z: number, into: THREE.Color): THREE.Color { const i = this.at(x, z); return i < 0 ? into.setRGB(.09, .16, .22) : into.setRGB(this.rgb[i * 3]! / 255, this.rgb[i * 3 + 1]! / 255, this.rgb[i * 3 + 2]! / 255); }
   get bounds(): { minX: number; minZ: number; maxX: number; maxZ: number } { return { minX: this.minX, minZ: this.minZ, maxX: this.minX + this.cols * this.cell, maxZ: this.minZ + this.rows * this.cell }; }
+}
+
+/**
+ * Whether a terrain colour (linear) is the planted ground rather than a path, shell rim, or stone. The moonlit moss is
+ * dark and led by green or blue; star-sand paths and eggshell are pale, and bare soil is led by red. `paintGround`
+ * applies the same rule in the terrain shader.
+ */
+export function groundCover(r: number, g: number, b: number): boolean {
+  return Math.max(g, b) > r * 1.15 && Math.max(r, g, b) < .42;
 }
 
 /** True when a point is inside (or within `margin` of) any collision shape. Used to keep grass out of walls and props. */
@@ -150,13 +159,15 @@ export class Obstacles {
 }
 
 const BLADES = 6;
-export const TINTS = ["#4a9a40", "#58a84a", "#66b252", "#4f9e5a", "#74b955"].map(hex => new THREE.Color(hex));
+// Teal, silver-blue and lavender blades sitting on the terrain's moss (#557082, #676694, #4E7A87): the root shade
+// drops below the ground colour and the tip rises a little above it, so the field reads as texture, not as a new colour.
+export const TINTS = ["#4f7482", "#587c8c", "#66689a", "#4a7a84", "#6f7aa6"].map(hex => new THREE.Color(hex));
 
 // One flat triangle per blade: dark at the root, bright at the tip. Wind bends the tips in the vertex shader.
 // Blades stay ankle-high (a character is about .6 tall) so feet remain visible on the ground.
 export function tuftGeometry(): THREE.BufferGeometry {
   const random = seeded(7), positions: number[] = [], colors: number[] = [], normals: number[] = [];
-  const push = (x: number, y: number, z: number, shade: number) => { positions.push(x, y, z); colors.push(shade, shade, shade * .92); normals.push(0, 1, 0); };
+  const push = (x: number, y: number, z: number, shade: number) => { positions.push(x, y, z); colors.push(shade * .95, shade, shade); normals.push(0, 1, 0); };
   for (let blade = 0; blade < BLADES; blade++) {
     const angle = random() * Math.PI * 2, spread = .045 * Math.sqrt(random()), ox = Math.cos(angle) * spread, oz = Math.sin(angle) * spread;
     const yaw = random() * Math.PI, c = Math.cos(yaw), s = Math.sin(yaw);

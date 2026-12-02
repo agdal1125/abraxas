@@ -9,7 +9,7 @@ import { watchErrors } from "./net/events";
 const app = document.querySelector<HTMLElement>("#app")!;
 const loading = document.createElement("div");
 loading.className = "loading-screen"; loading.setAttribute("role", "status");
-loading.textContent = "마을을 불러오는 중이에요"; app.append(loading);
+loading.textContent = "성소를 불러오는 중이에요"; app.append(loading);
 const rotate = document.createElement("div");
 rotate.className = "rotate-notice"; rotate.setAttribute("role", "status");
 rotate.textContent = "기기를 가로로 돌려 주세요"; document.body.append(rotate);

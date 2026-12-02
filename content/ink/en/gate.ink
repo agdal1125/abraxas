@@ -1,46 +1,46 @@
 -> gate_intro
 
 === gate_intro ===
-At the village edge, the Gate of Memory stands open, as the mail carrier said.
-The memory shards glow faintly against the door.
-The dog stops before the gate and watches you quietly.
+The Gate of Memory stands open at the sanctum's edge, as the Wisp foretold.
+Scattered eggshell shards have gathered around it, glimmering.
+The little star-fox spirit stops before the gate and watches quietly.
 You: Wait for me just a moment.
 -> END
 
 === gate_a ===
-A scene rises to fill your heart at day's end.
-You: What scene stays with me?
-* [A square alive with friends and laughter # item:gate_a # pick:a]
+From within the gate, the first question rings out.
+At the end of a long day, what scene fills your heart?
+* [A court alive with friends and laughter # item:gate_a # pick:a]
 -> END
-* [A quiet lakeside moment to yourself # item:gate_a # pick:b]
+* [A quiet moment by Mirror Lake to yourself # item:gate_a # pick:b]
 -> END
 
 === gate_b ===
-A difficult choice flits across your thoughts.
-You: What did I hold onto in that moment?
+The second question brushes past the shards.
+Facing a hard choice, what do you hold onto?
 * [Care for the feelings of those involved # item:gate_b # pick:a]
 -> END
-* [Clear values and fair rules for everyone # item:gate_b # pick:b]
+* [Clear principles and fair rules for everyone # item:gate_b # pick:b]
 -> END
 
 === gate_c ===
-The road ahead shimmers before you.
-You: What kind of road awaits me?
-* [A new view beyond an unexplored alley # item:gate_c # pick:a]
+The third question drifts between the shards.
+On the road ahead, which view calls to you?
+* [A new view beyond an unexplored star path # item:gate_c # pick:a]
 -> END
 * [A familiar place that welcomes you back # item:gate_c # pick:b]
 -> END
 
 === gate_d ===
-Your hand tightens around the gate handle.
-You: What moves my steps forward?
+The last question. Your hand tightens on the handle.
+What moves this hand?
 * [The possibility of something wonderful beyond it # item:gate_d # pick:a]
 -> END
 * [A steady step that protects what matters # item:gate_d # pick:b]
 -> END
 
 === gate_outro ===
-A gentle breeze and warmth drift from beyond the gate.
+The gate opens, and the shards melt into light within your chest.
 You: Even if my memories aren't fully back,
 You: today was truly my own day.
 -> END

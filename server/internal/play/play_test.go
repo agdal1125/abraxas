@@ -147,7 +147,7 @@ func TestAllEpisodeOrders(t *testing.T) {
 			}
 			finish()
 			finish()
-			apply(Command{Kind: "confess", NPCID: "moka", Reason: "both"})
+			apply(Command{Kind: "confess", NPCID: "moka", IdealAura: "shelter", IdealBond: "mirror", Reason: "both"})
 			if doc.Snapshot.Segment != "result" || len(doc.Snapshot.Answers) != 42 {
 				t.Fatalf("result: %+v", doc.Snapshot)
 			}

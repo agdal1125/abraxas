@@ -1,8 +1,9 @@
 .hud-map-button { position: absolute; z-index: 5; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(62px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px; padding: 0; font-size: 14px; }
 .hud-map-button[hidden] { display: none; }
 
+/* A star chart of the sanctum. Land and sea both stay pale enough that an ink zone name keeps 4.5:1 on either. */
 .hud-menu-card.map-card { grid-template-columns: minmax(0, 1fr) 148px; gap: 12px; width: min(760px, calc(100% - 24px)); padding: 12px 12px 16px; }
-.hud-menu-card.map-card > .map-picture { grid-column: 1; display: block; width: 100%; height: 100%; max-height: calc(100dvh - 56px); background: #8FBFC9; }
+.hud-menu-card.map-card > .map-picture { grid-column: 1; display: block; width: 100%; height: 100%; max-height: calc(100dvh - 56px); background: #6FA3AE; }
 .hud-menu-card.map-card > .map-side { grid-column: 2; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
 .map-side h2 { font-size: 18px; }
 .map-side p { font-size: 14px; line-height: 1.4; }
@@ -11,16 +12,17 @@
 .map-legend { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .map-legend li { display: flex; align-items: center; gap: 8px; }
 .map-legend li::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; }
-.map-legend .is-player::before { background: var(--plank); box-shadow: 0 0 0 2px var(--wood-text); }
-.map-legend .is-target::before { background: var(--marker); box-shadow: 0 0 0 2px var(--wood); border-radius: 0; transform: rotate(45deg); }
+/* Where you are is a pale round light, where to go is a gold diamond: they differ in shape as well as colour. */
+.map-legend .is-player::before { background: var(--astral-text); box-shadow: 0 0 0 2px var(--astral); }
+.map-legend .is-target::before { background: var(--marker); box-shadow: 0 0 0 2px var(--astral); border-radius: 0; transform: rotate(45deg); }
 
-.map-land { fill: #BFD08E; stroke: #EAD9A8; stroke-width: .4; }
-.map-road { fill: none; stroke: #E8D6A6; stroke-linecap: round; stroke-linejoin: round; }
-.map-bridge { fill: var(--plank); }
-.map-tree { fill: #6F9457; }
-.map-building { fill: var(--wood); }
-.map-zone { fill: var(--ink); stroke: var(--paper); stroke-width: .3; paint-order: stroke; font: 700 1.05px var(--font-body); text-anchor: middle; }
-.map-player { fill: var(--plank); stroke: var(--wood-edge); stroke-width: .25; }
-.map-target { fill: var(--marker); stroke: var(--wood); stroke-width: .3; animation: map-target 1.2s ease-in-out infinite alternate; }
+.map-land { fill: #CFCBE6; stroke: #F2ECDD; stroke-width: .4; }
+.map-road { fill: none; stroke: #F4EFE4; stroke-linecap: round; stroke-linejoin: round; }
+.map-bridge { fill: var(--slate-edge); }
+.map-tree { fill: #7C93A8; }
+.map-building { fill: var(--astral); }
+.map-zone { fill: var(--ink); stroke: var(--slate); stroke-width: .3; paint-order: stroke; font: 700 1.05px var(--font-body); text-anchor: middle; }
+.map-player { fill: var(--astral-text); stroke: var(--astral); stroke-width: .3; }
+.map-target { fill: var(--marker); stroke: var(--astral); stroke-width: .3; animation: map-target 1.2s ease-in-out infinite alternate; }
 @keyframes map-target { to { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .map-target { animation: none; } }

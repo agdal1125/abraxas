@@ -2,6 +2,7 @@ import { expect, test, vi } from "vitest";
 import { Game } from "./game";
 import { configurePlayTransport } from "../net/plays";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
+import balanced from "../../../content/scoring/golden/balanced.json";
 import type { PlaySnapshot } from "../core/play";
 declare const __CONTENT_VERSION__: string;
 import { Compiler } from "inkjs/full";
@@ -68,24 +69,68 @@ test("a confirmed non-NPC choice shows its thinking reaction", () => {
   expect(panel.mock.calls[0]![0]).toContain(translations("ko").dialogue.reactions.prologue_01!.thinking);
 });
 
-test("result cards use the server result without displaying its codes or numbers", () => {
+test("result cards present the Three Mirrors without displaying internal codes or numbers", () => {
   const panel = vi.fn();
   const answers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: "a" }));
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", log: [] }, snapshot: { playId: "p", answers, confession: { npcId: "lumi", reason: "both", outcome: "waiting" }, result: { type: "OHVG", modifier: "today", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } }, festivalCompanion: "moka" }, panel, overlay: { querySelectorAll: () => [] } });
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", log: [] }, snapshot: { playId: "p", answers, confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome: "crossed" }, result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } }, festivalCompanion: "moka" }, panel, overlay: { querySelectorAll: () => [] } });
   for (let card = 0; card < 3; card++) game.result(card);
-  for (const call of panel.mock.calls) expect(call[0]).not.toMatch(/OHVG|ILKC|\d/);
-  expect(panel.mock.calls[0]![0]).toContain(translations("ko").ui.result.first);
-  expect(panel.mock.calls[1]![0]).toContain(translations("ko").ui.result.reflection.both);
-  expect(panel.mock.calls[0]![0]).toContain(translations("ko").ui.result.values);
+  for (const call of panel.mock.calls) expect(call[0]).not.toMatch(/OHVG|IHVC|ILKC|\d/);
+  const ko = translations("ko").ui;
+  expect(panel.mock.calls[0]![0]).toContain(ko.result.archetypes.OHVG);
+  expect(panel.mock.calls[0]![0]).toContain(ko.result.first);
+  expect(panel.mock.calls[0]![0]).toContain(ko.result.values);
+  expect(panel.mock.calls[1]![0]).toContain(ko.npc.lumi);
+  expect(panel.mock.calls[1]![0]).toContain(`${ko.npc.lumi}의 오늘:`);
+  expect(panel.mock.calls[1]![0]).not.toMatch(/\{name\}|\{from\}|\{to\}/);
+  expect(panel.mock.calls[1]![0]).toContain(ko.result.archetypes.IHVC);
+  expect(panel.mock.calls[2]![0]).toContain(ko.confession.aura.spark);
+  expect(panel.mock.calls[2]![0]).toContain(ko.confession.bond.horizon);
+  expect(panel.mock.calls[2]![0]).toContain(ko.npc.echo);
+  expect(panel.mock.calls[2]![0]).toContain(ko.result.reflection.both);
   const momentsButton = panel.mock.calls[0]![1].find((button: unknown[]) => button[2] === "result-moments");
   const pickText = data.items.find(item => item.axis === "A")!.picks.a!.text;
   const shown = panel.mock.calls.slice(0, 3).map(call => call[0]).join("\n");
   momentsButton[1]();
   const moments = panel.mock.calls[3]![0];
   expect(moments).toContain("‘");
-  expect(moments).not.toMatch(/OHVG|ILKC|\d/);
+  expect(moments).not.toMatch(/OHVG|IHVC|ILKC|\d/);
   expect(shown).not.toContain(pickText);
   expect(shown).not.toContain("‘");
+});
+
+test.each(["ko", "en"] as const)("result card 0 renders gateAlignment for matched, shifted, and uncompared boundary scores (%s)", lang => {
+  const positivePick = (item: (typeof data.items)[number] | (typeof data.tiebreakers)[number]) =>
+    (item.picks.a?.w[item.axis] ?? 0) > 0 ? "a" : "b";
+  const matchedAnswers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: positivePick(item) }));
+  const shiftedAnswers = matchedAnswers.map(entry => entry.id === "gate_a" ? { id: "gate_a", pick: entry.pick === "a" ? "b" : "a" } : entry);
+  const runCard0 = (answers: { id: string; pick: string }[]) => {
+    const panel = vi.fn();
+    const game = Object.assign(Object.create(Game.prototype), {
+      state: { lang, log: [] },
+      snapshot: {
+        playId: "p",
+        answers,
+        confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome: "crossed" },
+        result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
+      },
+      panel,
+      overlay: { querySelectorAll: () => [] },
+    });
+    game.result(0);
+    return panel.mock.calls[0]![0] as string;
+  };
+  const ui = translations(lang).ui;
+  const matchedText = runCard0(matchedAnswers);
+  const shiftedText = runCard0(shiftedAnswers);
+  const boundaryText = runCard0(balanced.log);
+
+  for (const text of [matchedText, shiftedText, boundaryText]) expect(text).not.toMatch(/\b[OI][HL][VK][GC]\b|\d|\{gate\}|\{walk\}/);
+  expect(matchedText).toContain(ui.result.gateAlignment.matched);
+  expect(shiftedText).toContain(
+    ui.result.gateAlignment.shifted.replace("{gate}", ui.result.poles.A.minus).replace("{walk}", ui.result.poles.A.plus),
+  );
+  expect(boundaryText).not.toContain(ui.result.gateAlignment.matched);
+  expect(boundaryText).not.toContain(ui.result.gateAlignment.shifted.split("{gate}")[0]!);
 });
 
 test("resuming before the name was saved asks for it again", async () => {
@@ -95,22 +140,22 @@ test("resuming before the name was saved asks for it again", async () => {
   expect(nameInput).toHaveBeenCalledOnce();
 });
 
-test.each(["accepted", "waiting"])("confession follows the server outcome %s", async outcome => {
+test.each(["aligned", "crossed"] as const)("confession sends four ideal reflection fields and follows server outcome %s", async outcome => {
   const events: string[] = [];
-  const command = vi.fn((_command: unknown, after: (result: unknown) => void) => after({ snapshot: { confession: { npcId: "echo", reason: "both", outcome } } }));
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, snapshot: { playId: "p", answers: [] }, demiRevealed: true, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, selectEnding: vi.fn().mockResolvedValueOnce("echo").mockResolvedValueOnce("both"), command, narrative: async (_file: string, knot: string) => { events.push(knot); if (knot.startsWith("confession_echo_")) throw new Error("stop"); } });
+  const command = vi.fn((_command: unknown, after: (result: unknown) => void) => after({ snapshot: { confession: { npcId: "echo", idealAura: "shelter", idealBond: "mirror", reason: "both", outcome } } }));
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, snapshot: { playId: "p", answers: [] }, demiRevealed: true, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, selectEnding: vi.fn().mockResolvedValueOnce("shelter").mockResolvedValueOnce("mirror").mockResolvedValueOnce("echo").mockResolvedValueOnce("both"), command, narrative: async (_file: string, knot: string) => { events.push(knot); if (knot.startsWith("confession_echo_")) throw new Error("stop"); } });
   await expect(game.ending()).rejects.toThrow("stop");
   expect(command).toHaveBeenCalledOnce();
-  expect(command.mock.calls[0]![0]).toEqual({ kind: "confess", npcId: "echo", reason: "both" });
+  expect(command.mock.calls[0]![0]).toEqual({ kind: "confess", npcId: "echo", idealAura: "shelter", idealBond: "mirror", reason: "both" });
   expect(events.at(-1)).toBe(`confession_echo_${outcome}`);
   expect(events.slice(0, 6)).toEqual(["walk_intro", "walk_lumi_A_steady", "walk_moka_B_steady", "walk_echo_B_steady", "walk_or_A_steady", "confession_intro"]);
 });
 
 test("the last walk is skipped once the confession is confirmed", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, snapshot: { playId: "p", answers: [], confession: { npcId: "echo", reason: "both", outcome: "waiting" } }, demiRevealed: true, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, narrative: async (_file: string, knot: string) => { events.push(knot); throw new Error("stop"); } });
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, snapshot: { playId: "p", answers: [], confession: { npcId: "echo", idealAura: "shelter", idealBond: "mirror", reason: "both", outcome: "crossed" } }, demiRevealed: true, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, narrative: async (_file: string, knot: string) => { events.push(knot); throw new Error("stop"); } });
   await expect(game.ending()).rejects.toThrow("stop");
-  expect(events).toEqual(["confession_echo_waiting"]);
+  expect(events).toEqual(["confession_echo_crossed"]);
 });
 
 test("a local choice is not confirmed when storage fails", () => {
@@ -141,12 +186,26 @@ test("dialogue focuses the actor named by the speaker", () => {
   vi.stubGlobal("document", { createElement: element });
   const focusSpeaker = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn(), focusSpeaker }, updateHud: vi.fn(), token: 0 });
-  game.panel("모카: 안녕", []);
-  game.panel("시식 안내인: 안녕", []);
-  game.panel("안녕", [], "dialogue", "s1j2");
-  game.panel("안녕", [], "dialogue", "B");
-  expect(focusSpeaker.mock.calls).toEqual([["B"], ["v1j2"], ["s1j2"], ["B"]]);
-  expect(elements.filter(node => node.className === "speaker").map(node => node.textContent)).toEqual(["모카", "시식 안내인", "무대지기", "모카"]);
+  try {
+    game.panel("포무: 안녕", []);
+    game.panel("온기 정령: 안녕", []);
+    game.panel("안녕", [], "dialogue", "s1j2");
+    game.panel("안녕", [], "dialogue", "B");
+    expect(focusSpeaker.mock.calls).toEqual([["B"], ["v1j2"], ["s1j2"], ["B"]]);
+    expect(elements.filter(node => node.className === "speaker").map(node => node.textContent)).toEqual(["포무", "온기 정령", "빛줄 정령", "포무"]);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test("episode completion displays the neutral resonance chime without hearts", () => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = "ep_lumi";
+  snapshot.lumi.phase = "report";
+  const panel = vi.fn(), world = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "ep_lumi" }, snapshot, panel, world, command: (_cmd: unknown, after: (res: unknown) => void) => after({ snapshot: { ...snapshot, episodeEnd: { npcId: "lumi", hearts: 5 } } }), residentNarrative: (_npc: string, _knot: string, after: () => void) => after() });
+  game.interactResident("lumi", "A");
+  expect(panel).toHaveBeenCalledOnce();
+  expect(panel.mock.calls[0]![0]).toBe(translations("ko").ui.hud.resonanceChime);
+  expect(panel.mock.calls[0]![0]).not.toMatch(/[♥♡]/);
 });
 
 test("Demi's displayed name changes only after the reveal", () => {

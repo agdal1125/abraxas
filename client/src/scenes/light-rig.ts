@@ -35,11 +35,30 @@ void main() {
   gl_FragColor = vec4( mix( vec3( 1. ), shade, smoothstep( .95, 2.05, n ) ), 1. );
 }`;
 
+export type LightMood = "waking" | "sanctum" | "festival" | "gate";
+
+type MoodLook = {
+  sun: string; sunIntensity: number;
+  sky: string; ground: string; skyIntensity: number;
+  /** Display-space multiplier under a drifting cloud: written straight to the canvas, so it is not a hex colour. */
+  shade: [number, number, number];
+};
+
+// A mood belongs to a chapter of the story. It never follows a choice, an answer, or who is speaking.
+// The dark ground colour keeps the wall that faces away from the sun well below the lit one, so the two visible faces
+// of every building stay apart; the sky term is strong enough that cast shadows still read on the dark moss.
+const MOODS: Record<LightMood, MoodLook> = {
+  waking: { sun: "#FFE2CF", sunIntensity: 2.3, sky: "#D2CBF4", ground: "#5A5282", skyIntensity: 1.85, shade: [.87, .87, .96] },
+  sanctum: { sun: "#FFE8D6", sunIntensity: 2.55, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: 1.7, shade: [.84, .83, .95] },
+  festival: { sun: "#FFD9A8", sunIntensity: 2.2, sky: "#9E98E0", ground: "#3A3260", skyIntensity: 1.6, shade: [.8, .8, .94] },
+  gate: { sun: "#F3E6FF", sunIntensity: 2.4, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: 1.8, shade: [.85, .86, .97] },
+};
+
 export class LightRig {
-  readonly sun = new THREE.DirectionalLight("#fff1dc", 3.05);
-  readonly sky = new THREE.HemisphereLight("#eceefc", "#f1e3d2", 1.05);
+  readonly sun = new THREE.DirectionalLight();
+  readonly sky = new THREE.HemisphereLight();
   private cloudShade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
-    uniforms: { time: { value: 0 }, shade: { value: new THREE.Color().setRGB(.9, .91, .97) } },
+    uniforms: { time: { value: 0 }, shade: { value: new THREE.Color() } },
     vertexShader: "varying vec2 ground; void main() { vec4 world = modelMatrix * vec4( position, 1. ); ground = world.xz; gl_Position = projectionMatrix * viewMatrix * world; }",
     fragmentShader: CLOUD_SHADE, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false,
   }));
@@ -49,7 +68,10 @@ export class LightRig {
   private distance = SUN_DISTANCE;
   private reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
+  private current: LightMood = "sanctum";
+
   constructor(scene: THREE.Scene) {
+    this.setMood(this.current);
     this.up.crossVectors(SUN_DIRECTION, this.right);
     this.sun.castShadow = true;
     Object.assign(this.sun.shadow.camera, { near: .5, far: 30 });
@@ -58,6 +80,17 @@ export class LightRig {
     // walls along with the ground they stand on. It runs before sprites so markers stay bright.
     this.cloudShade.rotation.x = -Math.PI / 2; this.cloudShade.scale.setScalar(80); this.cloudShade.renderOrder = -1; this.cloudShade.frustumCulled = false;
     scene.add(this.sun, this.sun.target, this.sky, this.cloudShade);
+  }
+
+  get mood(): LightMood { return this.current; }
+
+  /** Recolours the one sun, the one sky light, and the cloud shade for a chapter. The sun's direction and shadows do not change. */
+  setMood(mood: LightMood): void {
+    const look = MOODS[mood];
+    this.current = mood;
+    this.sun.color.set(look.sun); this.sun.intensity = look.sunIntensity;
+    this.sky.color.set(look.sky); this.sky.groundColor.set(look.ground); this.sky.intensity = look.skyIntensity;
+    (this.cloudShade.material.uniforms.shade!.value as THREE.Color).setRGB(...look.shade);
   }
 
   /** Fits the shadow map to what the camera can see, around the view centre that `update` receives. */

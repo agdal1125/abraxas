@@ -1,38 +1,38 @@
 {
   "objective": {
-    "locked": "Talk to Moka",
-    "choose_route": "Talk to Moka",
-    "deliver": "Deliver the bread to the workshop stand",
-    "pick_up_rest": "Pick up the basket again",
-    "reservation": "Meet the customer outside the bakery",
-    "reservation_action": "Sort out the reservation",
+    "locked": "Talk to Pomu",
+    "choose_route": "Talk to Pomu",
+    "deliver": "Bring the dream seeds to the Anvil of Time stone",
+    "pick_up_rest": "Pick up the warmth basket again",
+    "reservation": "Meet the regular spirit at the hearth",
+    "reservation_action": "Sort out the promise mix-up",
     "choose_display": "Choose how to arrange the display",
-    "arrange": "Place each bread on a matching shape",
-    "share": "Share the remaining bread",
-    "share_action": "Put the tasting bread where you chose",
-    "order": "Prepare dough for the festival",
+    "arrange": "Warm the cloud sweets on the star-fire hearth",
+    "share": "Share the leftover cloud sweets",
+    "share_action": "Put the shared sweets where you chose",
+    "order": "Prepare sweet dough for the Night",
     "order_action": "Prepare the amount of dough you chose",
-    "feedback": "Talk with Moka about the cookies",
+    "feedback": "Talk with Pomu about the star-flower sweets",
     "report": "Finish talking about the errand",
-    "completed": "You finished Moka's errand"
+    "completed": "You finished Pomu's errand"
   },
   "items": {
     "empty": "Empty hands",
-    "basket": "Walnut bread basket",
-    "moka-basket-source": "Walnut bread basket",
-    "moka-rest": "Basket stand",
-    "moka-workshop-dropoff": "Workshop stand",
-    "moka-ledger": "Reservation ledger",
-    "moka-reservation-bread": "Bread for the customer",
-    "customer": "Reservation customer",
-    "tastingGuide": "Tasting guide",
-    "moka-tired-neighbor": "Tired neighbor",
-    "moka-tasting-plate": "Tasting plate",
-    "moka-dough-double": "Extra dough preparation bundle",
-    "moka-dough-reserved": "Reserved dough preparation bundle",
-    "walnut": "Walnut bread",
-    "roll": "Round bread",
-    "flower": "Flower-shaped bread"
+    "basket": "Dream seed warmth basket",
+    "moka-basket-source": "Dream seed warmth basket",
+    "moka-rest": "Basket stone",
+    "moka-workshop-dropoff": "Anvil of Time stone",
+    "moka-ledger": "Promise slate",
+    "moka-reservation-bread": "Cloud sweets for the regular",
+    "customer": "Regular spirit",
+    "tastingGuide": "Hearth Sprite",
+    "moka-tired-neighbor": "Tired little spirit",
+    "moka-tasting-plate": "Sharing plate",
+    "moka-dough-double": "Extra star-honey dough",
+    "moka-dough-reserved": "Promised star-honey dough",
+    "walnut": "Dream seed sweet",
+    "roll": "Round cloud sweet",
+    "flower": "Star-flower cloud sweet"
   },
   "puzzle": {
     "hint": "Hint",
@@ -48,9 +48,9 @@
     "early": "A bit early. Try again!",
     "late": "A little late. Try again!",
     "marks": [],
-    "title": "Bake the bread",
+    "title": "Warm the cloud sweets",
     "howto": "Take it out when the needle is in the gold band.",
-    "cleared": "Golden brown!",
+    "cleared": "Warm and just right!",
     "round": "{n}/{total}"
   },
   "status": {
@@ -62,6 +62,6 @@
     "invalidResponse": "Couldn't verify the saved progress. Please restart the game later.",
     "version": "Load the new version to continue.",
     "otherTab": "We loaded the progress from your other screen.",
-    "wrongItem": "That isn't the bread to deliver here."
+    "wrongItem": "Those aren't the sweets for this spot."
   }
 }

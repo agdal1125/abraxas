@@ -91,9 +91,9 @@ test("only the first current-play lookup can return the expected 404", () => {
 
 test("only the exact missing cinematic can return 404", () => {
   const classify = responseClassifier();
-  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v3.mp4", 404), "expected");
+  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v4.mp4", 404), "expected");
   assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/other.mp4", 404), "abnormal");
-  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v3.mp4?other=1", 404), "abnormal");
+  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v4.mp4?other=1", 404), "abnormal");
 });
 
 test("only the known Three.js software renderer warning is nonfatal", () => {
@@ -115,6 +115,9 @@ test("only the exact known stderr diagnostics become warnings", () => {
   const edge = "[123:456:1102/120000.000:ERROR:chrome/browser/task_manager/providers/fallback_task_provider.cc:123] Every renderer should have at least one task provided by a primary task provider.";
   assert.equal(stderrClassifier("browser", edge), "warning");
   assert.equal(stderrClassifier("browser", edge.replace("fallback_task_provider.cc", "other.cc")), "error");
+  const onDevice = "[42076:42604:1202/202006.121:ERROR:services\\on_device_model\\public\\cpp\\service_client.cc:37] Unexpected on_device_model service disconnect; reason: 0, description: ";
+  assert.equal(stderrClassifier("browser", onDevice), "warning");
+  assert.equal(stderrClassifier("browser", onDevice.replace("service_client.cc", "other.cc")), "error");
   assert.equal(stderrClassifier("browser", "[123:456:ERROR:extensions/loader.cc:12] missing host extension"), "error");
 });
 

@@ -2,9 +2,9 @@ import { clamp } from "../clamp";
 
 const axes = ["A", "B", "C", "D", "E"] as const;
 type Axis = typeof axes[number];
-type Scores = Record<Axis, number>;
+export type Scores = Record<Axis, number>;
 type Item = { id: string; axis: Axis; npc?: string | null; picks: Record<string, { w: Partial<Scores>; values?: string[] }> };
-type Rules = { scoreLimit: number; tieThreshold: number; npcStep: number; affinityStart: number; affinityGain: number; affinityThinkingGain: number; errandAffinityGain: number; affinityMin: number; affinityMax: number; festivalAffinityGain: number; confessionThreshold: number };
+type Rules = { scoreLimit: number; tieThreshold: number; npcStep: number; affinityStart: number; affinityGain: number; affinityThinkingGain: number; errandAffinityGain: number; affinityMin: number; affinityMax: number; festivalAffinityGain: number; resonanceThemeWeight: number; resonanceMainWeight: number; resonanceAuxWeight: number; resonanceContrastThreshold: number };
 export type Data = { items: Item[]; tiebreakers: Item[]; npcs: { id: string; start: Scores; themeAxes: ("A" | "B" | "C" | "D")[] }[]; rules: Rules };
 export type Input = { playId: string; log: { id: string; pick: string }[]; completedErrands?: string[] };
 
