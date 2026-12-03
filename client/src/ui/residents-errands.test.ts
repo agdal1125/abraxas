@@ -2,25 +2,23 @@ import { expect, test, vi } from "vitest";
 import lumi from "../../../content/quests/fixtures/lumi-errand.json";
 import echo from "../../../content/quests/fixtures/echo-errand.json";
 import or from "../../../content/quests/fixtures/or-errand.json";
-import { transitionLumi } from "../core/lumi-errand";
-import { transitionEcho } from "../core/echo-errand";
-import { transitionOr } from "../core/or-errand";
+import snapshots from "../../../content/quests/fixtures/errand-snapshots.json";
 import type { Command, PlaySnapshot } from "../core/play";
 import { residentCommand, type Resident } from "./residents-errands";
 
 test("each fixture action uses the confirmed target and action kind", () => {
-  const cases = [["lumi", lumi, transitionLumi], ["echo", echo, transitionEcho], ["or", or, transitionOr]] as const;
-  for (const [npc, fixture, transition] of cases) for (const path of fixture.success) {
-    let snapshot = fixture.initial as PlaySnapshot;
-    for (const raw of path.commands) {
+  const cases = [["lumi", lumi], ["echo", echo], ["or", or]] as const;
+  for (const [npc, fixture] of cases) fixture.success.forEach((path, p) => {
+    path.commands.forEach((raw, k) => {
+      // State before command k, as the server produced it.
+      const snapshot = (k === 0 ? fixture.initial : snapshots[npc][p]![k - 1]) as PlaySnapshot;
       const command = raw as Command;
       if ("targetId" in command) {
         expect(residentCommand(snapshot, npc as Resident, "not-a-target")).toBeNull();
         expect(residentCommand(snapshot, npc as Resident, command.targetId)).toEqual(command);
       }
-      snapshot = transition(snapshot, command, "2026-11-02T00:00:00Z");
-    }
-  }
+    });
+  });
 });
 
 test("carried objects can be set down and picked up only at the active rest", () => {

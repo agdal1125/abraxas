@@ -1,13 +1,11 @@
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
-import type { lumiView } from "../core/lumi-errand";
-import type { echoView } from "../core/echo-errand";
-import type { orView } from "../core/or-errand";
+import type { ResidentView } from "../core/residents";
 
 type Npc = "lumi" | "echo" | "or";
 type Placement = { id: string; asset: string; x: number; z: number; rot?: number; scale?: number };
-type View = ReturnType<typeof lumiView> | ReturnType<typeof echoView> | ReturnType<typeof orView>;
+type View = ResidentView<"lumi"> | ResidentView<"echo"> | ResidentView<"or">;
 const extraKeys: Record<Npc, string[]> = {
   lumi: ["prop-lumi-horn", "prop-lumi-notice", "prop-lumi-material", "prop-lumi-score", ...["circle", "triangle", "square"].map(s => `prop-lumi-decoration-${s}`)],
   echo: ["prop-echo-book"],
@@ -94,9 +92,9 @@ export class ResidentProps {
     const board = this.objects.get(boards[this.npc])!;
     board.visible = board.visible || Object.keys(view.placements).length > 0;
     for (const [slot, object] of this.pieces) object.visible = Object.hasOwn(view.placements, slot);
-    if (this.npc === "lumi") this.setLumi(view as ReturnType<typeof lumiView>);
-    else if (this.npc === "echo") this.setEcho(view as ReturnType<typeof echoView>);
-    else this.setOr(view as ReturnType<typeof orView>);
+    if (this.npc === "lumi") this.setLumi(view as ResidentView<"lumi">);
+    else if (this.npc === "echo") this.setEcho(view as ResidentView<"echo">);
+    else this.setOr(view as ResidentView<"or">);
   }
 
   private move(key: string, location: string, destination: string): void {
@@ -108,7 +106,7 @@ export class ResidentProps {
     }
   }
 
-  private setLumi(view: ReturnType<typeof lumiView>): void {
+  private setLumi(view: ResidentView<"lumi">): void {
     const notice = view.choices[2] === "a" ? "prop-lumi-horn" : "prop-lumi-notice";
     for (const [id, sources] of Object.entries({ notice: ["lumi-horn", "lumi-notices"], material: ["lumi-ribbon-source", "lumi-field-source"], score: ["lumi-score-new", "lumi-score-old"] })) {
       if (view.objects[id as keyof typeof view.objects] !== "source") for (const source of sources) this.objects.get(source)!.visible = false;
@@ -120,7 +118,7 @@ export class ResidentProps {
     }
   }
 
-  private setEcho(view: ReturnType<typeof echoView>): void {
+  private setEcho(view: ResidentView<"echo">): void {
     const destinations: Record<string, string> = { book: "echo-story", record: "echo-reading-desk", notebook: view.choices[2] === "a" ? "echo-cooking-shelf" : "echo-story-table", legend: view.choices[5] === "a" ? "echo-glass-case" : "echo-open-display" };
     slots.echo.forEach((slot, i) => {
       const piece = this.pieces.get(slot)!;
@@ -143,7 +141,7 @@ export class ResidentProps {
     }
   }
 
-  private setOr(view: ReturnType<typeof orView>): void {
+  private setOr(view: ResidentView<"or">): void {
     const filled = !["find_sand", "sand"].includes(view.phase);
     if (view.objects.bucket !== "source") this.objects.get("or-bucket")!.visible = false;
     const bell = this.objects.get("or-bell")!;

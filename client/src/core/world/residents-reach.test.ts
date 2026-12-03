@@ -19,14 +19,12 @@ import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { vi } from "vitest";
 import { Village } from "../../scenes/village";
 import { ResidentProps } from "../../scenes/resident-props";
-import { initialLumi, lumiView } from "../lumi-errand";
-import { initialEcho, echoView } from "../echo-errand";
-import { initialOr, orView } from "../or-errand";
 import type { PlaySnapshot } from "../play";
 import manifest from "../../../../content/assets/manifest.json";
 import moka from "../../../../content/quests/moka-errand.json";
 import { findPath, findPathVia } from "./autowalk";
 import type { Bounds, Collider } from "./types";
+import { initialResident, residentView, type ResidentView } from "../residents";
 
 function world() {
   const village = Object.create(Village.prototype) as Village;
@@ -38,7 +36,7 @@ function world() {
   return village;
 }
 function snapshot() {
-  return { lumi: initialLumi(), echo: initialEcho(), or: initialOr(), answers: [], completedEpisodes: [], segment: "hub" } as unknown as PlaySnapshot;
+  return { lumi: initialResident("lumi"), echo: initialResident("echo"), or: initialResident("or"), answers: [], completedEpisodes: [], segment: "hub" } as unknown as PlaySnapshot;
 }
 function fakeProps(): ResidentProps {
   const objects = new Map(map.props.map(prop => [prop.id, new THREE.Group()]));
@@ -55,8 +53,8 @@ describe("resident village integration", () => {
     internals.actors.set(actorId, { object: new THREE.Group(), marker: new THREE.Sprite() });
     const id = npc === "lumi" ? "lumi-table-alone" : npc === "echo" ? "echo-history-shelf" : "or-fire-strong";
     const decoration = npc === "lumi" ? "lumi-stage-workbench" : npc === "echo" ? "echo-reading-desk" : "or-grinding-bench";
-    const view = npc === "lumi" ? { ...lumiView(state), phase: "table", activeTargetIds: [id], choices: ["a", "a", "a", "a", "a", "a"] } : npc === "echo" ? { ...echoView(state), phase: "search", activeTargetIds: [id], choices: ["a", "a", "a", "a", "a", "a"] } : { ...orView(state), phase: "fire", activeTargetIds: [id], choices: ["a", "a", "a", "a", "a", "a"] };
-    const set = (value: typeof view | null) => npc === "lumi" ? village.setLumiView(value as ReturnType<typeof lumiView> | null) : npc === "echo" ? village.setEchoView(value as ReturnType<typeof echoView> | null) : village.setOrView(value as ReturnType<typeof orView> | null);
+    const view = npc === "lumi" ? { ...residentView(state, "lumi"), phase: "table", activeTargetIds: [id], choices: ["a", "a", "a", "a", "a", "a"] } : npc === "echo" ? { ...residentView(state, "echo"), phase: "search", activeTargetIds: [id], choices: ["a", "a", "a", "a", "a", "a"] } : { ...residentView(state, "or"), phase: "fire", activeTargetIds: [id], choices: ["a", "a", "a", "a", "a", "a"] };
+    const set = (value: typeof view | null) => npc === "lumi" ? village.setLumiView(value as ResidentView<"lumi"> | null) : npc === "echo" ? village.setEchoView(value as ResidentView<"echo"> | null) : village.setOrView(value as ResidentView<"or"> | null);
     set(view);
     expect(props.objects.get(id)?.visible).toBe(true);
     expect(internals.colliderOwners.filter(owner => owner === id)).toHaveLength(1);
@@ -83,7 +81,7 @@ describe("resident village integration", () => {
     const pending = new Promise<ResidentProps>(resolve => { finish = resolve; });
     const load = vi.spyOn(ResidentProps, "load").mockReturnValueOnce(pending);
     const state = snapshot(); state.lumi.phase = "notice_first"; state.answers.push({ id: "lumi_03", pick: "a" });
-    village.setLumiView(lumiView(state));
+    village.setLumiView(residentView(state, "lumi"));
     const loading = (village as unknown as { residentLoading: { lumi: Promise<void> } }).residentLoading.lumi;
     const actors = (village as unknown as { actors: Map<string, { object: THREE.Group }> }).actors;
     expect(actors.get("s1j2")!.object.position.x).toBe((map.zones as Record<string, { x: number }>)["lumi-stagekeeper"]!.x);
@@ -102,14 +100,14 @@ describe("resident village integration", () => {
     const village = world();
     const load = vi.spyOn(ResidentProps, "load").mockImplementation(async () => fakeProps());
     const state = snapshot(); state.or.phase = "review"; state.answers.push({ id: "or_04", pick: "a" }, { id: "or_06", pick: "b" });
-    village.setOrView(orView(state)); await (village as unknown as { residentLoading: { or: Promise<void> } }).residentLoading.or;
+    village.setOrView(residentView(state, "or")); await (village as unknown as { residentLoading: { or: Promise<void> } }).residentLoading.or;
     const actors = (village as unknown as { actors: Map<string, { object: THREE.Group }> }).actors;
     const fisher = actors.get("or-fisher")!, merchant = actors.get("or-merchant")!;
     expect(fisher.object.position.x).toBe((map.zones as Record<string, { x: number }>)["or-review-fisher"]!.x);
     expect(merchant.object.position.x).toBe((map.zones as Record<string, { x: number }>)["or-review-merchant"]!.x);
-    state.or.phase = "completed"; village.setOrView(orView(state));
+    state.or.phase = "completed"; village.setOrView(residentView(state, "or"));
     expect(actors.get("D")!.object.position.x).toBe((map.zones as Record<string, { x: number }>)["or-report"]!.x);
-    state.lumi.phase = "choose_01"; village.setLumiView(lumiView(state));
+    state.lumi.phase = "choose_01"; village.setLumiView(residentView(state, "lumi"));
     expect(actors.get("D")!.object.position.x).toBe(map.actors.find(a => a.id === "D")!.x);
     expect(actors.get("or-fisher")).toBe(fisher);
     expect(fisher.object.visible).toBe(false);
@@ -120,7 +118,7 @@ describe("resident village integration", () => {
     const village = world(), state = snapshot(); state.lumi.phase = "table"; state.answers.push({ id: "lumi_01", pick: "a" });
     Object.assign(village, { enabled: true, ready: true, portrait: false, tapMarker: new THREE.Group(), visible: () => true, onInteract: vi.fn() });
     (village as unknown as { residentProps: Record<string, unknown> }).residentProps.lumi = fakeProps();
-    village.setLumiView(lumiView(state));
+    village.setLumiView(residentView(state, "lumi"));
     const prop = map.props.find(p => p.id === "lumi-table-alone")!;
     (village as unknown as { player: THREE.Group }).player.position.set(prop.x + .5, 0, prop.z);
     village.interactTarget(prop.id);
@@ -132,16 +130,16 @@ describe("resident village integration", () => {
     const village = world(), state = snapshot(); state.lumi.phase = "table"; state.answers.push({ id: "lumi_01", pick: "a" });
     const group = new THREE.Group(), object = new THREE.Group(); group.visible = false; group.add(object);
     (village as unknown as { residentProps: Record<string, unknown> }).residentProps.lumi = { objects: new Map([["lumi-table-alone", object]]), setView: () => {} };
-    village.setLumiView({ ...lumiView(state), phase: "choose_01", activeTargetIds: ["A"] });
+    village.setLumiView({ ...residentView(state, "lumi"), phase: "choose_01", activeTargetIds: ["A"] });
     expect((village as unknown as { colliderOwners: string[] }).colliderOwners).not.toContain("lumi-table-alone");
-    expect(() => village.setLumiView(lumiView(state))).toThrow("Active resident prop is not visible: lumi-table-alone");
+    expect(() => village.setLumiView(residentView(state, "lumi"))).toThrow("Active resident prop is not visible: lumi-table-alone");
   });
   it("does not resume to an obsolete view while assets are loading", async () => {
     const village = world(), state = snapshot(); state.lumi.phase = "choose_01";
     let finish!: (value: ResidentProps) => void;
     const pending = new Promise<ResidentProps>(resolve => { finish = resolve; });
     const load = vi.spyOn(ResidentProps, "load").mockReturnValueOnce(pending);
-    village.setLumiView(lumiView(state));
+    village.setLumiView(residentView(state, "lumi"));
     const resume = village.resumeLumi(); await Promise.resolve();
     village.setLumiView(null);
     finish({ objects: new Map(), setView: () => {} } as unknown as ResidentProps);
@@ -153,7 +151,7 @@ describe("resident village integration", () => {
     const village = world(), state = snapshot(); state.lumi.phase = "choose_01";
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     const load = vi.spyOn(ResidentProps, "load").mockRejectedValueOnce(new Error("asset failed")).mockResolvedValueOnce({ objects: new Map(), setView: () => {} } as unknown as ResidentProps);
-    village.setLumiView(lumiView(state));
+    village.setLumiView(residentView(state, "lumi"));
     await expect((village as unknown as { residentLoading: { lumi: Promise<void> } }).residentLoading.lumi).rejects.toThrow("asset failed");
     expect(village.onPathBlocked).toHaveBeenCalled();
     await village.resumeLumi();

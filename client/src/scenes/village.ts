@@ -15,9 +15,7 @@ import { dialogueFocus } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
-import type { lumiView } from "../core/lumi-errand";
-import type { echoView } from "../core/echo-errand";
-import type { orView } from "../core/or-errand";
+import type { ResidentView } from "../core/residents";
 import quest from "../../../content/quests/moka-errand.json";
 import { Demi, whitenPlayer, type DemiMode } from "./demi";
 import { SpringBones } from "./spring-bones";
@@ -88,9 +86,9 @@ export class Village {
   private mokaView: MokaView | null = null;
   private mokaProps?: MokaProps;
   private mokaLoading?: Promise<void>;
-  public lumiView: ReturnType<typeof lumiView> | null = null;
-  public echoView: ReturnType<typeof echoView> | null = null;
-  public orView: ReturnType<typeof orView> | null = null;
+  public lumiView: ResidentView<"lumi"> | null = null;
+  public echoView: ResidentView<"echo"> | null = null;
+  public orView: ResidentView<"or"> | null = null;
   private residentProps: Partial<Record<"lumi" | "echo" | "or", ResidentProps>> = {};
   private residentLoading: Partial<Record<"lumi" | "echo" | "or", Promise<void>>> = {};
   private ready = false;
@@ -315,9 +313,9 @@ export class Village {
       }).finally(() => { this.mokaLoading = undefined; });
     }
   }
-  setLumiView(view: ReturnType<typeof lumiView> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
-  setEchoView(view: ReturnType<typeof echoView> | null): void { this.echoView = view; this.setResidentView("echo"); }
-  setOrView(view: ReturnType<typeof orView> | null): void { this.orView = view; this.setResidentView("or"); }
+  setLumiView(view: ResidentView<"lumi"> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
+  setEchoView(view: ResidentView<"echo"> | null): void { this.echoView = view; this.setResidentView("echo"); }
+  setOrView(view: ResidentView<"or"> | null): void { this.orView = view; this.setResidentView("or"); }
   private activeTargets(id: string): boolean {
     return !!(this.mokaView?.activeTargetIds.includes(id) || this.lumiView?.activeTargetIds.includes(id) || this.echoView?.activeTargetIds.includes(id) || this.orView?.activeTargetIds.includes(id));
   }

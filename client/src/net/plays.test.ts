@@ -2,22 +2,16 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { configurePlayTransport, createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError } from "./plays";
 import { loadPending, savePending } from "./pending";
 import { DevAuthTokenSource } from "./auth";
-import { initialLumi } from "../core/lumi-errand";
-import { initialEcho } from "../core/echo-errand";
-import { initialOr } from "../core/or-errand";
-import { transitionLumi } from "../core/lumi-errand";
-import type { Command, PlaySnapshot } from "../core/play";
+import type { PlaySnapshot } from "../core/play";
 import lumiFixture from "../../../content/quests/fixtures/lumi-errand.json";
-import mokaFixture from "../../../content/quests/fixtures/moka-errand.json";
-import { transitionMoka } from "../core/moka-errand";
-import echoFixture from "../../../content/quests/fixtures/echo-errand.json";
-import orFixture from "../../../content/quests/fixtures/or-errand.json";
-import { transitionEcho } from "../core/echo-errand";
-import { transitionOr } from "../core/or-errand";
+import errandSnapshots from "../../../content/quests/fixtures/errand-snapshots.json";
+import { initialResident } from "../core/residents";
 
 const pending = { key: "3dbd7b9c-9c94-4acb-9e3b-7b37c3d6df81", expectedRevision: 0, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
-const snapshot = { playId: "play", contentVersion: "hash", revision: 1, segment: "ep_moka", completedEpisodes: [], answers: [{ id: "moka_01", pick: "a" }], moka: { phase: "deliver", basket: "player", placements: {}, completedAt: null }, lumi: initialLumi(), echo: initialEcho(), or: initialOr() };
+const snapshot = { playId: "play", contentVersion: "hash", revision: 1, segment: "ep_moka", completedEpisodes: [], answers: [{ id: "moka_01", pick: "a" }], moka: { phase: "deliver", basket: "player", placements: {}, completedAt: null }, lumi: initialResident("lumi"), echo: initialResident("echo"), or: initialResident("or") };
 const receipt = { key: pending.key, appliedRevision: 1, reaction: "empathy" };
+// Server-produced snapshots along each errand fixture path (server/internal/play/errand_snapshots_test.go).
+const finalState = (npc: keyof typeof errandSnapshots) => structuredClone(errandSnapshots[npc][0]!.at(-1)) as PlaySnapshot;
 const response = (value: unknown, status = 200) => new Response(JSON.stringify(value), { status });
 
 beforeEach(() => {
@@ -130,9 +124,7 @@ test("rejects an invalid receipt without discarding the saved command", async ()
 });
 
 test("accepts completed moka with or without the optional episode end, but validates it when present", async () => {
-  let state = { ...structuredClone(mokaFixture.initial), lumi: initialLumi(), echo: initialEcho(), or: initialOr() } as PlaySnapshot;
-  for (const command of mokaFixture.success[0]!.commands) state = transitionMoka(state, command as Command, mokaFixture.completedAt);
-  const completed = { ...state, playId: "play", segment: "ep_echo" };
+  const completed = { ...finalState("moka"), playId: "play", segment: "ep_echo" };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(completed)).mockResolvedValueOnce(response({ ...completed, episodeEnd: { npcId: "moka", hearts: 4 } })).mockResolvedValueOnce(response({ ...completed, episodeEnd: { npcId: "moka", hearts: 6 } })));
   expect(await loadCurrentPlay()).toEqual(completed);
   expect((await loadCurrentPlay()).episodeEnd?.hearts).toBe(4);
@@ -159,11 +151,10 @@ test("validates resident state, puzzle, timestamps and one carried object", asyn
 });
 
 test("accepts all resident fixture states during transitions", async () => {
-  for (const [fixture, transition] of [[lumiFixture, transitionLumi], [echoFixture, transitionEcho], [orFixture, transitionOr]] as const) {
-    for (const scenario of fixture.success) {
-      let state = structuredClone(fixture.initial) as PlaySnapshot;
-      for (const command of scenario.commands) {
-        state = transition(state, command as Command, fixture.completedAt);
+  for (const npc of ["lumi", "echo", "or"] as const) {
+    for (const states of errandSnapshots[npc]) {
+      for (const raw of states) {
+        const state = raw as PlaySnapshot;
         vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response(state)));
         expect(await loadCurrentPlay()).toEqual(state);
       }
@@ -193,8 +184,7 @@ test("rejects a same-key receipt that predates the command revision", async () =
 });
 
 test("accepts resident episode end only for the completed resident", async () => {
-  let state = structuredClone(lumiFixture.initial) as PlaySnapshot;
-  for (const command of lumiFixture.success[0]!.commands) state = transitionLumi(state, command as Command, lumiFixture.completedAt);
+  const state = finalState("lumi");
   const completed = { ...state, playId: "play", revision: 8, episodeEnd: { npcId: "lumi", hearts: 4 } };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(completed)).mockResolvedValueOnce(response({ ...completed, episodeEnd: { npcId: "echo", hearts: 4 } })).mockResolvedValueOnce(response({ ...completed, answers: snapshot.answers })).mockResolvedValueOnce(response({ ...completed, lumi: { ...completed.lumi, completedAt: "2026-02-30T00:00:00Z" } })));
   expect(await loadCurrentPlay()).toEqual(completed);
@@ -221,8 +211,7 @@ test("accepts a duplicate monologue with null reaction", async () => {
 });
 
 test("accepts a completed resident duplicate but rejects wrong receipt kinds", async () => {
-  let state = structuredClone(lumiFixture.initial) as PlaySnapshot;
-  for (const command of lumiFixture.success[0]!.commands) state = transitionLumi(state, command as Command, lumiFixture.completedAt);
+  const state = finalState("lumi");
   const current = { ...state, playId: "play", revision: 50 };
   const complete = { ...pending, expectedRevision: 48, command: { kind: "complete" as const, targetId: "A" } };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ receipt: { key: "original", appliedRevision: 40, reaction: "empathy" }, snapshot: current })).mockResolvedValueOnce(response({ receipt: { key: "original", appliedRevision: 40, reaction: null }, snapshot: current })));
@@ -260,11 +249,8 @@ test("recovery loads the server state before resending the saved command", async
 
 test("concurrent recovery clears the same pending command for both responses", async () => {
   const retry = { ...pending, expectedRevision: 10, command: { kind: "talk" as const, targetId: "lumi-neighbor-1" } };
-  let state = structuredClone(lumiFixture.initial) as PlaySnapshot;
-  for (const command of lumiFixture.success[0]!.commands) {
-    state = transitionLumi(state, command as Command, lumiFixture.completedAt);
-    if (command.kind === "talk" && "targetId" in command && command.targetId === "lumi-neighbor-1") break;
-  }
+  const talked = lumiFixture.success[0]!.commands.findIndex(command => command.kind === "talk" && command.targetId === "lumi-neighbor-1");
+  const state = errandSnapshots.lumi[0]![talked] as PlaySnapshot;
   const current = { ...state, playId: "play", revision: 11 };
   expect(current.lumi.objects.notice).toBe("player");
   const original = { ...receipt, appliedRevision: 11, reaction: null };

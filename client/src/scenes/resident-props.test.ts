@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import type { lumiView } from "../core/lumi-errand";
 import { ResidentProps } from "./resident-props";
 import map from "../../../content/world/village.json";
 import manifest from "../../../content/assets/manifest.json";
 import { walkable } from "../core/world/move";
 import type { Bounds, Collider } from "../core/world/types";
+import { type ResidentView } from "../core/residents";
 
-const view = (patch: Partial<ReturnType<typeof lumiView>> = {}): ReturnType<typeof lumiView> => ({
+const view = (patch: Partial<ResidentView<"lumi">> = {}): ResidentView<"lumi"> => ({
   phase: "choose_03", objectiveKey: "", activeTargetIds: ["A"], resumePointId: "A", carriedObjectId: null,
   objects: { notice: "source", material: "source", score: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "a"], ...patch
 });
@@ -37,12 +37,12 @@ it("restores Echo books and preserves completed placements without recreating mo
   let loads = 0;
   const props = await ResidentProps.load("echo", scene, player, map.props.filter(p => p.id.startsWith("echo-")), async key => { loads++; return model(key); });
   const snapshot = { phase: "record_delivery", objectiveKey: "", activeTargetIds: ["echo-rest", "echo-reading-desk"], resumePointId: "echo-reading-desk", carriedObjectId: "record", objects: { book: "delivered", record: "player", notebook: "source", legend: "source" }, placements: { "plant-1": "plant-1" }, choices: ["a", "a", "b", "a", "a", "b"] } as const;
-  props.setView(snapshot as unknown as ReturnType<typeof import("../core/echo-errand").echoView>);
+  props.setView(snapshot as unknown as ResidentView<"echo">);
   expect(player.children.some(o => o.name === "prop-echo-book" && o.visible)).toBe(true);
   expect(props.objects.get("echo-bookshelf")?.getObjectByName("piece:plant-1")?.visible).toBe(true);
   const newLayout = props.objects.get("echo-bookshelf")!.getObjectByName("piece:plant-2")!.position.clone();
   const count = loads;
-  props.setView({ ...snapshot, phase: "completed", carriedObjectId: null, activeTargetIds: [], choices: ["a", "a", "b", "b", "a", "b"], objects: { book: "delivered", record: "delivered", notebook: "delivered", legend: "delivered" } } as unknown as ReturnType<typeof import("../core/echo-errand").echoView>);
+  props.setView({ ...snapshot, phase: "completed", carriedObjectId: null, activeTargetIds: [], choices: ["a", "a", "b", "b", "a", "b"], objects: { book: "delivered", record: "delivered", notebook: "delivered", legend: "delivered" } } as unknown as ResidentView<"echo">);
   expect(props.objects.get("echo-bookshelf")?.visible).toBe(true);
   expect(props.objects.get("echo-bookshelf")!.getObjectByName("piece:plant-2")!.position.equals(newLayout)).toBe(false);
   expect(props.objects.get("echo-open-display")?.children.some(o => o.name === "prop-echo-book" && o.visible)).toBe(true);
@@ -53,7 +53,7 @@ it("restores Or's empty and filled bucket and delivered bell", async () => {
   const scene = new THREE.Scene(), player = new THREE.Group(); scene.add(player);
   const loaded: string[] = [];
   const props = await ResidentProps.load("or", scene, player, map.props, async key => { loaded.push(key); return model(key); });
-  const v = { phase: "find_sand", objectiveKey: "", activeTargetIds: ["or-map", "or-rest"], resumePointId: "or-map", carriedObjectId: "bucket", objects: { bucket: "player", bell: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "b"] } as unknown as ReturnType<typeof import("../core/or-errand").orView>;
+  const v = { phase: "find_sand", objectiveKey: "", activeTargetIds: ["or-map", "or-rest"], resumePointId: "or-map", carriedObjectId: "bucket", objects: { bucket: "player", bell: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "b"] } as unknown as ResidentView<"or">;
   props.setView(v);
   expect(player.children.some(o => o.name === "prop-or-bucket-empty" && o.visible)).toBe(true);
   props.setView({ ...v, phase: "sand_delivery", activeTargetIds: ["or-rest"], carriedObjectId: null, objects: { bucket: "or-rest", bell: "source" } });
