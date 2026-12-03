@@ -13,23 +13,6 @@ import (
 // Deterministic replays: seeded whole-play simulations, recorded bug replays
 // in testdata/replays, and a fuzz target over command sequences.
 
-// checkInvariants is the minimum every step must keep: a rejected command
-// leaves the document byte-identical, and saved answers are never rewritten.
-func checkInvariants(before, after *Doc, cmd Command, accepted bool) error {
-	if !accepted {
-		a, _ := json.Marshal(before)
-		b, _ := json.Marshal(after)
-		if string(a) != string(b) {
-			return fmt.Errorf("rejected %+v changed the document", cmd)
-		}
-		return nil
-	}
-	if len(after.Snapshot.Answers) < len(before.Snapshot.Answers) || !reflect.DeepEqual(after.Snapshot.Answers[:len(before.Snapshot.Answers)], before.Snapshot.Answers) {
-		return fmt.Errorf("%+v rewrote saved answers", cmd)
-	}
-	return nil
-}
-
 func TestSimulatedPlaysReachTheResultAndReplayIdentically(t *testing.T) {
 	r := newSimRun(t)
 	seeds := 16

@@ -453,7 +453,7 @@
     },
     {
       "kind": "confess",
-      "npcId": "lumi",
+      "npcId": "moka",
       "idealAura": "shelter",
       "idealBond": "mirror",
       "reason": "similar"

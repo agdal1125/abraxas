@@ -125,6 +125,39 @@ export function walkable(colliders: Collider[], bounds: Bounds, radius = 0.18): 
     && circles.every(c => !circleHit(a, sub(b, a), c, radius + c.radius));
 }
 
+/** How far each shape intrudes into the player's circle at p: bounds edges, then boxes, then circles. */
+function intrusions(p: Vec2, edges: Segment[], boxes: Segment[][], colliders: Collider[], radius: number): number[] {
+  const out = edges.map(edge => Math.max(0, radius - distanceToSegment(p, edge)));
+  for (const box of boxes) {
+    const distance = Math.min(...box.map(edge => distanceToSegment(p, edge)));
+    out.push(inside(p, box.map(edge => edge.a)) ? radius + distance : Math.max(0, radius - distance));
+  }
+  for (const c of colliders) if (c.type === 'circle') out.push(Math.max(0, radius + c.radius - length(sub(p, c))));
+  return out;
+}
+
+// A player can end up overlapped when a resident walks onto them or a prop appears where they stand.
+// They may then move only in ways that shrink the overlap: no shape intrudes more, and shapes that
+// were clear are swept as usual, so escaping never enters or passes through anything else.
+function escape(pos: Vec2, displacement: Vec2, edges: Segment[], boxes: Segment[][], colliders: Collider[], bounds: Bounds, radius: number): Vec2 {
+  if (length(displacement) < EPS || !allowed(pos, bounds)) return pos;
+  const candidate = add(pos, displacement);
+  if (!allowed(candidate, bounds)) return pos;
+  const now = intrusions(pos, edges, boxes, colliders, radius), next = intrusions(candidate, edges, boxes, colliders, radius);
+  let total = 0, nextTotal = 0;
+  for (let i = 0; i < now.length; i++) {
+    if (next[i]! > now[i]! + EPS) return pos;
+    total += now[i]!; nextTotal += next[i]!;
+  }
+  if (nextTotal >= total - EPS) return pos;
+  const clear = (i: number) => now[i]! <= EPS;
+  let index = 0;
+  for (const edge of edges) if (clear(index++) && segmentHit(pos, displacement, edge, radius)) return pos;
+  for (const box of boxes) if (clear(index++) && box.some(edge => segmentHit(pos, displacement, edge, radius))) return pos;
+  for (const c of colliders) if (c.type === 'circle' && clear(index++) && circleHit(pos, displacement, c, radius + c.radius)) return pos;
+  return candidate;
+}
+
 export function step(pos: Vec2, input: Vec2, dt: number, colliders: Collider[], bounds: Bounds, opts?: { speed?: number; radius?: number }): Vec2 {
   const radius = opts?.radius ?? 0.18, speed = opts?.speed ?? 1.4;
   const edges = boundaries(bounds), boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
@@ -132,8 +165,8 @@ export function step(pos: Vec2, input: Vec2, dt: number, colliders: Collider[], 
     && edges.every(edge => distanceToSegment(p, edge) >= radius - EPS)
     && colliders.every(c => c.type !== 'circle' || length(sub(p, c)) >= radius + c.radius - EPS)
     && boxes.every(box => !inside(p, box.map(edge => edge.a)) && box.every(edge => distanceToSegment(p, edge) >= radius - EPS));
-  if (!safe(pos)) return pos;
   const magnitude = length(input), displacement = mul(input, Math.max(0, Math.min(dt, 0.05)) * speed / Math.max(1, magnitude));
+  if (!safe(pos)) return escape(pos, displacement, edges, boxes, colliders, bounds, radius);
   const count = Math.max(1, Math.ceil(length(displacement) / 0.04)), delta = mul(displacement, 1 / count);
   let current = pos;
   const solid = [...edges, ...boxes.flat()];
