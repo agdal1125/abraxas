@@ -75,5 +75,12 @@ export const sfx = {
   bookTok: () => { noise(950, { length: .05, gain: 1.2 }); tone(330, { length: .07, type: "sine", gain: .4 }); },
   bookSwap: () => { sfx.bookTok(); noise(780, { at: .09, length: .05, gain: 1.1 }); },
   gearClick: () => noise(2600, { length: .035, gain: .9, q: 8 }),
+  // World actions: the same sound whatever was answered before, so they never hint at a preferred choice.
+  /** Lifting something: a short rising pair. */
+  pickup: () => { tone(587.33, { length: .12, type: "sine", gain: .45 }); tone(880, { at: .06, length: .2, type: "sine", gain: .4 }); },
+  /** Setting something down: a soft knock with a falling chime. */
+  place: () => { noise(240, { length: .09, gain: .9, q: 1.2 }); tone(783.99, { at: .03, length: .28, type: "sine", gain: .35, slideTo: 659.25 }); },
+  /** Turning to someone or something to talk or look. */
+  greet: () => tone(1046.5, { length: .22, type: "sine", gain: .22 }),
   gearSet: () => { tone(880, { length: .14, type: "square", gain: .25 }); tone(1320, { at: .04, length: .2, type: "sine", gain: .4 }); },
 };

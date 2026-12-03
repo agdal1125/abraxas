@@ -25,6 +25,7 @@ import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createTapRing, updateTapRing } from "./tap-ring";
+import { MoteBursts, Pops } from "./juice";
 
 const STRIDE = .55;
 
@@ -109,6 +110,10 @@ export class Village {
   private qualityStep = 0;
   private governor = new QualityGovernor();
   private frame = 0;
+  private motes = new MoteBursts(this.scene);
+  private pops = new Pops();
+  /** Whether the player holds an errand object, as last shown; undefined until the first view arrives. */
+  private carrying?: boolean;
   onInteract: (id: string) => void = () => {};
   onPathBlocked: () => void = () => {};
 
@@ -281,6 +286,7 @@ export class Village {
   setAvailable(ids: string[]): void { this.available = new Set(ids); for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (this.enabled || id !== this.speaker); }
   setMokaView(view: MokaView | null): void {
     this.mokaView = view;
+    this.feelCarry();
     this.auto = undefined;
     this.positionResidents();
     const guide = this.actors.get("v1j2");
@@ -363,8 +369,18 @@ export class Village {
       }
     }
   }
+  /** A pickup or a set-down the server just confirmed gets a burst of motes, a squash on the player and a sound. */
+  private feelCarry(): void {
+    const carrying = this.mokaView?.basket === "player" || !!(this.lumiView?.carriedObjectId ?? this.echoView?.carriedObjectId ?? this.orView?.carriedObjectId);
+    const changed = this.carrying !== undefined && carrying !== this.carrying; this.carrying = carrying;
+    if (!changed || !this.ready) return;
+    this.motes.burst(this.player.position.clone().setY(.3), carrying ? .8 : 1.2);
+    if (this.playerCharacter) this.pops.pop(this.playerCharacter.object);
+    if (carrying) sfx.pickup(); else sfx.place();
+  }
   private setResidentView(npc: "lumi" | "echo" | "or"): void {
     const view = this[`${npc}View`]; this.auto = undefined;
+    this.feelCarry();
     this.positionResidents();
     for (const prop of map.props) if (prop.id.startsWith(`${npc}-`)) this.props.delete(prop.id);
     this.residentProps[npc]?.setView(view);
@@ -549,7 +565,7 @@ export class Village {
     if (!this.visible(id, targetPosition)) return;
     const actor = this.actors.get(id); const prop = this.props.get(id); const position = actor?.object.position ?? prop!; const dx = position.x - this.player.position.x, dz = position.z - this.player.position.z;
     this.input = { x: 0, z: 0 }; if (dx || dz) { this.player.rotation.y = Math.atan2(dx, dz); if (actor?.character) actor.object.rotation.y = Math.atan2(-dx, -dz); }
-    this.talking = id; this.focusSpeaker(id); this.onInteract(prop && !this.activeTargets(id) ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
+    this.talking = id; this.focusSpeaker(id); sfx.greet(); this.onInteract(prop && !this.activeTargets(id) ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
   }
   hitTargetAt(clientX: number, clientY: number): string | null {
     if (!this.enabled || !this.ready || this.portrait || this.talking) return null;
@@ -655,7 +671,7 @@ export class Village {
     const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2, QUALITY_STEPS[this.qualityStep]!.pixelRatio);
     const shadowSize = Math.min(mobile ? 1024 : 2048, Math.max(512, 2 ** Math.ceil(Math.log2(Math.max(w, h) * ratio))));
     this.renderer.setPixelRatio(ratio);
-    this.effects?.resize(mobile, this.renderer.getPixelRatio()); this.nature.resize(mobile);
+    this.effects?.resize(mobile, this.renderer.getPixelRatio()); this.motes.resize(this.renderer.getPixelRatio()); this.nature.resize(mobile);
     this.camera.near = .1; this.camera.far = 100; this.renderer.setSize(w, h);
     if (!keepCamera) this.updateCamera(0, true);
     // After updateCamera, which measures the view height for the new size.
@@ -743,6 +759,7 @@ export class Village {
     this.nearbyMarker.visible = !!nearby;
     if (nearby) { const target = this.target(nearby)!; this.nearbyMarker.position.set(target.x, .04, target.z); }
     this.tapAge += dt; updateTapRing(this.tapMarker, this.tapAge);
+    this.motes.update(dt); this.pops.update(dt);
     const destination = this.auto?.path.at(-1); this.destinationMarker.visible = !!destination;
     if (destination) this.destinationMarker.position.set(destination.x, .04, destination.z);
     // Characters far outside the view are not posed or drawn, so their animation, spring and matrix work is skipped until they come back.
