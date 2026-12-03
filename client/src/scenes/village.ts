@@ -25,6 +25,7 @@ import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createTapRing, updateTapRing } from "./tap-ring";
+import { twilightRim } from "./twilight-rim";
 
 const STRIDE = .55;
 
@@ -614,7 +615,7 @@ export class Village {
   private async character(key: string, parent: THREE.Group): Promise<Character> {
     const gltf = await this.load(key); const object = clone(gltf.scene); object.scale.setScalar(manifest[key]!.scale); parent.add(object);
     if (key === "player") whitenPlayer(object);
-    object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
+    object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; for (const material of [child.material].flat()) twilightRim(material); } });
     const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64; const ctx = canvas.getContext("2d")!;
     const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 32); gradient.addColorStop(0, "rgba(26,20,48,.34)"); gradient.addColorStop(1, "rgba(26,20,48,0)");
     ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
