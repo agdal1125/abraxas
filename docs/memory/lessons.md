@@ -89,3 +89,5 @@
 - 아트·렌더 · 지형(`terrain.glb`) 정점 색을 초록 들판에서 황혼 이끼색(`#557082`~`#676694`)으로 바꿨더니 절차적 잔디(`nature-grass.ts`)가 사라짐 → 잔디 산포 함수가 `g > r && g > b` 녹색 우세만 땅으로 판정했음 → 황혼 이끼 정점 색 범위를 함께 판정하도록 `groundCover()`를 갱신한다 (2026-12-02)
 - 영상·아트 · Blender에서 회전 힌지(`Empty`)에 자식을 붙일 때 `view_layer.update()` 전에 `hinge.matrix_world.inverted()`를 쓰면 단위 행렬이 반환돼 알 꽃잎 아귀가 벌어짐 → 회전 힌지 기준 로컬 좌표를 해석적으로 계산해 0.008 rad 겹침 여유를 두고 첫 정지 프레임 렌더로 아귀를 먼저 확인한다 (2026-12-02)
 - E2E · H.264 영상이 실제로 들어 있는 상태에서 `.cinematic`이 열리면 하네스가 첫 버튼(`play`)을 반복 클릭해 재생·일시정지를 토글하고, 최신 Chrome은 `on_device_model/public/cpp/service_client.cc` 백그라운드 로그를 stderr로 남김 → 시네마틱에서는 `data-action="skip"`을 우선 선택하고 해당 Chrome 내부 서비스 로그만 `stderrClassifier` 경고로 분류한다 (2026-12-02)
+
+- three r187의 `updateMatrixWorld`는 `matrixWorldAutoUpdate=false`여도 자식을 모두 방문하고, 부모가 움직이면 `force`가 내려가 하위 트리 전체를 다시 계산한다. 하위 트리를 직접 관리하려면 그 루트의 `updateMatrixWorld`를 비우고 스스로 계산해야 한다(`scenes/spring-bones.ts`). `SkinnedMesh`의 `bindMatrixInverse` 갱신도 함께 해야 한다.

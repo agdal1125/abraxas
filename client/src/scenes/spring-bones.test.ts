@@ -47,3 +47,23 @@ it("keeps a skinned mesh in step with its skeleton away from the origin", () => 
   mesh.skeleton.update(); mesh.computeBoundingBox();
   expect(mesh.boundingBox!.max.x).toBeLessThan(1);
 });
+
+it("poses every node exactly as three's own matrix pass would, nested springs included", () => {
+  const home = new THREE.Group(), root = new THREE.Bone(), hair = new THREE.Bone(), tip = new THREE.Bone(), arm = new THREE.Bone();
+  hair.name = "sec_hair_tail_080"; tip.name = "sec_hair_tip_060"; hair.position.set(0, .3, 0); tip.position.set(0, .08, 0); arm.position.set(.2, .2, 0);
+  root.add(hair, arm); hair.add(tip);
+  const geometry = new THREE.BoxGeometry(.2, .2, .2), count = geometry.getAttribute("position").count;
+  geometry.setAttribute("skinIndex", new THREE.Uint16BufferAttribute(new Array(count * 4).fill(0), 4));
+  geometry.setAttribute("skinWeight", new THREE.Float32BufferAttribute(new Array(count * 4).fill(0).map((_, i) => i % 4 ? 0 : 1), 4));
+  const mesh = new THREE.SkinnedMesh(geometry, new THREE.MeshBasicMaterial()); mesh.add(root); mesh.bind(new THREE.Skeleton([root, hair, tip, arm]));
+  const body = new THREE.Group(); body.add(mesh); home.add(body); home.position.set(4, 0, -2);
+  const springs = new SpringBones(body, true);
+  for (let i = 0; i < 30; i++) { home.position.x += .03; home.updateMatrix(); arm.rotation.z = Math.sin(i / 5); springs.update(1 / 60); }
+  const nodes: THREE.Object3D[] = []; body.traverse(node => nodes.push(node));
+  const posed = nodes.map(node => node.matrixWorld.clone()), bind = mesh.bindMatrixInverse.clone();
+  // The reference: three recomputing everything from the same local transforms.
+  for (const node of nodes) { node.matrixAutoUpdate = true; node.matrixWorldAutoUpdate = true; }
+  THREE.Object3D.prototype.updateMatrixWorld.call(body, true);
+  nodes.forEach((node, i) => expect(node.matrixWorld.equals(posed[i]!), node.name || node.type).toBe(true));
+  expect(mesh.bindMatrixInverse.equals(bind)).toBe(true);
+});
