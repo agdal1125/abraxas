@@ -1,0 +1,65 @@
+{
+  "bug": "A rejected command could leave half-applied changes in the saved play.",
+  "fixed": "448b06b (Apply commits a copy only after every check)",
+  "steps": [
+    {
+      "macro": "segment"
+    },
+    {
+      "command": {
+        "kind": "open_episode",
+        "npcId": "moka"
+      }
+    },
+    {
+      "command": {
+        "kind": "place",
+        "breadId": "walnut-1",
+        "slotId": "walnut-left"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "complete",
+        "targetId": "B"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "moka_02",
+        "pick": "a"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "moka_01",
+        "pick": "a"
+      },
+      "then": {
+        "answers": [
+          {
+            "id": "prologue_01",
+            "pick": "a"
+          },
+          {
+            "id": "prologue_02",
+            "pick": "a"
+          },
+          {
+            "id": "prologue_03",
+            "pick": "a"
+          },
+          {
+            "id": "moka_01",
+            "pick": "a"
+          }
+        ]
+      }
+    }
+  ]
+}

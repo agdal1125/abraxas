@@ -1,0 +1,34 @@
+{
+  "bug": "After Moka's errand the episodeEnd field stayed in the next episode, the client contract check failed and the same request was resent about 3,000 times.",
+  "fixed": "7649c35 (episodeEnd is an optional screen field cleared on the next open)",
+  "steps": [
+    {
+      "macro": "segment"
+    },
+    {
+      "macro": "errand:moka",
+      "then": {
+        "segment": "interlude_1",
+        "completedEpisodes": [
+          "moka"
+        ]
+      }
+    },
+    {
+      "macro": "segment",
+      "then": {
+        "segment": "hub"
+      }
+    },
+    {
+      "command": {
+        "kind": "open_episode",
+        "npcId": "lumi"
+      },
+      "then": {
+        "episodeEnd": null,
+        "segment": "ep_lumi"
+      }
+    }
+  ]
+}

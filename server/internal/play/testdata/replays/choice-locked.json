@@ -1,0 +1,51 @@
+{
+  "bug": "A saved measurement answer could be changed by sending the item again with the other pick.",
+  "fixed": "448b06b (answers are append-only; HTTP returns choice_locked)",
+  "steps": [
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "prologue_01",
+        "pick": "a"
+      }
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "prologue_01",
+        "pick": "b"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "prologue_01",
+        "pick": "a"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "prologue_03",
+        "pick": "a"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "finish_segment"
+      },
+      "expect": "reject",
+      "then": {
+        "answers": [
+          {
+            "id": "prologue_01",
+            "pick": "a"
+          }
+        ]
+      }
+    }
+  ]
+}

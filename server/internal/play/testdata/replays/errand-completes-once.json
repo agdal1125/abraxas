@@ -1,0 +1,35 @@
+{
+  "bug": "Completing an errand twice must not repeat its affinity reward or its completion event.",
+  "fixed": "448b06b / 7649c35 (completion event and completedErrands guard)",
+  "steps": [
+    {
+      "macro": "segment"
+    },
+    {
+      "macro": "errand:moka"
+    },
+    {
+      "command": {
+        "kind": "complete",
+        "targetId": "B"
+      },
+      "expect": "reject"
+    },
+    {
+      "macro": "segment"
+    },
+    {
+      "command": {
+        "kind": "open_episode",
+        "npcId": "moka"
+      },
+      "expect": "reject",
+      "then": {
+        "completedEpisodes": [
+          "moka"
+        ],
+        "segment": "hub"
+      }
+    }
+  ]
+}
