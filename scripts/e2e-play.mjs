@@ -361,7 +361,7 @@ try {
       }
     }
     if (action === "retry") throw new Error(`Reconnect required at ${key}`);
-    if (action === "waiting") { if (++stuck > 120) { await shot("zz-stuck"); errors.push(`No action available at ${key}`); break; } }
+    if (action === "waiting") { if (++stuck > 120) { await shot("zz-stuck"); writeFileSync(join(output, "zz-stuck.json"), JSON.stringify(await evaluate(`(() => { const { game } = window.__abraxas, overlay = document.querySelector('.overlay'); return { segment: game.state?.segment, exploring: game.exploring, menuHidden: game.settingsMenu.hidden, inert: overlay?.inert, reveals: document.querySelectorAll('.fragment-reveal').length, overlay: overlay?.outerHTML.slice(0, 3000) }; })()`), null, 2)); errors.push(`No action available at ${key}`); break; } }
     else stuck = 0;
     await sleep(250);
   }
