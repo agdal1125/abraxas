@@ -1,6 +1,6 @@
 {
-  "paletteVersion": "astral-sanctum-v1",
-  "blenderVersion": "5.2.3 LTS",
+  "paletteVersion": "astral-sanctum-v2",
+  "blenderVersion": "5.3.0",
   "colorSpace": "FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication",
   "origin": "ground center; glTF Y-up",
   "targetAssetReuse": {
@@ -14,8 +14,8 @@
   "assets": {
     "prop-echo-book": {
       "path": "assets/abraxas/environment/prop-echo-book.glb",
-      "triangles": 96,
-      "bytes": 2440,
+      "triangles": 140,
+      "bytes": 2928,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -25,20 +25,25 @@
         "minY": 0,
         "maxY": 0.075
       },
+      "rawBuildSize": [
+        0.272,
+        0.2,
+        0.075
+      ],
       "collision": [],
       "colorVerification": {
-        "stone_dark": {
-          "paletteHex": "#423E63",
-          "measuredHex": "#423E63",
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
           "measuredSrgb255": [
-            66.0,
-            62.0,
-            99.0
+            46.0,
+            39.0,
+            77.0
           ],
           "measuredLinear": [
-            0.0545,
-            0.0482,
-            0.1248
+            0.0273,
+            0.0203,
+            0.0742
           ],
           "maxDiff255": 0.0
         },
@@ -72,33 +77,33 @@
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
-          "paletteHex": "#E8D4A6",
-          "measuredHex": "#E8D4A6",
+        "#F3D9A4": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
-            232.0,
-            212.0,
-            166.0
+            243.0,
+            217.0,
+            164.0
           ],
           "measuredLinear": [
-            0.807,
-            0.6584,
-            0.3813
+            0.8963,
+            0.6939,
+            0.3712
           ],
           "maxDiff255": 0.0
         },
-        "#EFEAF8": {
-          "paletteHex": "#EFEAF8",
-          "measuredHex": "#EFEAF8",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
-            239.0,
-            234.0,
-            248.0
+            255.0,
+            246.0,
+            214.0
           ],
           "measuredLinear": [
-            0.8632,
-            0.8228,
-            0.9387
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
@@ -113,8 +118,8 @@
     },
     "prop-echo-books-board": {
       "path": "assets/abraxas/environment/prop-echo-books-board.glb",
-      "triangles": 296,
-      "bytes": 3580,
+      "triangles": 476,
+      "bytes": 4856,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -124,6 +129,11 @@
         "minY": 0,
         "maxY": 0.095
       },
+      "rawBuildSize": [
+        0.68,
+        0.4,
+        0.0925
+      ],
       "collision": [],
       "colorVerification": {
         "teal_dark": {
@@ -226,5 +236,5 @@
       "closePreview": "assets/source/residents-errands/echo/previews/prop-echo-books-board-close.png"
     }
   },
-  "totalBytes": 6020
+  "totalBytes": 7784
 }

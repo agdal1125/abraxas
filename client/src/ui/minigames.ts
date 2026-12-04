@@ -45,10 +45,10 @@ export function focusMinigame(board: HTMLElement): void {
 type Game = (stage: HTMLElement, status: HTMLElement, copy: MinigameCopy, round: Round, win: () => void) => () => void;
 
 // A faceted four-point starlight prism: two bright and two shadow facets around a constellation core.
-const BOW = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 22 26 32 32Z"/><path class="dark" d="M32 6 42 26 32 32Z"/><path class="light" d="M58 32 38 22 32 32Z"/><path class="dark" d="M58 32 38 42 32 32Z"/><path class="dark" d="M32 58 22 38 32 32Z"/><path class="light" d="M32 58 42 38 32 32Z"/><path class="dark" d="M6 32 26 22 32 32Z"/><path class="light" d="M6 32 26 42 32 32Z"/><rect class="knot" x="27" y="27" width="10" height="10" rx="2" transform="rotate(45 32 32)"/></svg>`;
-// Field pieces for lumi_04 = b: one pinecone, then three leaves, in the same four slots.
-const CONE = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 14 20 14 46 32 60Z"/><path class="dark" d="M32 6 50 20 50 46 32 60Z"/><rect class="knot" x="16" y="24" width="32" height="3"/><rect class="knot" x="16" y="34" width="32" height="3"/><rect class="knot" x="20" y="44" width="24" height="3"/></svg>`;
-const LEAF = `<svg viewBox="0 0 64 64"><path class="light" d="M32 4 12 30 32 52Z"/><path class="dark" d="M32 4 52 30 32 52Z"/><rect class="knot" x="30" y="48" width="4" height="12"/></svg>`;
+const BOW = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 22 26 32 32Z"/><path class="dark" d="M32 6 42 26 32 32Z"/><path class="light" d="M58 32 38 22 32 32Z"/><path class="dark" d="M58 32 38 42 32 32Z"/><path class="dark" d="M32 58 22 38 32 32Z"/><path class="light" d="M32 58 42 38 32 32Z"/><path class="dark" d="M6 32 26 22 32 32Z"/><path class="light" d="M6 32 26 42 32 32Z"/><path class="rim" d="M32 6 42 26 58 32 42 38 32 58 22 38 6 32 22 26Z"/><path class="knot" d="M32 25 39 32 32 39 25 32Z"/><path class="core" d="M32 29 35 32 32 35 29 32Z"/></svg>`;
+// Field pieces for lumi_04 = b: one star pinecone, then three moon leaves, in the same four slots with the same rim and core.
+const CONE = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 14 20 14 46 32 60Z"/><path class="dark" d="M32 6 50 20 50 46 32 60Z"/><path class="knot" d="M16 24 32 30 48 24 48 27 32 33 16 27Z"/><path class="knot" d="M16 35 32 41 48 35 48 38 32 44 16 38Z"/><path class="rim" d="M32 6 50 20 50 46 32 60 14 46 14 20Z"/><path class="core" d="M32 11 35 15 32 19 29 15Z"/></svg>`;
+const LEAF = `<svg viewBox="0 0 64 64"><path class="light" d="M32 4 12 30 32 52Z"/><path class="dark" d="M32 4 52 30 32 52Z"/><path class="knot" d="M30.5 46h3v14h-3Z"/><path class="rim" d="M32 4 52 30 32 52 12 30Z"/><path class="core" d="M32 24 36 30 32 36 28 30Z"/></svg>`;
 // Lumi: watch the ribbons light up, then tap them back in the same order. A garland fills one pennant per correct tap.
 const ribbons: Game = (stage, status, copy, round, win) => {
   const field = round.variant === "field", marks = field ? copy.marksField ?? copy.marks : copy.marks;
@@ -81,10 +81,11 @@ const ribbons: Game = (stage, status, copy, round, win) => {
   return () => { for (const t of timers) clearTimeout(t); timers = []; };
 };
 
-// Dream-seed silhouettes for each round's hearth warming: round seed, crescent cloud-berry, star-blossom crystal.
+// Dream-sweet silhouettes for each round's hearth warming, matching the 3D crafts: faceted dream seed,
+// round cloud puff, star-blossom crystal.
 const BREAD: Record<string, string> = {
-  walnut: `<ellipse class="crust" cx="40" cy="30" rx="20" ry="16"/><path class="score" d="M40 16v28M30 30q10-7 20 0"/>`,
-  roll: `<path class="crust" d="M22 36Q24 14 48 16Q36 24 38 34Q40 42 56 40Q34 48 22 36Z"/><path class="score" d="M31 28q5-4 11-4"/>`,
+  walnut: `<path class="crust" d="M28 17h24l7 13-7 13H28l-7-13Z"/><path class="score" d="M28 17l6 13-6 13M52 17l-6 13 6 13M34 30h12"/>`,
+  roll: `<g class="crust"><circle cx="28" cy="33" r="9"/><circle cx="52" cy="33" r="9"/><circle cx="40" cy="27" r="12"/><path d="M22 36h36l-3 7H25Z"/></g><path class="score" d="M33 24q7-5 14 0"/>`,
   flower: `<g class="crust"><polygon points="40,12 46,24 40,30 34,24"/><polygon points="56,22 48,33 40,30 46,24"/><polygon points="52,42 40,38 40,30 48,33"/><polygon points="28,42 32,33 40,30 40,38"/><polygon points="24,22 34,24 40,30 32,33"/></g><circle class="score-dot" cx="40" cy="30" r="3.5"/>`,
 };
 // Cool moonlit seed -> warm golden starlight -> deep amber -> smoky nebula violet.
@@ -96,7 +97,8 @@ function crust(value: number): string {
 }
 // Pomu: stop the hearth needle inside the golden resonance band as the dream-seed warms.
 const oven: Game = (stage, status, copy, round, win) => {
-  const box = art("oven", `<svg viewBox="0 0 160 96"><path class="brick" d="M12 92V46Q12 10 80 10T148 46V92Z"/><path class="brick-line" d="M22 48Q80 24 138 48M14 72h132M80 10v16"/><path class="mouth" d="M36 88V54Q36 30 80 30T124 54V88Z"/><g class="bread" transform="translate(40 40)">${BREAD[round.variant ?? "walnut"] ?? BREAD.walnut}</g></svg>`);
+  // A faceted moonstone shrine arch on a night plinth, with a crystal keystone and star seams instead of bricks.
+  const box = art("oven", `<svg viewBox="0 0 160 96"><path class="plinth" d="M6 86h148v10H6Z"/><path class="brick" d="M14 88V44L34 20 62 10h36l28 10 20 24v44Z"/><path class="brick-shade" d="M80 10h18l28 10 20 24v44H124V54L114 38 98 31 80 30Z"/><path class="brick-line" d="M14 44 34 20 62 10h36l28 10 20 24M14 70h22M124 70h22"/><path class="seam-star" d="M24 57l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/><path class="seam-star" d="M136 57l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/><path class="mouth" d="M36 88V54L46 38 62 31h36l16 7 10 16v34Z"/><path class="keystone" d="M80 6l9 9-9 12-9-12Z"/><g class="bread" transform="translate(40 40)">${BREAD[round.variant ?? "walnut"] ?? BREAD.walnut}</g></svg>`);
   const bar = document.createElement("div"); bar.className = "oven-bar";
   const zone = document.createElement("span"); zone.className = "oven-zone"; zone.style.left = `${OVEN_ZONE[0] * 100}%`; zone.style.width = `${(OVEN_ZONE[1] - OVEN_ZONE[0]) * 100}%`;
   const needle = document.createElement("span"); needle.className = "oven-needle"; bar.append(zone, needle);
@@ -145,8 +147,8 @@ const shelf: Game = (stage, status, copy, round, win) => {
   return () => {};
 };
 
-// An eight-tooth gear with a bright tooth that must point up to the arrow.
-const GEAR = `<svg viewBox="-34 -34 68 68"><g class="gear-body">${Array.from({ length: 8 }, (_, i) => `<rect class="tooth${i === 0 ? " key" : ""}" x="-6" y="-32" width="12" height="12" rx="2" transform="rotate(${i * 45})"/>`).join("")}<circle class="rim" r="22"/><circle class="face" r="16"/><circle class="hub" r="6"/></g></svg>`;
+// An eight-tooth orrery wheel: faceted teeth, a bronze rim, cross spokes and one bright key tooth that must point up to the arrow.
+const GEAR = `<svg viewBox="-34 -34 68 68"><g class="gear-body">${Array.from({ length: 8 }, (_, i) => `<path class="tooth${i === 0 ? " key" : ""}" d="M-7-20-4.5-32h9L7-20Z" transform="rotate(${i * 45})"/>`).join("")}<circle class="rim" r="22"/><circle class="face" r="16"/><path class="spoke" d="M-15-2h30v4h-30ZM-2-15h4v30h-4Z"/><path class="hub" d="M0-7 7 0 0 7-7 0Z"/></g></svg>`;
 // Or: turn each gear until its bright tooth points up to the arrow.
 const gears: Game = (stage, status, copy, round, win) => {
   let rotations = scrambled(2 + round.index, seeded(307 + round.index));
