@@ -25,6 +25,7 @@ import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createTapRing, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
+import { twilightRim } from "./twilight-rim";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
@@ -632,7 +633,7 @@ export class Village {
   private async character(key: string, parent: THREE.Group): Promise<Character> {
     const gltf = await this.load(key); const object = clone(gltf.scene); object.scale.setScalar(manifest[key]!.scale); parent.add(object);
     if (key === "player") whitenPlayer(object);
-    object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
+    object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; for (const material of [child.material].flat()) twilightRim(material); } });
     this.blobs.add(parent);
     // Secondary bones belong to the spring solver; the exporter still writes rest-pose tracks for them.
     for (const clip of gltf.animations) clip.tracks = clip.tracks.filter(track => !track.name.startsWith("sec_"));
