@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { leanTilt, screenSide, SpriteFigure, turnSquash } from "./sprite-figure";
+import { CARD_NARROW, leanTilt, screenSide, SpriteFigure, turnSquash } from "./sprite-figure";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -32,13 +32,13 @@ it("changes facing through a squash, and not at all under reduced motion", () =>
   const { owner, figure } = figureFacing(Math.PI / 4, false);
   expect(firstU(figure)).toBe(0);
   owner.rotation.y = Math.PI / 4 + Math.PI / 2; figure.update(.016);
-  expect(firstU(figure)).toBe(0); expect(figure.mesh.scale.x).toBeLessThan(1);
+  expect(firstU(figure)).toBe(0); expect(figure.mesh.scale.x).toBeLessThan(CARD_NARROW);
   for (let i = 0; i < 20; i++) figure.update(.016);
-  expect(firstU(figure)).not.toBe(0); expect(figure.mesh.scale.x).toBeCloseTo(1, 1);
+  expect(firstU(figure)).not.toBe(0); expect(figure.mesh.scale.x).toBeCloseTo(CARD_NARROW, 1);
 
   const still = figureFacing(Math.PI / 4, true);
   still.owner.rotation.y = Math.PI / 4 + Math.PI / 2; still.figure.update(.016);
   expect(firstU(still.figure)).not.toBe(0);
   still.figure.play("walk"); still.figure.attend(1); still.figure.update(.5);
-  expect(still.figure.mesh.rotation.z).toBe(0); expect(still.figure.mesh.position.y).toBe(0); expect(still.figure.mesh.scale.x).toBe(1);
+  expect(still.figure.mesh.rotation.z).toBe(0); expect(still.figure.mesh.position.y).toBe(0); expect(still.figure.mesh.scale.x).toBeCloseTo(CARD_NARROW, 6);
 });
