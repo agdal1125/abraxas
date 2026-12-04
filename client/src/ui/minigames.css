@@ -1,9 +1,19 @@
 .minigame { display: flex; flex-direction: column; gap: 8px; width: min(560px, 100%); max-height: 100%; overflow-y: auto; }
 .minigame p { margin: 0; text-align: center; }
-.minigame-heading { font-size: var(--label-size, 12px); font-weight: 700; color: var(--ink-soft); letter-spacing: .02em; }
+/* The heading sits between two small slate diamonds, like an engraved title on a ritual tablet. */
+.minigame-heading { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: var(--label-size, 12px); font-weight: 700; color: var(--ink-soft); letter-spacing: .02em; }
+.minigame-heading::before, .minigame-heading::after { content: ""; flex: none; width: 7px; height: 7px; background: var(--slate-edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .minigame-status { min-height: 1.5em; }
 .minigame.is-cleared .minigame-status { color: var(--focus-ink); font-weight: 700; }
-.minigame-stage { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 0; }
+/* The play area is an inset craft tray: a slightly deeper pale slate with cut corners and its own lower lip.
+   Pieces stay drawings on pale slate, so the tray only frames them and adds no height. */
+.minigame-stage {
+  --cut: 8px;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 10px;
+  background: linear-gradient(180deg, #ECE7F7, #E3DCF2);
+  box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px rgb(158 143 199 / .55);
+  clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+}
 .minigame-footer { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 /* Play pieces are drawn shapes, not slate buttons. They sit on the pale slate, so their focus ring is teal ink. */
 .minigame-stage button { clip-path: none; background: none; box-shadow: none; padding: 0; min-width: 48px; min-height: 48px; }
@@ -11,60 +21,69 @@
 .minigame-stage button:focus-visible { outline-color: var(--focus-ink); }
 .minigame svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
-/* Lumi: ribbon bows and a garland that fills one pennant per correct tap. */
-.garland { position: relative; display: flex; gap: 10px; padding-top: 6px; }
-.garland::before { content: ""; position: absolute; left: -10px; right: -10px; top: 4px; height: 10px; border-top: 2px solid var(--slate-edge); border-radius: 0 0 50% 50% / 0 0 100% 100%; }
-.pennant { position: relative; width: 18px; height: 20px; background: var(--line); clip-path: polygon(0 0, 100% 0, 50% 100%); opacity: .55; transition: background-color 150ms, opacity 150ms; }
-.pennant[class*="ribbon-"] { opacity: 1; }
+/* Sola: four starlight prisms; a constellation thread above lights one star node per correct tap. */
+.garland { position: relative; display: flex; gap: 14px; padding: 8px 6px 2px; }
+.garland::before { content: ""; position: absolute; left: -12px; right: -12px; top: 15px; height: 2px; background: var(--slate-edge); }
+.pennant { position: relative; width: 16px; height: 16px; background: var(--slate-edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); opacity: .5; transition: background-color 150ms, opacity 150ms, transform 150ms; }
+.pennant::after { content: ""; position: absolute; inset: 5px; background: #ECE7F7; clip-path: inherit; }
+.pennant[class*="ribbon-"] { opacity: 1; transform: scale(1.15); }
+.pennant[class*="ribbon-"]::after { background: rgb(255 246 214 / .85); }
 .garland.shake { animation: shake 300ms; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .ribbon-row { display: flex; gap: 12px; justify-content: center; }
 .ribbon { --tone: #f4a7b9; --shade: #d9768f; width: 68px; height: 68px; transition: transform 140ms, filter 140ms; }
 .ribbon .light { fill: var(--tone); } .ribbon .dark { fill: var(--shade); } .ribbon .knot { fill: var(--shade); }
-.ribbon.lit { transform: translateY(-6px) scale(1.12); filter: drop-shadow(0 0 6px var(--marker)) brightness(1.08); }
+.ribbon .core { fill: #FFF6D6; } .ribbon .rim { fill: none; stroke: var(--astral); stroke-opacity: .35; stroke-width: 1.5; stroke-linejoin: round; }
+/* A lit prism rises and glows lavender: playback light is not the gold reserved for the action button. */
+.ribbon.lit { transform: translateY(-6px) scale(1.12); filter: drop-shadow(0 0 5px var(--astral-rim)) brightness(1.08); }
 .ribbon:disabled { opacity: .8; cursor: default; }
 .ribbon-pink { --tone: #f4a7b9; --shade: #d9768f; } .ribbon-yellow { --tone: #f6d77a; --shade: #d9aa3f; }
 .ribbon-mint { --tone: #9fd8c3; --shade: #5fae93; } .ribbon-lilac { --tone: #c7b2e8; --shade: #9a7fcb; }
-/* Field theme (lumi_04 = b): pinecone and leaves, brown / yellow / green / red, in the same four slots. */
-[data-look="field"] .ribbon-pink { --tone: #8a5a3a; --shade: #5e3a22; } [data-look="field"] .ribbon-yellow { --tone: #e8c94a; --shade: #b8962a; }
-[data-look="field"] .ribbon-mint { --tone: #5fa65a; --shade: #3f7a3c; } [data-look="field"] .ribbon-lilac { --tone: #c4483a; --shade: #8f2f25; }
-[data-look="field"] .pennant.ribbon-pink { background: #8a5a3a; } [data-look="field"] .pennant.ribbon-yellow { background: #e8c94a; } [data-look="field"] .pennant.ribbon-mint { background: #5fa65a; } [data-look="field"] .pennant.ribbon-lilac { background: #c4483a; }
+/* Field theme (lumi_04 = b): star pinecone and moon leaves, brown / yellow / green / red, in the same four slots and drawn with the same care. */
+[data-look="field"] .ribbon-pink { --tone: #a07a68; --shade: #6e4a44; } [data-look="field"] .ribbon-yellow { --tone: #ecd07a; --shade: #bf9a3c; }
+[data-look="field"] .ribbon-mint { --tone: #7cbf98; --shade: #43806a; } [data-look="field"] .ribbon-lilac { --tone: #db7d70; --shade: #a3484a; }
+[data-look="field"] .pennant.ribbon-pink { background: #a07a68; } [data-look="field"] .pennant.ribbon-yellow { background: #ecd07a; } [data-look="field"] .pennant.ribbon-mint { background: #7cbf98; } [data-look="field"] .pennant.ribbon-lilac { background: #db7d70; }
 .pennant.ribbon-pink { background: #f4a7b9; } .pennant.ribbon-yellow { background: #f6d77a; } .pennant.ribbon-mint { background: #9fd8c3; } .pennant.ribbon-lilac { background: #c7b2e8; }
 
-/* Moka: a moonstone hearth; the bread in the mouth browns with the needle. */
+/* Pomu: a moonstone hearth shrine; the dream sweet in the mouth warms with the needle. */
 .minigame-oven .minigame-stage { flex-direction: row; justify-content: center; gap: 18px; }
 .oven { display: block; width: min(180px, 40vw); height: auto; aspect-ratio: 160 / 96; flex: none; }
 .oven-controls { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(280px, 50vw); padding-top: 8px; }
-.oven .brick { fill: #7A6DA6; } .oven .brick-line { stroke: #4A3B7A; stroke-width: 2; fill: none; }
+.oven .brick { fill: #7A6DA6; } .oven .brick-shade { fill: #6A5D97; } .oven .brick-line { stroke: #4A3B7A; stroke-width: 2; fill: none; stroke-linejoin: round; }
+.oven .plinth { fill: #4A3B7A; } .oven .keystone { fill: #C9B8F5; stroke: #4A3B7A; stroke-width: 2; } .oven .seam-star { fill: #C9B8F5; }
 .oven .mouth { fill: #1E1B38; }
 .oven .bread { --crust: rgb(243 227 195); }
-.oven .crust, .oven .crust circle { fill: var(--crust); stroke: rgb(0 0 0 / .18); stroke-width: 1.5; }
+.oven .crust, .oven .crust > * { fill: var(--crust); stroke: rgb(0 0 0 / .18); stroke-width: 1.5; stroke-linejoin: round; }
 .oven .score { stroke: rgb(255 244 220 / .7); stroke-width: 2; fill: none; stroke-linecap: round; } .oven .score-dot { fill: rgb(255 244 220 / .8); }
 .minigame-oven.is-cleared .oven .mouth { fill: #6B3F5E; }
-.oven-bar { position: relative; width: 100%; height: 18px; background: linear-gradient(90deg, #f3e3c3, #e2a04a 62%, #c4782e 80%, #603618); box-shadow: inset 0 -3px 0 rgb(0 0 0 / .2); }
-/* The target band is framed in night slate so it reads on every part of the bar, from pale dough to dark crust. */
+/* The warmth gauge runs from cool moonlight through the yellow band to deep amber and nebula violet, matching the sweet's colour. */
+.oven-bar { position: relative; width: 100%; height: 18px; background: linear-gradient(90deg, #E4DEF6, #FFCE62 62%, #EC9840 80%, #685280); box-shadow: inset 0 -3px 0 rgb(23 20 43 / .22), inset 0 0 0 1.5px rgb(74 59 122 / .45); }
+/* The target band is framed in night slate so it reads on every part of the bar, from cool to deep violet. */
 .oven-zone { position: absolute; top: -3px; bottom: -3px; border: 3px solid var(--astral); box-shadow: 0 0 0 2px var(--star); box-sizing: border-box; }
 .oven-needle { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; background: var(--astral-edge); box-shadow: 0 0 0 2px var(--slate); }
-.minigame-stage .oven-action { clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); min-width: 160px; padding: 6px 14px; background: var(--star); color: var(--star-text); box-shadow: inset 0 -4px 0 var(--star-edge); }
+.minigame-stage .oven-action { clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); min-width: 160px; padding: 6px 14px; background: var(--star); color: var(--star-text); box-shadow: inset 0 -4px 0 var(--star-edge), inset 0 0 0 1.5px var(--star-edge); }
 
-/* Echo: an archive shelf of night stone; later marks are taller, so the sorted row steps up. */
-.bookcase { padding: 10px 12px 0; background: #3D3278; box-shadow: inset 0 0 0 6px #2C2352; }
-.shelf-row { display: flex; gap: 4px; align-items: flex-end; min-height: 110px; padding: 0 4px; border-bottom: 8px solid #9E8FC7; }
-.book { --tone: #8fb3d9; --shade: #5d84ad; position: relative; width: 46px; height: var(--height, 88px); background: linear-gradient(90deg, var(--shade) 0 14%, var(--tone) 14% 86%, var(--shade) 86%) !important; transition: transform 140ms; }
-.book-0 { --tone: #8fb3d9; --shade: #5d84ad; } .book-1 { --tone: #d98f8f; --shade: #ad5d5d; } .book-2 { --tone: #9fc38a; --shade: #6e9658; } .book-3 { --tone: #d8b679; --shade: #ab8746; }
-.book-bands { position: absolute; left: 0; right: 0; top: 12px; height: 4px; background: var(--shade); box-shadow: 0 6px 0 var(--shade), 0 calc(var(--height, 88px) - 34px) 0 var(--shade); }
-.book-plate { position: absolute; left: 7px; right: 7px; top: 30%; padding: 2px 0; background: var(--slate); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.2; }
+/* Selen: a rack of night stone holding record stones; later marks are taller, so the sorted row steps up. */
+.bookcase { padding: 10px 12px 0; background: linear-gradient(180deg, #3D3278, #332A68); box-shadow: inset 0 0 0 6px #2C2352; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
+.shelf-row { display: flex; gap: 6px; align-items: flex-end; min-height: 110px; padding: 0 4px; border-bottom: 8px solid var(--slate-edge); }
+/* Each stone has a bright and a shadow facet, a chamfered top and a carved line near its foot. */
+.minigame-stage .book { --tone: #9fb6e6; --shade: #6a82bd; position: relative; width: 46px; height: var(--height, 88px); background: linear-gradient(90deg, var(--tone) 0 58%, var(--shade) 58%) !important; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px); transition: transform 140ms; }
+.minigame-stage .book-0 { --tone: #9fb6e6; --shade: #6a82bd; } .minigame-stage .book-1 { --tone: #e4a3b9; --shade: #b46f88; } .minigame-stage .book-2 { --tone: #8fd0bd; --shade: #559c88; } .minigame-stage .book-3 { --tone: #e9cc8a; --shade: #b99749; }
+.book-bands { position: absolute; left: 6px; right: 6px; bottom: 10px; height: 3px; background: rgb(35 28 53 / .35); box-shadow: 0 -6px 0 rgb(255 255 255 / .35); }
+.book-plate { position: absolute; left: 7px; right: 7px; top: 30%; padding: 2px 0; background: var(--slate); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.2; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
 .book[aria-pressed="true"] { transform: translateY(-10px); outline: 3px solid var(--marker); outline-offset: -3px; }
 .minigame-shelf.is-cleared .book { filter: brightness(1.08); }
 
-/* Or: gears whose bright tooth must point up to the arrow. */
+/* Tors: orrery wheels whose pale, dark-rimmed key tooth must point up to the arrow. */
 .gear-row { display: flex; gap: 2px; justify-content: center; }
 .gear { position: relative; width: 76px; height: 92px; padding-top: 16px !important; }
 .gear-arrow { position: absolute; top: 0; left: 0; right: 0; font-size: 12px; line-height: 16px; color: var(--ink-soft); text-align: center; }
 .gear-art { display: block; width: 76px; height: 76px; }
 .gear .gear-body { transform: rotate(calc(var(--turn, 0) * 90deg)); transition: transform 220ms cubic-bezier(.34, 1.56, .64, 1); }
-.gear .tooth, .gear .rim { fill: #8a8f96; } .gear .face { fill: #a9aeb5; } .gear .hub { fill: #5f646b; } .gear .tooth.key { fill: var(--marker); }
-.gear.set .tooth, .gear.set .rim { fill: #c9a64a; } .gear.set .face { fill: #e0c26a; } .gear.set .gear-arrow { color: var(--focus-ink); }
+.gear .tooth { fill: #2F7F86; stroke: #17142B; stroke-opacity: .35; stroke-width: 1; } .gear .rim { fill: #B08D57; } .gear .face { fill: #F3D9A4; } .gear .spoke { fill: #8C6E4A; } .gear .hub { fill: #2E274D; }
+.gear .tooth.key { fill: #FFF6D6; stroke: #231C35; stroke-opacity: 1; stroke-width: 2; }
+/* A set wheel brightens to pale crystal, with a teal-ink arrow; it does not turn gold. */
+.gear.set .tooth { fill: #8FD0BD; } .gear.set .rim { fill: #C9B8F5; } .gear.set .face { fill: #FFF6D6; } .gear.set .spoke { fill: #9E8FC7; } .gear.set .gear-arrow { color: var(--focus-ink); }
 .gear:nth-child(even) .gear-art { transform: scale(.86); }
 .minigame-gears.is-cleared .gear .gear-body { animation: spin 600ms linear; }
 @keyframes spin { to { transform: rotate(calc(var(--turn, 0) * 90deg + 360deg)); } }

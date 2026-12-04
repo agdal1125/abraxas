@@ -18,6 +18,7 @@
 ## 다음 할 일 (M1 · 실기기 · 사람 확인)
 - [ ] T028-A 성소 소품 12종(`art/astral-props`) 사람 인상 확인. 전후 화면 `docs/reviews/2026-12-05-astral-props/`. 살펴보기 문구 `barrel`·`bread-crate`가 새 형태와 어긋남.
 - [ ] 오프닝 `prelude-v4.mp4`를 흰 강아지 데미로 다시 렌더.
+- [ ] T028 영역 B 심부름 공예 소품 28종·미니게임 판 초안(`art/astral-errands`) 사람 확인. 캡처 `docs/reviews/2026-12-05-astral-errands/`. 문구 속 '바구니'·'과자' 낱말 교체 여부도 함께 정한다.
 
 - [ ] 실기기(iPhone Safari·Chrome, 중급 Android Chrome, 카카오톡 인앱)에서 `prelude-v4.mp4` 재생·건너뛰기, 60초×3회 FPS·p95, 30분 회차 발열·메모리, 합성 사운드 음량·음색 확인.
 - [ ] 실제 사람 5인 플레이테스트(첫 60초 진입감, 세 거울 결과 카드 강약·공유 의향, 제2거울 상보 원형 이해도).
