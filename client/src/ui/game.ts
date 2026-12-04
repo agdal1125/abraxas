@@ -18,6 +18,8 @@ import { residentBoard, residentCommand, type Resident } from "./residents-erran
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { setSound, soundOn } from "./sfx";
 import { shareResultCard } from "./share-card";
+import { archetypeEmblem } from "./emblems";
+import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { contentVersionMatches, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
 import { createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
@@ -136,7 +138,7 @@ export class Game {
       const music = document.createElement("p"); music.textContent = this.ui.hud.creditsMusic; card.append(music);
       const license = document.createElement("a"); license.href = "http://creativecommons.org/licenses/by/3.0/"; license.target = "_blank"; license.rel = "noopener noreferrer"; license.textContent = "CC BY 3.0"; card.append(license);
       const sounds = document.createElement("p"); sounds.textContent = this.ui.hud.creditsSounds; card.append(sounds);
-      const list = document.createElement("a"); list.href = "cinematics/prelude-v4-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = this.ui.hud.creditsList; card.append(list);
+      const list = document.createElement("a"); list.href = "cinematics/prelude-v5-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = this.ui.hud.creditsList; card.append(list);
       add(this.ui.hud.back, () => this.settings());
     }
     else {
@@ -229,7 +231,7 @@ export class Game {
     }
     requestAnimationFrame(this.updateDirection);
   };
-  private panel(text: string, buttons: [string, () => void, string?][], kind: "dialogue" | "title" | "result" = "dialogue", speaker?: string): void {
+  private panel(text: string, buttons: [string, () => void, string?][], kind: "dialogue" | "title" | "result" = "dialogue", speaker?: string, view?: MirrorView): void {
     this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
     const panel = document.createElement("div"); panel.className = "panel";
     const run = (action: () => void) => { if (token === this.token) { this.token++; action(); } };
@@ -238,9 +240,7 @@ export class Game {
       const [name, subtitle] = text.split("\n\n"); const heading = document.createElement("h1"); heading.textContent = name ?? ""; const p = document.createElement("p"); p.textContent = subtitle ?? ""; panel.append(heading, p);
       const controls = document.createElement("div"); controls.className = "title-controls"; for (const [label, action] of [...buttons].reverse()) { const element = button(label, action); if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); } else controls.append(element); } const size = document.createElement("button"); size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-label", this.state.lang === "ko" ? "글자 크기 변경" : "Change text size"); size.setAttribute("aria-pressed", String(this.largeText)); size.addEventListener("click", () => { this.largeText = !this.largeText; document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ } size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-pressed", String(this.largeText)); }); controls.append(size); const guide = installGuideFor(currentDisplayEnv()); if (guide) { const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button; open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close })); controls.append(open); } this.overlay.append(panel, controls); return;
     }
-    if (kind === "result") {
-      const [title, modifier, ...rest] = text.split("\n\n"); const intro = document.createElement("div"); intro.className = "result-intro"; const details = document.createElement("div"); details.className = "result-details"; const heading = document.createElement("h2"); heading.textContent = title ?? ""; const badge = document.createElement("span"); badge.className = "modifier"; badge.textContent = modifier ?? ""; const list = document.createElement("ul"); for (const line of rest.slice(0, 4)) { const item = document.createElement("li"); item.textContent = line; list.append(item); } const disclaimer = document.createElement("p"); disclaimer.className = "disclaimer"; disclaimer.textContent = rest[4] ?? ""; const actions = document.createElement("div"); actions.className = "result-actions"; if (typeof navigator.share === "function") actions.append(button(this.ui.hud.share, () => { void navigator.share({ text: [title, modifier, ...rest.slice(0, 4)].join("\n") }).catch(() => {}); this.result(); })); for (const [label, action] of buttons) actions.append(button(label, action)); intro.append(heading, badge); details.append(list, disclaimer, actions); panel.append(intro, details); this.overlay.append(panel); return;
-    }
+    if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(([label, action, itemId]) => button(label, action, itemId)))); return; }
     const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
     const rawSpeaker = match?.[1]?.trim() ?? speaker;
     const speakerName = rawSpeaker === "주인공" || rawSpeaker === "You" ? this.playerName || this.ui.names.player : rawSpeaker === "데미" || rawSpeaker === "Demi" ? this.demiRevealed ? this.ui.names.demi : this.ui.names.dogUnknown : rawSpeaker;
@@ -689,20 +689,26 @@ export class Game {
     const counterpartLines = axes.map((axis, i) => this.ui.result.poles[axis][result.resonantType[i] === "OHVG"[i] ? "plus" : "minus"]);
     const gateLine = !reflected.gateAlignment.compared ? "" : !reflected.gateAlignment.matched && reflected.gateAlignment.divergentAxis ? this.ui.result.gateAlignment.shifted.replace("{gate}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.gatePole!]).replace("{walk}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.walkPole!]) : this.ui.result.gateAlignment.matched;
     const valuesList = reflected.topValues.map(value => this.ui.result.valueNames[value as keyof typeof this.ui.result.valueNames]).join(" · ");
-    const values = `${this.ui.result.values}: ${valuesList}`;
     const shiftLines = (npcId: EndingNPC) => { const name = this.ui.npc[npcId], start = data.npcs.find(npc => npc.id === npcId)!.start; return reflected.npcChanges[npcId]!.map(({ axis, shift }) => { const poles = this.ui.result.poles[axis], from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus; return this.ui.result.change[shift].replace("{name}", name).replace("{from}", from).replace("{to}", to); }); };
     const companion = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
-    const copy = card === 0 ? [archetype, ...(this.snapshot ? [this.ui.result.first] : []), this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], ...lines, ...(gateLine ? [gateLine] : []), values, this.ui.result.disclaimer] : card === 1 ? [`${this.ui.result.resonance.guardianLabel}: ${resonantGuardian}`, `${this.ui.result.resonance.counterpartLabel}: ${resonantArchetype}`, ...counterpartLines, ...shiftLines(result.resonantNpcId), this.ui.result.disclaimer] : [`${this.ui.result.ideal.portraitLabel}: ${this.ui.confession.aura[confession.idealAura]} · ${this.ui.confession.bond[confession.idealBond]}`, `${this.ui.result.ideal.chosenLabel}: ${chosenGuardian}`, ...(companion ? [this.ui.festival.companion[companion]] : []), this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian), this.ui.result.reflection[confession.reason], this.ui.result.disclaimer];
+    const disclaimer = { kind: "disclaimer", text: this.ui.result.disclaimer } as const;
+    const portrait = `${this.ui.confession.aura[confession.idealAura]} · ${this.ui.confession.bond[confession.idealBond]}`;
+    const view: MirrorView = card === 0
+      ? { index: 0, label: this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, ...(this.snapshot ? [{ kind: "kicker", text: this.ui.result.first } as const] : []), { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, { kind: "poles", items: lines }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
+      : card === 1
+        ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: resonantGuardian, size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
+        : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, ...(companion ? [{ kind: "note", text: this.ui.festival.companion[companion] } as const] : []), { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
+    const copy = mirrorLines(view).slice(1);
     const buttons: [string, () => void, string?][] = [];
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
     if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, lines), "result-moments"]);
     else buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
     if (card === 0) {
-      const mirrorSummary = [`${this.ui.result.resonance.guardianLabel}: ${resonantGuardian} · ${resonantArchetype}`, `${this.ui.result.ideal.chosenLabel}: ${chosenGuardian} · ${this.ui.confession.aura[confession.idealAura]}`];
-      buttons.push([this.ui.hud.share, () => { void shareResultCard({ title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, mirrorSummary, disclaimer: this.ui.result.disclaimer }, copy.join("\n")); this.result(card); }, "result-share"]);
+      // G1 2026-12-05 3.6: the shared image carries the first mirror only; who resonates and who was chosen stay on this screen.
+      buttons.push([this.ui.hud.share, () => { void shareResultCard({ emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer }, copy.join("\n")); this.result(card); }, "result-share"]);
     } else if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void navigator.share({ text: copy.join("\n") }).catch(() => {}); this.result(card); }, "result-share"]);
     buttons.push([this.ui.result.restart, () => this.restart(), "result-restart"]);
-    this.panel([this.ui.result.cards[(["self", "other", "village"] as const)[card]!], ...copy].join("\n"), buttons);
+    this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
     this.markResultPanel();
   }
   private moments(moments: Moment[], lines: string[]): void {

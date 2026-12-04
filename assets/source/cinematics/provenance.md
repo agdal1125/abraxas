@@ -1,29 +1,35 @@
-# 오프닝 영상 출처 (`prelude-v4`)
+# 오프닝 영상 출처 (`prelude-v5`)
 
-`client/public/cinematics/prelude-v4.mp4`는 2026-12-01 전면 개편 정본(`docs/design/cosmic-overhaul-canon.md` 4.2절)에 따라 제작한 24.0초(1280×720, 24fps, H.264 High 2패스 faststart) Blender 5.2 Cycles GPU 오프닝 영상이다.
+`client/public/cinematics/prelude-v5.mp4`는 2026-12-05 T028 영역 F 지시로 다시 만든 24.0초(1280×720, 24fps, H.264 High yuv420p 2패스 faststart) Blender 5.3 Cycles GPU 오프닝 영상이다. 영상과 묶음 파일은 1년 캐시라(`firebase.json`의 `cinematics/*.mp4`) 새 파일 이름을 쓴다. 옛 `prelude-v4.mp4`는 `client/public`에서 지웠다.
 
-기존 51.42초 한낮 초록 들판·인간 살색 눈꺼풀·반려견 산책 구성을 폐기하고 다음 5개 샷으로 구성했다:
+`prelude-v4`(2026-12-01)의 5개 샷 흐름과 소리 박자는 그대로 두고 화면을 새 정본(`docs/design/cosmic-overhaul-canon.md` 2.2·2.3·4절, `assets/source/concepts/characters-v2/`)에 맞춰 바꿨다.
 
-1. **거울의 바다와 맥동하는 알 (`0.0~5.0초`)**: 밤하늘 성운이 비치는 거울 수면 위의 진주백자 알과 황금·청록 파문.
-2. **내면으로부터의 균열 (`5.0~9.4초`)**: 알 내부에서 세 번 갈라지는 금빛·오로라 균열(인간 눈꺼풀 제거).
-3. **별아이의 깨어남과 별자리 파문 (`9.4~15.0초`)**: 연꽃처럼 열린 알에서 깨어난 알의 별아이(`player.glb`)가 수면 위에 첫발을 디디며 퍼지는 별자리 파문.
-4. **별여우령 데미와의 조우 (`15.0~20.0초`)**: 빛과 그림자의 별여우령 데미가 안개 속에서 다가와 이마의 별빛을 맞대고 앞장섬.
-5. **부유하는 경계의 성소와 타이틀 (`20.0~24.0초`)**: 네 신수의 성좌 기둥이 솟은 부유 성소 섬(`village.json`)이 드러나며 진주빛 소문자 `abraxas` 로고가 맺힘.
+1. **황혼의 거울 바다와 진주 알 (`0.0~5.0초`)**: 산호보라 황혼 하늘 아래 낮게 미끄러지는 카메라. 알 옆으로 지는 해가 수면에 빛길을 낸다. 심장 박동(2.2·4.0초)에 맞춰 알 속 빛이 맥동한다.
+2. **안에서 갈라지는 금빛 균열 (`5.0~9.4초`)**: 진주 껍질이 세 번(5.8·7.1·8.4초) 금빛 이음선(킨츠기)으로 갈라진다. 이음선은 꽃잎 경계를 그대로 따라가므로 9.4초에 그 선을 따라 껍질이 열린다.
+3. **연꽃처럼 열린 알과 별아이 (`9.4~15.0초`)**: 따뜻한 빛줄기와 별가루가 터지며 껍질이 연꽃처럼 열리고, 별아이(진주 알껍질 후드·밤하늘 얼굴·별빛 두 눈·가슴 성운·금빛 균열 테두리·등 별자리)가 일어나 세 걸음마다 별자리 파문을 남긴다. 알은 수면 아래로 가라앉는다. 하늘은 이 사이 성야로 넘어가며 별과 은하수가 떠오른다.
+4. **흰 강아지 데미 (`15.0~20.0초`)**: 낮은 성운 안개에서 순백 말티즈·시츄 강아지 데미가 걸어 나와 뒷발로 서서 별아이 얼굴에 코를 맞댄다(16.2초 종소리에 작은 별빛 반짝임, 하트 아님). 몸을 돌려 앞장서면 별빛 디딤돌이 하나씩 떠오른다.
+5. **부유하는 경계의 성소와 제목 (`20.0~24.0초`)**: 디딤돌 계단이 이어지는 하늘 위 성소 섬(`village.json` 배치와 `content/assets/manifest.json`의 환경 GLB, 월장석 밑면과 매달린 수정)이 수면에 비치고, 네 신수의 성좌 빛기둥이 솟는다. 20.4초부터 소문자 `abraxas` 제목이 맺힌다. 같은 날 T028-A 성소 소품 12종이 병합된 뒤, 섬이 보이기 시작하는 19.8초부터 끝까지(프레임 476~575, 100프레임)만 새 GLB로 다시 렌더하고 나머지 476프레임은 그대로 두고 다시 인코딩했다(`frames --start 476 --end 576`, `--end`는 포함하지 않음). 섬은 19.8초 전에는 렌더에서 숨겨져 있어 앞 프레임은 소품 교체의 영향을 받지 않는다.
+
+## 인물 조형
+
+- 별아이와 데미는 `prelude-v5/build_film.py`가 매번 코드로 만든다(타원체·곡면 창·튜브). 게임은 2026-12-04부터 `characters-v2` 그림 카드로 인물을 그리므로, 옛 `player.glb`(후드 고리) 대신 그림 카드의 외형을 따랐다.
+- 데미: 순백·무늬 없음, 큰 둥근 머리, 얼굴 옆으로 늘어진 넓은 귀, 까만 구슬 눈, 단추 코, 분홍 혀끝, 등 위로 말린 꼬리. 2026-11-05 사람 결정("털 덩어리는 징그럽다")에 따라 털 가닥·울퉁불퉁한 털 덩어리 대신 매끈한 도자기·벨벳 표면(Sheen 광택)과 은은한 별빛 가장자리 빛을 썼다. 이름 공개 전이므로 빛고리는 없다.
+- 인간 피부·머리카락·성별 단서는 없다. 셀렌을 포함한 4신수는 성소의 성좌 빛기둥(대표색)으로만 나온다.
 
 ## 다시 만드는 법
 
-장면 전체는 `prelude-v4/build_film.py`에 있으며 모든 프레임은 시각 `t`의 순수 함수로 결정된다.
+모든 프레임은 시각 `t`의 순수 함수다. 기본 64샘플(적응 샘플링 0.02, OptiX 디노이저).
 
 ```bash
-node assets/source/cinematics/prelude-v4/render_title.mjs
-node assets/source/cinematics/prelude-v4/build_audio.mjs
-node scripts/render-prelude.mjs frames --t 2.2,7.1,12.6,16.5,22.0
-node scripts/render-prelude.mjs frames
-node scripts/render-prelude.mjs encode
+node scripts/render-prelude.mjs frames --t 2.2,7.3,10.2,16.25,18.6,23.9   # 확인용 스틸
+node scripts/render-prelude.mjs frames                                    # 576프레임 (--start/--end로 나눠 돌릴 수 있음)
+node scripts/render-prelude.mjs encode                                    # prelude-v4 제목·소리와 합쳐 prelude-v5.mp4
 ```
+
+제목 프레임(`prelude-v4/title/`)과 소리(`prelude-audio-v4.m4a`, `prelude-v4/build_audio.mjs`)는 v4 것을 그대로 쓴다. `prelude-v4/build_film.py`는 이전 판 기록으로 남겨 둔다.
 
 ## 소리
 
-`prelude-audio-v4.m4a`는 `prelude-v4/build_audio.mjs`가 합성한 거울 바다 드론·도자기 균열음·연꽃 개화 화음·물결 파문·별여우령 종소리 위에 `prelude-audio-v1.m4a`의 후반 순수 연주 구간을 크로스페이드해 만든 24.0초 AAC 128kbps 트랙이다. 출처 목록은 `client/public/cinematics/prelude-v4-credits.txt`에 있다.
+`prelude-audio-v4.m4a`는 `prelude-v4/build_audio.mjs`가 합성한 거울 바다 드론·도자기 균열음·연꽃 개화 화음·물결 파문·데미 인사 종소리 위에 `prelude-audio-v1.m4a`의 후반 순수 연주 구간을 크로스페이드해 만든 24.0초 AAC 128kbps 트랙이다. 출처 목록은 `client/public/cinematics/prelude-v5-credits.txt`에 있다.
 
 - 음악: "HoneyTune - The Day We Smiled (60s Edit)" by HoneyTune, Internet Archive, CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/).

@@ -16,7 +16,7 @@ You: I'll hold onto this day.
 
 === ending_walk ===
 Demi pads ahead a few steps, then looks back.
-Their tail leaves a thin trail of light on the stardust path.
+Little pawprints glimmer behind them on the stardust path.
 Behind you, the sanctum's warmth lingers.
 You: Alright, let's go.
 -> END
