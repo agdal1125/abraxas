@@ -1,0 +1,102 @@
+{
+  "origin": "http://127.0.0.1:5191",
+  "lang": "ko",
+  "pattern": "strong",
+  "cards": [
+    {
+      "width": 740,
+      "height": 360,
+      "card": [
+        36,
+        268
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        740,
+        360,
+        1
+      ]
+    },
+    {
+      "width": 740,
+      "height": 360,
+      "card": [
+        26,
+        278
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        740,
+        360,
+        1
+      ]
+    },
+    {
+      "width": 740,
+      "height": 360,
+      "card": [
+        29,
+        275
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        740,
+        360,
+        1
+      ]
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "card": [
+        50,
+        284
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        844,
+        390,
+        1
+      ]
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "card": [
+        40,
+        294
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        844,
+        390,
+        1
+      ]
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "card": [
+        53,
+        281
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        844,
+        390,
+        1
+      ]
+    }
+  ],
+  "result": {
+    "type": "IHKG",
+    "resonantType": "OHKC",
+    "resonantNpcId": "or"
+  }
+}
