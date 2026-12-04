@@ -134,7 +134,8 @@
     },
     "resonance": {
       "guardianLabel": "The guardian who resonates with you",
-      "counterpartLabel": "An archetype to pair with your cosmos"
+      "counterpartLabel": "An archetype to pair with your cosmos",
+      "same": "The same archetype as yours rose beside you. Like starlight mirrors like."
     },
     "ideal": {
       "portraitLabel": "The one you long for",
