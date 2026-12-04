@@ -90,4 +90,7 @@
 - 영상·아트 · Blender에서 회전 힌지(`Empty`)에 자식을 붙일 때 `view_layer.update()` 전에 `hinge.matrix_world.inverted()`를 쓰면 단위 행렬이 반환돼 알 꽃잎 아귀가 벌어짐 → 회전 힌지 기준 로컬 좌표를 해석적으로 계산해 0.008 rad 겹침 여유를 두고 첫 정지 프레임 렌더로 아귀를 먼저 확인한다 (2026-12-02)
 - E2E · H.264 영상이 실제로 들어 있는 상태에서 `.cinematic`이 열리면 하네스가 첫 버튼(`play`)을 반복 클릭해 재생·일시정지를 토글하고, 최신 Chrome은 `on_device_model/public/cpp/service_client.cc` 백그라운드 로그를 stderr로 남김 → 시네마틱에서는 `data-action="skip"`을 우선 선택하고 해당 Chrome 내부 서비스 로그만 `stderrClassifier` 경고로 분류한다 (2026-12-02)
 
+- 영상 · Cycles 오프닝 개화 순간 화면 전체가 크림색으로 씻김 → 카메라가 투명 발광 원뿔(빛줄기) 안쪽에 들어가 안쪽 면 발광을 보고 있었음 → 빛줄기 기울기를 카메라 높이에 닿지 않게(수직에서 0.55 rad 이내) 제한하고, 화면 섬광은 베일 한 겹으로만 준다 (2026-12-05)
+- 영상 · GPU를 다른 계산 프로세스와 나눠 쓰면 Cycles가 수백 프레임 뒤 CUDA `illegal address`로 멈출 수 있음 → 프레임이 시각 `t`의 순수 함수이므로 `node scripts/render-prelude.mjs frames --start <저장된 프레임 수>`로 이어 렌더하고, 긴 렌더는 이어 하기 재시도 루프로 돌린다 (2026-12-05)
+
 - three r187의 `updateMatrixWorld`는 `matrixWorldAutoUpdate=false`여도 자식을 모두 방문하고, 부모가 움직이면 `force`가 내려가 하위 트리 전체를 다시 계산한다. 하위 트리를 직접 관리하려면 그 루트의 `updateMatrixWorld`를 비우고 스스로 계산해야 한다(`scenes/spring-bones.ts`). `SkinnedMesh`의 `bindMatrixInverse` 갱신도 함께 해야 한다.
