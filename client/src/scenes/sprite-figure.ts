@@ -26,6 +26,9 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
 
 // The fixed village camera sits on the +x+z diagonal.
 const CAMERA_YAW = Math.PI / 4;
+// The camera looks down 35°, so an upright card shows only cos(35°) of its height. Narrowing the card by the
+// same factor keeps the painted proportions on screen (and the on-screen height the layout expects).
+export const CARD_NARROW = Math.cos(THREE.MathUtils.degToRad(35));
 const FRONT = 0, SIDE = 1, BACK = 2;
 const textures = new Map<string, THREE.Texture>();
 
@@ -100,7 +103,7 @@ export class SpriteFigure {
     }
     mesh.position.y = bob + this.hop;
     mesh.rotation.z = sway + this.tilt;
-    mesh.scale.set(1 / Math.sqrt(stretch), stretch * this.crouch, 1);
+    mesh.scale.set(CARD_NARROW / Math.sqrt(stretch), stretch * this.crouch, 1);
   }
 
   private setFrame(frame: number, mirrored: boolean): void {
