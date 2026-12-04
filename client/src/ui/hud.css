@@ -1,9 +1,9 @@
 .hud-top{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));max-width:calc(100% - 150px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
-.hud-goal{box-sizing:border-box;max-width:100%;padding:6px 12px;background:var(--astral);box-shadow:inset 0 0 0 1.5px var(--astral-rim);color:var(--astral-text);font:700 14px/1.3 var(--font-body, sans-serif);pointer-events:none}
+.hud-goal{box-sizing:border-box;max-width:100%;padding:6px 12px;background:var(--facets),var(--grain-night),linear-gradient(180deg,var(--astral-glow),var(--astral));box-shadow:inset 0 -3px 0 var(--astral-rim),inset 0 1.5px 0 var(--hi),inset 0 0 0 1.5px var(--astral-rim);color:var(--astral-text);font:700 14px/1.3 var(--font-body, sans-serif);pointer-events:none}
 .hud-goal[hidden],.hud-settings-button[hidden],.hud-menu[hidden],.hud-direction[hidden]{display:none}
 .hud-settings-button{position:absolute;z-index:5;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));width:48px;height:48px;padding:0;font-size:24px}
 .hud-menu{position:absolute;z-index:6;inset:0;display:grid;place-items:center;background:#17142b99;font-family:var(--font-body, sans-serif)}
-.hud-menu-card{display:grid;gap:8px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:16px 16px 20px;background:var(--slate);box-shadow:inset 0 -4px 0 var(--slate-edge)}
+.hud-menu-card{display:grid;gap:8px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:16px 16px 20px;background:var(--facets),var(--grain-pale),var(--slate);box-shadow:inset 0 -4px 0 var(--slate-edge),inset 0 0 0 1px var(--hi)}
 .hud-menu-card h2{margin:0;font:700 20px var(--font-title, sans-serif)}
 .hud-menu-card button{padding:4px 12px}
 .hud-menu-card p{margin:0;font-size:var(--body-size,15px)}
@@ -21,7 +21,7 @@
 .intent-card:active{transform:none;box-shadow:none}
 .intent-card p{margin:0;font-size:var(--body-size,17px);line-height:1.9;white-space:pre-line;text-align:center}
 .intent-card small{font-size:var(--caption-size,12px);opacity:.65}
-.move-hint{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:8px 16px;background:var(--slate);color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-line;text-align:center;width:max-content;max-width:calc(100% - 32px);pointer-events:none}
+.move-hint{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:8px 16px;background:var(--facets),var(--grain-pale),var(--slate);box-shadow:inset 0 -4px 0 var(--slate-edge),inset 0 0 0 1px var(--hi);color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-line;text-align:center;width:max-content;max-width:calc(100% - 32px);pointer-events:none}
 @keyframes intent-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.intent-card{animation:none}}
 .overlay.dialogue.has-choices[data-scene="result-card"]{grid-template-columns:minmax(0,1fr) auto;grid-template-rows:minmax(0,1fr);justify-items:stretch;align-content:stretch;align-items:stretch}
@@ -29,13 +29,20 @@
 .overlay.dialogue.has-choices[data-scene="result-card"] .panel p{line-height:1.45}
 .overlay.dialogue.has-choices[data-scene="result-card"] .choices{grid-row:1;grid-column:2;width:auto;max-height:100%;align-content:end}
 @media (max-height:480px){.hud-menu-card{grid-template-columns:minmax(0,1fr) minmax(0,1fr);width:min(460px,calc(100% - 32px))}.hud-menu-card>:not(button){grid-column:1/-1}}
-.hud-fragments{padding:3px 10px;border-radius:999px;background:#f5f2fae6;color:var(--ink);font:700 13px/1.3 var(--font-body, sans-serif)}
+.hud-fragments{padding:3px 10px;background:var(--facets),var(--grain-pale),#f5f2fae6;box-shadow:inset 0 -2px 0 var(--slate-edge),inset 0 0 0 1px var(--hi);color:var(--ink);font:700 13px/1.3 var(--font-body, sans-serif)}
 .hud-fragments[hidden]{display:none}
 .fragment-reveal{position:absolute;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:10px;background:#17142bd9;color:var(--astral-text);font-family:var(--font-body, sans-serif);text-align:center;animation:fragment-in .4s ease-out}
 .fragment-reveal p,.fragment-reveal strong,.fragment-reveal small{margin:0}
 .fragment-reveal strong{font-size:22px}.fragment-reveal small{font-size:13px;opacity:.85}
 .fragment-dots{display:grid;grid-template-columns:repeat(6,22px);gap:8px}
-.fragment-dots span{width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid var(--star);opacity:.55}
+.fragment-dots span{position:relative;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid var(--star);opacity:.55}
 .fragment-dots span.is-found{background:var(--star);opacity:1}
+/* Found pieces in a row are joined into a constellation by a gold hairline across the 8px gap. Rows do not join. */
+.fragment-dots span.is-found+span.is-found:not(:nth-child(6n+1))::before{content:"";position:absolute;right:calc(100% + 2px);top:50%;width:8px;height:2px;margin-top:-1px;background:var(--star);transform-origin:left center}
+/* The newest piece lands last: its line draws in from the one before, then the star opens. The same for every piece. */
+.fragment-dots span.is-found:not(:has(+.is-found)){animation:fragment-star .5s cubic-bezier(.34,1.56,.64,1) .45s both}
+.fragment-dots span.is-found:not(:has(+.is-found))::before{animation:fragment-line .35s ease-out .15s both}
 @keyframes fragment-in{from{opacity:0}to{opacity:1}}
-@media (prefers-reduced-motion:reduce){.fragment-reveal{animation:none}}
+@keyframes fragment-line{from{transform:scaleX(0)}}
+@keyframes fragment-star{from{transform:scale(.2) rotate(45deg);background:transparent;box-shadow:0 0 0 0 rgb(255 224 130 / .6)}60%{box-shadow:0 0 0 6px rgb(255 224 130 / 0)}}
+@media (prefers-reduced-motion:reduce){.fragment-reveal,.fragment-dots span,.fragment-dots span::before{animation:none!important}}

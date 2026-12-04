@@ -11,8 +11,8 @@
   align-items: center;
   gap: 8px 12px;
   padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
-  background: #17191b;
-  color: white;
+  background: var(--night, #17142B);
+  color: var(--astral-text, #F6F3FC);
   /* The game overlay that hosts this is pointer-events: none, so a tap would fall through to the world. */
   pointer-events: auto;
   touch-action: manipulation;
@@ -31,4 +31,4 @@
 .cinematic p { grid-column: 1 / -1; margin: 0; text-align: center; }
 .cinematic p:empty { display: none; }
 .cinematic button { min-width: 104px; min-height: 48px; padding: 0.5rem 1.25rem; font-size: 16px; cursor: pointer; }
-.cinematic button:focus-visible { outline: 3px solid white; outline-offset: -6px; }
+.cinematic button:focus-visible { outline: 3px solid var(--focus, #FFE082); outline-offset: -6px; }
