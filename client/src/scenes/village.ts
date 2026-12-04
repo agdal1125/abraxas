@@ -717,13 +717,15 @@ export class Village {
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
     const pixel = 2 * this.cameraHalfHeight / this.renderer.domElement.clientHeight;
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+    // Every marker floats on the same slow beat (design system: progress marker drifts up and down); still under reduced motion.
+    const bob = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
       const box = actor.character ? new THREE.Box3().setFromObject(actor.character.object) : new THREE.Box3().setFromCenterAndSize(actor.object.position.clone().add(new THREE.Vector3(0, .3, 0)), new THREE.Vector3(0, .6, 0));
       const size = box.getSize(new THREE.Vector3());
       const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
       actor.marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
-      actor.marker.position.copy(actor.object.worldToLocal(box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + MARKER_SIZE_PX / 2) * pixel)));
+      actor.marker.position.copy(actor.object.worldToLocal(box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + bob + MARKER_SIZE_PX / 2) * pixel)));
     }
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
     this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
