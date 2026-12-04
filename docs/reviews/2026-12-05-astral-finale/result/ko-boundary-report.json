@@ -1,0 +1,102 @@
+{
+  "origin": "http://127.0.0.1:5185",
+  "lang": "ko",
+  "pattern": "boundary",
+  "cards": [
+    {
+      "width": 740,
+      "height": 360,
+      "card": [
+        27,
+        277
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        740,
+        360,
+        1
+      ]
+    },
+    {
+      "width": 740,
+      "height": 360,
+      "card": [
+        26,
+        278
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        740,
+        360,
+        1
+      ]
+    },
+    {
+      "width": 740,
+      "height": 360,
+      "card": [
+        38,
+        266
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        740,
+        360,
+        1
+      ]
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "card": [
+        41,
+        293
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        844,
+        390,
+        1
+      ]
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "card": [
+        40,
+        294
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        844,
+        390,
+        1
+      ]
+    },
+    {
+      "width": 844,
+      "height": 390,
+      "card": [
+        53,
+        281
+      ],
+      "textOverflow": 0,
+      "actionsVisible": true,
+      "viewport": [
+        844,
+        390,
+        1
+      ]
+    }
+  ],
+  "result": {
+    "type": "OHVC",
+    "resonantType": "OHVG",
+    "resonantNpcId": "echo"
+  }
+}
