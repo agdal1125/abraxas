@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
+import { wind } from "./nature-wind";
 
 /**
  * What grows where. Every number is a plain function of the position on the map, so the meadow reads differently around
@@ -71,6 +72,7 @@ export function patchNoise(x: number, z: number, scale: number): number {
 const GLSL = /* glsl */`
 uniform vec2 uZonePos[${ZONE_COUNT}];
 uniform vec3 uZoneTint[${ZONE_COUNT}];
+uniform float uTime;
 varying vec3 vFieldPos;
 `;
 
@@ -88,9 +90,9 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap): void {
     for (const material of Array.isArray(child.material) ? child.material : [child.material] as THREE.Material[]) {
       if (done.has(material) || !(material as THREE.MeshStandardMaterial).vertexColors) continue;
       done.add(material);
-      material.customProgramCacheKey = () => "nature-ground";
+      material.customProgramCacheKey = () => "nature-ground-glint";
       material.onBeforeCompile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
-        shader.uniforms.uZonePos = { value: pos }; shader.uniforms.uZoneTint = { value: tint };
+        shader.uniforms.uZonePos = { value: pos }; shader.uniforms.uZoneTint = { value: tint }; shader.uniforms.uTime = wind.uTime;
         shader.vertexShader = shader.vertexShader
           .replace("#include <common>", `#include <common>\n${GLSL}`)
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFieldPos = (modelMatrix * vec4(transformed, 1.)).xyz;");
@@ -118,6 +120,19 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap): void {
               // Meadow patches lean teal in the light parts and lavender in the dark parts.
               shifted.g *= 1. + broad * .05; shifted.r *= 1. - broad * .06;
               diffuseColor.rgb = mix(diffuseColor.rgb, shifted, grassy);
+            }`)
+          .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
+            {
+              // Star sand: a few grains of the pale paths catch the light and twinkle. Each 11 cm cell may hold one grain at
+              // a fixed spot with its own rhythm; the time comes from the wind clock, so it stands still with reduced motion.
+              // The paths are the palest ground (mean about .65); stepping stones and moss stay at or below .6.
+              float sandy = smoothstep(.61, .63, (vColor.r + vColor.g + vColor.b) / 3.) * step(-.012, vFieldPos.y);
+              vec2 cell = floor(vFieldPos.xz * 9.);
+              float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+              vec2 at = vec2(fract(h * 17.3), fract(h * 31.7)) * .5 + .25;
+              float spot = 1. - smoothstep(.0, .16, length(fract(vFieldPos.xz * 9.) - at));
+              float twinkle = pow(max(0., sin(uTime * (1.2 + h * 2.3) + h * 40.)), 6.);
+              totalEmissiveRadiance += vec3(1., .93, .78) * step(.9, h) * spot * sandy * (.25 + 1.2 * twinkle);
             }`);
       };
       material.needsUpdate = true;
