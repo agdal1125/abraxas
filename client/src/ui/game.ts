@@ -13,9 +13,7 @@ import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
 import { objectiveKey } from "./hud";
 import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
-import { lumiView } from "../core/lumi-errand";
-import { echoView } from "../core/echo-errand";
-import { orView } from "../core/or-errand";
+import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { setSound, soundOn } from "./sfx";
@@ -85,7 +83,7 @@ export class Game {
   private settingsMenu = document.createElement("div");
   private exploring = false;
   private targets: string[] = [];
-  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ReturnType<typeof lumiView> | null) => void; setEchoView: (view: ReturnType<typeof echoView> | null) => void; setOrView: (view: ReturnType<typeof orView> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
+  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
   constructor(app: HTMLElement, private village: Village) {
     // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
     window.addEventListener("abraxas:viewport", () => requestAnimationFrame(() => this.syncChoicesFocus()));
@@ -266,7 +264,7 @@ export class Game {
     this.state = { ...this.state, playId: snapshot.playId, log: snapshot.answers, completed: snapshot.completedEpisodes, segment: snapshot.segment };
     trackSegment(snapshot.segment, this.state.lang);
     this.village.setMokaView(mokaView(snapshot));
-    this.worldApi.setLumiView(lumiView(snapshot)); this.worldApi.setEchoView(echoView(snapshot)); this.worldApi.setOrView(orView(snapshot));
+    this.worldApi.setLumiView(residentView(snapshot, "lumi")); this.worldApi.setEchoView(residentView(snapshot, "echo")); this.worldApi.setOrView(residentView(snapshot, "or"));
     return true;
   }
   private async startServer(key = crypto.randomUUID()): Promise<void> {
@@ -521,7 +519,7 @@ export class Game {
     next();
   }
   private resident(): Resident | null { const id = this.state.segment.slice(3); return this.state.segment.startsWith("ep_") && (id === "lumi" || id === "echo" || id === "or") ? id : null; }
-  private residentView(npc: Resident) { return npc === "lumi" ? lumiView(this.snapshot!) : npc === "echo" ? echoView(this.snapshot!) : orView(this.snapshot!); }
+  private residentView(npc: Resident) { return residentView(this.snapshot!, npc); }
   private async residentNarrative(npc: Resident, knot: string, after: () => void, choice = false, finalLabel?: string): Promise<void> {
     if (choice) this.village.setDemiMode("sit");
     const token = ++this.token;

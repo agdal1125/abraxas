@@ -1,7 +1,5 @@
 import type { Command, PlaySnapshot } from "../core/play";
-import { lumiView } from "../core/lumi-errand";
-import { echoView } from "../core/echo-errand";
-import { orView } from "../core/or-errand";
+import { residentView, type Resident } from "../core/residents";
 import lumi from "../../../content/quests/lumi-errand.json";
 import echo from "../../../content/quests/echo-errand.json";
 import or from "../../../content/quests/or-errand.json";
@@ -9,11 +7,11 @@ import "./residents-errands.css";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { MINIGAME_ROUNDS, minigameBoard, type MinigameCopy, type MinigameKind } from "./minigames";
 
-export type Resident = "lumi" | "echo" | "or";
+export type { Resident };
 const quests = { lumi, echo, or };
 
 export function residentCommand(snapshot: PlaySnapshot, npc: Resident, targetId: string): Command | null {
-  const view = npc === "lumi" ? lumiView(snapshot) : npc === "echo" ? echoView(snapshot) : orView(snapshot);
+  const view = residentView(snapshot, npc);
   if (!view.activeTargetIds.includes(targetId)) return null;
   const phase = snapshot[npc].phase;
   if (targetId === `${npc}-rest`) return { kind: view.carriedObjectId ? "set_down" : "pickup", targetId };
