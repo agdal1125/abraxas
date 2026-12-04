@@ -2,7 +2,7 @@
 
 === interlude_3_intro ===
 Twilight spreads over the sanctum's star towers.
-The star-fox spirit sits beside you, gazing at the same sky.
+The white puppy sits beside you, gazing at the same sky.
 You: Do you like this light too?
 -> END
 

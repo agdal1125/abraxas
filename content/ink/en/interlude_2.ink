@@ -2,7 +2,7 @@
 
 === interlude_2_intro ===
 You sit on a mossy stone bench in the soft twilight.
-The star-fox spirit shakes out their glow, then curls up at your feet.
+The white puppy gives a little shake, then curls up at your feet.
 You: Caught some star sand, did you?
 -> END
 

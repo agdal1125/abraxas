@@ -2,7 +2,7 @@
 
 === demi_reveal ===
 You pass through the gate and return to the Starlight Court.
-The star-fox spirit sits beside you; the crescent on their brow brightens.
+A little white puppy sits beside you as a faint ring of light rises around them.
 Within the ring of light glows a single word, "Demi."
 You: Demi. So that was your name.
 You: Ever since I hatched, you've been beside me.

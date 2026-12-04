@@ -13,7 +13,7 @@
     "moveTouch": "Drag in the lower left to walk",
     "moveKeys": "Use the arrow keys or WASD to walk",
     "examine": "Tap spirits and things to look closer",
-    "dog": "Tap the little star-fox spirit beside you to call them close",
+    "dog": "Tap the little white puppy beside you to call them close",
     "visit": "Visit the guardians and hear their requests",
     "choose": "Pick whichever feels right to you.\nYou can't take a choice back, but there are no right answers."
   },
@@ -55,7 +55,7 @@
     "skip": "Skip",
     "mute": "Mute",
     "unmute": "Unmute",
-    "fallback": "You wake from an egg above the sea of mirrors. A small star-fox spirit glows softly beside you."
+    "fallback": "You wake from an egg above the sea of mirrors. A small white puppy wags their tail beside you."
   },
   "festival": {
     "companion": {

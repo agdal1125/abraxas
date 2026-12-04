@@ -74,3 +74,4 @@
 - 2026-12-01 · 작업 위임 · 병렬 진행 시 Antigravity(Neon) subagent와 Claude CLI(`claude-opus-5-5`, `claude-fable-5-2`)를 함께 활용하도록 허용 · 사람 `/goal` 지시
 - 2026-12-02 · 작업 오케스트레이션 · Carbon은 지휘(Orchestrator)와 검수(Reviewer)를 맡고, 구현·자문·QA 하위 작업은 Gemini Neon(`flash`) subagent와 Claude CLI `claude-opus-5-5` subagent에 배분 · Carbon 단일 쿼터 보호 및 교차 검수 품질 확보 · 사람 지시
 - 2026-12-02 · 제1거울·심리 자문 반영 · `gateAlignment`는 경계(`|s| < 10`)를 넘긴 비교 축이 하나도 없으면(`compared: false`) 문장을 생략하고, 일치(`matched`) 문구는 축 오결합을 막기 위해 플레이스홀더 없는 단일 궤도 문장으로 바꾸며, 영문 원형명(`Deer`·`Sheep`) 중립화·영문 선택지 6건 한국어 원문 의미 일치·문항 직전 유도 대사 중립화를 반영 · G1 심리 자문(`docs/psych/2026-12-02-cosmic-overhaul-g1.md`) 및 릴리스 게이트(`docs/reviews/2026-12-02-cosmic-overhaul-gate.md`) 반영 · 사람 `/goal` 전면 개편 지시 범위 내 확정
+- 2026-12-04 · 캐릭터 외형 · 셀렌을 천문 부엉이신에서 **천문 여우신**으로, 데미를 별여우령에서 11/7 오프닝 영상의 **작은 흰 말티즈·시츄 강아지**로 바꾸고, 15체 외형 기준을 `assets/source/concepts/characters-v2/` 라인업으로 확정 · 더 매력적인 캐릭터와 데미 원형 보존 · 사람 지시

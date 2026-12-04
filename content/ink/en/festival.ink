@@ -27,8 +27,8 @@ Tors: More seats. What should we do?
 
 === festival_03 ===
 It is time to light the great star lantern in the court.
-A little star-fox spirit circles past, tail scattering stardust like meteors.
-Sola: Little star-fox, come dance with us!
+A little white puppy circles past, tail wagging through the stardust.
+Sola: Little puppy, come dance with us!
 Selen: That tail-light is drawing the rhythm.
 Tors: Mind your step. Which light for the lantern?
 * [Use colored star glass for a new pattern # item:festival_03 # pick:a]
@@ -92,5 +92,5 @@ You stroll around the court with Tors.
 === festival_outro ===
 You: I wish this night could last a little longer.
 A low hum ripples out from the edge of the sanctum.
-The little star-fox spirit gazes toward the Gate of Memory.
+The little white puppy gazes toward the Gate of Memory.
 -> END
