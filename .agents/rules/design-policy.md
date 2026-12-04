@@ -34,7 +34,7 @@ description: "화면, UI, 대사창, 결과 카드, 캐릭터·배경 아트, �
 ## 에셋 규칙
 
 - 3D 에셋은 Draco 압축 GLB로 `client/public/assets/abraxas/` 아래에 두고 `content/assets/manifest.json` 및 각 `asset-metadata.json`과 바이트·삼각형 수가 일치해야 한다(`node client/scripts/check-abraxas-assets.mjs`).
-- 배포 묶음은 게임 10MB, 오프닝 영상(`prelude-v4.mp4`) 13MB를 넘지 않는다(`npm --prefix client run check:size`). 영상은 첫 화면에서 받지 않는다.
+- 배포 묶음은 게임 10MB, 오프닝 영상(`prelude-v5.mp4`) 13MB를 넘지 않는다(`npm --prefix client run check:size`). 영상은 첫 화면에서 받지 않는다.
 
 ## 측정 오염 금지 (아트·연출)
 

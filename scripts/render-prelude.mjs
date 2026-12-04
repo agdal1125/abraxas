@@ -1,6 +1,7 @@
-// Renders and encodes the opening film (prelude-v4: Cosmic Mirror Sea Awakening, 24.0s).
+// Renders and encodes the opening film (prelude-v5: Twilight-to-Astral Mirror Sea Awakening, 24.0s).
+// Picture from prelude-v5/build_film.py; the title wordmark and the sound track are reused from prelude-v4.
 // See assets/source/cinematics/provenance.md.
-//   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.5,22.0] [--draft] [--start N] [--end N]
+//   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--start N] [--end N] [--samples N]
 //   node scripts/render-prelude.mjs encode
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -9,16 +10,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'assets/source/cinematics');
-const out = join(source, 'prelude-v4/out');
+const out = join(source, 'prelude-v5/out');
 const frames = join(out, 'frames');
-const output = join(root, 'client/public/cinematics/prelude-v4.mp4');
+const title = join(source, 'prelude-v4/title');
+const audio = join(source, 'prelude-audio-v4.m4a');
+const output = join(root, 'client/public/cinematics/prelude-v5.mp4');
 const DURATION = '24.00';
 const TITLE_AT = '20.40';
-// Keeps prelude-v4.mp4 crisp at 720p (~7.5 MiB) well under the 13 MiB cinematics budget.
-const VIDEO_BITRATE = '2400k';
+// Keeps prelude-v5.mp4 crisp at 720p (~8 MiB) well under the 13 MiB cinematics budget.
+const VIDEO_BITRATE = '2600k';
+const SAMPLES = '64';
 
 const defaultBlender = {
-  win32: 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe',
+  win32: 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe',
   darwin: '/Applications/Blender.app/Contents/MacOS/Blender',
 }[process.platform] ?? 'blender';
 const blender = process.env.ABRAXAS_BLENDER || defaultBlender;
@@ -39,31 +43,32 @@ function renderFrames(args) {
   const draft = args.includes('--draft');
   const start = option(args, '--start');
   const end = option(args, '--end');
-  const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, 'prelude-v4/build_film.py'), '--'];
+  const samples = option(args, '--samples') ?? SAMPLES;
+  const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, 'prelude-v5/build_film.py'), '--'];
   if (stills) {
-    run(blender, [...script, '--t', stills, '--out', join(out, 'stills')]);
+    run(blender, [...script, '--t', stills, '--out', join(out, 'stills'), '--samples', samples, ...(draft ? ['--width', '640'] : [])]);
   } else if (draft) {
     run(blender, [...script, '--out', join(out, 'draft'), '--width', '640', '--samples', '16', '--fps', '12']);
   } else {
     if (!start) rmSync(frames, { recursive: true, force: true });
     mkdirSync(frames, { recursive: true });
-    run(blender, [...script, '--out', frames, '--samples', '40', ...(start ? ['--start', start] : []), ...(end ? ['--end', end] : [])]);
+    run(blender, [...script, '--out', frames, '--samples', samples, ...(start ? ['--start', start] : []), ...(end ? ['--end', end] : [])]);
   }
 }
 
 function encode() {
   if (!existsSync(frames) || readdirSync(frames).length === 0) throw Error('Render the frames first');
-  if (!existsSync(join(source, 'prelude-v4/title/000000.png'))) {
+  if (!existsSync(join(title, '000000.png'))) {
     run(process.execPath, [join(source, 'prelude-v4/render_title.mjs')]);
   }
-  if (!existsSync(join(source, 'prelude-audio-v4.m4a'))) {
+  if (!existsSync(audio)) {
     run(process.execPath, [join(source, 'prelude-v4/build_audio.mjs')]);
   }
   const graph = '[1:v]format=rgba[title];[0:v][title]overlay=0:0:eof_action=repeat,format=yuv420p[v]';
   const input = [
     '-y', '-framerate', '24', '-i', join(frames, '%04d.png'),
-    '-framerate', '24', '-itsoffset', TITLE_AT, '-i', join(source, 'prelude-v4/title/%06d.png'),
-    '-i', join(source, 'prelude-audio-v4.m4a'),
+    '-framerate', '24', '-itsoffset', TITLE_AT, '-i', join(title, '%06d.png'),
+    '-i', audio,
     '-filter_complex', graph, '-map', '[v]', '-t', DURATION,
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-b:v', VIDEO_BITRATE,
   ];
@@ -76,4 +81,4 @@ function encode() {
 const [command, ...args] = process.argv.slice(2);
 if (command === 'frames') renderFrames(args);
 else if (command === 'encode') encode();
-else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.5,22.0] [--draft] [--start N] [--end N] | encode');
+else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--start N] [--end N] [--samples N] | encode');

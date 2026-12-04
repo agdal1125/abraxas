@@ -1,7 +1,7 @@
-Credits (prelude-v4)
+Credits (prelude-v5)
 Music:
 - "HoneyTune - The Day We Smiled (60s Edit)" by HoneyTune, Internet Archive, CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/)
 
 Synthesized & CC0 Sound Materials:
-- Cosmic mirror-sea drone, porcelain crack resonances, lotus harmonic bloom, starlight water ripples, and celestial foxlet chimes: procedurally synthesized in-repo (assets/source/cinematics/prelude-v4/build_audio.mjs).
+- Cosmic mirror-sea drone, porcelain crack resonances, lotus harmonic bloom, starlight water ripples, and the chime that greets Demi: procedurally synthesized in-repo (assets/source/cinematics/prelude-v4/build_audio.mjs).
 - Underlying ambient bed from the v1 mix uses CC0 1.0 Public Domain sounds (https://creativecommons.org/publicdomain/zero/1.0/).

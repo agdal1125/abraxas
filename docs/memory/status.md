@@ -16,9 +16,9 @@
 - [x] 캐릭터 외형 v2 (2026-12-04): 셀렌 여우신, 데미 흰 강아지로 정본 개정, 기준 그림 `assets/source/concepts/characters-v2/`. 게임 속 캐릭터 15체를 그 그림의 카드(정면·옆·뒤)로 그림(`sprite-figure.ts`). 옛 GLB는 보관.
 
 ## 다음 할 일 (M1 · 실기기 · 사람 확인)
-- [ ] 오프닝 `prelude-v4.mp4`를 흰 강아지 데미로 다시 렌더.
+- [x] 오프닝 영상을 흰 강아지 데미·그림 카드 별아이·황혼→성야 색 흐름으로 다시 렌더(`prelude-v5.mp4`, 2026-12-05, `art/prelude-v5`). 사람 인상 확인 대기.
 
-- [ ] 실기기(iPhone Safari·Chrome, 중급 Android Chrome, 카카오톡 인앱)에서 `prelude-v4.mp4` 재생·건너뛰기, 60초×3회 FPS·p95, 30분 회차 발열·메모리, 합성 사운드 음량·음색 확인.
+- [ ] 실기기(iPhone Safari·Chrome, 중급 Android Chrome, 카카오톡 인앱)에서 `prelude-v5.mp4` 재생·건너뛰기, 60초×3회 FPS·p95, 30분 회차 발열·메모리, 합성 사운드 음량·음색 확인.
 - [ ] 실제 사람 5인 플레이테스트(첫 60초 진입감, 세 거울 결과 카드 강약·공유 의향, 제2거울 상보 원형 이해도).
 - [ ] Firebase 에뮬레이터 E2E(`--emulators`) 재검증 및 스테이징 배포 시 `firebase.json` 캐시 헤더·`ABRAXAS_SITE_URL` OG 크롤러 확인.
 - [ ] 미구현 범위(사람 지시로 보류 중): 초대권 경제 서버·UI, 카카오톡 공유 연동.
