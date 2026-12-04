@@ -1,0 +1,103 @@
+// The three mirror cards at the end: one emblem in a night mirror beside a pale slate of text.
+// The card only lays out lines game.ts already wrote; every archetype and both ideal outcomes get the same frame,
+// motion and type sizes, so the screen never ranks one result above another.
+import { emblemSvg, type EmblemKey } from "./emblems";
+import "./result.css";
+
+export type MirrorBlock =
+  | { kind: "title"; text: string }
+  | { kind: "pair"; label: string; value: string; size: "hero" | "name" | "values" }
+  | { kind: "kicker"; text: string }
+  | { kind: "tag"; text: string }
+  | { kind: "poles"; items: string[] }
+  | { kind: "note"; text: string }
+  | { kind: "question"; text: string }
+  | { kind: "disclaimer"; text: string };
+export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[] };
+
+/** The card's lines in reading order, the same text the result screen used before it had a layout. */
+export function mirrorLines(view: MirrorView): string[] {
+  return [view.label, ...view.blocks.flatMap(block => {
+    switch (block.kind) {
+      case "pair": return [`${block.label}: ${block.value}`];
+      case "poles": return block.items;
+      default: return [block.text];
+    }
+  })];
+}
+
+const DUST = 12;
+
+function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
+  const node = document.createElement(tag); node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+/** Builds the card and the row of actions. The first action is the way forward and is drawn as the main button. */
+export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [HTMLElement, HTMLElement] {
+  const card = element("article", "panel mirror-card");
+  card.dataset.mirror = String(view.index);
+
+  const frame = element("div", "mirror-frame");
+  frame.setAttribute("aria-hidden", "true");
+  const glass = element("div", "mirror-glass");
+  if (view.emblem) glass.innerHTML = emblemSvg(view.emblem);
+  // Star dust drifting into the glass: fixed positions, the same for every result.
+  for (let i = 0; i < DUST; i++) {
+    const mote = element("span", "mirror-mote");
+    const angle = (i / DUST) * Math.PI * 2 + (i % 3) * .4, distance = 30 + (i * 37 % 17);
+    mote.style.setProperty("--x", `${50 + Math.cos(angle) * distance}%`);
+    mote.style.setProperty("--y", `${50 + Math.sin(angle) * distance}%`);
+    mote.style.setProperty("--i", String(i));
+    glass.append(mote);
+  }
+  frame.append(glass);
+
+  const text = element("div", "mirror-text");
+  const head = element("p", "mirror-label");
+  head.append(element("span", "", view.label));
+  const pager = element("span", "mirror-pager");
+  pager.setAttribute("aria-hidden", "true");
+  for (let i = 0; i < 3; i++) pager.append(element("i", i === view.index ? "is-current" : ""));
+  head.append(pager);
+  text.append(head);
+
+  let stagger = 0;
+  const add = (node: HTMLElement) => { node.style.setProperty("--d", String(stagger++)); text.append(node); return node; };
+  let row: HTMLElement | null = null;
+  for (const block of view.blocks) {
+    switch (block.kind) {
+      case "title": add(element("h2", "mirror-title", block.text)); break;
+      case "pair": {
+        const pair = add(element(block.size === "hero" ? "h2" : "p", `mirror-pair is-${block.size}`));
+        const label = element("span", "mirror-key", block.label);
+        const colon = element("span", "mirror-sr", ": ");
+        pair.append(label, colon, element("span", "mirror-value", block.value));
+        break;
+      }
+      case "kicker":
+      case "tag": {
+        // The first-run note and the modifier share one line under the title.
+        if (!row || row.dataset.kind !== "meta") { row = add(element("p", "mirror-meta")); row.dataset.kind = "meta"; }
+        row.append(element("span", block.kind === "tag" ? "modifier" : "mirror-kicker", block.text));
+        continue;
+      }
+      case "poles": {
+        const list = add(element("ul", "mirror-poles"));
+        for (const item of block.items) list.append(element("li", "", item));
+        break;
+      }
+      case "note": add(element("p", "mirror-note", block.text)); break;
+      case "question": add(element("p", "mirror-question", block.text)); break;
+      case "disclaimer": add(element("p", "disclaimer mirror-disclaimer", block.text)); break;
+    }
+    row = null;
+  }
+  card.append(frame, text);
+  if (view.emblemLabel) card.setAttribute("aria-label", `${view.label} · ${view.emblemLabel}`);
+
+  const bar = element("div", "mirror-actions");
+  actions.forEach((button, i) => { if (i === 0) button.classList.add("is-primary"); bar.append(button); });
+  return [card, bar];
+}

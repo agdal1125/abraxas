@@ -1,10 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { drawShareCard, SHARE_COLORS, wrapText, type ShareCard } from "./share-card";
+import { drawShareCard, SHARE_COLORS, SHARE_MEDALLION, wrapText, type ShareCard } from "./share-card";
+import { ARCHETYPE_CODES } from "./emblems";
 
 type Drawn = { text: string; color: string; size: number; x: number; y: number; align: string };
 
 // Records text draws and measures a glyph as 0.6em, which is enough to exercise wrapping and fitting.
-function draw(card: ShareCard): Drawn[] {
+function draw(card: ShareCard, calls: string[] = []): Drawn[] {
   const texts: Drawn[] = [], state: Record<string, unknown> = { font: "", fillStyle: "", textAlign: "left" };
   const size = () => Number(/(\d+)px/.exec(String(state.font))?.[1] ?? 0);
   const own: Record<string, unknown> = {
@@ -14,7 +15,7 @@ function draw(card: ShareCard): Drawn[] {
     createRadialGradient: () => ({ addColorStop() {} }),
   };
   const ctx = new Proxy(state, {
-    get: (target, key: string) => key in own ? own[key] : key in target ? target[key] : () => {},
+    get: (target, key: string) => key in own ? own[key] : key in target ? target[key] : () => { calls.push(key); },
     set: (target, key: string, value) => { target[key] = value; return true; },
   });
   drawShareCard(ctx as unknown as CanvasRenderingContext2D, card);
@@ -39,14 +40,14 @@ describe("share card", () => {
   });
 
   it("keeps every text colour at 4.5:1 or more on the surface it is drawn on", () => {
-    for (const [text, surface] of [[C.ink, C.slate], [C.inkSoft, C.slate], [C.starlight, C.plaque], [C.star, C.badge], ...C.sky.map(stop => [C.starlight, stop])] as [string, string][]) {
+    for (const [text, surface] of [[C.ink, C.slate], [C.inkSoft, C.slate], [C.star, C.badge], ...C.sky.map(stop => [C.starlight, stop])] as [string, string][]) {
       expect(contrast(text, surface), `${text} on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
   it("draws an existing card without a mirror summary", () => {
     const texts = draw(card), colorOf = (text: string) => texts.find(drawn => drawn.text === text)?.color;
-    expect(colorOf(card.title)).toBe(C.starlight);
+    expect(colorOf(card.title)).toBe(C.ink);
     expect(colorOf("Abraxas")).toBe(C.starlight);
     expect(colorOf(card.modifier)).toBe(C.star);
     for (const soft of [card.first!, card.valuesLabel, card.disclaimer]) expect(colorOf(soft)).toBe(C.inkSoft);
@@ -78,5 +79,22 @@ describe("share card", () => {
       if (drawn.color === C.ink) expect(drawn.y, drawn.text).toBeLessThan(noteTop);
     }
     expect(texts.filter(drawn => drawn.color === C.ink).length).toBeGreaterThan(long.lines.length + long.mirrorSummary!.length + 1);
+  });
+
+  it("puts the emblem in the mirror above the text and makes the archetype name the largest words", () => {
+    const calls: string[] = [], texts = draw({ ...card, emblem: "IHKG" }, calls);
+    expect(calls).toContain("ellipse");
+    const without: string[] = [];
+    draw(card, without);
+    expect(without).not.toContain("ellipse");
+    const title = texts.find(drawn => drawn.text === card.title)!;
+    expect(Math.max(...texts.map(drawn => drawn.size))).toBe(title.size);
+    const mirrorBottom = SHARE_MEDALLION.cy + SHARE_MEDALLION.r;
+    for (const drawn of texts) expect(drawn.y - drawn.size, drawn.text).toBeGreaterThan(mirrorBottom);
+  });
+
+  it("lays out every archetype the same way: the emblem adds no text and moves nothing", () => {
+    const plain = draw(card);
+    for (const code of ARCHETYPE_CODES) expect(draw({ ...card, emblem: code }), code).toEqual(plain);
   });
 });
