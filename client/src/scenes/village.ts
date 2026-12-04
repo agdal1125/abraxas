@@ -773,7 +773,7 @@ export class Village {
       if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
     }
     if (moving && this.playerCharacter) { this.playerCharacter.actions.get("walk")?.setEffectiveTimeScale(distance / (1.4 * dt)); this.playerCharacter.figure?.setPace(distance / (1.4 * dt)); }
-    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && this.talking === id ? "talk" : "idle");
+    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && this.talking === id && this.choicesTop === null ? "talk" : "idle");
     this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
