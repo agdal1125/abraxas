@@ -16,6 +16,7 @@
 - [x] 캐릭터 외형 v2 (2026-12-04): 셀렌 여우신, 데미 흰 강아지로 정본 개정, 기준 그림 `assets/source/concepts/characters-v2/`. 게임 속 캐릭터 15체를 그 그림의 카드(정면·옆·뒤)로 그림(`sprite-figure.ts`). 옛 GLB는 보관.
 
 ## 다음 할 일 (M1 · 실기기 · 사람 확인)
+- [ ] T028-A 성소 소품 12종(`art/astral-props`) 사람 인상 확인. 전후 화면 `docs/reviews/2026-12-05-astral-props/`. 살펴보기 문구 `barrel`·`bread-crate`가 새 형태와 어긋남.
 - [ ] 오프닝 `prelude-v4.mp4`를 흰 강아지 데미로 다시 렌더.
 
 - [ ] 실기기(iPhone Safari·Chrome, 중급 Android Chrome, 카카오톡 인앱)에서 `prelude-v4.mp4` 재생·건너뛰기, 60초×3회 FPS·p95, 30분 회차 발열·메모리, 합성 사운드 음량·음색 확인.
