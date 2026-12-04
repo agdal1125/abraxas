@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { assetUrl } from "../asset-url";
-import { pickView, SPRITES, type FigureState } from "./sprite-figure";
+import { CARD_NARROW, pickView, SPRITES, type FigureState } from "./sprite-figure";
 import { RIG_DATA, type BoneName, type FrameRig, type Layer, type Rect } from "./rig-data";
 
 /**
@@ -181,7 +181,7 @@ export class RigFigure {
     this.time += dt;
     const facing = this.object.parent?.rotation.y ?? 0, view = pickView(facing);
     this.object.rotation.y = view.yaw;
-    this.flip.scale.x = view.mirrored ? -1 : 1;
+    this.flip.scale.x = view.mirrored ? -CARD_NARROW : CARD_NARROW;
     if (view.frame !== this.frame) {
       this.views[this.frame]!.group.visible = false; this.frame = view.frame; this.views[this.frame]!.group.visible = true;
       this.mesh = this.views[this.frame]!.parts.find(part => part.layer.skin === "plate")!.mesh;
