@@ -193,8 +193,10 @@ func (c simContent) proposals(s Snapshot) []Command {
 			out = append(out, Command{Kind: "festival_companion", NPCID: npc})
 		}
 	case "confession":
-		for _, npc := range simNPCs {
-			out = append(out, Command{Kind: "confess", NPCID: npc, IdealAura: "shelter", IdealBond: "mirror", Reason: "similar"}, Command{Kind: "confess", NPCID: npc, IdealAura: "spark", IdealBond: "horizon", Reason: "unsure"})
+		for _, c := range c.pool() {
+			if c.Kind == "confess" {
+				out = append(out, c)
+			}
 		}
 	}
 	if strings.HasPrefix(s.Segment, "ep_") || s.Segment == "hub" {
@@ -236,7 +238,9 @@ func newSimRun(t testing.TB) *simRun {
 		t.Fatal(err)
 	}
 	c := loadSimContent(t, "../../../content")
-	return &simRun{t: t, engine: engine, content: c, pool: c.pool(), check: checkInvariants}
+	r := &simRun{t: t, engine: engine, content: c, pool: c.pool()}
+	r.check = r.checkInvariants
+	return r
 }
 
 func newSimDoc() Doc { return NewDoc(NewSnapshot("sim-play", "fixture-version")) }

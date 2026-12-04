@@ -1,42 +1,14 @@
 import { describe, expect, it } from "vitest";
 import map from "../../../../content/world/village.json";
-import manifestFile from "../../../../content/assets/manifest.json";
 import { step } from "./move";
 import { findPath, followPath } from "./autowalk";
 import type { Bounds, Collider, Vec2 } from "./types";
+import { rng, villageColliders } from "./test-world";
 
 // Headless, seeded movement on the real village map. Every prop collider is
 // switched on, which is the most crowded the village can get.
 
-type Shape = { type: "circle"; x: number; z: number; radius: number } | { type: "box"; x: number; z: number; halfX: number; halfZ: number };
-const manifest = manifestFile.assets as unknown as Record<string, { scale: number; collision: Shape[] }>;
 const bounds = map.bounds as Bounds;
-const RADIUS = 0.18;
-
-/** Same placement arithmetic as Village.addColliders. */
-export function villageColliders(): Collider[] {
-  const out: Collider[] = [];
-  for (const placement of [...map.props, ...map.actors] as { asset: string; x: number; z: number; scale?: number; rot?: number }[]) {
-    const asset = manifest[placement.asset];
-    if (!asset) continue;
-    const scale = asset.scale * (placement.scale ?? 1), rot = placement.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot);
-    for (const shape of asset.collision) {
-      const x = placement.x + (c * shape.x + s * shape.z) * scale, z = placement.z + (-s * shape.x + c * shape.z) * scale;
-      out.push(shape.type === "circle" ? { type: "circle", x, z, radius: shape.radius * scale } : { type: "box", x, z, halfX: shape.halfX * scale, halfZ: shape.halfZ * scale, rot });
-    }
-  }
-  return out;
-}
-
-/** mulberry32: a tiny seeded PRNG so every run replays bit for bit. */
-export function rng(seed: number): () => number {
-  return () => {
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
 
 /** Input frames a player could produce: held directions, stick wobble, idle frames and frame hitches. */
 function inputs(seed: number, count: number): { input: Vec2; dt: number }[] {
