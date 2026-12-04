@@ -10,7 +10,7 @@
 - [x] 우주·원형 전면 개편 R0~R5 (`overhaul/cosmic-sanctum` → `main`, 2026-12-01~02):
   - 정본·정책: [우주 개편 정본](../design/cosmic-overhaul-canon.md), 디자인·게임 디자인·몰입 정책 갱신. 인간 피부·머리카락·성별 단서·빵·인간식 고백·하트 5칸·60점 고백 문턱 전면 폐기(내부 ID·가중치·충돌 좌표·24개 재개 지점 보존).
   - 세 거울 엔진·UI: 제1거울 `나의 우주`(16 우주 원형 + `gateAlignment` 경계 가드) / 제2거울 `어울리는 상대`(5축 성향 벡터 기반 공명 신수·상보 원형·신수 오늘 변화) / 제3거울 `그리는 이상향`(기억의 문 뒤 비측정 성찰 4단계 + `aligned`/`crossed` 대등 결말), 공유 카드 3거울 요약, Astral Slate UI 테마.
-  - 3D 캐릭터·성소 환경·오프닝 영상: 깨어난 알의 별아이 주인공(`whitenPlayer` 제거)·쌍빛 여우령 데미·4대 성좌 신수(솔라·포무·셀렌·토르스)·성소 정령 9종(14 GLB), 황혼~성야 부유 성소 환경·심부름 소품 28종(68 GLB, 총 82 GLB `1.01 MiB`), 챕터별 조명(`setMood`), Cycles 렌더링 오프닝 `prelude-v4.mp4`(24.0초, `7.36 MiB`), 새 타이틀 `og.jpg`(1200×630).
+  - 3D 캐릭터·성소 환경·오프닝 영상: 깨어난 알의 별아이 주인공(`whitenPlayer` 제거)·쌍빛 여우령 데미·4대 성좌 신수(솔라·포무·셀렌·토르스)·성소 정령 9종(14 GLB), 황혼~성야 부유 성소 환경·심부름 소품 28종(68 GLB, 총 82 GLB `1.01 MiB`), 챕터별 조명(`setMood`), Cycles 렌더링 오프닝 `prelude-v5.mp4`(24.0초, `8.00 MiB`, 흰 강아지 데미·그림 카드 별아이), 새 타이틀 `og.jpg`(1200×630).
   - 검수·검증: G1 심리 자문([2026-12-02-cosmic-overhaul-g1.md](../psych/2026-12-02-cosmic-overhaul-g1.md)) 전 항목 반영, G6 기능 QA([2026-12-02-cosmic-overhaul-qa.md](../qa/2026-12-02-cosmic-overhaul-qa.md)) — 한·영 E2E 4종(`ko a-auto`, `ko b-manual`, `ko resume`, `en a-auto`) 전원 답 42·오류 0·비정상 응답 0·12개 재개·32개 뷰포트 통과, 통합 게이트·비평 검수([2026-12-02-cosmic-overhaul-gate.md](../reviews/2026-12-02-cosmic-overhaul-gate.md)) 병합 전 항목 반영.
 
 - [x] 캐릭터 외형 v2 (2026-12-04): 셀렌 여우신, 데미 흰 강아지로 정본 개정, 기준 그림 `assets/source/concepts/characters-v2/`. 게임 속 캐릭터 15체를 그 그림의 카드(정면·옆·뒤)로 그림(`sprite-figure.ts`). 옛 GLB는 보관.
