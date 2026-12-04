@@ -23,7 +23,7 @@ import { SpringBones } from "./spring-bones";
 import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
-import { createTapRing, updateTapRing } from "./tap-ring";
+import { createDestinationRing, createTapRing, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
 import { twilightRim } from "./twilight-rim";
 import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
@@ -105,7 +105,7 @@ export class Village {
   private auto?: { id: string; path: Vec2[]; best: number; stalled: number };
   private nearbyMarker = this.ring("#9CE8F2", .44);
   private tapMarker = createTapRing();
-  private destinationMarker = this.ring("#FFF6D6", .62);
+  private destinationMarker = createDestinationRing();
   private tapAge = Infinity;
   private portrait = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
