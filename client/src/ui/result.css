@@ -1,0 +1,171 @@
+/* Three mirror result cards. Every selector is scoped to the result overlay so the general slate theme stays untouched.
+   Motion: the card lands with the 200ms bounce, then the emblem draws itself and its stars pop. All of it is the same
+   for every archetype and both ideal outcomes, and all of it is off under reduced motion. */
+.overlay.result {
+  justify-content: center;
+  gap: 10px;
+  background: radial-gradient(ellipse 80% 90% at 50% 50%, rgb(23 20 43 / .42), rgb(23 20 43 / .8));
+}
+
+.overlay.result .panel.mirror-card {
+  --cut: 12px;
+  --gold: #C9A23F;
+  --mirror: clamp(140px, 46vh, 236px);
+  --small: calc(var(--body-size) - 3px);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--mirror) minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  width: min(780px, 100%);
+  max-width: none;
+  max-height: calc(100% - 58px);
+  box-sizing: border-box;
+  margin: 0;
+  padding: 14px 20px 16px 16px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #FBF9FE, var(--slate) 55%);
+  box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1.5px var(--slate-edge);
+  color: var(--ink);
+  text-align: left;
+  animation: mirror-card-in 200ms cubic-bezier(.34, 1.56, .64, 1) both;
+}
+/* A thin gold line just inside the slate; its corners break where the slate is cut. */
+.overlay.result .panel.mirror-card::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgb(201 162 63 / .6);
+  pointer-events: none;
+}
+
+/* The mirror: a round night glass in a gold bezel, holding the emblem. */
+.overlay.result .mirror-frame { position: relative; width: var(--mirror); aspect-ratio: 1; }
+.overlay.result .mirror-glass {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 36%, #3D3278 0%, #2C2352 46%, #17142B 100%);
+  box-shadow: 0 0 0 3px var(--slate), 0 0 0 5px var(--gold), 0 0 0 6.5px var(--slate-edge), 0 10px 20px rgb(23 20 43 / .32), inset 0 0 26px rgb(127 208 214 / .16);
+  animation: mirror-glass-in 200ms cubic-bezier(.34, 1.56, .64, 1) 40ms both;
+}
+.overlay.result .mirror-glass svg { position: absolute; inset: 3%; width: 94%; height: 94%; overflow: visible; }
+/* A single sweep of reflected light across the glass as it arrives. */
+.overlay.result .mirror-glass::after {
+  content: "";
+  position: absolute;
+  inset: -20%;
+  background: linear-gradient(115deg, transparent 38%, rgb(246 243 252 / .2) 47%, rgb(246 243 252 / .05) 53%, transparent 60%);
+  transform: translateX(-70%);
+  animation: mirror-sheen 900ms cubic-bezier(.2, .7, .2, 1) 260ms both;
+  pointer-events: none;
+}
+.overlay.result .mirror-mote {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: 3px;
+  height: 3px;
+  background: #FFE082;
+  transform: translate(-50%, -50%) rotate(45deg);
+  opacity: .7;
+  animation: mirror-mote-in 700ms ease-out calc(240ms + var(--i) * 45ms) both, mirror-twinkle 3.2s ease-in-out calc(1.2s + var(--i) * .29s) infinite alternate;
+}
+
+.overlay.result .emblem .em-frame, .overlay.result .emblem .em-star, .overlay.result .emblem .em-bright { transform-box: fill-box; transform-origin: center; }
+.overlay.result .emblem .em-frame { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) 80ms both; }
+.overlay.result .emblem .em-orbit { animation: emblem-fade 420ms ease-out 160ms both; }
+.overlay.result .emblem .em-line { stroke-dasharray: 1; animation: emblem-draw 420ms cubic-bezier(.2, .7, .2, 1) calc(200ms + var(--i) * 26ms) both; }
+.overlay.result .emblem .em-star { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) calc(240ms + var(--i) * 28ms) both; }
+.overlay.result .emblem .em-bright { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) calc(560ms + var(--i) * 18ms) both; }
+.overlay.result .emblem .em-dust { animation: emblem-fade 600ms ease-out calc(300ms + var(--i) * 30ms) both; }
+
+/* Text column: label and pager, one large name, then small supporting lines. */
+.overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: calc(100vh - 108px); max-height: calc(100dvh - 108px); overflow: hidden auto; padding-bottom: 3px; scrollbar-width: thin; }
+.overlay.result .mirror-text > * { margin: 0; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
+.overlay.result .mirror-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--focus-ink); font-size: var(--label-size); font-weight: 800; letter-spacing: .08em; }
+.overlay.result .mirror-pager { display: inline-flex; gap: 6px; }
+.overlay.result .mirror-pager i { width: 7px; height: 7px; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px var(--slate-edge); }
+.overlay.result .mirror-pager i.is-current { background: #FFE082; box-shadow: inset 0 0 0 1.5px var(--star-edge); }
+
+.overlay.result .mirror-title, .overlay.result .mirror-pair.is-hero .mirror-value {
+  font-family: var(--font-title);
+  font-size: clamp(22px, 7.2vh, 30px);
+  font-weight: 800;
+  line-height: 1.18;
+  letter-spacing: -.01em;
+  text-wrap: balance;
+}
+.overlay.result .mirror-title::after, .overlay.result .mirror-pair.is-hero::after {
+  content: "";
+  display: block;
+  width: 64px;
+  height: 2px;
+  margin-top: 6px;
+  background: linear-gradient(90deg, var(--gold), rgb(201 162 63 / 0));
+}
+.overlay.result .mirror-pair { font-weight: 400; }
+.overlay.result .mirror-key { color: var(--ink-soft); font-size: var(--label-size); font-weight: 700; letter-spacing: .02em; }
+.overlay.result .mirror-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.overlay.result .mirror-pair.is-hero .mirror-key { display: block; margin-bottom: 2px; }
+/* The long ideal portrait reads as two calm lines rather than one shouted name. */
+.overlay.result .panel.mirror-card[data-mirror="2"] .mirror-pair.is-hero .mirror-value { font-size: clamp(16px, 4.6vh, 21px); line-height: 1.3; }
+.overlay.result .mirror-pair.is-name, .overlay.result .mirror-pair.is-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+.overlay.result .mirror-pair.is-name .mirror-value { font-size: calc(var(--body-size) + 1px); font-weight: 800; }
+.overlay.result .mirror-pair.is-values .mirror-value { font-size: var(--small); font-weight: 700; }
+
+.overlay.result .mirror-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+.overlay.result .mirror-meta .modifier { padding: 2px 10px; font-size: var(--small); }
+.overlay.result .mirror-kicker { color: var(--ink-soft); font-size: var(--label-size); font-weight: 700; }
+
+.overlay.result .mirror-poles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; padding: 0; list-style: none; font-size: var(--small); line-height: 1.4; }
+.overlay.result .mirror-poles li { position: relative; padding-left: 14px; }
+.overlay.result .mirror-poles li::before { content: ""; position: absolute; left: 1px; top: .55em; width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); }
+.overlay.result .mirror-note { padding-left: 10px; border-left: 2px solid rgb(201 162 63 / .55); font-size: calc(var(--body-size) - 3.5px); line-height: 1.42; }
+.overlay.result .mirror-question { color: var(--focus-ink); font-size: calc(var(--body-size) - 2px); font-weight: 700; line-height: 1.4; }
+.overlay.result .mirror-disclaimer { margin-top: 2px; color: var(--ink-soft); font-size: 11.5px; line-height: 1.3; }
+
+/* Actions sit under the card. The way forward is gold and visually last; the rest are night slates. */
+.overlay.result .mirror-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(780px, 100%); pointer-events: auto; animation: mirror-rise 200ms cubic-bezier(.34, 1.56, .64, 1) 220ms both; }
+.overlay.result .mirror-actions button {
+  --edge: var(--astral-rim);
+  margin: 0;
+  padding: 6px 14px;
+  background: linear-gradient(180deg, var(--astral-glow), var(--astral));
+  color: var(--astral-text);
+  font-size: calc(var(--body-size) - 3px);
+}
+.overlay.result .mirror-actions button:focus-visible { outline-color: var(--focus); }
+.overlay.result .mirror-actions button.is-primary { --edge: var(--star-edge); order: 9; padding: 6px 28px; background: var(--star); color: var(--star-text); font-size: var(--body-size); font-weight: 800; }
+.overlay.result .mirror-actions button.is-primary:focus-visible { outline-color: var(--focus-ink); }
+
+@keyframes mirror-card-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
+@keyframes mirror-glass-in { from { opacity: 0; transform: scale(.86); } }
+@keyframes mirror-rise { from { opacity: 0; transform: translateY(6px); } }
+/* Text drops in from above so the column never grows a scrollbar while it settles. */
+@keyframes mirror-settle { from { opacity: 0; transform: translateY(-6px); } }
+@keyframes mirror-sheen { to { transform: translateX(70%); } }
+@keyframes mirror-mote-in { from { opacity: 0; transform: translate(-50%, -50%) translateY(-14px) rotate(45deg) scale(.4); } }
+@keyframes mirror-twinkle { from { opacity: .75; } to { opacity: .25; } }
+@keyframes emblem-pop { from { opacity: 0; transform: scale(.2); } }
+@keyframes emblem-fade { from { opacity: 0; } }
+@keyframes emblem-draw { from { stroke-dashoffset: 1; } }
+
+/* Short landscape phones: a smaller mirror and tighter spacing keep the card on one screen. */
+@media (max-height: 400px) {
+  .overlay.result { gap: 8px; }
+  .overlay.result .panel.mirror-card { padding: 12px 16px 12px 14px; gap: 16px; }
+  .overlay.result .mirror-text { gap: 4px; }
+  .overlay.result .mirror-note { line-height: 1.36; }
+}
+@media (max-width: 620px) {
+  .overlay.result .panel.mirror-card { --mirror: clamp(96px, 24vw, 140px); gap: 12px; }
+  .overlay.result .mirror-poles { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .overlay.result .panel.mirror-card, .overlay.result .mirror-glass, .overlay.result .mirror-glass::after, .overlay.result .mirror-mote,
+  .overlay.result .emblem *, .overlay.result .mirror-text > *, .overlay.result .mirror-actions { animation: none; }
+  .overlay.result .mirror-glass::after { display: none; }
+}

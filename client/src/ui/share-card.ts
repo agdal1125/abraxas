@@ -1,21 +1,29 @@
 // Portrait image of the first result card, drawn on a canvas so it can be shared or saved without a server.
-// It shows only text the result screen already shows, including the disclaimer.
+// It shows only text the result screen already shows, including the disclaimer, under the archetype's emblem.
 // mirrorSummary carries one line each for the second and third mirror. Never pass the wording of a choice the
 // player picked ("the moment we saw it"): a shared choice text would contaminate another player's first run.
-export type ShareCard = { title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; mirrorSummary?: string[]; disclaimer: string };
+import { drawEmblem, type EmblemKey } from "./emblems";
+
+export type ShareCard = { emblem?: EmblemKey; title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; mirrorSummary?: string[]; disclaimer: string };
 
 const WIDTH = 1080, HEIGHT = 1350, FONT = "'Pretendard Variable', system-ui, sans-serif";
 /**
  * Astral slate palette: a starlit night sky behind a pale slate. Text is drawn only in `ink` and `inkSoft` on `slate`,
- * `starlight` on `plaque` and on the sky, and `star` on `badge`. share-card.test.ts keeps each of those pairs at 4.5:1 or more.
+ * `star` on `badge`, and `starlight` on the sky. share-card.test.ts keeps each of those pairs at 4.5:1 or more.
+ * The mirror medallion holds no text: `glass` is the emblem's night glass, `gold` its bezel.
  */
 export const SHARE_COLORS = {
   sky: ["#17142B", "#2C2352", "#4A3B7A"],
-  slate: "#F6F3FC", slateEdge: "#9E8FC7", plaque: "#17142B", badge: "#2C2352",
+  slate: "#F6F3FC", slateEdge: "#9E8FC7", badge: "#2C2352",
   ink: "#231C35", inkSoft: "#5A4E7A", starlight: "#F6F3FC", star: "#FFE082",
   gold: "#C9A23F", teal: "#3F8C99", thread: "rgba(127, 208, 214, .7)",
+  glass: ["#3D3278", "#2C2352", "#17142B"],
 } as const;
 const C = SHARE_COLORS;
+
+/** Where the mirror medallion sits; the slate starts under its lower third so the two read as one object. */
+export const SHARE_MEDALLION = { cx: WIDTH / 2, cy: 270, r: 206 } as const;
+const SLATE = { x: 80, y: 400, w: WIDTH - 160, h: 1222 - 400 } as const;
 
 /** Greedy wrap that breaks at spaces and falls back to characters for a word wider than the line. */
 export function wrapText(text: string, maxWidth: number, measure: (text: string) => number): string[] {
@@ -64,8 +72,8 @@ function drawSky(ctx: CanvasRenderingContext2D): void {
   const sky = ctx.createLinearGradient(0, 0, 0, HEIGHT);
   sky.addColorStop(0, C.sky[0]); sky.addColorStop(.55, C.sky[1]); sky.addColorStop(1, C.sky[2]);
   ctx.fillStyle = sky; ctx.fillRect(0, 0, WIDTH, HEIGHT);
-  // Nebula glows stay in the upper sky so the wordmark at the bottom keeps the plain gradient behind it.
-  for (const [cx, cy, radius, rgb, alpha] of [[170, 210, 520, "139, 111, 168", .3], [940, 520, 460, "74, 124, 137", .26]] as const) {
+  // Nebula glows sit behind the medallion; the wordmark at the bottom keeps the plain gradient behind it.
+  for (const [cx, cy, radius, rgb, alpha] of [[170, 160, 520, "139, 111, 168", .32], [940, 420, 460, "74, 124, 137", .26], [540, 300, 380, "255, 224, 130", .1]] as const) {
     const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
     glow.addColorStop(0, `rgba(${rgb}, ${alpha})`); glow.addColorStop(1, `rgba(${rgb}, 0)`);
     ctx.fillStyle = glow; ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -73,24 +81,54 @@ function drawSky(ctx: CanvasRenderingContext2D): void {
   // Fixed seed: every card gets the same sky. No star is drawn behind the wordmark.
   let seed = 20261201;
   const next = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32;
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 120; i++) {
     const px = 16 + next() * (WIDTH - 32), py = 16 + next() * (HEIGHT - 32), size = next(), tone = next();
-    if (py > 1175 && Math.abs(px - WIDTH / 2) < 210) continue;
+    if (py > 1240 && Math.abs(px - WIDTH / 2) < 200) continue;
+    if (py > SLATE.y - 30 && py < SLATE.y + SLATE.h + 40 && px > SLATE.x - 24 && px < SLATE.x + SLATE.w + 24) continue;
     if (size > .88) { star(ctx, px, py, 8 + size * 8, tone > .5 ? C.star : C.starlight); continue; }
     ctx.globalAlpha = .35 + tone * .55; ctx.beginPath(); ctx.arc(px, py, 1.2 + size * 2.2, 0, Math.PI * 2); ctx.fillStyle = C.starlight; ctx.fill(); ctx.globalAlpha = 1;
   }
-  constellation(ctx, [[96, 1262], [176, 1222], [262, 1270], [322, 1236]]);
-  constellation(ctx, [[WIDTH - 96, 1262], [WIDTH - 176, 1222], [WIDTH - 262, 1270], [WIDTH - 322, 1236]]);
+  constellation(ctx, [[96, 1296], [176, 1262], [262, 1304], [322, 1272]]);
+  constellation(ctx, [[WIDTH - 96, 1296], [WIDTH - 176, 1262], [WIDTH - 262, 1304], [WIDTH - 322, 1272]]);
+}
+
+/** Thin rays of starlight behind the mirror, the same cross for every emblem: long on the axes, short on the diagonals. */
+function drawRays(ctx: CanvasRenderingContext2D): void {
+  const { cx, cy, r } = SHARE_MEDALLION;
+  ctx.save();
+  for (let i = 0; i < 4; i++) {
+    const a = i * Math.PI / 4, reach = i % 2 ? r + 70 : r + 160, w = i % 2 ? 6 : 9;
+    const dx = Math.sin(a), dy = -Math.cos(a);
+    ctx.globalAlpha = i % 2 ? .3 : .5;
+    ctx.beginPath(); ctx.moveTo(cx + dx * reach, cy + dy * reach); ctx.lineTo(cx - dy * w, cy + dx * w);
+    ctx.lineTo(cx - dx * reach, cy - dy * reach); ctx.lineTo(cx + dy * w, cy - dx * w); ctx.closePath();
+    ctx.fillStyle = C.star; ctx.fill();
+  }
+  ctx.restore();
+}
+
+/** The mirror: a night glass in a slate and gold bezel with the emblem inside. */
+function drawMedallion(ctx: CanvasRenderingContext2D, emblem: EmblemKey | undefined): void {
+  const { cx, cy, r } = SHARE_MEDALLION;
+  const ring =(radius: number, fill: string | CanvasGradient) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
+  ring(r + 24, C.slateEdge); ring(r + 20, C.slate); ring(r + 12, C.gold); ring(r + 8, C.slate);
+  const glass = ctx.createRadialGradient(cx, cy - r * .3, 0, cx, cy, r);
+  glass.addColorStop(0, C.glass[0]); glass.addColorStop(.46, C.glass[1]); glass.addColorStop(1, C.glass[2]);
+  ring(r, glass);
+  if (emblem) drawEmblem(ctx, emblem, cx, cy, r * 1.9);
+  star(ctx, cx, cy - r - 16, 18, C.slate, 1); star(ctx, cx, cy - r - 16, 13, C.gold);
 }
 
 export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): void {
   drawSky(ctx);
+  drawRays(ctx);
 
-  const x = 80, y = 150, w = WIDTH - 160, h = 1010, pad = 72, inner = w - pad * 2, left = x + pad;
+  const { x, y, w, h } = SLATE, pad = 68, inner = w - pad * 2, left = x + pad;
   cutBox(ctx, x, y + 14, w, h, 30, C.slateEdge); cutBox(ctx, x, y, w, h, 30, C.slate);
   // Constellation frame: a thin gold line inside the slate with a star on each cut corner.
   cutLine(ctx, x + 18, y + 18, w - 36, h - 36, 22, C.gold, 2);
   for (const [px, py] of [[x + 29, y + 29], [x + w - 29, y + 29], [x + 29, y + h - 29], [x + w - 29, y + h - 29]] as const) { star(ctx, px, py, 13, C.slate, 1); star(ctx, px, py, 10, C.gold); }
+  drawMedallion(ctx, card.emblem);
 
   const font = (size: number, weight: number) => { ctx.font = `${weight} ${size}px ${FONT}`; };
   const width = (value: string) => ctx.measureText(value).width;
@@ -98,74 +136,82 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
     font(size, weight); ctx.fillStyle = color; ctx.textAlign = align; ctx.textBaseline = "alphabetic"; ctx.fillText(value, tx, ty);
   };
 
-  // Title plaque overlaps the top edge of the slate. A long title (English) shrinks until the plaque fits inside the slate.
-  let titleSize = 52; const plaqueMax = w - 80;
-  font(titleSize, 800);
-  while (titleSize > 32 && width(card.title) + 120 > plaqueMax) { titleSize -= 2; font(titleSize, 800); }
-  const plaqueW = Math.min(plaqueMax, Math.max(620, width(card.title) + 120)), plaqueH = 116, plaqueX = (WIDTH - plaqueW) / 2, plaqueY = y - 58;
-  cutBox(ctx, plaqueX, plaqueY + 10, plaqueW, plaqueH, 18, C.slateEdge); cutBox(ctx, plaqueX, plaqueY, plaqueW, plaqueH, 18, C.plaque);
-  cutLine(ctx, plaqueX + 8, plaqueY + 8, plaqueW - 16, plaqueH - 16, 12, C.gold, 2);
-  star(ctx, plaqueX + 34, plaqueY + plaqueH / 2, 11, C.star); star(ctx, plaqueX + plaqueW - 34, plaqueY + plaqueH / 2, 11, C.star);
-  text(card.title, titleSize, 800, C.starlight, WIDTH / 2, plaqueY + 58 + titleSize * .35, "center");
+  // The archetype name is the largest text on the card. A long (English) name shrinks, then wraps onto two lines.
+  let titleSize = 68; font(titleSize, 800);
+  while (titleSize > 48 && width(card.title) > inner) { titleSize -= 2; font(titleSize, 800); }
+  const titleRows = width(card.title) > inner ? wrapText(card.title, inner, width) : [card.title];
 
-  font(26, 500);
-  const note = wrapText(card.disclaimer, inner, width), noteBase = y + h - 62;
+  font(24, 500);
+  const note = wrapText(card.disclaimer, inner, width), noteBase = y + h - 54;
   const mirrors = (card.mirrorSummary ?? []).filter(Boolean);
+  const top = SHARE_MEDALLION.cy + SHARE_MEDALLION.r + 30;
 
   // The body is laid out once per type scale without painting, so a long result still ends above the disclaimer.
+  // The archetype name keeps its size; everything under it shrinks together. Every line is centred under the mirror.
   const body = (scale: number, paint: boolean): number => {
     const u = (px: number) => Math.round(px * scale);
-    const divider = (at: number) => { if (!paint) return; ctx.fillStyle = C.slateEdge; ctx.fillRect(left, at - 1, inner, 3); star(ctx, WIDTH / 2, at, u(15), C.slate, 1); star(ctx, WIDTH / 2, at, u(10), C.teal, 1); };
-    let cursor = y + 96 + u(54);
-    if (card.first) { if (paint) text(card.first, u(30), 600, C.inkSoft, WIDTH / 2, cursor, "center"); cursor += u(56); }
-    font(u(40), 800);
-    const badgeW = width(card.modifier) + u(72), badgeX = (WIDTH - badgeW) / 2;
+    const divider = (at: number) => { if (!paint) return; ctx.fillStyle = C.slateEdge; ctx.fillRect(left + inner * .22, at - 1, inner * .56, 2); star(ctx, WIDTH / 2, at, u(14), C.slate, 1); star(ctx, WIDTH / 2, at, u(9), C.teal, 1); };
+    /** Centred rows with a mark before the first row; returns the cursor after the last row. */
+    const centred = (line: string, size: number, weight: number, step: number, at: number, mark: (x: number, y: number) => void, gutter: number) => {
+      font(size, weight);
+      const rows = wrapText(line, inner - gutter * 2, width);
+      rows.forEach((row, i) => {
+        if (paint) { if (i === 0) mark(WIDTH / 2 - width(row) / 2 - gutter, at); text(row, size, weight, C.ink, WIDTH / 2, at, "center"); }
+        at += step;
+      });
+      return at;
+    };
+    let cursor = top + u(28);
+    if (card.first) { if (paint) text(card.first, u(26), 600, C.inkSoft, WIDTH / 2, cursor, "center"); cursor += u(8); }
+    for (const row of titleRows) { cursor += Math.round(titleSize * 1.14); if (paint) text(row, titleSize, 800, C.ink, WIDTH / 2, cursor, "center"); }
+    cursor += u(26);
+    font(u(32), 800);
+    const badgeW = width(card.modifier) + u(60), badgeH = u(58), badgeX = (WIDTH - badgeW) / 2;
     if (paint) {
-      cutBox(ctx, badgeX, cursor - u(44) + 8, badgeW, u(76), 12, C.slateEdge); cutBox(ctx, badgeX, cursor - u(44), badgeW, u(76), 12, C.badge);
-      text(card.modifier, u(40), 800, C.star, WIDTH / 2, cursor + u(8), "center");
+      cutBox(ctx, badgeX, cursor + 6, badgeW, badgeH, 12, C.slateEdge); cutBox(ctx, badgeX, cursor, badgeW, badgeH, 12, C.badge);
+      text(card.modifier, u(32), 800, C.star, WIDTH / 2, cursor + u(40), "center");
     }
-    cursor += u(130);
+    cursor += badgeH + u(40); divider(cursor); cursor += u(58);
 
-    for (const line of card.lines) {
-      font(u(44), 700);
-      const rows = wrapText(line, inner - u(56), width);
-      if (paint) { star(ctx, left + u(16), cursor - u(15), u(17), C.gold); star(ctx, left + u(16), cursor - u(15), u(11), C.star); }
-      for (const row of rows) { if (paint) text(row, u(44), 700, C.ink, left + u(56), cursor); cursor += u(60); }
-      cursor += u(26);
+    const bullet = (x: number, y: number) => { star(ctx, x + u(10), y - u(12), u(15), C.gold); star(ctx, x + u(10), y - u(12), u(9), C.star); };
+    for (const line of card.lines) cursor = centred(line, u(36), 700, u(50), cursor, bullet, u(44)) + u(4);
+
+    cursor += u(2); divider(cursor - u(20)); cursor += u(40);
+    font(u(26), 600); const labelW = width(card.valuesLabel), gap = u(18);
+    font(u(34), 700); const valuesW = width(card.values);
+    if (labelW + gap + valuesW <= inner) {
+      const start = WIDTH / 2 - (labelW + gap + valuesW) / 2;
+      if (paint) { text(card.valuesLabel, u(26), 600, C.inkSoft, start, cursor); text(card.values, u(34), 700, C.ink, start + labelW + gap, cursor); }
+      cursor += u(54);
+    } else {
+      if (paint) text(card.valuesLabel, u(26), 600, C.inkSoft, WIDTH / 2, cursor, "center");
+      cursor += u(46);
+      font(u(34), 700);
+      for (const row of wrapText(card.values, inner, width)) { if (paint) text(row, u(34), 700, C.ink, WIDTH / 2, cursor, "center"); cursor += u(46); }
     }
-
-    cursor += u(10); divider(cursor - u(30)); cursor += u(40);
-    if (paint) text(card.valuesLabel, u(30), 600, C.inkSoft, left, cursor);
-    cursor += u(58);
-    font(u(40), 700);
-    for (const row of wrapText(card.values, inner, width)) { if (paint) text(row, u(40), 700, C.ink, left, cursor); cursor += u(54); }
 
     if (mirrors.length) {
-      cursor += u(16); divider(cursor - u(30)); cursor += u(34);
-      for (const line of mirrors) {
-        font(u(34), 600);
-        const rows = wrapText(line, inner - u(44), width);
-        if (paint) star(ctx, left + u(12), cursor - u(12), u(11), C.teal, 1);
-        for (const row of rows) { if (paint) text(row, u(34), 600, C.ink, left + u(44), cursor); cursor += u(46); }
-        cursor += u(12);
-      }
+      cursor += u(8);
+      const diamond = (x: number, y: number) => star(ctx, x + u(8), y - u(10), u(10), C.teal, 1);
+      for (const line of mirrors) cursor = centred(line, u(28), 600, u(40), cursor, diamond, u(34)) + u(4);
     }
-    return cursor - u(40);
+    return cursor - u(36);
   };
-  const limit = noteBase - (note.length - 1) * 36 - 26 - 24;
+  const limit = noteBase - (note.length - 1) * 32 - 24 - 20;
   let scale = 1;
   while (scale > .6 && body(scale, false) > limit) scale -= .04;
   body(scale, true);
 
-  note.forEach((row, i) => text(row, 26, 500, C.inkSoft, WIDTH / 2, noteBase - (note.length - 1 - i) * 36, "center"));
-  text("Abraxas", 44, 800, C.starlight, WIDTH / 2, HEIGHT - 86, "center");
+  note.forEach((row, i) => text(row, 24, 500, C.inkSoft, WIDTH / 2, noteBase - (note.length - 1 - i) * 32, "center"));
+  text("Abraxas", 40, 800, C.starlight, WIDTH / 2, HEIGHT - 52, "center");
 }
 
 /** Shares the card as an image where the device can, and saves it as a file everywhere else. */
 export async function shareResultCard(card: ShareCard, text: string): Promise<void> {
   const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d"); if (!ctx) return;
-  await Promise.all([500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, Object.values(card).flat().join("") + "Abraxas"))).catch(() => {});
+  const { emblem: _emblem, ...words } = card;
+  await Promise.all([500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, Object.values(words).flat().join("") + "Abraxas"))).catch(() => {});
   drawShareCard(ctx, card);
   const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/png"));
   if (!blob) return;
