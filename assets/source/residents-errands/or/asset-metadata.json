@@ -1,6 +1,6 @@
 {
-  "paletteVersion": "astral-sanctum-v1",
-  "blenderVersion": "5.2.3 LTS",
+  "paletteVersion": "astral-sanctum-v2",
+  "blenderVersion": "5.3.0",
   "colorSpace": "FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication",
   "origin": "ground center; glTF Y-up",
   "targetAssetReuse": {
@@ -20,8 +20,8 @@
   "assets": {
     "prop-or-bucket-empty": {
       "path": "assets/abraxas/environment/prop-or-bucket-empty.glb",
-      "triangles": 148,
-      "bytes": 2680,
+      "triangles": 324,
+      "bytes": 4780,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -31,6 +31,11 @@
         "minY": 0,
         "maxY": 0.35
       },
+      "rawBuildSize": [
+        0.312,
+        0.304,
+        0.317
+      ],
       "collision": [],
       "colorVerification": {
         "ink": {
@@ -63,33 +68,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "stone_dark": {
-          "paletteHex": "#423E63",
-          "measuredHex": "#423E63",
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
           "measuredSrgb255": [
-            66.0,
-            62.0,
-            99.0
+            91.0,
+            86.0,
+            125.0
           ],
           "measuredLinear": [
-            0.0545,
-            0.0482,
-            0.1248
-          ],
-          "maxDiff255": 0.0
-        },
-        "#8C6E4A": {
-          "paletteHex": "#8C6E4A",
-          "measuredHex": "#8C6E4A",
-          "measuredSrgb255": [
-            140.0,
-            110.0,
-            74.0
-          ],
-          "measuredLinear": [
-            0.2623,
-            0.1559,
-            0.0685
+            0.1046,
+            0.0931,
+            0.2051
           ],
           "maxDiff255": 0.0
         },
@@ -134,8 +124,8 @@
     },
     "prop-or-bucket-sand": {
       "path": "assets/abraxas/environment/prop-or-bucket-sand.glb",
-      "triangles": 172,
-      "bytes": 2912,
+      "triangles": 368,
+      "bytes": 5632,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -145,6 +135,11 @@
         "minY": 0,
         "maxY": 0.35
       },
+      "rawBuildSize": [
+        0.312,
+        0.304,
+        0.3496
+      ],
       "collision": [],
       "colorVerification": {
         "teal_dark": {
@@ -162,33 +157,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "stone_dark": {
-          "paletteHex": "#423E63",
-          "measuredHex": "#423E63",
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
           "measuredSrgb255": [
-            66.0,
-            62.0,
-            99.0
+            91.0,
+            86.0,
+            125.0
           ],
           "measuredLinear": [
-            0.0545,
-            0.0482,
-            0.1248
-          ],
-          "maxDiff255": 0.0
-        },
-        "#8C6E4A": {
-          "paletteHex": "#8C6E4A",
-          "measuredHex": "#8C6E4A",
-          "measuredSrgb255": [
-            140.0,
-            110.0,
-            74.0
-          ],
-          "measuredLinear": [
-            0.2623,
-            0.1559,
-            0.0685
+            0.1046,
+            0.0931,
+            0.2051
           ],
           "maxDiff255": 0.0
         },
@@ -263,8 +243,8 @@
     },
     "prop-or-sand": {
       "path": "assets/abraxas/environment/prop-or-sand.glb",
-      "triangles": 76,
-      "bytes": 2848,
+      "triangles": 148,
+      "bytes": 3004,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -274,8 +254,28 @@
         "minY": 0,
         "maxY": 0.1
       },
+      "rawBuildSize": [
+        0.36,
+        0.2592,
+        0.098
+      ],
       "collision": [],
       "colorVerification": {
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
         "violet": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
@@ -332,8 +332,8 @@
     },
     "prop-or-gear-board": {
       "path": "assets/abraxas/environment/prop-or-gear-board.glb",
-      "triangles": 112,
-      "bytes": 2396,
+      "triangles": 256,
+      "bytes": 3396,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -343,6 +343,11 @@
         "minY": 0,
         "maxY": 0.085
       },
+      "rawBuildSize": [
+        0.68,
+        0.4,
+        0.082
+      ],
       "collision": [],
       "colorVerification": {
         "stone_dark": {
@@ -390,6 +395,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "#F3D9A4": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        },
         "#FAF5EE": {
           "paletteHex": "#FAF5EE",
           "measuredHex": "#FAF5EE",
@@ -416,8 +436,8 @@
     },
     "prop-or-gear-circle": {
       "path": "assets/abraxas/environment/prop-or-gear-circle.glb",
-      "triangles": 228,
-      "bytes": 3048,
+      "triangles": 304,
+      "bytes": 3548,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -427,6 +447,11 @@
         "minY": 0,
         "maxY": 0.05
       },
+      "rawBuildSize": [
+        0.2726,
+        0.2726,
+        0.049
+      ],
       "collision": [],
       "colorVerification": {
         "ink": {
@@ -456,258 +481,6 @@
             0.0284,
             0.2122,
             0.2384
-          ],
-          "maxDiff255": 0.0
-        },
-        "bronze": {
-          "paletteHex": "#B08D57",
-          "measuredHex": "#B08D57",
-          "measuredSrgb255": [
-            176.0,
-            141.0,
-            87.0
-          ],
-          "measuredLinear": [
-            0.4342,
-            0.2664,
-            0.0953
-          ],
-          "maxDiff255": 0.0
-        },
-        "#F3D9A4": {
-          "paletteHex": "#F3D9A4",
-          "measuredHex": "#F3D9A4",
-          "measuredSrgb255": [
-            243.0,
-            217.0,
-            164.0
-          ],
-          "measuredLinear": [
-            0.8963,
-            0.6939,
-            0.3712
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-or-gear-circle.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/residents-errands/or/previews/prop-or-gear-circle-overview.png",
-      "closePreview": "assets/source/residents-errands/or/previews/prop-or-gear-circle-close.png"
-    },
-    "prop-or-gear-triangle": {
-      "path": "assets/abraxas/environment/prop-or-gear-triangle.glb",
-      "triangles": 192,
-      "bytes": 2868,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.27,
-        "depth": 0.27,
-        "height": 0.05,
-        "minY": 0,
-        "maxY": 0.05
-      },
-      "collision": [],
-      "colorVerification": {
-        "ink": {
-          "paletteHex": "#2E274D",
-          "measuredHex": "#2E274D",
-          "measuredSrgb255": [
-            46.0,
-            39.0,
-            77.0
-          ],
-          "measuredLinear": [
-            0.0273,
-            0.0203,
-            0.0742
-          ],
-          "maxDiff255": 0.0
-        },
-        "teal_dark": {
-          "paletteHex": "#2F7F86",
-          "measuredHex": "#2F7F86",
-          "measuredSrgb255": [
-            47.0,
-            127.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.0284,
-            0.2122,
-            0.2384
-          ],
-          "maxDiff255": 0.0
-        },
-        "bronze": {
-          "paletteHex": "#B08D57",
-          "measuredHex": "#B08D57",
-          "measuredSrgb255": [
-            176.0,
-            141.0,
-            87.0
-          ],
-          "measuredLinear": [
-            0.4342,
-            0.2664,
-            0.0953
-          ],
-          "maxDiff255": 0.0
-        },
-        "#F3D9A4": {
-          "paletteHex": "#F3D9A4",
-          "measuredHex": "#F3D9A4",
-          "measuredSrgb255": [
-            243.0,
-            217.0,
-            164.0
-          ],
-          "measuredLinear": [
-            0.8963,
-            0.6939,
-            0.3712
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-or-gear-triangle.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/residents-errands/or/previews/prop-or-gear-triangle-overview.png",
-      "closePreview": "assets/source/residents-errands/or/previews/prop-or-gear-triangle-close.png"
-    },
-    "prop-or-gear-square": {
-      "path": "assets/abraxas/environment/prop-or-gear-square.glb",
-      "triangles": 196,
-      "bytes": 2856,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.27,
-        "depth": 0.27,
-        "height": 0.05,
-        "minY": 0,
-        "maxY": 0.05
-      },
-      "collision": [],
-      "colorVerification": {
-        "ink": {
-          "paletteHex": "#2E274D",
-          "measuredHex": "#2E274D",
-          "measuredSrgb255": [
-            46.0,
-            39.0,
-            77.0
-          ],
-          "measuredLinear": [
-            0.0273,
-            0.0203,
-            0.0742
-          ],
-          "maxDiff255": 0.0
-        },
-        "teal_dark": {
-          "paletteHex": "#2F7F86",
-          "measuredHex": "#2F7F86",
-          "measuredSrgb255": [
-            47.0,
-            127.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.0284,
-            0.2122,
-            0.2384
-          ],
-          "maxDiff255": 0.0
-        },
-        "bronze": {
-          "paletteHex": "#B08D57",
-          "measuredHex": "#B08D57",
-          "measuredSrgb255": [
-            176.0,
-            141.0,
-            87.0
-          ],
-          "measuredLinear": [
-            0.4342,
-            0.2664,
-            0.0953
-          ],
-          "maxDiff255": 0.0
-        },
-        "#F3D9A4": {
-          "paletteHex": "#F3D9A4",
-          "measuredHex": "#F3D9A4",
-          "measuredSrgb255": [
-            243.0,
-            217.0,
-            164.0
-          ],
-          "measuredLinear": [
-            0.8963,
-            0.6939,
-            0.3712
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-or-gear-square.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/residents-errands/or/previews/prop-or-gear-square-overview.png",
-      "closePreview": "assets/source/residents-errands/or/previews/prop-or-gear-square-close.png"
-    },
-    "prop-or-bell": {
-      "path": "assets/abraxas/environment/prop-or-bell.glb",
-      "triangles": 116,
-      "bytes": 2504,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.3,
-        "depth": 0.3,
-        "height": 0.27,
-        "minY": 0,
-        "maxY": 0.27
-      },
-      "collision": [],
-      "colorVerification": {
-        "teal_dark": {
-          "paletteHex": "#2F7F86",
-          "measuredHex": "#2F7F86",
-          "measuredSrgb255": [
-            47.0,
-            127.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.0284,
-            0.2122,
-            0.2384
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
-          "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
-          ],
-          "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
           ],
           "maxDiff255": 0.0
         },
@@ -758,6 +531,333 @@
         }
       },
       "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-or-gear-circle.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "preview": "assets/source/residents-errands/or/previews/prop-or-gear-circle-overview.png",
+      "closePreview": "assets/source/residents-errands/or/previews/prop-or-gear-circle-close.png"
+    },
+    "prop-or-gear-triangle": {
+      "path": "assets/abraxas/environment/prop-or-gear-triangle.glb",
+      "triangles": 268,
+      "bytes": 3332,
+      "maxTriangles": 700,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.27,
+        "depth": 0.27,
+        "height": 0.05,
+        "minY": 0,
+        "maxY": 0.05
+      },
+      "rawBuildSize": [
+        0.2726,
+        0.2726,
+        0.049
+      ],
+      "collision": [],
+      "colorVerification": {
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
+          "measuredSrgb255": [
+            46.0,
+            39.0,
+            77.0
+          ],
+          "measuredLinear": [
+            0.0273,
+            0.0203,
+            0.0742
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
+          "measuredSrgb255": [
+            47.0,
+            127.0,
+            134.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.2122,
+            0.2384
+          ],
+          "maxDiff255": 0.0
+        },
+        "#8C6E4A": {
+          "paletteHex": "#8C6E4A",
+          "measuredHex": "#8C6E4A",
+          "measuredSrgb255": [
+            140.0,
+            110.0,
+            74.0
+          ],
+          "measuredLinear": [
+            0.2623,
+            0.1559,
+            0.0685
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "#F3D9A4": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-or-gear-triangle.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "preview": "assets/source/residents-errands/or/previews/prop-or-gear-triangle-overview.png",
+      "closePreview": "assets/source/residents-errands/or/previews/prop-or-gear-triangle-close.png"
+    },
+    "prop-or-gear-square": {
+      "path": "assets/abraxas/environment/prop-or-gear-square.glb",
+      "triangles": 272,
+      "bytes": 3300,
+      "maxTriangles": 700,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.27,
+        "depth": 0.27,
+        "height": 0.05,
+        "minY": 0,
+        "maxY": 0.05
+      },
+      "rawBuildSize": [
+        0.2726,
+        0.2726,
+        0.049
+      ],
+      "collision": [],
+      "colorVerification": {
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
+          "measuredSrgb255": [
+            46.0,
+            39.0,
+            77.0
+          ],
+          "measuredLinear": [
+            0.0273,
+            0.0203,
+            0.0742
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
+          "measuredSrgb255": [
+            47.0,
+            127.0,
+            134.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.2122,
+            0.2384
+          ],
+          "maxDiff255": 0.0
+        },
+        "#8C6E4A": {
+          "paletteHex": "#8C6E4A",
+          "measuredHex": "#8C6E4A",
+          "measuredSrgb255": [
+            140.0,
+            110.0,
+            74.0
+          ],
+          "measuredLinear": [
+            0.2623,
+            0.1559,
+            0.0685
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "#F3D9A4": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-or-gear-square.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "preview": "assets/source/residents-errands/or/previews/prop-or-gear-square-overview.png",
+      "closePreview": "assets/source/residents-errands/or/previews/prop-or-gear-square-close.png"
+    },
+    "prop-or-bell": {
+      "path": "assets/abraxas/environment/prop-or-bell.glb",
+      "triangles": 188,
+      "bytes": 3252,
+      "maxTriangles": 700,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.3,
+        "depth": 0.3,
+        "height": 0.27,
+        "minY": 0,
+        "maxY": 0.27
+      },
+      "rawBuildSize": [
+        0.3,
+        0.3,
+        0.276
+      ],
+      "collision": [],
+      "colorVerification": {
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "#EFEAF8": {
+          "paletteHex": "#EFEAF8",
+          "measuredHex": "#EFEAF8",
+          "measuredSrgb255": [
+            239.0,
+            234.0,
+            248.0
+          ],
+          "measuredLinear": [
+            0.8632,
+            0.8228,
+            0.9387
+          ],
+          "maxDiff255": 0.0
+        },
+        "#F3D9A4": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "manifestDraft": {
         "path": "assets/abraxas/environment/prop-or-bell.glb",
         "scale": 1,
         "collision": []
@@ -767,8 +867,8 @@
     },
     "prop-or-lantern-diagram": {
       "path": "assets/abraxas/environment/prop-or-lantern-diagram.glb",
-      "triangles": 116,
-      "bytes": 2456,
+      "triangles": 356,
+      "bytes": 4200,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -778,6 +878,11 @@
         "minY": 0,
         "maxY": 0.09
       },
+      "rawBuildSize": [
+        0.54,
+        0.36,
+        0.087
+      ],
       "collision": [],
       "colorVerification": {
         "teal_dark": {
@@ -807,6 +912,21 @@
             0.1046,
             0.0931,
             0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
@@ -880,5 +1000,5 @@
       "closePreview": "assets/source/residents-errands/or/previews/prop-or-lantern-diagram-close.png"
     }
   },
-  "totalBytes": 24568
+  "totalBytes": 34444
 }

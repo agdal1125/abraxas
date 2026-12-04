@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-// Small bursts of motes for moments the player causes (picking something up, setting it down).
+// Small bursts of star motes for moments the player causes (picking something up, setting it down).
 // Every mote moves in the vertex shader from its spawn data and the current time, so a burst costs one attribute
 // upload when it starts and nothing per frame after that beyond one uniform.
 
@@ -9,9 +9,11 @@ const POOL = 96, PER_BURST = 16, LIFE = .7;
 const VERTEX = `
 attribute vec3 aVelocity; attribute float aStart; attribute float aSize;
 uniform float uTime, uPixel;
-varying float vFade;
+varying float vFade, vSpin;
 void main() {
   float age = uTime - aStart;
+  // Each mote turns a little as it rises, from a start angle of its own.
+  vSpin = aStart * 37. + age * 2.5;
   float alive = step( 0., age ) * step( age, ${LIFE.toFixed(2)} );
   float u = clamp( age / ${LIFE.toFixed(2)}, 0., 1. );
   // Rises with a soft drag, then hangs: the motes slow to a stop instead of falling back.
@@ -23,10 +25,14 @@ void main() {
 }`;
 const FRAGMENT = `
 uniform vec3 uColor;
-varying float vFade;
+varying float vFade, vSpin;
 void main() {
-  float d = length( gl_PointCoord - .5 ) * 2.;
-  float a = ( 1. - smoothstep( .35, 1., d ) ) * vFade;
+  // A four-point star mote, matching the constellation tap ring, with a soft bright core.
+  vec2 q = ( gl_PointCoord - .5 ) * 2.;
+  float c = cos( vSpin ), s = sin( vSpin );
+  q = abs( mat2( c, -s, s, c ) * q );
+  float d = min( q.x + q.y * 2.6, q.x * 2.6 + q.y );
+  float a = max( 1. - smoothstep( .55, 1., d ), .6 * ( 1. - smoothstep( 0., .45, length( q ) ) ) ) * vFade;
   if ( a < .01 ) discard;
   gl_FragColor = vec4( uColor, a );
   #include <colorspace_fragment>
@@ -74,7 +80,7 @@ export class MoteBursts {
       const k = (first + i) % POOL, angle = (i / PER_BURST + this.random() * .3) * Math.PI * 2, out = (.35 + this.random() * .5) * spread;
       position.setXYZ(k, at.x + Math.cos(angle) * .08, at.y + this.random() * .1, at.z + Math.sin(angle) * .08);
       velocity.setXYZ(k, Math.cos(angle) * out, .8 + this.random() * .9, Math.sin(angle) * out);
-      start.setX(k, this.time + this.random() * .06); size.setX(k, 5 + this.random() * 5);
+      start.setX(k, this.time + this.random() * .06); size.setX(k, 7 + this.random() * 5);
     }
     this.next = (first + PER_BURST) % POOL;
     for (const attribute of [position, velocity, start, size]) {

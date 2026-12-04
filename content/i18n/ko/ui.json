@@ -134,7 +134,8 @@
     },
     "resonance": {
       "guardianLabel": "나와 공명하는 신수",
-      "counterpartLabel": "나의 우주와 어울려 볼 원형"
+      "counterpartLabel": "나의 우주와 어울려 볼 원형",
+      "same": "당신과 같은 원형이 곁에 떠올랐어요. 닮은 별빛도 서로를 비춰요."
     },
     "ideal": {
       "portraitLabel": "내가 그리는 존재",

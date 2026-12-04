@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "blenderVersion": "5.2.3 LTS",
+  "blenderVersion": "5.3.0",
   "paletteVersion": "astral-sanctum-v1",
   "colorSpaceNote": "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
   "phase1Only": false,
   "buildTerrain": false,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 29822,
-    "totalBytes": 360972,
-    "totalKiB": 352.51
+    "totalTriangles": 30524,
+    "totalBytes": 373004,
+    "totalKiB": 364.26
   },
   "assets": {
     "entrance-house": {
@@ -1011,8 +1011,8 @@
           "halfZ": 0.65
         }
       ],
-      "triangles": 1876,
-      "bytes": 16484,
+      "triangles": 2052,
+      "bytes": 18508,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -1028,7 +1028,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/buildings-part2.png",
       "preview": "assets/source/previews/environment/smithy.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "ink": {
           "paletteHex": "#2E274D",
@@ -1057,6 +1057,21 @@
             0.0284,
             0.2122,
             0.2384
+          ],
+          "maxDiff255": 0.0
+        },
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
+          "measuredSrgb255": [
+            61.0,
+            50.0,
+            120.0
+          ],
+          "measuredLinear": [
+            0.0467,
+            0.0319,
+            0.1878
           ],
           "maxDiff255": 0.0
         },
@@ -1207,6 +1222,21 @@
             0.6584,
             0.4452,
             0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
@@ -2224,8 +2254,8 @@
       "path": "assets/abraxas/environment/mushroom.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 144,
-      "bytes": 3108,
+      "triangles": 92,
+      "bytes": 3036,
       "maxTriangles": 160,
       "maxBytes": 15360,
       "bounds": {
@@ -2241,8 +2271,53 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/mushroom.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "nature_stone_dark": {
+          "paletteHex": "#5E5A82",
+          "measuredHex": "#5E5A82",
+          "measuredSrgb255": [
+            94.0,
+            90.0,
+            130.0
+          ],
+          "measuredLinear": [
+            0.1119,
+            0.1022,
+            0.2232
+          ],
+          "maxDiff255": 0.0
+        },
+        "silver_leaf": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
+          "measuredSrgb255": [
+            127.0,
+            166.0,
+            201.0
+          ],
+          "measuredLinear": [
+            0.2122,
+            0.3813,
+            0.5841
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
+          ],
+          "maxDiff255": 0.0
+        },
         "silver_leaf_light": {
           "paletteHex": "#A9C4E0",
           "measuredHex": "#A9C4E0",
@@ -2273,18 +2348,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "cream": {
-          "paletteHex": "#F4EFF2",
-          "measuredHex": "#F4EFF2",
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
           "measuredSrgb255": [
-            244.0,
-            239.0,
-            242.0
+            240.0,
+            140.0,
+            162.0
           ],
           "measuredLinear": [
-            0.9047,
-            0.8632,
-            0.8879
+            0.8714,
+            0.2623,
+            0.3613
           ],
           "maxDiff255": 0.0
         },
@@ -2402,8 +2477,8 @@
           "halfZ": 0.06
         }
       ],
-      "triangles": 112,
-      "bytes": 3056,
+      "triangles": 260,
+      "bytes": 4332,
       "maxTriangles": 400,
       "maxBytes": 25600,
       "bounds": {
@@ -2419,8 +2494,23 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/fence.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
         "stone": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
@@ -2436,33 +2526,63 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood": {
-          "paletteHex": "#9E98BF",
-          "measuredHex": "#9E98BF",
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
           "measuredSrgb255": [
-            158.0,
-            152.0,
-            191.0
+            166.0,
+            160.0,
+            196.0
           ],
           "measuredLinear": [
-            0.3419,
-            0.314,
-            0.521
+            0.3813,
+            0.3515,
+            0.552
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
-            190.0,
+            201.0,
             184.0,
-            217.0
+            245.0
           ],
           "measuredLinear": [
-            0.5149,
+            0.5841,
             0.4793,
-            0.6939
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
@@ -2618,8 +2738,8 @@
           "radius": 0.1
         }
       ],
-      "triangles": 204,
-      "bytes": 3856,
+      "triangles": 312,
+      "bytes": 4932,
       "maxTriangles": 650,
       "maxBytes": 40960,
       "bounds": {
@@ -2635,7 +2755,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/streetlight.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "stone_dark": {
           "paletteHex": "#423E63",
@@ -2649,6 +2769,21 @@
             0.0545,
             0.0482,
             0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
+          "measuredSrgb255": [
+            90.0,
+            78.0,
+            156.0
+          ],
+          "measuredLinear": [
+            0.1022,
+            0.0762,
+            0.3325
           ],
           "maxDiff255": 0.0
         },
@@ -2712,21 +2847,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "cream": {
-          "paletteHex": "#F4EFF2",
-          "measuredHex": "#F4EFF2",
-          "measuredSrgb255": [
-            244.0,
-            239.0,
-            242.0
-          ],
-          "measuredLinear": [
-            0.9047,
-            0.8632,
-            0.8879
-          ],
-          "maxDiff255": 0.0
-        },
         "gold": {
           "paletteHex": "#FFE28A",
           "measuredHex": "#FFE28A",
@@ -2771,8 +2891,8 @@
           "halfZ": 0.18
         }
       ],
-      "triangles": 108,
-      "bytes": 2404,
+      "triangles": 236,
+      "bytes": 4004,
       "maxTriangles": 800,
       "maxBytes": 46080,
       "bounds": {
@@ -2788,23 +2908,8 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/bench.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
-        "stone_dark": {
-          "paletteHex": "#423E63",
-          "measuredHex": "#423E63",
-          "measuredSrgb255": [
-            66.0,
-            62.0,
-            99.0
-          ],
-          "measuredLinear": [
-            0.0545,
-            0.0482,
-            0.1248
-          ],
-          "maxDiff255": 0.0
-        },
         "stone": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
@@ -2820,6 +2925,36 @@
           ],
           "maxDiff255": 0.0
         },
+        "violet_muted": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
+          "measuredSrgb255": [
+            158.0,
+            143.0,
+            199.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.2747,
+            0.5711
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
         "shell_gold": {
           "paletteHex": "#E8D4A6",
           "measuredHex": "#E8D4A6",
@@ -2832,21 +2967,6 @@
             0.807,
             0.6584,
             0.3813
-          ],
-          "maxDiff255": 0.0
-        },
-        "cream_warm": {
-          "paletteHex": "#E9E3F1",
-          "measuredHex": "#E9E3F1",
-          "measuredSrgb255": [
-            233.0,
-            227.0,
-            241.0
-          ],
-          "measuredLinear": [
-            0.8148,
-            0.7682,
-            0.8796
           ],
           "maxDiff255": 0.0
         },
@@ -2893,8 +3013,8 @@
           "radius": 0.38
         }
       ],
-      "triangles": 508,
-      "bytes": 6596,
+      "triangles": 528,
+      "bytes": 8412,
       "maxTriangles": 1500,
       "maxBytes": 71680,
       "bounds": {
@@ -2910,7 +3030,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/well.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "stone_dark": {
           "paletteHex": "#423E63",
@@ -2939,6 +3059,21 @@
             0.1746,
             0.1559,
             0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
+          "measuredSrgb255": [
+            143.0,
+            184.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.2747,
+            0.4793,
+            1.0
           ],
           "maxDiff255": 0.0
         },
@@ -2972,6 +3107,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
         "cream_shadow": {
           "paletteHex": "#CFC6DE",
           "measuredHex": "#CFC6DE",
@@ -2984,6 +3134,36 @@
             0.624,
             0.5647,
             0.7305
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
@@ -3751,8 +3931,8 @@
           "halfZ": 0.14
         }
       ],
-      "triangles": 212,
-      "bytes": 4864,
+      "triangles": 204,
+      "bytes": 4540,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -3768,50 +3948,95 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/bread-crate.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
-        "bronze_dark": {
-          "paletteHex": "#7A5E3C",
-          "measuredHex": "#7A5E3C",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            122.0,
-            94.0,
-            60.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1946,
-            0.1119,
-            0.0452
+            0.0545,
+            0.0482,
+            0.1248
           ],
           "maxDiff255": 0.0
         },
-        "cream_shadow": {
-          "paletteHex": "#CFC6DE",
-          "measuredHex": "#CFC6DE",
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
           "measuredSrgb255": [
-            207.0,
-            198.0,
-            222.0
+            90.0,
+            78.0,
+            156.0
           ],
           "measuredLinear": [
-            0.624,
-            0.5647,
-            0.7305
+            0.1022,
+            0.0762,
+            0.3325
           ],
           "maxDiff255": 0.0
         },
-        "amber_dark": {
-          "paletteHex": "#E0862E",
-          "measuredHex": "#E0862E",
+        "violet_slate": {
+          "paletteHex": "#6F5FA8",
+          "measuredHex": "#6F5FA8",
           "measuredSrgb255": [
-            224.0,
-            134.0,
-            46.0
+            111.0,
+            95.0,
+            168.0
           ],
           "measuredLinear": [
-            0.7454,
-            0.2384,
-            0.0273
+            0.159,
+            0.1144,
+            0.3916
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
+          "measuredSrgb255": [
+            143.0,
+            184.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.2747,
+            0.4793,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
           ],
           "maxDiff255": 0.0
         },
@@ -3830,48 +4055,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "cream": {
-          "paletteHex": "#F4EFF2",
-          "measuredHex": "#F4EFF2",
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
           "measuredSrgb255": [
-            244.0,
-            239.0,
-            242.0
+            246.0,
+            231.0,
+            190.0
           ],
           "measuredLinear": [
-            0.9047,
-            0.8632,
-            0.8879
-          ],
-          "maxDiff255": 0.0
-        },
-        "amber": {
-          "paletteHex": "#FFB020",
-          "measuredHex": "#FFB020",
-          "measuredSrgb255": [
-            255.0,
-            176.0,
-            32.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.4342,
-            0.0144
-          ],
-          "maxDiff255": 0.0
-        },
-        "amber_light": {
-          "paletteHex": "#FFD27A",
-          "measuredHex": "#FFD27A",
-          "measuredSrgb255": [
-            255.0,
-            210.0,
-            122.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.6445,
-            0.1946
+            0.9216,
+            0.7991,
+            0.5149
           ],
           "maxDiff255": 0.0
         },
@@ -3904,8 +4099,8 @@
           "halfZ": 0.14
         }
       ],
-      "triangles": 136,
-      "bytes": 3140,
+      "triangles": 162,
+      "bytes": 3968,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -3921,8 +4116,23 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/book-stack.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
         "indigo_light": {
           "paletteHex": "#5A4E9C",
           "measuredHex": "#5A4E9C",
@@ -3953,48 +4163,48 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
-          "paletteHex": "#9E8FC7",
-          "measuredHex": "#9E8FC7",
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
           "measuredSrgb255": [
-            158.0,
             143.0,
-            199.0
+            184.0,
+            255.0
           ],
           "measuredLinear": [
-            0.3419,
             0.2747,
-            0.5711
+            0.4793,
+            1.0
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
-          "paletteHex": "#E8D4A6",
-          "measuredHex": "#E8D4A6",
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
           "measuredSrgb255": [
-            232.0,
-            212.0,
-            166.0
+            220.0,
+            238.0,
+            255.0
           ],
           "measuredLinear": [
-            0.807,
-            0.6584,
-            0.3813
+            0.7157,
+            0.855,
+            1.0
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
             255.0,
-            246.0,
-            214.0
+            226.0,
+            138.0
           ],
           "measuredLinear": [
             1.0,
-            0.9216,
-            0.6724
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         }
@@ -4012,8 +4222,8 @@
           "halfZ": 0.16
         }
       ],
-      "triangles": 392,
-      "bytes": 5364,
+      "triangles": 424,
+      "bytes": 5796,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -4029,20 +4239,20 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/tool-rack.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
-        "teal_dark": {
-          "paletteHex": "#2F7F86",
-          "measuredHex": "#2F7F86",
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
           "measuredSrgb255": [
-            47.0,
-            127.0,
-            134.0
+            46.0,
+            39.0,
+            77.0
           ],
           "measuredLinear": [
-            0.0284,
-            0.2122,
-            0.2384
+            0.0273,
+            0.0203,
+            0.0742
           ],
           "maxDiff255": 0.0
         },
@@ -4058,6 +4268,21 @@
             0.0545,
             0.0482,
             0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal": {
+          "paletteHex": "#67C7C2",
+          "measuredHex": "#67C7C2",
+          "measuredSrgb255": [
+            103.0,
+            199.0,
+            194.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.5711,
+            0.5395
           ],
           "maxDiff255": 0.0
         },
@@ -4106,80 +4331,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
           "measuredSrgb255": [
-            190.0,
-            184.0,
-            217.0
+            212.0,
+            178.0,
+            122.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.4793,
-            0.6939
-          ],
-          "maxDiff255": 0.0
-        }
-      }
-    },
-    "barrel": {
-      "path": "assets/abraxas/environment/barrel.glb",
-      "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.15
-        }
-      ],
-      "triangles": 192,
-      "bytes": 3236,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.3,
-        "depth": 0.3,
-        "height": 0.42,
-        "minY": 0.0,
-        "maxY": 0.42
-      },
-      "materials": 1,
-      "vertexColorAttribute": "COLOR_0",
-      "colorAttributeType": "FLOAT_COLOR",
-      "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/life-props.png",
-      "preview": "assets/source/previews/environment/barrel.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
-      "colorVerification": {
-        "teal_light": {
-          "paletteHex": "#9FE3DC",
-          "measuredHex": "#9FE3DC",
-          "measuredSrgb255": [
-            159.0,
-            227.0,
-            220.0
-          ],
-          "measuredLinear": [
-            0.3467,
-            0.7682,
-            0.7157
-          ],
-          "maxDiff255": 0.0
-        },
-        "cream_shadow": {
-          "paletteHex": "#CFC6DE",
-          "measuredHex": "#CFC6DE",
-          "measuredSrgb255": [
-            207.0,
-            198.0,
-            222.0
-          ],
-          "measuredLinear": [
-            0.624,
-            0.5647,
-            0.7305
+            0.6584,
+            0.4452,
+            0.1946
           ],
           "maxDiff255": 0.0
         },
@@ -4198,33 +4361,200 @@
           ],
           "maxDiff255": 0.0
         },
-        "cream": {
-          "paletteHex": "#F4EFF2",
-          "measuredHex": "#F4EFF2",
-          "measuredSrgb255": [
-            244.0,
-            239.0,
-            242.0
-          ],
-          "measuredLinear": [
-            0.9047,
-            0.8632,
-            0.8879
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
           "measuredSrgb255": [
             255.0,
-            246.0,
-            214.0
+            226.0,
+            138.0
           ],
           "measuredLinear": [
             1.0,
-            0.9216,
-            0.6724
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        }
+      }
+    },
+    "barrel": {
+      "path": "assets/abraxas/environment/barrel.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.15
+        }
+      ],
+      "triangles": 220,
+      "bytes": 5004,
+      "maxTriangles": 700,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.3,
+        "depth": 0.3,
+        "height": 0.42,
+        "minY": 0.0,
+        "maxY": 0.42
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "concept": "assets/source/concepts/environment/life-props.png",
+      "preview": "assets/source/previews/environment/barrel.png",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
+      "colorVerification": {
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
+          "measuredSrgb255": [
+            63.0,
+            163.0,
+            158.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.3663,
+            0.3419
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
+          "measuredSrgb255": [
+            90.0,
+            78.0,
+            156.0
+          ],
+          "measuredLinear": [
+            0.1022,
+            0.0762,
+            0.3325
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet_slate": {
+          "paletteHex": "#6F5FA8",
+          "measuredHex": "#6F5FA8",
+          "measuredSrgb255": [
+            111.0,
+            95.0,
+            168.0
+          ],
+          "measuredLinear": [
+            0.159,
+            0.1144,
+            0.3916
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
+          "measuredSrgb255": [
+            143.0,
+            184.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.2747,
+            0.4793,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
+          "measuredSrgb255": [
+            159.0,
+            227.0,
+            220.0
+          ],
+          "measuredLinear": [
+            0.3467,
+            0.7682,
+            0.7157
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         }
@@ -4242,8 +4572,8 @@
           "halfZ": 0.1
         }
       ],
-      "triangles": 132,
-      "bytes": 3168,
+      "triangles": 164,
+      "bytes": 4116,
       "maxTriangles": 700,
       "maxBytes": 40960,
       "bounds": {
@@ -4259,50 +4589,140 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/life-props.png",
       "preview": "assets/source/previews/environment/log.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
-        "nature_leaf_light": {
-          "paletteHex": "#67B9B4",
-          "measuredHex": "#67B9B4",
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
           "measuredSrgb255": [
-            103.0,
-            185.0,
-            180.0
+            63.0,
+            163.0,
+            158.0
           ],
           "measuredLinear": [
-            0.1356,
-            0.4851,
-            0.4564
+            0.0497,
+            0.3663,
+            0.3419
           ],
           "maxDiff255": 0.0
         },
-        "stone_light": {
-          "paletteHex": "#A6A0C4",
-          "measuredHex": "#A6A0C4",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            166.0,
-            160.0,
-            196.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.3813,
-            0.3515,
-            0.552
+            0.0545,
+            0.0482,
+            0.1248
           ],
           "maxDiff255": 0.0
         },
-        "cream_shadow": {
-          "paletteHex": "#CFC6DE",
-          "measuredHex": "#CFC6DE",
+        "indigo_light": {
+          "paletteHex": "#5A4E9C",
+          "measuredHex": "#5A4E9C",
           "measuredSrgb255": [
-            207.0,
-            198.0,
-            222.0
+            90.0,
+            78.0,
+            156.0
           ],
           "measuredLinear": [
-            0.624,
-            0.5647,
-            0.7305
+            0.1022,
+            0.0762,
+            0.3325
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet_slate": {
+          "paletteHex": "#6F5FA8",
+          "measuredHex": "#6F5FA8",
+          "measuredSrgb255": [
+            111.0,
+            95.0,
+            168.0
+          ],
+          "measuredLinear": [
+            0.159,
+            0.1144,
+            0.3916
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
+          "measuredSrgb255": [
+            143.0,
+            184.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.2747,
+            0.4793,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
+          "measuredSrgb255": [
+            159.0,
+            227.0,
+            220.0
+          ],
+          "measuredLinear": [
+            0.3467,
+            0.7682,
+            0.7157
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
           ],
           "maxDiff255": 0.0
         },
@@ -5032,8 +5452,8 @@
           "halfZ": 0.1
         }
       ],
-      "triangles": 164,
-      "bytes": 3164,
+      "triangles": 228,
+      "bytes": 3824,
       "maxTriangles": 600,
       "maxBytes": 35840,
       "bounds": {
@@ -5049,7 +5469,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/signboard.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "indigo": {
           "paletteHex": "#3D3278",
@@ -5123,6 +5543,21 @@
             0.1746,
             0.1559,
             0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { applyFigureLook, type FigureLook } from "./figure-light";
 
 type Focus = { x: number; z: number };
 
@@ -42,16 +43,22 @@ type MoodLook = {
   sky: string; ground: string; skyIntensity: number;
   /** Display-space multiplier under a drifting cloud: written straight to the canvas, so it is not a hex colour. */
   shade: [number, number, number];
+  /** How the chapter reaches the painted character cards, which the sun and sky lights cannot light. */
+  figure: FigureLook;
 };
 
 // A mood belongs to a chapter of the story. It never follows a choice, an answer, or who is speaking.
 // The dark ground colour keeps the wall that faces away from the sun well below the lit one, so the two visible faces
 // of every building stay apart; the sky term is strong enough that cast shadows still read on the dark moss.
 const MOODS: Record<LightMood, MoodLook> = {
-  waking: { sun: "#FFE2CF", sunIntensity: 2.3, sky: "#D2CBF4", ground: "#5A5282", skyIntensity: 1.85, shade: [.87, .87, .96] },
-  sanctum: { sun: "#FFE8D6", sunIntensity: 2.55, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: 1.7, shade: [.84, .83, .95] },
-  festival: { sun: "#FFD9A8", sunIntensity: 2.2, sky: "#9E98E0", ground: "#3A3260", skyIntensity: 1.6, shade: [.8, .8, .94] },
-  gate: { sun: "#F3E6FF", sunIntensity: 2.4, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: 1.8, shade: [.85, .86, .97] },
+  waking: { sun: "#FFE2CF", sunIntensity: 2.3, sky: "#D2CBF4", ground: "#5A5282", skyIntensity: 1.85, shade: [.87, .87, .96],
+    figure: { tint: "#FBEBE0", rim: "#FFC9A8", rimStrength: .65, bounce: "#FFC9A8" } },
+  sanctum: { sun: "#FFE8D6", sunIntensity: 2.55, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: 1.7, shade: [.84, .83, .95],
+    figure: { tint: "#F3EDF8", rim: "#D9CBFF", rimStrength: .65, bounce: "#C9B8F5" } },
+  festival: { sun: "#FFD9A8", sunIntensity: 2.2, sky: "#9E98E0", ground: "#3A3260", skyIntensity: 1.6, shade: [.8, .8, .94],
+    figure: { tint: "#F5DDC2", rim: "#FFD08A", rimStrength: .75, bounce: "#FFC46B" } },
+  gate: { sun: "#F3E6FF", sunIntensity: 2.4, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: 1.8, shade: [.85, .86, .97],
+    figure: { tint: "#E3E2F8", rim: "#CFE0FF", rimStrength: .75, bounce: "#B9C6F2" } },
 };
 
 export class LightRig {
@@ -84,13 +91,14 @@ export class LightRig {
 
   get mood(): LightMood { return this.current; }
 
-  /** Recolours the one sun, the one sky light, and the cloud shade for a chapter. The sun's direction and shadows do not change. */
+  /** Recolours the one sun, the one sky light, the cloud shade, and the character cards' tint, rim and bounce for a chapter. The sun's direction and shadows do not change. */
   setMood(mood: LightMood): void {
     const look = MOODS[mood];
     this.current = mood;
     this.sun.color.set(look.sun); this.sun.intensity = look.sunIntensity;
     this.sky.color.set(look.sky); this.sky.groundColor.set(look.ground); this.sky.intensity = look.skyIntensity;
     (this.cloudShade.material.uniforms.shade!.value as THREE.Color).setRGB(...look.shade);
+    applyFigureLook(look.figure);
   }
 
   /** Fits the shadow map to what the camera can see, around the view centre that `update` receives. */

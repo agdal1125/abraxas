@@ -35,6 +35,20 @@
   --caption-size: 12px;
   --night: #17142B;
   --shadow: 0 6px 18px rgba(23, 20, 43, .28);
+  /* Star grain: two sparse layers of motes and one faint hairline, fixed to each slate's own corner so equal slates look identical. */
+  --grain-night:
+    radial-gradient(circle at 30% 40%, rgb(255 224 130 / .5) 0 .8px, transparent 1.3px) 0 0 / 53px 37px,
+    radial-gradient(circle at 70% 60%, rgb(246 243 252 / .32) 0 .7px, transparent 1.2px) 0 0 / 71px 47px,
+    repeating-linear-gradient(118deg, transparent 0 34px, rgb(246 243 252 / .035) 34px 35px);
+  --grain-pale:
+    radial-gradient(circle at 30% 40%, rgb(132 119 194 / .3) 0 .8px, transparent 1.3px) 0 0 / 53px 37px,
+    radial-gradient(circle at 70% 60%, rgb(158 143 199 / .28) 0 .7px, transparent 1.2px) 0 0 / 71px 47px,
+    repeating-linear-gradient(118deg, transparent 0 34px, rgb(158 143 199 / .06) 34px 35px);
+  --grain-star:
+    radial-gradient(circle at 30% 40%, rgb(255 250 232 / .9) 0 .8px, transparent 1.3px) 0 0 / 53px 37px,
+    repeating-linear-gradient(118deg, transparent 0 34px, rgb(199 154 46 / .1) 34px 35px);
+  /* A four-point star, used as a clip-path for small gold ornaments. */
+  --star-shape: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
 }
 
 html, body, #app { width: 100%; height: 100%; height: 100svh; height: 100dvh; margin: 0; overflow: hidden; }
@@ -43,21 +57,36 @@ canvas { display: block; touch-action: none; }
 #app { position: fixed; display: block; }
 
 /* The astral-slate look: every surface is a cut stone tablet with faceted corners and a deeper lower edge. */
-button, .panel, .speaker, .modifier, .world-notice, .hud-goal, .hud-menu-card, .move-hint {
+button, .panel, .speaker, .modifier, .world-notice, .hud-goal, .hud-menu-card, .move-hint, .hud-fragments {
   --cut: 8px;
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
+  /* The inset rim follows the box, not the cut, so each cut corner gets its own 1.5px facet line:
+     lit (`--hi`) on the two upper corners, rim-coloured (`--lo`) on the two lower ones. The line lies on the cut, cut/sqrt(2) in from the corner. */
+  --hi: #B3A6EC;
+  --lo: var(--astral-rim);
+  --facet-at: calc(var(--cut) * .7071);
+  --facet-box: calc(var(--cut) * 2) calc(var(--cut) * 2);
+  --facets:
+    linear-gradient(135deg, transparent calc(var(--facet-at) - .5px), var(--hi) var(--facet-at) calc(var(--facet-at) + 1.5px), transparent calc(var(--facet-at) + 2px)) left top / var(--facet-box) no-repeat,
+    linear-gradient(225deg, transparent calc(var(--facet-at) - .5px), var(--hi) var(--facet-at) calc(var(--facet-at) + 1.5px), transparent calc(var(--facet-at) + 2px)) right top / var(--facet-box) no-repeat,
+    linear-gradient(315deg, transparent calc(var(--facet-at) - .5px), var(--lo) var(--facet-at) calc(var(--facet-at) + 1.5px), transparent calc(var(--facet-at) + 2px)) right bottom / var(--facet-box) no-repeat,
+    linear-gradient(45deg, transparent calc(var(--facet-at) - .5px), var(--lo) var(--facet-at) calc(var(--facet-at) + 1.5px), transparent calc(var(--facet-at) + 2px)) left bottom / var(--facet-box) no-repeat;
 }
-.speaker, .modifier { --cut: 4px; }
+.speaker, .modifier, .hud-fragments { --cut: 4px; }
+/* Pale slates have no rim: a faint lavender line and the chin colour carry the edge instead. */
+.panel, .world-notice, .hud-menu-card, .move-hint, .hud-fragments { --hi: rgb(158 143 199 / .5); --lo: var(--slate-edge); }
 
 button {
   --edge: var(--astral-rim);
+  --lo: var(--edge);
   min-width: 48px;
   min-height: 48px;
   padding: 6px 14px;
   border: 0;
-  background: linear-gradient(180deg, var(--astral-glow), var(--astral));
+  background: var(--facets), var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
   color: var(--astral-text);
-  box-shadow: inset 0 -4px 0 var(--edge), inset 0 0 0 1.5px var(--edge);
+  /* The top edge catches the light like the two upper facets, so the bevel reads as one lit line. */
+  box-shadow: inset 0 -4px 0 var(--edge), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--edge);
   font: inherit;
   font-weight: 600;
   word-break: keep-all;
@@ -65,16 +94,17 @@ button {
   cursor: pointer;
   transition: transform 80ms;
 }
-button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--edge), inset 0 0 0 1.5px var(--edge); }
+button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--edge), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--edge); }
 button:disabled { opacity: .55; cursor: default; }
-button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge), inset 0 0 0 1.5px var(--edge); }
+button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--edge); }
 /* The corner cut clips anything outside the box, so focus rings sit inside it. */
 button:focus-visible, .continue:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
 .continue:focus-visible { outline-color: var(--focus-ink); }
 .title-controls .is-primary:focus-visible, .result button:focus-visible { outline-color: var(--focus-ink); }
 .title-controls .is-primary, .result button {
   --edge: var(--star-edge);
-  background: var(--star);
+  --hi: #FFF6D6;
+  background: var(--facets), var(--grain-star), linear-gradient(180deg, #FFE89E, var(--star));
   color: var(--star-text);
 }
 input {
@@ -104,8 +134,8 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
 .panel {
   box-sizing: border-box;
   padding: 12px 16px 16px;
-  background: var(--slate);
-  box-shadow: inset 0 -4px 0 var(--slate-edge);
+  background: var(--facets), var(--grain-pale), var(--slate);
+  box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px var(--hi);
   pointer-events: auto;
   word-break: keep-all;
   overflow-wrap: anywhere;
@@ -115,7 +145,7 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
 .dialogue .panel { position: relative; display: flex; flex-direction: column; flex-shrink: 0; width: 100%; max-width: 420px; max-height: 38%; min-height: 48px; }
 .dialogue .panel p { min-height: 0; overflow-y: auto; }
 /* Lines nobody speaks read as a caption over the scene, not as the hero talking. */
-.dialogue .panel.narration { background: rgb(23 20 43 / .86); box-shadow: none; color: var(--astral-text); text-align: center; }
+.dialogue .panel.narration { --hi: rgb(132 119 194 / .55); --lo: var(--hi); background: var(--facets), var(--grain-night), rgb(23 20 43 / .86); box-shadow: inset 0 0 0 1px var(--hi); color: var(--astral-text); text-align: center; }
 .dialogue .panel.narration .indicator { color: var(--star); }
 .speaker {
   align-self: flex-start;
@@ -140,9 +170,35 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
 .dialogue.has-choices .choices { grid-row: 2; max-height: calc(60vh - 40px); grid-auto-rows: 1fr; overflow-y: auto; }
 
 .title { justify-content: center; gap: 16px; overflow-y: auto; pointer-events: auto; }
-.title .panel { margin: 0; padding: 10px 24px 14px; background: linear-gradient(180deg, var(--astral-glow), var(--astral)); box-shadow: inset 0 -4px 0 var(--astral-rim), inset 0 0 0 1.5px var(--astral-rim); color: var(--astral-text); text-align: center; }
-.title h1 { margin: 0; font-family: var(--font-title); font-size: var(--title-size); }
+.title .panel {
+  --hi: #B3A6EC;
+  --lo: var(--astral-rim);
+  margin: 0;
+  padding: 10px 24px 14px;
+  /* A faint nebula breathes out from behind the name. */
+  background: var(--facets), var(--grain-night), radial-gradient(ellipse 60% 70% at 50% 18%, rgb(255 224 130 / .1), transparent 70%), linear-gradient(180deg, var(--astral-glow), var(--astral));
+  box-shadow: inset 0 -4px 0 var(--astral-rim), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--astral-rim);
+  color: var(--astral-text);
+  text-align: center;
+}
+/* The game name: wide starlit tracking between two small gold stars. The last letter's tracking is given back so the name stays centred. */
+.title h1 { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 0; font-family: var(--font-title); font-size: var(--title-size); font-weight: 800; letter-spacing: .16em; text-shadow: 0 0 14px rgb(255 224 130 / .3); }
+.title h1::before, .title h1::after { content: ""; flex: none; width: 11px; height: 11px; background: var(--star); clip-path: var(--star-shape); }
+.title h1::after { margin-left: -.16em; }
 .title p { font-size: var(--body-size); }
+/* A short constellation between the name and the line under it: three stars on a hairline. */
+.title p::before {
+  content: "";
+  display: block;
+  width: 132px;
+  height: 7px;
+  margin: 2px auto 8px;
+  background:
+    radial-gradient(circle, var(--star) 0 2.4px, transparent 3px) center / 7px 7px no-repeat,
+    radial-gradient(circle, rgb(255 224 130 / .8) 0 1.6px, transparent 2.2px) left center / 5px 5px no-repeat,
+    radial-gradient(circle, rgb(255 224 130 / .8) 0 1.6px, transparent 2.2px) right center / 5px 5px no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 224 130 / .55) 20%, rgb(255 224 130 / .55) 80%, transparent) center / 100% 1px no-repeat;
+}
 .title-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 320px; pointer-events: auto; }
 .title-controls button { padding: 9px 18px; }
 .title-controls .is-primary { flex: 0 0 100%; font-size: 18px; font-weight: 700; }
@@ -157,8 +213,26 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
 
 .game-controls { position: absolute; inset: 0; pointer-events: none; }
 .game-controls[hidden] { display: none; }
-.world-notice { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--slate); pointer-events: none; text-align: center; }
+.world-notice { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--facets), var(--grain-pale), var(--slate); box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px var(--hi); pointer-events: none; text-align: center; animation: notice-in 200ms ease-out; }
 .world-notice:empty { display: none; }
+/* A notice opens with a constellation drawing itself along its top edge. Every notice gets the same one, whatever brought it up. */
+.world-notice::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  top: 2px;
+  height: 5px;
+  background:
+    radial-gradient(circle, var(--star-edge) 0 1.6px, transparent 2.2px) left center / 5px 5px no-repeat,
+    radial-gradient(circle, var(--star-edge) 0 1.6px, transparent 2.2px) right center / 5px 5px no-repeat,
+    linear-gradient(90deg, transparent, var(--slate-edge) 12%, var(--slate-edge) 88%, transparent) center / 100% 1px no-repeat;
+  opacity: .75;
+  transform-origin: left center;
+  animation: constellation-draw 520ms cubic-bezier(.22, .9, .3, 1) 80ms both;
+}
+@keyframes notice-in { from { opacity: 0; } }
+@keyframes constellation-draw { from { transform: scaleX(0); opacity: 0; } 30% { opacity: .75; } }
 .move-pad {
   position: absolute;
   left: clamp(calc(48px + env(safe-area-inset-left, 0px)), var(--pad-x, 48px), calc(100% - 48px - env(safe-area-inset-right, 0px)));
@@ -180,19 +254,30 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
 .move-pad::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); transform: translate(calc(-50% + var(--knob-x, 0px)), calc(-50% + var(--knob-y, 0px))); }
 
 .loading-screen, .rotate-notice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--slate); color: var(--ink); }
-.loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--night); color: var(--astral-text); transition: opacity 180ms; }
+.loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--grain-night), var(--night); color: var(--astral-text); letter-spacing: .02em; transition: opacity 180ms; }
 .loading-screen.is-ready { opacity: 0; pointer-events: none; }
-.loading-screen::before { content: ''; width: 22px; height: 22px; border: 3px solid rgba(246, 243, 252, .25); border-top-color: var(--star); border-radius: 50%; animation: loading-spin 1.2s linear infinite; }
+/* Waiting is a gold star turning slowly above the line and a short constellation under it. */
+.loading-screen::before { content: ''; width: 22px; height: 22px; background: var(--star); clip-path: var(--star-shape); animation: loading-twinkle 1.6s ease-in-out infinite; }
+.loading-screen::after {
+  content: '';
+  width: 96px;
+  height: 5px;
+  background:
+    radial-gradient(circle, rgb(255 224 130 / .85) 0 1.6px, transparent 2.2px) left center / 5px 5px no-repeat,
+    radial-gradient(circle, rgb(255 224 130 / .85) 0 1.6px, transparent 2.2px) center / 5px 5px no-repeat,
+    radial-gradient(circle, rgb(255 224 130 / .85) 0 1.6px, transparent 2.2px) right center / 5px 5px no-repeat,
+    linear-gradient(90deg, transparent, rgb(255 224 130 / .4) 15%, rgb(255 224 130 / .4) 85%, transparent) center / 100% 1px no-repeat;
+}
+@keyframes loading-twinkle { 0% { transform: rotate(0) scale(.7); opacity: .65; } 50% { transform: rotate(45deg) scale(1); opacity: 1; } 100% { transform: rotate(90deg) scale(.7); opacity: .65; } }
 .rotate-notice { position: fixed; z-index: 100; padding: 24px; font-size: 1.2rem; text-align: center; }
 .rotate-notice[hidden] { display: none; }
 .rotate-notice::before { content: ''; width: 34px; height: 22px; border: 3px solid var(--ink); border-radius: 5px; animation: rotate-hint 2.4s ease-in-out infinite; }
-@keyframes loading-spin { to { transform: rotate(360deg); } }
 @keyframes rotate-hint { 0%, 20%, 100% { transform: rotate(90deg); } 60%, 80% { transform: rotate(0); } }
 
 @keyframes appear { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .dialogue .panel, .choices button, .result .panel { animation: appear 200ms cubic-bezier(.34, 1.56, .64, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .indicator, .dialogue .panel, .choices button, .result .panel, .loading-screen::before, .rotate-notice::before { animation: none; }
+  .indicator, .dialogue .panel, .choices button, .result .panel, .loading-screen::before, .rotate-notice::before, .world-notice, .world-notice::after { animation: none; }
   button, .loading-screen, .move-pad { transition: none; }
   button:active { transform: none; }
 }

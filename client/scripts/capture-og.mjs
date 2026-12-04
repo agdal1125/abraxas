@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Renders the link preview image (public/og.jpg, 1200x630) from the real title screen: the village with the title sign, buttons hidden.
+// Renders a title-screen link preview (1200x630) from the real game. Superseded on 2026-12-05: client/public/og.jpg now comes from
+// assets/source/marketing/og (build_og.py + compose_og.mjs); this writes the same path, so run it only to go back to the title-screen preview.
 // Usage: node scripts/capture-og.mjs   (run from client/; needs Edge or Chrome, or ABRAXAS_BROWSER)
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";

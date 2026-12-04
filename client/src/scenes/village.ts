@@ -23,10 +23,11 @@ import { SpringBones } from "./spring-bones";
 import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
-import { createTapRing, updateTapRing } from "./tap-ring";
+import { createDestinationRing, createTapRing, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
 import { twilightRim } from "./twilight-rim";
-import { loadSpriteTexture, SpriteFigure, SPRITES } from "./sprite-figure";
+import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
+import { FIGURE_LIGHT } from "./figure-light";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
@@ -104,7 +105,7 @@ export class Village {
   private auto?: { id: string; path: Vec2[]; best: number; stalled: number };
   private nearbyMarker = this.ring("#9CE8F2", .44);
   private tapMarker = createTapRing();
-  private destinationMarker = this.ring("#FFF6D6", .62);
+  private destinationMarker = createDestinationRing();
   private tapAge = Infinity;
   private portrait = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
@@ -214,6 +215,7 @@ export class Village {
     this.gathered = scene === "confession" || scene === "ending";
     this.postman.visible = scene === "entrance";
     this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
+    this.blobs.setBounce(FIGURE_LIGHT.bounce.value);
     this.positionResidents();
     const spot = map.zones["ending-player"];
     if (this.gathered && !wasGathered && spot) { this.player.position.set(spot.x, 0, spot.z); this.cameraTarget.copy(this.player.position); }
@@ -647,6 +649,16 @@ export class Village {
     const mixer = new THREE.AnimationMixer(object), actions = new Map(gltf.animations.map(clip => [clip.name.toLowerCase(), mixer.clipAction(clip)]));
     const character: Character = { object, mixer, springs: new SpringBones(object, !window.matchMedia("(prefers-reduced-motion: reduce)").matches), actions }; this.characters.push(character); this.animate(character, "idle"); return character;
   }
+  /**
+   * While a line is being spoken, the player and the speaking card lean slightly toward each other. It follows the
+   * conversation partner only, and stops while choices are on screen so no card is singled out during a choice.
+   */
+  private attendSpeaker(): void {
+    const speaking = this.talking && !this.enabled && this.choicesTop === null ? this.actors.get(this.talking) : undefined;
+    const side = speaking ? screenSide(speaking.object.position.x - this.player.position.x, speaking.object.position.z - this.player.position.z) : 0;
+    this.playerCharacter?.figure?.attend(side);
+    for (const actor of this.actors.values()) actor.character?.figure?.attend(actor === speaking ? -side : 0);
+  }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
     if (character.figure) { character.figure.play(name as "idle" | "walk" | "talk"); character.current = name; return; }
@@ -705,13 +717,15 @@ export class Village {
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
     const pixel = 2 * this.cameraHalfHeight / this.renderer.domElement.clientHeight;
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
+    // Every marker floats on the same slow beat (design system: progress marker drifts up and down); still under reduced motion.
+    const bob = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
       const box = actor.character ? new THREE.Box3().setFromObject(actor.character.object) : new THREE.Box3().setFromCenterAndSize(actor.object.position.clone().add(new THREE.Vector3(0, .3, 0)), new THREE.Vector3(0, .6, 0));
       const size = box.getSize(new THREE.Vector3());
       const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
       actor.marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
-      actor.marker.position.copy(actor.object.worldToLocal(box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + MARKER_SIZE_PX / 2) * pixel)));
+      actor.marker.position.copy(actor.object.worldToLocal(box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + bob + MARKER_SIZE_PX / 2) * pixel)));
     }
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
     this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
@@ -761,7 +775,8 @@ export class Village {
       if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
     }
     if (moving && this.playerCharacter) { this.playerCharacter.actions.get("walk")?.setEffectiveTimeScale(distance / (1.4 * dt)); this.playerCharacter.figure?.setPace(distance / (1.4 * dt)); }
-    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && this.talking === id ? "talk" : "idle");
+    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && this.talking === id && this.choicesTop === null ? "talk" : "idle");
+    this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
     this.nearbyMarker.visible = !!nearby;
