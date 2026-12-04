@@ -6,7 +6,7 @@ A little white puppy sits beside you as a faint ring of light rises around them.
 Within the ring of light glows a single word, "Demi."
 You: Demi. So that was your name.
 You: Ever since I hatched, you've been beside me.
-Demi curls their meteor tail softly around your feet.
+Demi wags their tail and curls up softly against your feet.
 -> END
 
 === confession_intro ===

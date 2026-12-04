@@ -29,7 +29,7 @@ Tors: More seats. What should we do?
 It is time to light the great star lantern in the court.
 A little white puppy circles past, tail wagging through the stardust.
 Sola: Little puppy, come dance with us!
-Selen: That tail-light is drawing the rhythm.
+Selen: That wagging tail is keeping the beat.
 Tors: Mind your step. Which light for the lantern?
 * [Use colored star glass for a new pattern # item:festival_03 # pick:a]
 -> END
