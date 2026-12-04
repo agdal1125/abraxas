@@ -1,14 +1,19 @@
 import * as THREE from "three";
+import { FIGURE_LIGHT } from "./figure-light";
 
 const LOCAL = new THREE.Matrix4().makeRotationX(-Math.PI / 2).setPosition(0, .012, 0);
 const HIDDEN = new THREE.Matrix4().makeScale(0, 0, 0);
 const matrix = new THREE.Matrix4();
 
-function texture(): THREE.CanvasTexture {
-  const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64; const ctx = canvas.getContext("2d")!;
-  const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 32); gradient.addColorStop(0, "rgba(26,20,48,.34)"); gradient.addColorStop(1, "rgba(26,20,48,0)");
-  ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
-  return new THREE.CanvasTexture(canvas);
+/** Draws the dark contact pool and, around it, a faint halo of the chapter's ground bounce light. */
+function paint(canvas: HTMLCanvasElement, bounce: THREE.Color): void {
+  canvas.width = canvas.height = 64; const ctx = canvas.getContext("2d")!;
+  const halo = ctx.createRadialGradient(32, 32, 10, 32, 32, 32), hex = bounce.getHexString(), rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",");
+  halo.addColorStop(0, `rgba(${rgb},0)`); halo.addColorStop(.62, `rgba(${rgb},.3)`); halo.addColorStop(1, `rgba(${rgb},0)`);
+  ctx.fillStyle = halo; ctx.fillRect(0, 0, 64, 64);
+  // Radius 26 of 32 keeps the dark pool the size it was before the halo was added.
+  const pool = ctx.createRadialGradient(32, 32, 2, 32, 32, 26); pool.addColorStop(0, "rgba(26,20,48,.34)"); pool.addColorStop(1, "rgba(26,20,48,0)");
+  ctx.fillStyle = pool; ctx.fillRect(0, 0, 64, 64);
 }
 
 /**
@@ -18,20 +23,31 @@ function texture(): THREE.CanvasTexture {
 export class BlobShadows {
   readonly mesh: THREE.InstancedMesh;
   private owners: THREE.Object3D[] = [];
+  private canvas = document.createElement("canvas");
+  private painted = "";
 
-  constructor(scene: THREE.Object3D, capacity = 16) {
+  constructor(scene: THREE.Object3D, capacity = 16, bounce = FIGURE_LIGHT.bounce.value) {
+    this.setBounce(bounce);
     this.mesh = this.build(capacity);
     scene.add(this.mesh);
   }
 
   private build(capacity: number): THREE.InstancedMesh {
     const old = this.mesh as THREE.InstancedMesh | undefined;
-    const mesh = new THREE.InstancedMesh(old?.geometry ?? new THREE.PlaneGeometry(.55, .55), old?.material ?? new THREE.MeshBasicMaterial({ map: texture(), transparent: true, depthWrite: false }), capacity);
+    const mesh = new THREE.InstancedMesh(old?.geometry ?? new THREE.PlaneGeometry(.66, .66), old?.material ?? new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(this.canvas), transparent: true, depthWrite: false }), capacity);
     mesh.name = "blob-shadows"; mesh.count = 0;
     // The discs lie on the ground under everything else that is see-through, as they did when each was its own mesh.
     mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
     mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     return mesh;
+  }
+
+  /** Retints the halo for a new chapter by redrawing the one shared 64 px texture. The draw count does not change. */
+  setBounce(bounce: THREE.Color): void {
+    const key = bounce.getHexString(); if (key === this.painted) return;
+    this.painted = key; paint(this.canvas, bounce);
+    const material = (this.mesh as THREE.InstancedMesh | undefined)?.material as THREE.MeshBasicMaterial | undefined;
+    if (material?.map) material.map.needsUpdate = true;
   }
 
   add(owner: THREE.Object3D): void {

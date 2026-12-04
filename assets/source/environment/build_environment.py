@@ -820,6 +820,20 @@ def gem(pb: PartBuilder, radius, height, center, tone, n=4, phase=0.0):
     pb.add_loft([ring_points(x, y, z - height * 0.5, tip, tip, n, phase), ring_points(x, y, z, radius, radius, n, phase), ring_points(x, y, z + height * 0.5, tip, tip, n, phase)], tone)
 
 
+def shard(pb: PartBuilder, base, radius, height, tone, tip=None, lean=(0.0, 0.0), n=5, phase=0.0, sink=0.02):
+    # Upright crystal: a faceted prism whose top third closes to a point, leaning about its foot.
+    # The point can take a paler tone so each crystal reads as lit from inside without an emissive material.
+    origin = Vector(base)
+    turn = Euler((lean[0], lean[1], 0.0), 'XYZ').to_matrix()
+
+    def ring(r, z):
+        return [tuple(origin + turn @ Vector((math.cos(phase + i * math.tau / n) * r, math.sin(phase + i * math.tau / n) * r, z))) for i in range(n)]
+
+    foot, shoulder, point = ring(radius * 0.86, -sink), ring(radius, height * 0.64), ring(radius * 0.05, height)
+    pb.add_loft([foot, shoulder], tone)
+    pb.add_loft([shoulder, point], tip or tone)
+
+
 def dome(pb: PartBuilder, base, rx, ry, height, tones, n=8, levels=4, crown=0.12, phase=None):
     # Faceted egg vault closing to a small flat crown; a tuple of tones paints one band per level.
     x, y, z = base
@@ -1047,11 +1061,16 @@ def build_smithy(pb: PartBuilder):
     for course in range(3):
         stone_plinth(pb, 1.08, 1.20, 0.235, block=0.24, base_z=0.12 + course * 0.235, center_x=-0.33, phase=course * 2 + 1)
     box(pb, (1.14, 1.26, 0.06), (-0.33, 0.0, 0.855), PALETTE["bronze"])
-    pb.add_loft([rect_points(-0.33, 0.0, 0.885, 0.60, 0.66), rect_points(-0.33, 0.0, 1.08, 0.40, 0.44)], PALETTE["teal_dark"])
-    box(pb, (0.84, 0.92, 0.035), (-0.33, 0.0, 1.095), PALETTE["bronze_light"])
-    # Upper tier turns a quarter step, so the roof breaks into triangular facets.
-    pb.add_loft([rect_points(-0.33, 0.0, 1.11, 0.38, 0.42), ring_points(-0.33, 0.0, 1.26, 0.30, 0.33, 4, math.pi * 1.5), ring_points(-0.33, 0.0, 1.43, 0.02, 0.02, 4, math.pi * 1.5)], PALETTE["teal_muted"])
-    gem(pb, 0.045, 0.11, (-0.33, 0.0, 1.445), PALETTE["bronze_light"])
+    # Octagonal crown instead of a cabin hip roof: a verdigris drum, a lit clock lantern and a spire.
+    turn = math.pi / 8
+    pb.add_loft([ring_points(-0.33, 0.0, 0.885, 0.60, 0.66, 8, turn), ring_points(-0.33, 0.0, 0.96, 0.58, 0.64, 8, turn), ring_points(-0.33, 0.0, 1.10, 0.32, 0.36, 8, turn)], PALETTE["teal_dark"])
+    cyl(pb, 0.34, 0.34, 0.035, (-0.33, 0.0, 1.115), PALETTE["bronze_light"], n=8, rot=(0.0, 0.0, turn), sxy=(1.0, 1.1))
+    cyl(pb, 0.22, 0.22, 0.13, (-0.33, 0.0, 1.195), PALETTE["indigo"], n=8, rot=(0.0, 0.0, turn), sxy=(1.0, 1.1))
+    for index in range(3):
+        angle = -math.pi * 0.5 + (index - 1) * 0.62
+        gem(pb, 0.03, 0.07, (-0.33 + math.cos(angle) * 0.215, math.sin(angle) * 0.235, 1.195), PALETTE["gold_light"])
+    pb.add_loft([ring_points(-0.33, 0.0, 1.26, 0.25, 0.275, 8, turn), ring_points(-0.33, 0.0, 1.43, 0.02, 0.02, 8, turn)], PALETTE["teal_muted"])
+    gem(pb, 0.045, 0.11, (-0.33, 0.0, 1.445), PALETTE["gold"])
     # Forge stack with a teal glow at its mouth.
     for course in range(3):
         box(pb, (0.28 - course * 0.012, 0.28 - course * 0.012, 0.15), (-0.66, 0.34, 0.96 + course * 0.15), STONE_TONES[course % 4])
@@ -1062,16 +1081,16 @@ def build_smithy(pb: PartBuilder):
     box(pb, (0.32, 0.05, 0.05), (-0.33, -0.665, 0.155), PALETTE["bronze_dark"])
     for x, y, height, tone in ((-0.41, -0.665, 0.11, PALETTE["violet"]), (-0.33, -0.665, 0.19, PALETTE["coral"]), (-0.25, -0.665, 0.12, PALETTE["teal"]), (-0.33, -0.685, 0.09, PALETTE["gold_light"])):
         box(pb, (0.075, 0.04, height), (x, y, 0.18 + height * 0.5), tone, taper=(0.25, 1.0))
-    # Open bay: bronze posts under pitched teal slabs.
-    for sx in (0.26, 0.82):
-        for sy in (-0.58, 0.58):
-            box(pb, (0.09, 0.09, 0.70), (sx, sy, 0.47), PALETTE["bronze_dark"])
-    for index in range(5):
-        box(pb, (0.74, 0.262, 0.03), (0.52, -0.54 + index * 0.27, 0.855), TEAL_TONES[index], rot=(0.0, 0.26, 0.0))
-    for y in (-0.64, 0.64):
-        box(pb, (0.74, 0.06, 0.07), (0.52, y, 0.82), PALETTE["bronze"], rot=(0.0, 0.26, 0.0))
-    # Planetary clockwork: toothed bronze hoop, tilted gold orbit, teal planet.
-    box(pb, (0.06, 0.06, 0.16), (0.52, -0.56, 0.90), PALETTE["bronze_dark"])
+    # Open forge court: a slate arch at the front instead of a lean-to shed, a low back wall, sky above the anvil.
+    for sx in (0.27, 0.79):
+        box(pb, (0.12, 0.12, 0.06), (sx, -0.56, 0.15), PALETTE["stone_dark"])
+        box(pb, (0.09, 0.09, 0.40), (sx, -0.56, 0.38), PALETTE["stone"], taper=(0.8, 0.8))
+        box(pb, (0.10, 0.10, 0.025), (sx, -0.56, 0.58), PALETTE["shell_gold"])
+    arc_band(pb, (0.53, -0.56, 0.58), 0.26, 0.06, 0.08, math.radians(0), math.radians(180), PALETTE["bronze"], n=8)
+    box(pb, (0.05, 0.05, 0.09), (0.52, -0.56, 0.885), PALETTE["bronze_dark"])
+    box(pb, (0.60, 0.07, 0.22), (0.53, 0.58, 0.23), PALETTE["stone"])
+    box(pb, (0.62, 0.08, 0.025), (0.53, 0.58, 0.35), PALETTE["shell_gold"])
+    # Planetary clockwork: toothed bronze hoop, tilted gold orbit, teal planet, resting on the arch crown.
     pb.add_ring(0.27, 0.055, 0.045, (0.52, -0.56, 1.19), PALETTE["bronze_light"], vertices=12, rot_euler=(math.pi * 0.5, 0.0, 0.0))
     for tooth in range(8):
         angle = tooth * math.tau / 8 + 0.39
@@ -1202,15 +1221,15 @@ def build_grass_tuft(pb: PartBuilder):
 
 
 def build_mushroom(pb: PartBuilder):
-    # Three glow caps: 6-sided stems and 8-sided caps, 144 triangles.
-    mushrooms = (
-        ((0.0, 0.0, 0.06), 0.03, 0.12, 0.078, 0.065, PALETTE["lavender_leaf_light"]),
-        ((-0.07, -0.04, 0.04), 0.022, 0.08, 0.052, 0.045, PALETTE["coral_leaf_light"]),
-        ((0.07, 0.03, 0.045), 0.024, 0.09, 0.058, 0.050, PALETTE["silver_leaf_light"]),
+    # Crystal sprouts (the file keeps its old name): three small star crystals pushing out of a slate chip.
+    cyl(pb, 0.085, 0.06, 0.03, (0.0, 0.0, 0.015), PALETTE["nature_stone_dark"], n=6, sxy=(1.15, 1.0))
+    sprouts = (
+        ((0.0, 0.0, 0.03), 0.034, 0.17, PALETTE["lavender_leaf"], PALETTE["lavender_leaf_light"], (0.06, -0.08)),
+        ((-0.07, -0.03, 0.02), 0.026, 0.10, PALETTE["coral_leaf"], PALETTE["coral_leaf_light"], (0.30, -0.42)),
+        ((0.07, 0.03, 0.02), 0.028, 0.12, PALETTE["silver_leaf"], PALETTE["silver_leaf_light"], (-0.28, 0.40)),
     )
-    for (x, y, z), stem_radius, stem_height, cap_radius, cap_height, tone in mushrooms:
-        cyl(pb, stem_radius, stem_radius * 0.82, stem_height, (x, y, z), PALETTE["cream"])
-        cyl(pb, cap_radius, cap_radius * 0.38, cap_height, (x, y, z + stem_height * 0.55), tone, n=8)
+    for base, radius, height, tone, tip, lean in sprouts:
+        shard(pb, base, radius, height, tone, tip=tip, lean=lean, n=4, phase=0.4)
 
 
 def build_pebbles(pb: PartBuilder):
@@ -1226,13 +1245,19 @@ def build_pebbles(pb: PartBuilder):
 
 
 def build_fence(pb: PartBuilder):
-    # Star-line fence: leaning slate posts with star caps, moonstone rails that bend where two lengths meet.
-    for px, lean in ((-0.42, 0.05), (0.42, -0.04)):
-        box(pb, (0.075, 0.075, 0.40), (px, 0.0, 0.20), PALETTE["stone"], rot=(0.03, lean, 0.0), taper=(0.72, 0.72))
-        gem(pb, 0.04, 0.085, (px + lean * 0.4, 0.0, 0.415), PALETTE["gold_light"])
-    for z, tilt, tone in ((0.31, 0.022, PALETTE["wood_light"]), (0.16, -0.028, PALETTE["wood"])):
-        for side in (-1, 1):
-            box(pb, (0.53, 0.04, 0.06), (side * 0.25, -0.035, z), tone, rot=(0.0, side * tilt, 0.0))
+    # Constellation line: two slate obelisks joined by a taut zigzag of gold with a star at every bend. No rails
+    # and no sagging rope, so it reads as a drawn star figure marking the edge of the sanctum, not a farm fence
+    # or a queue barrier; the collision box still spans the whole length.
+    for px in (-0.44, 0.44):
+        box(pb, (0.12, 0.12, 0.05), (px, 0.0, 0.025), PALETTE["stone_dark"])
+        box(pb, (0.075, 0.075, 0.30), (px, 0.0, 0.20), PALETTE["stone"], taper=(0.62, 0.62))
+        box(pb, (0.062, 0.062, 0.022), (px, 0.0, 0.255), PALETTE["shell_gold"])
+        gem(pb, 0.034, 0.075, (px, 0.0, 0.385), PALETTE["stone_light"])
+        gem(pb, 0.026, 0.05, (px, 0.0, 0.43), PALETTE["gold_light"])
+    figure = [(-0.42, 0.30), (-0.20, 0.22), (0.02, 0.33), (0.22, 0.24), (0.42, 0.30)]
+    vein(pb, figure, 0.0, PALETTE["shell_gold"], thickness=0.022, proud=0.022)
+    for (x, z), tone in zip(figure[1:-1], (PALETTE["star_blue_light"], PALETTE["gold_light"], PALETTE["violet"])):
+        gem(pb, 0.034, 0.075, (x, 0.0, z), tone, phase=math.pi * 0.25)
 
 
 def build_rock_small(pb: PartBuilder):
@@ -1246,30 +1271,31 @@ def build_rock_large(pb: PartBuilder):
 
 
 def build_streetlight(pb: PartBuilder):
-    # Starlight lantern: a star gem hung from a crescent hook on a porcelain post.
-    box(pb, (0.22, 0.22, 0.05), (-0.09, 0.0, 0.025), PALETTE["stone_dark"])
-    cyl(pb, 0.08, 0.065, 0.09, (-0.09, 0.0, 0.095), PALETTE["stone"])
-    box(pb, (0.065, 0.065, 0.66), (-0.09, 0.0, 0.47), PALETTE["cream"], taper=(0.72, 0.72))
-    for z in (0.26, 0.66):
-        box(pb, (0.075, 0.075, 0.028), (-0.09, 0.0, z), PALETTE["shell_gold"])
-    arc_band(pb, (0.0, 0.0, 0.80), 0.092, 0.045, 0.04, math.radians(196), math.radians(-12), PALETTE["bronze_light"], n=7, taper=True)
-    box(pb, (0.014, 0.014, 0.05), (0.085, 0.0, 0.775), PALETTE["bronze_dark"])
-    cyl(pb, 0.02, 0.058, 0.03, (0.085, 0.0, 0.745), PALETTE["bronze_dark"], n=4)
-    gem(pb, 0.062, 0.15, (0.085, 0.0, 0.665), PALETTE["gold_light"])
-    cyl(pb, 0.04, 0.012, 0.03, (0.085, 0.0, 0.585), PALETTE["bronze_dark"], n=4)
-    gem(pb, 0.028, 0.06, (-0.09, 0.0, 0.83), PALETTE["gold"])
+    # Constellation lantern: a slate obelisk carrying an armillary of two crossed rings around a star.
+    # No side arm or hanging hook, so the silhouette is a standing star rather than a street lamp.
+    cyl(pb, 0.11, 0.10, 0.05, (0.0, 0.0, 0.025), PALETTE["stone_dark"], n=8, rot=(0.0, 0.0, math.pi / 8))
+    cyl(pb, 0.075, 0.065, 0.07, (0.0, 0.0, 0.085), PALETTE["stone"], n=8, rot=(0.0, 0.0, math.pi / 8))
+    box(pb, (0.07, 0.07, 0.52), (0.0, 0.0, 0.38), PALETTE["indigo_light"], taper=(0.6, 0.6))
+    for z in (0.25, 0.53):
+        box(pb, (0.068, 0.068, 0.024) if z > 0.3 else (0.08, 0.08, 0.024), (0.0, 0.0, z), PALETTE["shell_gold"])
+    cyl(pb, 0.05, 0.03, 0.05, (0.0, 0.0, 0.665), PALETTE["bronze_dark"], n=6)
+    pb.add_ring(0.145, 0.026, 0.026, (0.0, 0.0, 0.825), PALETTE["bronze_light"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.0))
+    pb.add_ring(0.098, 0.022, 0.022, (0.0, 0.0, 0.825), PALETTE["gold"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, math.pi * 0.5))
+    gem(pb, 0.07, 0.17, (0.0, 0.0, 0.825), PALETTE["gold_light"], phase=math.pi * 0.25)
+    gem(pb, 0.022, 0.05, (0.0, 0.0, 0.975), PALETTE["gold"])
 
 
 def build_bench(pb: PartBuilder):
-    # Porcelain seat and back slab on slate feet.
-    for lx in (-0.30, 0.30):
-        box(pb, (0.10, 0.30, 0.20), (lx, 0.0, 0.10), PALETTE["stone"])
-        box(pb, (0.07, 0.07, 0.24), (lx, 0.135, 0.32), PALETTE["stone_dark"])
-    box(pb, (0.80, 0.31, 0.06), (0.0, -0.02, 0.23), PALETTE["cream"])
-    box(pb, (0.80, 0.055, 0.19), (0.0, 0.145, 0.355), PALETTE["cream_warm"], taper=(0.94, 1.0))
-    box(pb, (0.56, 0.014, 0.02), (0.0, 0.115, 0.36), PALETTE["shell_gold"])
-    box(pb, (0.05, 0.016, 0.05), (0.0, 0.113, 0.36), PALETTE["gold"], rot=(0.0, math.pi * 0.25, 0.0))
-    box(pb, (0.76, 0.02, 0.02), (0.0, -0.172, 0.215), PALETTE["shell_gold"])
+    # Crescent seat: a moonstone slab on two slate blocks, cradled by a crescent whose horns rise at both ends.
+    # The middle stays open at seat height, so there is no park-bench backrest.
+    for lx in (-0.26, 0.26):
+        box(pb, (0.13, 0.26, 0.17), (lx, 0.0, 0.085), PALETTE["stone"], taper=(0.86, 0.9))
+        box(pb, (0.135, 0.265, 0.02), (lx, 0.0, 0.11), PALETTE["shell_gold"])
+    box(pb, (0.70, 0.26, 0.05), (0.0, -0.02, 0.195), PALETTE["violet_muted"])
+    box(pb, (0.66, 0.22, 0.02), (0.0, -0.02, 0.228), PALETTE["wood_light"])
+    box(pb, (0.62, 0.02, 0.016), (0.0, -0.152, 0.195), PALETTE["gold"])
+    arc_band(pb, (0.0, 0.11, 0.64), 0.42, 0.10, 0.08, math.radians(205), math.radians(335), PALETTE["cream"], n=10, taper=True)
+    arc_band(pb, (0.0, 0.11, 0.64), 0.376, 0.018, 0.084, math.radians(218), math.radians(322), PALETTE["shell_gold"], n=8)
 
 
 def build_well(pb: PartBuilder):
@@ -1281,12 +1307,20 @@ def build_well(pb: PartBuilder):
             tones = PEARL_TONES if course else STONE_TONES
             box(pb, (0.21, 0.13, height), (math.cos(angle) * 0.31, math.sin(angle) * 0.31, z), tones[(block * 7 + course * 2) % 3], rot=(0.0, 0.0, angle + math.pi * 0.5))
     cyl(pb, 0.27, 0.27, 0.02, (0.0, 0.0, 0.25), PALETTE["teal_light"], n=8)
-    gem(pb, 0.06, 0.14, (0.0, 0.0, 0.44), PALETTE["gold_light"])
-    arc_band(pb, (0.0, 0.0, 0.30), 0.345, 0.07, 0.16, math.radians(176), math.radians(104), PALETTE["cream"], n=5)
-    arc_band(pb, (0.0, 0.0, 0.30), 0.345, 0.07, 0.16, math.radians(4), math.radians(64), PALETTE["cream_warm"], n=4)
-    arc_band(pb, (0.0, 0.0, 0.30), 0.385, 0.014, 0.05, math.radians(170), math.radians(108), PALETTE["gold"], n=5)
-    arc_band(pb, (0.0, 0.0, 0.30), 0.385, 0.014, 0.05, math.radians(10), math.radians(60), PALETTE["gold"], n=4)
-    arc_band(pb, (0.03, 0.0, 0.72), 0.06, 0.04, 0.035, math.radians(150), math.radians(390), PALETTE["gold"], n=7, taper=True)
+    # No arch or roof frame over the water (that read as a village well): a crystal bloom rises from the
+    # spring on a porcelain stem, and three low obelisks stand on the curb.
+    cyl(pb, 0.07, 0.05, 0.16, (0.0, 0.0, 0.32), PALETTE["cream"], n=6)
+    cyl(pb, 0.10, 0.06, 0.04, (0.0, 0.0, 0.41), PALETTE["shell_gold"], n=6)
+    shard(pb, (0.0, 0.0, 0.42), 0.055, 0.30, PALETTE["violet"], tip=PALETTE["lavender_leaf_light"], n=5)
+    for index in range(3):
+        angle = index * math.tau / 3 + 0.5
+        shard(pb, (math.cos(angle) * 0.05, math.sin(angle) * 0.05, 0.42), 0.035, 0.17, PALETTE["star_blue"], tip=PALETTE["star_blue_light"], lean=(-math.sin(angle) * 0.5, math.cos(angle) * 0.5), n=4, phase=angle)
+    gem(pb, 0.05, 0.11, (0.0, 0.0, 0.83), PALETTE["gold_light"], phase=math.pi * 0.25)
+    for index in range(3):
+        angle = index * math.tau / 3 + math.pi * 0.5
+        x, y = math.cos(angle) * 0.31, math.sin(angle) * 0.31
+        box(pb, (0.07, 0.07, 0.22), (x, y, 0.43), PALETTE["stone_dark"], rot=(0.0, 0.0, angle), taper=(0.55, 0.55))
+        gem(pb, 0.026, 0.06, (x, y, 0.565), PALETTE["gold"])
 
 
 def build_festival_stage(pb: PartBuilder):
@@ -1428,68 +1462,85 @@ def build_shore_post(pb: PartBuilder):
 
 
 def build_bread_crate(pb: PartBuilder):
-    # Dream seed tray: amber seeds resting in a porcelain tray with a gold lip.
-    box(pb, (0.36, 0.28, 0.025), (0.0, 0.0, 0.0125), PALETTE["bronze_dark"])
-    for z, tone in ((0.05, PALETTE["cream_shadow"]), (0.115, PALETTE["cream"])):
-        for y in (-0.13, 0.13):
-            box(pb, (0.36, 0.02, 0.055), (0.0, y, z), tone)
-        for x in (-0.17, 0.17):
-            box(pb, (0.02, 0.24, 0.055), (x, 0.0, z), tone)
-    for y in (-0.13, 0.13):
-        box(pb, (0.36, 0.024, 0.012), (0.0, y, 0.148), PALETTE["shell_gold"])
-    pb.add_sphere(0.08, (-0.07, 0.0, 0.18), PALETTE["amber"], subdivisions=1, scale=(1.0, 1.3, 1.0), rot_euler=(0.2, -0.2, 0.0), smooth=False)
-    pb.add_sphere(0.075, (0.06, -0.02, 0.19), PALETTE["amber_light"], subdivisions=1, scale=(1.0, 1.25, 1.05), rot_euler=(-0.15, 0.25, 0.0), smooth=False)
-    pb.add_sphere(0.06, (0.0, 0.05, 0.16), PALETTE["amber_dark"], subdivisions=1, smooth=False)
-    gem(pb, 0.022, 0.05, (-0.07, 0.0, 0.262), PALETTE["gold_light"])
+    # Star-sand offering dish (the file keeps its old name): a shallow night-stone dish raised on a porcelain stem,
+    # level star sand, one crystal standing in it and a small star floating above. Round in plan and cool in
+    # colour, so it reads as neither a crate nor a baked good.
+    turn = math.pi / 8
+    cyl(pb, 0.09, 0.10, 0.03, (0.0, 0.0, 0.015), PALETTE["stone_dark"], n=8, rot=(0.0, 0.0, turn), sxy=(1.0, 0.8))
+    pb.add_loft([ring_points(0.0, 0.0, 0.03, 0.08, 0.064, 8, turn), ring_points(0.0, 0.0, 0.08, 0.16, 0.124, 8, turn), ring_points(0.0, 0.0, 0.12, 0.18, 0.14, 8, turn)], PALETTE["indigo_light"])
+    cyl(pb, 0.184, 0.184, 0.014, (0.0, 0.0, 0.12), PALETTE["shell_gold"], n=8, rot=(0.0, 0.0, turn), sxy=(1.0, 0.77))
+    cyl(pb, 0.16, 0.16, 0.01, (0.0, 0.0, 0.122), PALETTE["pale_gold_light"], n=8, rot=(0.0, 0.0, turn), sxy=(1.0, 0.77))
+    shard(pb, (0.03, 0.01, 0.125), 0.036, 0.13, PALETTE["violet_slate"], tip=PALETTE["lavender_leaf_light"], lean=(-0.12, 0.2), n=5)
+    shard(pb, (-0.06, -0.02, 0.125), 0.026, 0.07, PALETTE["star_blue"], tip=PALETTE["star_blue_light"], lean=(0.3, -0.35), n=4)
+    gem(pb, 0.03, 0.06, (-0.04, 0.0, 0.23), PALETTE["gold_light"], phase=math.pi * 0.25)
 
 
 def build_book_stack(pb: PartBuilder):
-    # Record stones: three slate tablets with gold seams and a star line cut into the top one.
-    tablets = (
-        ((0.0, 0.0, 0.05), (0.35, 0.27, 0.085), 0.0, PALETTE["stone"]),
-        ((0.0, 0.0, 0.14), (0.33, 0.25, 0.085), 0.12, PALETTE["indigo_light"]),
-        ((0.0, 0.0, 0.23), (0.31, 0.24, 0.085), -0.08, PALETTE["violet_muted"]),
+    # Record stone cairn: three faceted moonstone discs, each smaller and turned, under a standing crystal.
+    # Octagonal and tapering, so the stack reads as a cairn of memory stones rather than a pile of books.
+    # The stones sit off-centre on each other like a cairn; only the top one carries a gold seam.
+    discs = (
+        (0.0, 0.0, 0.0, 0.07, 0.165, 0.13, PALETTE["stone_dark"], 0.0, 7),
+        (0.018, -0.012, 0.07, 0.06, 0.135, 0.104, PALETTE["stone"], 0.35, 6),
+        (-0.012, 0.01, 0.13, 0.05, 0.104, 0.08, PALETTE["indigo_light"], -0.25, 8),
     )
-    for center, size, turn, tone in tablets:
-        box(pb, size, center, tone, rot=(0.0, 0.0, turn))
-        box(pb, (size[0] * 0.92, size[1] * 0.92, 0.012), (center[0], center[1], center[2] - 0.045), PALETTE["shell_gold"], rot=(0.0, 0.0, turn))
-    inlay(pb, [(-0.09, -0.05), (-0.01, 0.04), (0.08, -0.02)], 0.274, PALETTE["gold_light"], thickness=0.018, proud=0.008)
-    for x, y in ((-0.09, -0.05), (0.08, -0.02)):
-        gem(pb, 0.022, 0.02, (x, y, 0.28), PALETTE["gold_light"])
+    for x, y, z, height, rx, ry, tone, turn, sides in discs:
+        pb.add_loft([ring_points(x, y, z, rx * 0.9, ry * 0.9, sides, turn), ring_points(x, y, z + height * 0.45, rx, ry, sides, turn), ring_points(x, y, z + height, rx * 0.82, ry * 0.82, sides, turn)], tone)
+    inlay(pb, [(-0.07, -0.03), (-0.01, 0.04), (0.06, -0.02)], 0.181, PALETTE["gold"], thickness=0.014, proud=0.006)
+    shard(pb, (-0.012, 0.01, 0.17), 0.042, 0.13, PALETTE["star_blue"], tip=PALETTE["star_blue_light"], n=4, phase=0.3)
 
 
 def build_tool_rack(pb: PartBuilder):
-    # Forge rack: bronze frame holding a slate hammer and teal tongs.
-    for x in (-0.23, 0.23):
-        pb.add_box((0.07, 0.07, 0.54), (x, 0, 0.27), PALETTE["bronze_dark"])
-        pb.add_box((0.08, 0.24, 0.05), (x, 0, 0.025), PALETTE["stone"])
-    for z in (0.12, 0.45):
-        pb.add_box((0.52, 0.06, 0.06), (0, 0, z), PALETTE["bronze"])
-    for x in (-0.11, 0.11):
-        cyl(pb, 0.018, 0.018, 0.30, (x, -0.055, 0.27), PALETTE["wood_light"])
-    pb.add_box((0.14, 0.07, 0.07), (-0.11, -0.055, 0.43), PALETTE["stone_dark"])
-    pb.add_box((0.09, 0.04, 0.10), (0.11, -0.055, 0.11), PALETTE["teal_dark"], taper_top=(0.7, 1.0))
+    # Clockwork arch: two slate obelisks under a bronze arch, hung with a toothed time gear, a small resonance
+    # bell and a bronze hammer. An arch and round parts instead of a plank rack.
+    box(pb, (0.56, 0.30, 0.04), (0.0, 0.0, 0.02), PALETTE["stone_dark"])
+    for x in (-0.20, 0.20):
+        box(pb, (0.12, 0.16, 0.05), (x, 0.0, 0.065), PALETTE["stone"])
+        box(pb, (0.075, 0.075, 0.28), (x, 0.0, 0.23), PALETTE["stone"], taper=(0.7, 0.7))
+        box(pb, (0.065, 0.065, 0.02), (x, 0.0, 0.37), PALETTE["shell_gold"])
+    arc_band(pb, (0.0, 0.0, 0.30), 0.20, 0.05, 0.06, math.radians(0), math.radians(180), PALETTE["bronze"], n=8)
+    gem(pb, 0.026, 0.04, (0.0, 0.0, 0.54), PALETTE["gold"])
+    # Time gear on the left, hammer on the right, bell at the crown.
+    box(pb, (0.012, 0.012, 0.06), (-0.09, 0.0, 0.43), PALETTE["bronze_dark"])
+    pb.add_ring(0.06, 0.024, 0.03, (-0.09, 0.0, 0.32), PALETTE["bronze_light"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.0))
+    for tooth in range(8):
+        angle = tooth * math.tau / 8 + math.pi / 8
+        box(pb, (0.026, 0.028, 0.028), (-0.09 + math.cos(angle) * 0.08, 0.0, 0.32 + math.sin(angle) * 0.08), PALETTE["bronze"], rot=(0.0, -angle, 0.0))
+    orb(pb, 0.024, (-0.09, 0.0, 0.32), PALETTE["teal"])
+    box(pb, (0.012, 0.012, 0.04), (0.08, 0.0, 0.438), PALETTE["bronze_dark"])
+    cyl(pb, 0.016, 0.016, 0.14, (0.08, 0.0, 0.35), PALETTE["bronze_dark"], n=5)
+    box(pb, (0.12, 0.06, 0.06), (0.08, 0.0, 0.265), PALETTE["ink"])
+    cyl(pb, 0.05, 0.02, 0.05, (0.0, 0.0, 0.45), PALETTE["shell_gold"], n=6)
 
 
 def build_barrel(pb: PartBuilder):
-    # Star-water urn: faceted porcelain belly, gold hoops, a glowing surface at the mouth.
-    profile = ((0.0, 0.10), (0.13, 0.145), (0.27, 0.145), (0.36, 0.105))
-    pb.add_loft([ring_points(0.0, 0.0, z, r, r, 8, math.pi / 8) for z, r in profile], PALETTE["cream"])
-    for z in (0.13, 0.27):
-        cyl(pb, 0.156, 0.156, 0.028, (0.0, 0.0, z), PALETTE["shell_gold"], n=8, rot=(0.0, 0.0, math.pi / 8))
-    cyl(pb, 0.105, 0.125, 0.045, (0.0, 0.0, 0.3825), PALETTE["cream_shadow"], n=8, rot=(0.0, 0.0, math.pi / 8))
-    cyl(pb, 0.098, 0.098, 0.012, (0.0, 0.0, 0.409), PALETTE["teal_light"], n=8, rot=(0.0, 0.0, math.pi / 8))
-    gem(pb, 0.022, 0.03, (0.03, -0.02, 0.418), PALETTE["gold_light"])
+    # Crystal planter (the file keeps its old name): a low hexagonal slate pot flaring to a gold lip, star sand
+    # inside, and a cluster of night crystals. The spiked top replaces the round lid of a barrel.
+    phase = math.pi / 6
+    pb.add_loft([ring_points(0.0, 0.0, z, r, r, 6, phase) for z, r in ((0.0, 0.10), (0.04, 0.11), (0.15, 0.15))], PALETTE["stone"])
+    pb.add_loft([ring_points(0.0, 0.0, z, r, r, 6, phase) for z, r in ((0.04, 0.112), (0.075, 0.125))], PALETTE["stone_dark"])
+    cyl(pb, 0.158, 0.158, 0.022, (0.0, 0.0, 0.158), PALETTE["shell_gold"], n=6, rot=(0.0, 0.0, phase))
+    cyl(pb, 0.13, 0.13, 0.012, (0.0, 0.0, 0.166), PALETTE["pale_gold"], n=6, rot=(0.0, 0.0, phase))
+    shard(pb, (0.0, 0.01, 0.16), 0.05, 0.26, PALETTE["indigo_light"], tip=PALETTE["violet"], lean=(-0.05, 0.04))
+    for angle, radius, height, tone, tip in ((0.3, 0.035, 0.17, PALETTE["teal_muted"], PALETTE["teal_light"]), (2.4, 0.032, 0.14, PALETTE["violet_slate"], PALETTE["lavender_leaf_light"]), (4.2, 0.03, 0.12, PALETTE["star_blue"], PALETTE["star_blue_light"])):
+        x, y = math.cos(angle) * 0.055, math.sin(angle) * 0.055
+        shard(pb, (x, y, 0.16), radius, height, tone, tip=tip, lean=(-math.sin(angle) * 0.42, math.cos(angle) * 0.42), n=5, phase=angle)
 
 
 def build_log(pb: PartBuilder):
-    # Fallen column drum: pearl shaft with gold bands, slate core at the breaks and a tuft of teal moss.
-    side = (0.0, math.pi * 0.5, 0.0)
-    cyl(pb, 0.095, 0.09, 0.60, (0.0, 0.0, 0.10), PALETTE["cream_shadow"], n=8, rot=side)
-    cyl(pb, 0.07, 0.07, 0.605, (0.0, 0.0, 0.10), PALETTE["stone_light"], n=8, rot=side)
-    for x in (-0.17, 0.15):
-        cyl(pb, 0.102, 0.102, 0.04, (x, 0.0, 0.10), PALETTE["shell_gold"], n=8, rot=side)
-    orb(pb, 0.03, (-0.05, 0.0, 0.20), PALETTE["nature_leaf_light"], scale=(1.4, 0.8, 0.7))
+    # Star-ore cradle (the file keeps its old name): a low stepped slate sill with a gold seam, set with a row of
+    # night crystals of uneven height. A jagged comb on the skyline instead of a round lying trunk.
+    box(pb, (0.60, 0.20, 0.035), (0.0, 0.0, 0.0175), PALETTE["stone_dark"])
+    box(pb, (0.54, 0.15, 0.025), (0.0, 0.0, 0.0475), PALETTE["stone"])
+    box(pb, (0.50, 0.012, 0.012), (0.0, -0.076, 0.052), PALETTE["shell_gold"])
+    crystals = (
+        (-0.20, 0.01, 0.040, 0.10, PALETTE["teal_muted"], PALETTE["teal_light"], (-0.10, -0.42)),
+        (-0.075, -0.01, 0.048, 0.17, PALETTE["indigo_light"], PALETTE["violet"], (0.12, -0.10)),
+        (0.055, 0.015, 0.042, 0.13, PALETTE["star_blue"], PALETTE["star_blue_light"], (-0.14, 0.18)),
+        (0.18, -0.01, 0.034, 0.08, PALETTE["violet_slate"], PALETTE["lavender_leaf_light"], (0.08, 0.46)),
+    )
+    for x, y, radius, height, tone, tip, lean in crystals:
+        shard(pb, (x, y, 0.06), radius, height, tone, tip=tip, lean=lean, n=5, phase=x * 7.0)
 
 
 def build_signboard(pb: PartBuilder):
@@ -1500,10 +1551,13 @@ def build_signboard(pb: PartBuilder):
     box(pb, (0.292, 0.099, 0.13), (0.0, 0.0, 0.785), PALETTE["indigo_light"], taper=(0.12, 0.8))
     gem(pb, 0.032, 0.07, (0.0, 0.0, 0.865), PALETTE["gold"])
     box(pb, (0.25, 0.03, 0.40), (0.0, -0.05, 0.43), PALETTE["cream"])
-    marks = [(-0.07, 0.30), (0.03, 0.39), (-0.04, 0.50), (0.07, 0.57)]
-    vein(pb, marks, -0.068, PALETTE["indigo"], thickness=0.02, proud=0.012)
-    for x, z in marks:
-        stud(pb, (x, -0.07, z), 0.04, PALETTE["violet_slate"])
+    # A small asterism under a crescent, rather than a zigzag that reads as a letter.
+    stars = [(-0.07, 0.31), (0.0, 0.40), (0.075, 0.33)]
+    vein(pb, stars + [stars[0]], -0.068, PALETTE["violet_slate"], thickness=0.016, proud=0.012)
+    vein(pb, [stars[1], (0.0, 0.50)], -0.068, PALETTE["violet_slate"], thickness=0.016, proud=0.012)
+    for x, z in stars + [(0.0, 0.50)]:
+        stud(pb, (x, -0.07, z), 0.04, PALETTE["indigo"])
+    arc_band(pb, (0.0, -0.068, 0.565), 0.05, 0.022, 0.014, math.radians(200), math.radians(-20), PALETTE["shell_gold"], n=6, taper=True)
 
 
 BUILDERS = {
@@ -2476,7 +2530,7 @@ def main():
             "dracoCompressed": True,
             "concept": f"assets/source/concepts/environment/{spec['concept_sheet']}",
             "preview": f"assets/source/previews/environment/{key}.png",
-            "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+            "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
             "colorVerification": color_verify,
         }
         print(f"[OK] {key:16s} | tri={tri_count:4d}/{spec['max_tri']:4d} | bytes={byte_size:6d}/{spec['max_kib']*1024:6d} | bounds={bounds['width']}x{bounds['depth']}x{bounds['height']}")
