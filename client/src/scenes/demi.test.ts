@@ -65,23 +65,15 @@ it("preserves cosmic player vertex colors without washing out night-sky or gold 
   expect(player.material).toBe(npc.material);
 });
 
-it("builds the astral foxlet spirit with twin-light palette, no collar, and phone-friendly triangle count", () => {
+it("draws the white puppy as one painted card that keeps facing the camera", () => {
   const demi = new Demi({ x: 0, z: 0 });
-  let triangles = 0;
-  const hexes = new Set<string>();
-  demi.object.traverse(child => {
-    if (!(child instanceof THREE.Mesh)) return;
-    expect(child.geometry).not.toBeInstanceOf(THREE.TorusGeometry);
-    const geometry = child.geometry as THREE.BufferGeometry;
-    triangles += (geometry.index?.count ?? geometry.getAttribute("position").count) / 3;
-    const mat = child.material as THREE.MeshStandardMaterial | THREE.MeshBasicMaterial;
-    if (mat.color) hexes.add(`#${mat.color.getHexString()}`);
-  });
-  // Twin-light astral foxlet palette: porcelain (#faf5ff), night-sky indigo (#4a3b8f), golden starlight (#ffe8a3)
-  expect(hexes.has("#faf5ff")).toBe(true);
-  expect(hexes.has("#4a3b8f")).toBe(true);
-  expect(hexes.has("#ffe8a3")).toBe(true);
-  // Puppy pink tongue (#f08aa2) is gone
-  expect(hexes.has("#f08aa2")).toBe(false);
-  expect(triangles).toBeLessThan(3000);
+  const cards: THREE.Mesh[] = [];
+  demi.object.traverse(child => { if (child instanceof THREE.Mesh && child.name === "sprite-demi") cards.push(child); });
+  expect(cards).toHaveLength(1);
+  demi.setMode("follow", { x: 0, z: 0 });
+  demi.object.rotation.y = 1.3;
+  demi.update({ x: 0, z: 0 }, .1);
+  // The card's world yaw is the camera's (+x+z diagonal) whatever way Demi faces.
+  const yaw = new THREE.Euler().setFromQuaternion(cards[0]!.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
+  expect(yaw).toBeCloseTo(Math.PI / 4, 5);
 });

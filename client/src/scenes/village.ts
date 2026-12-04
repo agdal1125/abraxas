@@ -26,6 +26,7 @@ import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createTapRing, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
 import { twilightRim } from "./twilight-rim";
+import { loadSpriteTexture, SpriteFigure, SPRITES } from "./sprite-figure";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
@@ -51,7 +52,8 @@ const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-bor
 // Errand walk-ons stand on zones, not in the map's actor list, so their models are named here.
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
 
-type Character = { object: THREE.Object3D; mixer: THREE.AnimationMixer; springs: SpringBones; actions: Map<string, THREE.AnimationAction>; current?: string; far?: boolean; pending?: number };
+// A character is either a painted card (figure) or, for any asset without a painting, the rigged model with its clips.
+type Character = { object: THREE.Object3D; figure?: SpriteFigure; mixer?: THREE.AnimationMixer; springs?: SpringBones; actions: Map<string, THREE.AnimationAction>; current?: string; far?: boolean; pending?: number };
 
 export class Village {
   private scene = new THREE.Scene();
@@ -139,6 +141,7 @@ export class Village {
     this.postman.visible = false;
     this.postman.position.set(map.spawn.x - .8, 0, map.spawn.z - .8);
     loading.push(this.character("resident-postman", this.postman));
+    loading.push(this.demi.ready);
     loading.push(this.character("player", this.player).then(character => { this.playerCharacter = character; }));
     const scenery: typeof map.props = [];
     for (const prop of map.props) {
@@ -631,6 +634,10 @@ export class Village {
     return object;
   }
   private async character(key: string, parent: THREE.Group): Promise<Character> {
+    if (SPRITES[key]) {
+      const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent);
+      const character: Character = { object: figure.object, figure, actions: new Map() }; this.characters.push(character); this.animate(character, "idle"); return character;
+    }
     const gltf = await this.load(key); const object = clone(gltf.scene); object.scale.setScalar(manifest[key]!.scale); parent.add(object);
     if (key === "player") whitenPlayer(object);
     object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; for (const material of [child.material].flat()) twilightRim(material); } });
@@ -642,6 +649,7 @@ export class Village {
   }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
+    if (character.figure) { character.figure.play(name as "idle" | "walk" | "talk"); character.current = name; return; }
     const action = character.actions.get(name); if (!action) return;
     if (character.current) character.actions.get(character.current)?.fadeOut(.12);
     action.reset().fadeIn(.12).play(); character.current = name;
@@ -752,7 +760,7 @@ export class Village {
       this.demiPath = result.status === "walking" ? { ...this.demiPath, path: result.path, best: result.best, stalled: result.stalled } : undefined;
       if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
     }
-    if (moving && this.playerCharacter) this.playerCharacter.actions.get("walk")?.setEffectiveTimeScale(distance / (1.4 * dt));
+    if (moving && this.playerCharacter) { this.playerCharacter.actions.get("walk")?.setEffectiveTimeScale(distance / (1.4 * dt)); this.playerCharacter.figure?.setPace(distance / (1.4 * dt)); }
     for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && this.talking === id ? "talk" : "idle");
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
@@ -777,7 +785,7 @@ export class Village {
     near.forEach(({ character }, rank) => {
       if (rank >= FULL_RATE && (rank + this.frameCount) % 2) return;
       const elapsed = character.pending!; character.pending = 0;
-      character.mixer.update(elapsed); character.springs.update(elapsed);
+      character.mixer?.update(elapsed); character.springs?.update(elapsed); character.figure?.update(elapsed);
     });
     this.blobs.update();
     this.updateCamera(dt);
