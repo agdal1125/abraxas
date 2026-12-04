@@ -18,12 +18,15 @@ import { ResidentProps } from "./resident-props";
 import type { ResidentView } from "../core/residents";
 import quest from "../../../content/quests/moka-errand.json";
 import { Demi, whitenPlayer, type DemiMode } from "./demi";
+import { BlobShadows } from "./blob-shadows";
 import { SpringBones } from "./spring-bones";
 import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createTapRing, updateTapRing } from "./tap-ring";
 
+// Characters nearer the camera than this many others are posed every frame.
+const FULL_RATE = 12;
 const STRIDE = .55;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
@@ -46,7 +49,7 @@ const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-bor
 // Errand walk-ons stand on zones, not in the map's actor list, so their models are named here.
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
 
-type Character = { object: THREE.Object3D; mixer: THREE.AnimationMixer; springs: SpringBones; actions: Map<string, THREE.AnimationAction>; current?: string; far?: boolean };
+type Character = { object: THREE.Object3D; mixer: THREE.AnimationMixer; springs: SpringBones; actions: Map<string, THREE.AnimationAction>; current?: string; far?: boolean; pending?: number };
 
 export class Village {
   private scene = new THREE.Scene();
@@ -61,6 +64,7 @@ export class Village {
   private props = new Map<string, Placement & { id: string }>();
   private propObjects = new Map<string, THREE.Object3D>();
   private characters: Character[] = [];
+  private blobs = new BlobShadows(this.scene);
   private player = new THREE.Group();
   private demi = new Demi(map.spawn);
   private demiMode: DemiMode = "hidden";
@@ -613,11 +617,7 @@ export class Village {
     const gltf = await this.load(key); const object = clone(gltf.scene); object.scale.setScalar(manifest[key]!.scale); parent.add(object);
     if (key === "player") whitenPlayer(object);
     object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
-    const canvas = document.createElement("canvas"); canvas.width = canvas.height = 64; const ctx = canvas.getContext("2d")!;
-    const gradient = ctx.createRadialGradient(32, 32, 2, 32, 32, 32); gradient.addColorStop(0, "rgba(26,20,48,.34)"); gradient.addColorStop(1, "rgba(26,20,48,0)");
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, 64, 64);
-    const shadow = new THREE.Mesh(new THREE.PlaneGeometry(.55, .55), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, depthWrite: false }));
-    shadow.rotation.x = -Math.PI / 2; shadow.position.y = .012; parent.add(shadow);
+    this.blobs.add(parent);
     // Secondary bones belong to the spring solver; the exporter still writes rest-pose tracks for them.
     for (const clip of gltf.animations) clip.tracks = clip.tracks.filter(track => !track.name.startsWith("sec_"));
     const mixer = new THREE.AnimationMixer(object), actions = new Map(gltf.animations.map(clip => [clip.name.toLowerCase(), mixer.clipAction(clip)]));
@@ -745,11 +745,22 @@ export class Village {
     if (destination) this.destinationMarker.position.set(destination.x, .04, destination.z);
     // Characters far outside the view are not posed or drawn, so their animation, spring and matrix work is skipped until they come back.
     const reach = Math.hypot(this.cameraHalfHeight * this.viewAspect, this.cameraHalfHeight / Math.sin(THREE.MathUtils.degToRad(35))) + 3;
+    // In a crowd, characters beyond the nearest FULL_RATE are posed on alternate frames with the time they skipped.
+    // The village's own cast is smaller than FULL_RATE, so every visible character is still posed every frame.
+    const near: { character: Character; distance: number }[] = [];
     for (const character of this.characters) {
-      const at = character.object.parent!.position, far = Math.hypot(at.x - this.cameraTarget.x, at.z - this.cameraTarget.z) > reach;
-      if (far !== !!character.far) { character.far = far; this.freeze(character.object, far); if (!far) character.object.updateMatrixWorld(true); }
-      if (!far) { character.mixer.update(dt); character.springs.update(dt); }
+      const at = character.object.parent!.position, distance = Math.hypot(at.x - this.cameraTarget.x, at.z - this.cameraTarget.z);
+      // SpringBones owns the character's matrices, so a skipped character simply keeps its last pose.
+      character.far = distance > reach; character.pending = (character.pending ?? 0) + dt;
+      if (!character.far) near.push({ character, distance });
     }
+    if (near.length > FULL_RATE) near.sort((a, b) => a.distance - b.distance);
+    near.forEach(({ character }, rank) => {
+      if (rank >= FULL_RATE && (rank + this.frameCount) % 2) return;
+      const elapsed = character.pending!; character.pending = 0;
+      character.mixer.update(elapsed); character.springs.update(elapsed);
+    });
+    this.blobs.update();
     this.updateCamera(dt);
     this.effects?.update(dt, this.player.position, this.camera);
     this.nature.update(dt, this.player.position, this.camera);
