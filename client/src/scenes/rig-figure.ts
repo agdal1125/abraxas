@@ -11,15 +11,38 @@ import { RIG_DATA, type BoneName, type FrameRig, type Layer, type Rect } from ".
  */
 export const RIGS: Record<string, typeof RIG_DATA[string]> = RIG_DATA;
 
-const BONES: readonly BoneName[] = ["body", "head", "earL", "earR", "tail", "thighL", "shinL", "thighR", "shinR", "arm", "fore"];
+const BONES: readonly BoneName[] = ["body", "head", "earL", "earR", "tail", "thighL", "shinL", "footL", "thighR", "shinR", "footR", "arm", "fore"];
 const PARENT: Record<BoneName, BoneName | null> = {
   body: null, head: "body", earL: "head", earR: "head", tail: "body",
-  thighL: "body", shinL: "thighL", thighR: "body", shinR: "thighR", arm: "body", fore: "arm",
+  thighL: "body", shinL: "thighL", footL: "shinL", thighR: "body", shinR: "thighR", footR: "shinR", arm: "body", fore: "arm",
 };
 // On the body plate, front parts claim a vertex first; what nobody claims follows the body.
 const PLATE_PRIORITY: readonly BoneName[] = ["earL", "earR", "head", "tail"];
 const COLUMNS = 10, ROWS = 20;
 const TAU = Math.PI * 2;
+
+// One walk cycle of a leg in eight keys, starting as its heel touches down in front (radians).
+// THIGH: forward swing from straight down. KNEE: bend. ROLL: foot against the ground, + lifts the heel (toe-off), - lifts the toes (heel strike).
+const THIGH = [.32, .22, .05, -.14, -.3, -.14, .14, .34] as const;
+const KNEE = [.05, .3, .12, .05, .32, .9, .7, .18] as const;
+const ROLL = [-.22, 0, 0, .1, .5, .3, .02, -.16] as const;
+const FOOT = .035;  // ankle to toe, card units
+const DEPTH = .25;  // how far down the screen a foot moves per unit it comes toward the camera
+
+/** Smooth periodic interpolation (Catmull-Rom) through evenly spaced keys; q in 0..1. */
+function cycle(keys: readonly number[], q: number): number {
+  const n = keys.length, x = (((q % 1) + 1) % 1) * n, i = Math.floor(x), f = x - i, at = (j: number) => keys[((j % n) + n) % n]!;
+  const p0 = at(i - 1), p1 = at(i), p2 = at(i + 1), p3 = at(i + 2);
+  return p1 + .5 * f * (p2 - p0 + f * (2 * p0 - 5 * p1 + 4 * p2 - p3 + f * (3 * (p1 - p2) + p3 - p0)));
+}
+
+/** A happy hop that repeats every unit of `x`: crouch, spring up, hang, land and settle. */
+function hopCurve(x: number): { height: number; squash: number; tuck: number; velocity: number } {
+  const q = ((x % 1) + 1) % 1;
+  if (q < .18) { const c = Math.sin(q / .18 * Math.PI); return { height: 0, squash: c * .9, tuck: 0, velocity: 0 }; }
+  if (q < .68) { const a = (q - .18) / .5; return { height: 4 * a * (1 - a) * .075, squash: -Math.sin(a * Math.PI) * .35 * (1 - a), tuck: Math.sin(a * Math.PI), velocity: 1 - 2 * a }; }
+  const l = (q - .68) / .32; return { height: 0, squash: Math.sin(l * Math.PI) * Math.exp(-l * 2) * 1.1, tuck: 0, velocity: 0 };
+}
 
 type Affine = [number, number, number, number, number, number]; // x' = a x + c y + e, y' = b x + d y + f
 type Pose = { r: number; tx: number; ty: number; sx: number; sy: number };
@@ -77,6 +100,9 @@ export class RigFigure {
   private time = Math.random() * 10;
   private phase = 0;
   private walk = 0; // 0 standing .. 1 walking, eased so steps start and stop softly
+  private talkK = 0;
+  private joyK = 0;
+  private nextFlick = 3;
   private pace = 1;
   private frame = 0;
   private nextBlink = 2 + Math.random() * 2;
@@ -135,9 +161,13 @@ export class RigFigure {
         }
         w("body", remaining);
       } else {
-        const [upper, lower] = layer.skin, joint = frame.bones[lower]!.p[1];
-        const t = THREE.MathUtils.smoothstep(joint - v, -.012, .012);
-        w(upper, 1 - t); w(lower, t);
+        // A limb chain: each vertex follows the deepest bone whose joint lies above it, blended across the joint.
+        const chain = layer.skin;
+        let carry = 1;
+        chain.forEach((bone, j) => {
+          const next = chain[j + 1], below = next ? THREE.MathUtils.smoothstep(frame.bones[next]!.p[1] - v, -.012, .012) : 0;
+          w(bone, carry * (1 - below)); carry *= below;
+        });
       }
     }
     return out;
@@ -157,62 +187,71 @@ export class RigFigure {
       this.mesh = this.views[this.frame]!.parts.find(part => part.layer.skin === "plate")!.mesh;
     }
     this.walk += ((this.state === "walk" ? 1 : 0) - this.walk) * Math.min(1, dt * 8);
-    // One stride (both feet) takes about .55 s at normal speed.
-    this.phase = (this.phase + dt * 1.8 * this.pace * (this.walk > .02 ? 1 : 0)) % 1;
+    this.talkK += ((this.state === "talk" ? 1 : 0) - this.talkK) * Math.min(1, dt * 6);
+    this.joyK += ((this.state === "react" ? 1 : 0) - this.joyK) * Math.min(1, dt * 7);
+    // One full cycle (two steps) takes about .85 s at normal speed.
+    this.phase = (this.phase + dt * 1.18 * this.pace * (this.walk > .02 ? 1 : 0)) % 1;
     this.pose(dt);
     for (const part of this.views[this.frame]!.parts) this.deform(part);
     this.face();
   }
 
   private pose(dt: number): void {
-    const t = this.time, p = this.phase, k = this.walk, side = this.frame === 1, poses = new Map<BoneName, Pose>();
-    const breathe = Math.sin(t * 2.2), twitch = Math.exp(-(t % 3.7) * 9) * .35;
-    // Stance and swing for each leg; the second leg runs half a stride behind. In the three-quarter view
-    // the puppet faces image-left, so a forward swing turns the leg clockwise (negative angle).
-    const leg = (offset: number) => {
-      const q = (p + offset) % 1, swing = Math.cos(q * TAU);           // 1 = reaching forward, -1 = pushed back
-      const lift = q > .5 ? Math.sin((q - .5) * TAU) : 0;               // knee lifts while the foot travels forward
-      const plant = q < .5 ? Math.sin(q * TAU) * .25 : 0;                // a little give after the heel lands
-      return { swing, lift, plant };
-    };
-    const a = leg(0), b = leg(.5);
-    const bob = Math.abs(Math.sin(p * TAU * 2)) * .022 * k;              // high while passing, low on contact
-    const settle = (1 - Math.abs(Math.sin(p * TAU * 2))) * .012 * k;
-    const sway = Math.sin(p * TAU) * k;                                   // weight moves over the planted foot
-    let root = pose(this.tilt, 0, this.hop + bob - settle);
+    const t = this.time, p = this.phase, k = this.walk, side = this.frame === 1, frame = this.rig.frames[this.frame]!;
+    const talk = this.talkK, joy = this.joyK, rest = 1 - Math.max(k, joy), poses = new Map<BoneName, Pose>();
+    const bone = (name: BoneName) => frame.bones[name]?.p ?? [.5, 0];
+
+    // Walk: each leg follows hand-keyed poses (contact, down, passing, up, toe-off, knee lift, reach); the other leg runs half a cycle later.
+    const legPose = (q: number) => ({ thigh: cycle(THIGH, q) * k, knee: cycle(KNEE, q) * k, roll: cycle(ROLL, q) * k });
+    const legs = [["thighL", "shinL", "footL", legPose(p)], ["thighR", "shinR", "footR", legPose((p + .5) % 1)]] as const;
+    // Where each ankle ends up (forward, and how far it rose), so the lower foot stays on the ground and the body rides on it.
+    const reach = legs.map(([thigh, shin, foot, l]) => {
+      const hip = bone(thigh)[1], knee = bone(shin)[1], ankle = bone(foot)[1], lt = hip - knee, ls = knee - ankle;
+      const x = lt * Math.sin(l.thigh) + ls * Math.sin(l.thigh - l.knee), down = lt * Math.cos(l.thigh) + ls * Math.cos(l.thigh - l.knee);
+      return { forward: x, rise: lt + ls - down + FOOT * Math.sin(Math.max(0, l.roll)), length: lt + ls };
+    });
+    const drop = Math.min(...reach.map(r => r.rise));                   // the planted leg sets the hip height
+    const step = Math.sin(p * TAU);                                      // + while the left foot carries the weight
+    // Squash and stretch for joy: crouch, spring up, hang, land soft.
+    const hop = hopCurve(t * 1.35), air = hop.height * joy, squash = hop.squash * joy;
+    const root = pose(this.tilt, 0, this.hop - drop + air);
+    const breathe = Math.sin(t * 1.9), shift = Math.sin(t * .55);
+
     if (side) {
-      for (const [thigh, shin, s] of [["thighL", "shinL", a], ["thighR", "shinR", b]] as const) {
-        poses.set(thigh, pose(-(s.swing * .42 + s.lift * .25) * k));
-        poses.set(shin, pose((s.lift * .95 + s.plant * .3) * k));
+      for (const [thigh, shin, foot, l] of legs) {
+        // The puppet faces image-left: a forward turn is clockwise (negative), a knee bend counter-clockwise.
+        poses.set(thigh, pose(-l.thigh - hop.tuck * joy * .5));
+        poses.set(shin, pose(l.knee + hop.tuck * joy * 1.1));
+        poses.set(foot, pose(l.roll + l.thigh - l.knee - hop.tuck * joy * .6));
       }
-      poses.set("arm", pose(b.swing * -.38 * k + Math.sin(t * 1.3) * .03 * (1 - k)));
-      poses.set("fore", pose((-.25 - Math.max(0, -b.swing) * .25) * k));
-      poses.set("body", pose(-.05 * k + sway * .015, 0, 0, 1, 1 + breathe * .012 * (1 - k)));
+      const swing = -cycle(THIGH, p) * .85;                               // the near arm swings against the near leg
+      const gesture = talk * Math.max(0, Math.sin(t * 2.3)) ** 2;           // now and then a small open-hand gesture
+      poses.set("arm", pose(-swing * k * .8 + (Math.sin(t * 1.3) * .03 - gesture * .35) * rest - joy * (.25 + hop.height * 3)));
+      poses.set("fore", pose(-(.12 + Math.max(0, -swing) * .45) * k - gesture * .8 - joy * .5 - Math.max(0, Math.sin(t * 1.3 - .6)) * .04 * rest));
+      poses.set("body", pose(.045 * k + talk * .03 + Math.sin(p * TAU * 2) * .012 * k + shift * .01 * rest, 0, 0, 1 + squash * .06, 1 + breathe * .012 * rest - squash * .08));
     } else {
-      // Facing or leaving the camera, a stepping leg shortens and its foot rises; the body leans over the other foot.
-      for (const [thigh, shin, s] of [["thighL", "shinL", a], ["thighR", "shinR", b]] as const) {
-        poses.set(thigh, pose(s.lift * .06 * k * (thigh === "thighL" ? 1 : -1), 0, 0, 1, 1 - s.lift * .16 * k));
-        poses.set(shin, pose(0, 0, s.lift * .035 * k, 1, 1 - s.lift * .12 * k));
-      }
-      poses.set("body", pose(sway * .045, sway * -.01, 0, 1 - breathe * .008 * (1 - k), 1 + breathe * .016 * (1 - k)));
+      // Facing or leaving the camera: a stepping leg shortens and its foot rises; a foot coming toward the camera sits lower.
+      const toward = this.frame === 0 ? 1 : -1;
+      legs.forEach(([thigh], i) => {
+        const r = reach[i]!, lift = r.rise - drop - r.forward * toward * DEPTH;
+        poses.set(thigh, pose((thigh === "thighL" ? 1 : -1) * (lift * .6 + hop.tuck * joy * .05), 0, 0, 1, 1 - THREE.MathUtils.clamp(lift / r.length, -.05, .3)));
+      });
+      poses.set("body", pose(step * .045 * k + shift * .012 * rest, step * -.008 * k, 0, 1 + squash * .06 - breathe * .006 * rest, 1 + breathe * .012 * rest - squash * .08));
     }
-    if (this.state === "react") {
-      const bounce = Math.abs(Math.sin(t * 9));
-      root = pose(this.tilt, 0, this.hop + bounce * .07);
-      poses.set("body", pose(0, 0, 0, 1 + (1 - bounce) * .04, 1 - (1 - bounce) * .05));
-    }
-    // Head, ears and tail trail behind the body: they chase a target with a little delay and overshoot.
-    const talk = this.state === "talk" ? .04 + Math.sin(t * 7) * .045 : 0;
-    const headTarget = (side ? .04 : sway * -.03) * k + Math.sin(t * 1.1) * .03 * (1 - k) + talk + (this.state === "react" ? Math.sin(t * 9) * .08 : 0);
-    poses.set("head", pose(this.lags.head.step(headTarget, dt), 0, -bob * .3));
-    const perk = this.state === "react" ? .22 : this.state === "talk" ? .1 : 0;
-    poses.set("earL", pose(this.lags.earL.step(perk + twitch + Math.sin(t * 1.7) * .04 + (bob - settle) * 4, dt)));
-    poses.set("earR", pose(this.lags.earR.step(-perk + Math.sin(t * 1.7 + 1) * .04 - (bob - settle) * 4, dt)));
-    const wag = this.state === "react" ? Math.sin(t * 18) * .35 : Math.sin(t * (1.5 + k * 3)) * (.1 + k * .08);
-    poses.set("tail", pose(this.lags.tail.step(wag + sway * .1, dt)));
+
+    // Head stays level against the body, nods with speech and tips up in joy; ears and tail follow through on springs.
+    const bodyLean = poses.get("body")!.r, bounce = -drop * k * 6 + hop.velocity * joy * .3;
+    const nod = talk * (Math.sin(t * 5.2) * .035 + Math.sin(t * 1.7) * .03 + .02);
+    const look = (Math.sin(t * .7) * .025 + Math.sin(t * .23) * .02) * rest;
+    poses.set("head", pose(this.lags.head.step(-bodyLean * .7 + nod + look + joy * .08 + bounce * .05, dt)));
+    const flick = this.flick(t);
+    poses.set("earL", pose(this.lags.earL.step(bounce * .6 + flick + (talk * .08 + joy * .2) + Math.sin(t * 1.3) * .02, dt)));
+    poses.set("earR", pose(this.lags.earR.step(-bounce * .6 - (talk * .08 + joy * .2) + Math.sin(t * 1.3 + 1.2) * .02, dt)));
+    const tail = Math.sin(t * 1.1) * .07 * rest + Math.sin(p * TAU) * .1 * k + Math.sin(t * 11) * .22 * joy + bounce * .15;
+    poses.set("tail", pose(this.lags.tail.step(tail, dt)));
 
     root.sy *= this.crouch;
-    const frame = this.rig.frames[this.frame]!, aspect = this.rig.aspect;
+    const aspect = this.rig.aspect;
     const local = (q: Pose, [u, v]: readonly [number, number]): Affine => {
       const px = (u - .5) * aspect, py = v, cos = Math.cos(q.r), sin = Math.sin(q.r);
       const a = cos * q.sx, b = sin * q.sx, c = -sin * q.sy, d = cos * q.sy;
@@ -224,6 +263,13 @@ export class RigFigure {
       const parent = PARENT[bone], base = parent ? this.matrices.get(parent)! : rootMatrix, joint = frame.bones[bone]?.p ?? [.5, 0];
       this.matrices.set(bone, multiply(base, local(poses.get(bone) ?? pose(), joint)));
     }
+  }
+
+  // An ear flicks now and then, as if catching a sound.
+  private flick(t: number): number {
+    if (t > this.nextFlick + .5) this.nextFlick = t + 2.5 + Math.random() * 4;
+    const x = t - this.nextFlick;
+    return x > 0 && x < .5 ? Math.sin(x / .5 * Math.PI * 2) * Math.exp(-x * 5) * .35 : 0;
   }
 
   private deform({ mesh, rest, weights }: Part): void {
