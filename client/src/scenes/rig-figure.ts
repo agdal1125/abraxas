@@ -18,7 +18,7 @@ const PARENT: Record<BoneName, BoneName | null> = { body: null, legL: null, legR
 // Parts in front claim a pixel first; whatever no part claims stays with the root and never moves.
 const PRIORITY: readonly BoneName[] = ["earL", "earR", "head", "tail", "legL", "legR", "body"];
 
-// Generated from the characters-v2 sheet (selen_1) by design/selen-pilot; see docs/art for the rig notes.
+// Generated from the characters-v2 sheet (selen_1) (notes: assets/source/concepts/characters-v2/selen-pilot/README.md).
 export const RIGS: Record<string, Rig> = {
   "char-c": {
     face: "selen-face",
