@@ -1,6 +1,6 @@
 # 현재 상태
 
-마지막 갱신: 2026-12-02
+마지막 갱신: 2026-12-04
 
 출시 순서는 [출시 계획](../roadmap/release-plan.md)과 [전면 개편 계획](../roadmap/overhaul-plan.md)을 따른다. 우주·원형 전면 개편(R0~R5)을 마치고 실기기·사람 확인(M1) 단계로 간다.
 
@@ -13,7 +13,10 @@
   - 3D 캐릭터·성소 환경·오프닝 영상: 깨어난 알의 별아이 주인공(`whitenPlayer` 제거)·쌍빛 여우령 데미·4대 성좌 신수(솔라·포무·셀렌·토르스)·성소 정령 9종(14 GLB), 황혼~성야 부유 성소 환경·심부름 소품 28종(68 GLB, 총 82 GLB `1.01 MiB`), 챕터별 조명(`setMood`), Cycles 렌더링 오프닝 `prelude-v4.mp4`(24.0초, `7.36 MiB`), 새 타이틀 `og.jpg`(1200×630).
   - 검수·검증: G1 심리 자문([2026-12-02-cosmic-overhaul-g1.md](../psych/2026-12-02-cosmic-overhaul-g1.md)) 전 항목 반영, G6 기능 QA([2026-12-02-cosmic-overhaul-qa.md](../qa/2026-12-02-cosmic-overhaul-qa.md)) — 한·영 E2E 4종(`ko a-auto`, `ko b-manual`, `ko resume`, `en a-auto`) 전원 답 42·오류 0·비정상 응답 0·12개 재개·32개 뷰포트 통과, 통합 게이트·비평 검수([2026-12-02-cosmic-overhaul-gate.md](../reviews/2026-12-02-cosmic-overhaul-gate.md)) 병합 전 항목 반영.
 
+- [x] 캐릭터 외형 v2 (2026-12-04): 셀렌 여우신, 데미 흰 강아지로 정본 개정, 기준 그림 `assets/source/concepts/characters-v2/`. 게임 속 캐릭터 15체를 그 그림의 카드(정면·옆·뒤)로 그림(`sprite-figure.ts`). 옛 GLB는 보관.
+
 ## 다음 할 일 (M1 · 실기기 · 사람 확인)
+- [ ] 오프닝 `prelude-v4.mp4`를 흰 강아지 데미로 다시 렌더.
 
 - [ ] 실기기(iPhone Safari·Chrome, 중급 Android Chrome, 카카오톡 인앱)에서 `prelude-v4.mp4` 재생·건너뛰기, 60초×3회 FPS·p95, 30분 회차 발열·메모리, 합성 사운드 음량·음색 확인.
 - [ ] 실제 사람 5인 플레이테스트(첫 60초 진입감, 세 거울 결과 카드 강약·공유 의향, 제2거울 상보 원형 이해도).
