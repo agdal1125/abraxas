@@ -1,6 +1,6 @@
 # 2026-12-05 세 거울 결말·16 원형 문장·공유 카드·OG (영역 E, `feat/astral-finale`)
 
-T028 영역 E의 증거 묶음. 캡처는 모두 헤드리스 Chrome, DPR 1, 모바일 가로 에뮬레이션이다. Browser 창이 숨어 있어 애니메이션이 멈추므로 창 캡처를 쓰지 않았다.
+T028 영역 E의 증거 묶음. 결과 카드 캡처는 영역 A·C·D 병합 뒤에 다시 찍었다. 캡처는 모두 헤드리스 Chrome, DPR 1, 모바일 가로 에뮬레이션이다. Browser 창이 숨어 있어 애니메이션이 멈추므로 창 캡처를 쓰지 않았다.
 
 ## 무엇을 바꿨나
 
@@ -27,8 +27,8 @@ T028 영역 E의 증거 묶음. 캡처는 모두 헤드리스 Chrome, DPR 1, 모
 ## 측정한 것
 
 - 글 넘침: ko·en 강한 패턴, ko 경계 패턴의 세 카드 × 두 화면 크기 18개 모두 0px, 버튼 모두 화면 안.
-- `npm --prefix client run typecheck`, `npm --prefix client test` 50파일 251개 통과. 다른 작업의 Blender·Python이 돌던 중이라 기본 5초 제한에서 이동·공명 테스트 4개가 시간 초과로 떨어졌고, `--testTimeout=60000`으로 다시 돌려 모두 통과했다. 바꾼 코드와 무관한 테스트다.
-- `build`, `check:size`: 게임 7.59 MB / 10 MB, 영상 7.36 MB / 13 MB.
+- `npm --prefix client run typecheck`, `npm --prefix client test`: `overhaul/astral-climax`(영역 A·C·D)를 병합한 뒤 52파일 257개 통과. 다른 작업의 Blender·Python이 기계를 점유해 기본 5초 제한에서 이동·공명 테스트가 시간 초과로 떨어질 때가 있어 `--testTimeout=60000`으로 돌렸다. 바꾼 코드와 무관한 테스트다.
+- `build`, `check:size`: 게임 7.62 MB / 10 MB(병합 후), 영상 7.36 MB / 13 MB.
 - `emblems.test.ts`: 16개 생성·서로 다름·복잡도 범위·같은 색·글자와 코드 없음. `share-card.test.ts`: 4.5:1 대비, 제목이 가장 큼, 글이 메달 아래, 16 원형 글 배치 동일.
 
 ## 측정하지 못한 것
