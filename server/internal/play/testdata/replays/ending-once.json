@@ -1,0 +1,150 @@
+{
+  "bug": "The festival companion, the gate tiebreakers and the confession must each happen once, and the result must not change after it is shown.",
+  "fixed": "5b72f28 / b464a9b (festival-companion-selected event, all four tiebreakers asked, one confession)",
+  "steps": [
+    {
+      "macro": "segment"
+    },
+    {
+      "macro": "errand:lumi"
+    },
+    {
+      "macro": "segment"
+    },
+    {
+      "macro": "errand:moka"
+    },
+    {
+      "macro": "segment"
+    },
+    {
+      "macro": "errand:echo"
+    },
+    {
+      "macro": "segment"
+    },
+    {
+      "macro": "errand:or",
+      "then": {
+        "segment": "festival"
+      }
+    },
+    {
+      "command": {
+        "kind": "festival_companion",
+        "npcId": "moka"
+      },
+      "expect": "reject"
+    },
+    {
+      "macro": "answers"
+    },
+    {
+      "command": {
+        "kind": "finish_segment"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "festival_companion",
+        "npcId": "moka"
+      }
+    },
+    {
+      "command": {
+        "kind": "festival_companion",
+        "npcId": "lumi"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "finish_segment"
+      },
+      "then": {
+        "segment": "gate"
+      }
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "gate_a",
+        "pick": "a"
+      }
+    },
+    {
+      "command": {
+        "kind": "finish_segment"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "confess",
+        "npcId": "moka",
+        "idealAura": "spark",
+        "idealBond": "mirror",
+        "reason": "both"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "gate_b",
+        "pick": "b"
+      }
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "gate_c",
+        "pick": "b"
+      }
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "gate_d",
+        "pick": "b"
+      }
+    },
+    {
+      "command": {
+        "kind": "finish_segment"
+      },
+      "then": {
+        "segment": "confession"
+      }
+    },
+    {
+      "command": {
+        "kind": "confess",
+        "npcId": "moka",
+        "idealAura": "spark",
+        "idealBond": "mirror",
+        "reason": "both"
+      },
+      "then": {
+        "segment": "result"
+      }
+    },
+    {
+      "command": {
+        "kind": "confess",
+        "npcId": "lumi",
+        "idealAura": "spark",
+        "idealBond": "mirror",
+        "reason": "both"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "finish_segment"
+      },
+      "expect": "reject"
+    }
+  ]
+}

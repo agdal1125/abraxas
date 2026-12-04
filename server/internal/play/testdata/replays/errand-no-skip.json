@@ -1,0 +1,66 @@
+{
+  "bug": "A client could send a later errand command and skip the required steps.",
+  "fixed": "f8b56e0 (server refuses skipped errand steps)",
+  "steps": [
+    {
+      "macro": "segment"
+    },
+    {
+      "command": {
+        "kind": "open_episode",
+        "npcId": "lumi"
+      }
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "lumi_02",
+        "pick": "a"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "act",
+        "targetId": "lumi-table-alone"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "complete",
+        "targetId": "A"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "auto_arrange"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "choice",
+        "itemId": "lumi_01",
+        "pick": "b"
+      },
+      "then": {
+        "segment": "ep_lumi"
+      }
+    },
+    {
+      "command": {
+        "kind": "act",
+        "targetId": "lumi-table-alone"
+      },
+      "expect": "reject"
+    },
+    {
+      "command": {
+        "kind": "act",
+        "targetId": "lumi-table-together"
+      }
+    }
+  ]
+}
