@@ -3,7 +3,7 @@
 === demi_follow ===
 You wake beside a cracked eggshell.
 You: ...Where am I? I can't even remember my name.
-A small star-fox spirit sways their glow and drifts ahead.
+A small white puppy wags their tail and trots ahead.
 You: You want me to follow? Alright, let's go.
 -> END
 
@@ -35,7 +35,7 @@ You: Where should I head first?
 === prologue_02 ===
 Two paths lead deeper into the sanctum.
 An old starstone cloister, and a trail of turning light pinwheels.
-The star-fox spirit settles at the fork, waiting.
+The white puppy settles at the fork, waiting.
 You: Which path should I take this time?
 * [Follow the familiar old starstone cloister # item:prologue_02 # pick:a]
 -> END

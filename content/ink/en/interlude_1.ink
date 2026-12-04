@@ -3,7 +3,7 @@
 === interlude_1_intro ===
 You take a small starlit notebook from your cloak.
 You: Maybe I'll jot something down.
-The star-fox spirit's light tail brushes the page, leaving a faint glow.
+The white puppy's fluffy tail brushes lightly past the page.
 You: Looks like you signed it too.
 -> END
 

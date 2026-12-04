@@ -29,9 +29,10 @@ const speakers = {
   en: new Set(["You", "Threshold Wisp", "???", "Demi", "Sola", "Pomu", "Selen", "Tors", "Little Sprite", "Garland Sprite", "Hearth Sprite", "Archive Sprite", "Shore Sprite", "Drifter Sprite", "Anvil Sprite"]),
 };
 // Retired human-village names, places and gendered pronouns must not reach the screen.
+// Dog words are allowed again: Demi is the white puppy of the opening film (2026-12-04).
 const legacy = {
-  ko: /우체부|우편|(?<![가-힣])루미|모카|에코|(?<![가-힣])오르(?=(?:가|와|에게|랑|의|도|야)?(?:[^가-힣]|$))|주민|무대지기|시식 안내인|책 정리인|낚시꾼|(?<![가-힣])상인|공방 조수|도리마을|강아지|빵집|대장간|도서관|그녀|(?<![가-힣])그이(?:가|는|를|의|에게)?(?![가-힣])/u,
-  en: /Mail Carrier|\b[Mm]ail|\bLumi\b|\bMoka\b|\bEcho\b|\bOr(?=[:,'’!?.]|\s+(?:asks|says|nods|hands|is|was|and|looks|smiles|holds|turns|gives|points|walks|waits)\b)|\b(?:with|to|and|for|from|asks?|tell|meet|help|visit)\s+Or\b|\bDori\b|Stagehand|Tasting Guide|Book Keeper|\bFishers?\b|\bAnglers?\b|\bMerchants?\b|Workshop Apprentice|\b[Nn]eighbors?\b|\b[Vv]illag(?:e|er|ers)\b|\b[Dd]ogs?\b|\b[Pp]upp(?:y|ies)\b|\b[Bb]akery\b|\b[Ss]mithy\b|\b[Ll]ibrary\b|\b(?:[Hh]e|[Ss]he|[Hh]im|[Hh]er|[Hh]is|[Hh]ers|[Hh]imself|[Hh]erself)\b/u,
+  ko: /우체부|우편|(?<![가-힣])루미|모카|에코|(?<![가-힣])오르(?=(?:가|와|에게|랑|의|도|야)?(?:[^가-힣]|$))|주민|무대지기|시식 안내인|책 정리인|낚시꾼|(?<![가-힣])상인|공방 조수|도리마을|빵집|대장간|도서관|그녀|(?<![가-힣])그이(?:가|는|를|의|에게)?(?![가-힣])/u,
+  en: /Mail Carrier|\b[Mm]ail|\bLumi\b|\bMoka\b|\bEcho\b|\bOr(?=[:,'’!?.]|\s+(?:asks|says|nods|hands|is|was|and|looks|smiles|holds|turns|gives|points|walks|waits)\b)|\b(?:with|to|and|for|from|asks?|tell|meet|help|visit)\s+Or\b|\bDori\b|Stagehand|Tasting Guide|Book Keeper|\bFishers?\b|\bAnglers?\b|\bMerchants?\b|Workshop Apprentice|\b[Nn]eighbors?\b|\b[Vv]illag(?:e|er|ers)\b|\b[Bb]akery\b|\b[Ss]mithy\b|\b[Ll]ibrary\b|\b(?:[Hh]e|[Ss]he|[Hh]im|[Hh]er|[Hh]is|[Hh]ers|[Hh]imself|[Hh]erself)\b/u,
 };
 assert.ok(legacy.ko.test("모카에게 가 보자") && legacy.ko.test("오르, 고마워") && legacy.ko.test("그녀가 웃는다"));
 assert.ok(!legacy.ko.test("언덕을 오르는 길") && !legacy.ko.test("별빛이 떠오른다"));

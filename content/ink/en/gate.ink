@@ -3,7 +3,7 @@
 === gate_intro ===
 The Gate of Memory stands open at the sanctum's edge, as the Wisp foretold.
 Scattered eggshell shards have gathered around it, glimmering.
-The little star-fox spirit stops before the gate and watches quietly.
+The little white puppy stops before the gate and watches quietly.
 You: Wait for me just a moment.
 -> END
 
