@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { LightRig, type LightMood } from "./light-rig";
+import { FIGURE_LIGHT } from "./figure-light";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -72,4 +73,20 @@ it("gives each chapter mood its own light, applies the same mood twice without d
   expect(lightsIn(scene)).toBe(lights);
   expect(scene.children.length).toBe(children);
   expect(rig.sun.castShadow).toBe(true);
+});
+
+it("lights the painted cards by chapter alone: the card look differs per mood and ignores everything but setMood", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const rig = new LightRig(new THREE.Scene());
+  const cardLook = () => [FIGURE_LIGHT.tint.value.getHexString(), FIGURE_LIGHT.rim.value.getHexString(), FIGURE_LIGHT.rimStrength.value, FIGURE_LIGHT.bounce.value.getHexString()].join("|");
+  const looks = MOODS.map(mood => { rig.setMood(mood); return cardLook(); });
+  expect(new Set(looks).size).toBe(MOODS.length);
+  // Moving the view, ticking time and resizing leave the card look as the chapter set it.
+  rig.setMood("festival"); const festival = cardLook();
+  rig.update(5, { x: 4, z: 1 }); rig.resize(1.55, 2, 1024); rig.update(.016, { x: -3, z: 2 });
+  expect(cardLook()).toBe(festival);
+  // Every card reads the same shared uniforms, so no card can get a kinder look than another.
+  expect(Object.keys(FIGURE_LIGHT).sort()).toEqual(["bounce", "rim", "rimDirection", "rimStrength", "tint"]);
+  // A tint is a cast within about a quarter of white, never a repaint, and the rim stays a thin accent.
+  for (const mood of MOODS) { rig.setMood(mood); const hex = FIGURE_LIGHT.tint.value.getHex(); expect(Math.min(hex >> 16, (hex >> 8) & 255, hex & 255), mood).toBeGreaterThan(180); expect(FIGURE_LIGHT.rimStrength.value, mood).toBeLessThanOrEqual(.75); }
 });
