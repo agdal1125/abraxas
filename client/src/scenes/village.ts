@@ -27,6 +27,7 @@ import { createTapRing, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
 import { twilightRim } from "./twilight-rim";
 import { loadSpriteTexture, SpriteFigure, SPRITES } from "./sprite-figure";
+import { loadRigTextures, RigFigure, RIGS } from "./rig-figure";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
@@ -53,7 +54,7 @@ const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-bor
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
 
 // A character is either a painted card (figure) or, for any asset without a painting, the rigged model with its clips.
-type Character = { object: THREE.Object3D; figure?: SpriteFigure; mixer?: THREE.AnimationMixer; springs?: SpringBones; actions: Map<string, THREE.AnimationAction>; current?: string; far?: boolean; pending?: number };
+type Character = { object: THREE.Object3D; figure?: SpriteFigure | RigFigure; mixer?: THREE.AnimationMixer; springs?: SpringBones; actions: Map<string, THREE.AnimationAction>; current?: string; far?: boolean; pending?: number };
 
 export class Village {
   private scene = new THREE.Scene();
@@ -635,7 +636,7 @@ export class Village {
   }
   private async character(key: string, parent: THREE.Group): Promise<Character> {
     if (SPRITES[key]) {
-      const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent);
+      const figure = RIGS[key] ? new RigFigure(key, ...await loadRigTextures(key)) : new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent);
       const character: Character = { object: figure.object, figure, actions: new Map() }; this.characters.push(character); this.animate(character, "idle"); return character;
     }
     const gltf = await this.load(key); const object = clone(gltf.scene); object.scale.setScalar(manifest[key]!.scale); parent.add(object);
