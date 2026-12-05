@@ -10,7 +10,7 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
   player: { file: "player", height: .7, aspect: .6656 },
   "char-a": { file: "sola", height: .82, aspect: .6906 },
   "char-b": { file: "pomu", height: .74, aspect: .7375 },
-  "char-c": { file: "selen", height: .8, aspect: .6188 },
+  "char-c": { file: "selen", height: .8, aspect: .625 },
   "char-d": { file: "tors", height: .74, aspect: .7719 },
   "resident-postman": { file: "wisp", height: .62, aspect: .8625 },
   "resident-stage": { file: "garland", height: .72, aspect: .7688 },
@@ -44,7 +44,18 @@ export function loadSpriteTexture(key: string): Promise<THREE.Texture> {
   });
 }
 
-export type FigureState = "idle" | "walk" | "talk";
+export type FigureState = "idle" | "walk" | "talk" | "react";
+
+/**
+ * Which painted view to show for an owner turned `facing` radians: the card yaw that faces the camera,
+ * the frame (0 front, 1 three-quarter, 2 back) and whether the three-quarter view is mirrored.
+ */
+export function pickView(facing: number): { yaw: number; frame: number; mirrored: boolean } {
+  const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW)), turn = Math.abs(relative);
+  // relative > 0 means the owner looks toward screen-right; the painted three-quarter view looks left, so it is mirrored.
+  const frame = turn < .3 * Math.PI ? FRONT : turn > .7 * Math.PI ? BACK : SIDE;
+  return { yaw: CAMERA_YAW - facing, frame, mirrored: frame === SIDE && relative > 0 };
+}
 
 /** One painted character. Put `object` under the group the game moves and turns; the card keeps facing the camera. */
 export class SpriteFigure {
@@ -85,18 +96,16 @@ export class SpriteFigure {
   update(dt: number): void {
     this.time += dt;
     // Turn the card toward the camera whatever way the owner faces, and pick the painted view that matches that facing.
-    const facing = this.object.parent?.rotation.y ?? 0;
-    this.object.rotation.y = CAMERA_YAW - facing;
-    const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW)), turn = Math.abs(relative);
-    // relative > 0 means the owner looks toward screen-right; the painted three-quarter view looks left, so it is mirrored.
-    this.setFrame(turn < .3 * Math.PI ? FRONT : turn > .7 * Math.PI ? BACK : SIDE, relative > 0);
+    const view = pickView(this.object.parent?.rotation.y ?? 0);
+    this.object.rotation.y = view.yaw;
+    this.setFrame(view.frame, view.mirrored);
 
     const t = this.time, mesh = this.mesh;
     let bob = 0, sway = 0, stretch = 1;
     if (this.state === "walk") {
       const stride = t * 11 * this.pace;
       bob = Math.abs(Math.sin(stride)) * .035; sway = Math.sin(stride) * .06; stretch = 1 + Math.cos(stride * 2) * .02;
-    } else if (this.state === "talk") {
+    } else if (this.state === "talk" || this.state === "react") {
       stretch = 1 + Math.abs(Math.sin(t * 8)) * .035; sway = Math.sin(t * 4) * .03;
     } else {
       stretch = 1 + Math.sin(t * 2.2) * .014;
