@@ -68,6 +68,26 @@ it("shows the new view at once on a turn, and holds still under reduced motion",
   expect(still.figure.mesh.scale.x).toBe(CARD_NARROW); expect(still.figure.mesh.scale.y).toBe(1);
 });
 
+it("steps through its four walk frames while walking, and shows the standing frame otherwise", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const rowsSeen = (key: string, reduce = false) => {
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: reduce }) });
+    const owner = new THREE.Group(), figure = new SpriteFigure(key, new THREE.Texture());
+    owner.add(figure.object); figure.update(.016);
+    const uv = figure.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
+    // Row 0 is the top fifth of a walking atlas (or the whole of a one-row atlas).
+    const row = () => Math.round((1 - uv.getY(0)) / (uv.getY(0) - uv.getY(2)));
+    const standing = row(); figure.play("walk");
+    const walking = new Set<number>();
+    for (let i = 0; i < 120; i++) { figure.update(1 / 60); walking.add(row()); }
+    figure.play("talk"); figure.update(1 / 60);
+    return { standing, walking: [...walking].sort(), after: row(), rows: Math.round(1 / (uv.getY(0) - uv.getY(2))) };
+  };
+  expect(rowsSeen("player")).toEqual({ standing: 0, walking: [1, 2, 3, 4], after: 0, rows: 5 });
+  expect(rowsSeen("player", true).walking).toEqual([0]);
+  expect(rowsSeen("char-a")).toEqual({ standing: 0, walking: [0], after: 0, rows: 1 });
+});
+
 /** Canvas size from a WebP header (VP8X, lossy VP8 or lossless VP8L). */
 function webpSize(file: Buffer): { width: number; height: number } {
   const kind = file.toString("ascii", 12, 16);
@@ -83,7 +103,9 @@ it("draws every card at the proportions of its painted atlas", () => {
   expect(readdirSync(folder).sort()).toEqual(listed);
   for (const sprite of Object.values(SPRITES)) {
     const { width, height } = webpSize(readFileSync(new URL(`${sprite.file}.webp`, folder)));
-    expect(width % 3, sprite.file).toBe(0);
-    expect(Math.abs(width / 3 / height - sprite.aspect), sprite.file).toBeLessThan(.002);
+    // A figure with walk frames has four more rows of them under the standing row.
+    const rows = sprite.walk ? 5 : 1;
+    expect([width % 3, height % rows], sprite.file).toEqual([0, 0]);
+    expect(Math.abs(width / 3 / (height / rows) - sprite.aspect), sprite.file).toBeLessThan(.002);
   }
 });

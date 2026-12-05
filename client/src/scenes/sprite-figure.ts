@@ -4,13 +4,15 @@ import { lightFigureMaterial } from "./figure-light";
 
 /**
  * Painted character cutouts (assets/source/concepts/characters-v2) drawn as camera-facing cards.
- * Each atlas holds three equal cells left to right: front, three-quarter (looking toward image-left) and back. In every
- * cell the feet are centred and rest on one baseline (assets/source/concepts/characters-v2/build_sprites.py), so a
+ * Each atlas holds three equal columns left to right: front, three-quarter (looking toward image-left) and back. In every
+ * cell the feet are centred and stand on one line (assets/source/concepts/characters-v2/build_sprites.py), so a
  * card stays put when it changes view or mirrors. The rows below are printed by that script.
- * `height` is the card height in world units; `aspect` is one frame's width over its height.
+ * `height` is the card height in world units; `aspect` is one cell's width over its height.
+ * An atlas with `walk` has five rows: the standing figure, then the four frames of a walk cycle. `sole` is the share of
+ * a cell's height under the line the figure stands on (a foot stepping toward the camera lands below that line).
  */
-export const SPRITES: Record<string, { file: string; height: number; aspect: number }> = {
-  player: { file: "player", height: .715, aspect: .6850 },
+export const SPRITES: Record<string, { file: string; height: number; aspect: number; walk?: { sole: number } }> = {
+  player: { file: "player", height: .731, aspect: .6707, walk: { sole: .0210 } },
   "char-a": { file: "sola", height: .848, aspect: .6767 },
   "char-b": { file: "pomu", height: .754, aspect: .7669 },
   "char-c": { file: "selen", height: .818, aspect: .7462 },
@@ -24,7 +26,7 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
   "resident-merchant": { file: "drifter", height: .713, aspect: .9939 },
   "resident-villager-a": { file: "little-a", height: .572, aspect: 1.0642 },
   "resident-villager-b": { file: "little-b", height: .587, aspect: .7963 },
-  demi: { file: "demi", height: .403, aspect: .8261 },
+  demi: { file: "demi", height: .416, aspect: 1.0991, walk: { sole: .0330 } },
 };
 
 // The fixed village camera sits on the +x+z diagonal.
@@ -33,6 +35,7 @@ const CAMERA_YAW = Math.PI / 4;
 // same factor keeps the painted proportions on screen (and the on-screen height the layout expects).
 export const CARD_NARROW = Math.cos(THREE.MathUtils.degToRad(35));
 const FRONT = 0, SIDE = 1, BACK = 2;
+const STAND = 0, WALK_FRAMES = 4;
 const textures = new Map<string, THREE.Texture>();
 
 /** Loads (once) the atlas for a sprite key. Resolves when the image is ready, so the first frame never shows a blank card. */
@@ -89,6 +92,9 @@ export class SpriteFigure {
   private pace = 1;
   private frame = -1;
   private mirrored = false;
+  /** Atlas row on show: 0 standing, 1..4 the walk cycle. */
+  private pose = STAND;
+  private readonly rows: number;
   /** Screen side of whoever this card is listening to or talking with: -1 left .. 1 right, 0 for nobody. */
   private attention = 0;
   private attentionNow = 0;
@@ -99,7 +105,8 @@ export class SpriteFigure {
   constructor(readonly key: string, texture: THREE.Texture = new THREE.Texture()) {
     const sprite = SPRITES[key];
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
-    const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height / 2, 0);
+    this.rows = sprite.walk ? 1 + WALK_FRAMES : 1;
+    const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
     // Painted colors are final: no scene lighting or tone mapping on top, and alpha-tested edges so cards sort like solid meshes.
     // The chapter tint, rim and foot bounce come from the shared figure light (see figure-light.ts), not from scene lights.
     const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, toneMapped: false, side: THREE.DoubleSide });
@@ -109,7 +116,7 @@ export class SpriteFigure {
     // A card without its painting yet stays hidden instead of drawing a blank square.
     this.mesh.visible = !!texture.image;
     this.object.add(this.mesh);
-    this.setFrame(FRONT, false);
+    this.setFrame(FRONT, false, STAND);
   }
 
   set texture(texture: THREE.Texture) { this.mesh.material.map = texture; this.mesh.material.needsUpdate = true; this.mesh.visible = !!texture.image; }
@@ -133,22 +140,24 @@ export class SpriteFigure {
     this.object.rotation.y = CAMERA_YAW - facing;
     const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW));
     // relative > 0 means the owner looks toward screen-right; the painted three-quarter view looks left, so it is mirrored.
-    const view = pickView(relative, this.frame), mirrored = view === SIDE && relative > 0;
-    if ((view !== this.frame || mirrored !== this.mirrored) && (!this.placed || still || this.sinceView >= VIEW_REST)) {
-      this.setFrame(view, mirrored);
-      // A card that just appeared does not step; one already on show does.
-      if (this.placed) this.sinceView = 0;
-    }
+    let view = pickView(relative, this.frame), mirrored = view === SIDE && relative > 0;
+    const turned = view !== this.frame || mirrored !== this.mirrored;
+    if (turned && this.placed && !still && this.sinceView < VIEW_REST) { view = this.frame; mirrored = this.mirrored; }
+    // A card that just appeared does not step; one already on show does.
+    else if (turned && this.placed) this.sinceView = 0;
     this.placed = true;
 
     // The painting is never squeezed: the card only lifts, tilts about its feet, and breathes by one percent of its height.
-    const t = this.time, mesh = this.mesh, walking = this.state === "walk";
+    // A figure painted mid-step walks through those frames (a foot down as the card touches the ground); one with only
+    // its standing pose rocks from side to side instead.
+    const t = this.time, mesh = this.mesh, walking = this.state === "walk", stride = t * 11 * this.pace;
+    const stepping = walking && !still && this.rows > 1;
+    this.setFrame(view, mirrored, stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
     let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
       if (this.sinceView < STEP_SECONDS) lift += Math.sin(Math.PI * this.sinceView / STEP_SECONDS) * STEP_HOP;
       if (walking) {
-        const stride = t * 11 * this.pace;
-        lift += Math.abs(Math.sin(stride)) * .03; sway = Math.sin(stride) * .035;
+        lift += Math.abs(Math.sin(stride)) * (stepping ? .015 : .03); sway = stepping ? 0 : Math.sin(stride) * .035;
       } else if (this.state === "talk") {
         lift += Math.abs(Math.sin(t * 7)) * .012; sway = Math.sin(t * 3.5) * .02;
       } else {
@@ -163,12 +172,15 @@ export class SpriteFigure {
     mesh.scale.set(CARD_NARROW, breath, 1);
   }
 
-  private setFrame(frame: number, mirrored: boolean): void {
-    this.frame = frame; this.mirrored = frame === SIDE && mirrored;
+  private setFrame(frame: number, mirrored: boolean, pose: number): void {
+    mirrored = frame === SIDE && mirrored;
+    if (frame === this.frame && mirrored === this.mirrored && pose === this.pose) return;
+    this.frame = frame; this.mirrored = mirrored; this.pose = pose;
     const uv = this.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
-    // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right.
-    const left = frame / 3, right = (frame + 1) / 3, [a, b] = this.mirrored ? [right, left] : [left, right];
-    uv.setXY(0, a, 1); uv.setXY(1, b, 1); uv.setXY(2, a, 0); uv.setXY(3, b, 0);
+    // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right. Atlas row 0 is at the top of the image.
+    const left = frame / 3, right = (frame + 1) / 3, [a, b] = mirrored ? [right, left] : [left, right];
+    const top = 1 - pose / this.rows, bottom = 1 - (pose + 1) / this.rows;
+    uv.setXY(0, a, top); uv.setXY(1, b, top); uv.setXY(2, a, bottom); uv.setXY(3, b, bottom);
     uv.needsUpdate = true;
   }
 }

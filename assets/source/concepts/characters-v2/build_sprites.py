@@ -1,15 +1,17 @@
 """Builds the in-game character cards (client/public/assets/abraxas/sprites/<id>.webp) from the turnaround sheets.
 
-Each atlas holds three equal cells left to right: front, three-quarter (looking toward image-left) and back.
+Each atlas holds three equal columns left to right: front, three-quarter (looking toward image-left) and back.
 Every cell shows the whole figure, at the same scale, with the feet centred on the cell and resting on one baseline,
 so a card neither loses an ear or a tail at its edge nor jumps when it changes view or mirrors.
+A figure with walk strips in poses/<id>/ gets four more rows under the standing one: the frames of one walk cycle.
 
 The alpha comes from the first cutouts (cutouts-v1, made on 2026-12-04 with a matting tool that is not in this repo).
 Those were cropped to fixed cells, which cut parts off and let slivers of the next figure in. This script finds where
 each old cell sits in its sheet, keys the missing parts from the sheet around it, and drops the slivers and specks.
 
 Usage: python build_sprites.py [id ...]     (needs numpy, Pillow and torch)
-Prints the `SPRITES` rows for client/src/scenes/sprite-figure.ts.
+Prints the `SPRITES` rows for client/src/scenes/sprite-figure.ts. `height` is the world height of one cell, `aspect` its
+width over its height, and `walk.sole` the share of a cell's height that lies under the line the figure stands on.
 """
 import json, os, sys
 import numpy as np
@@ -39,6 +41,11 @@ FACES_RIGHT = {"player"}
 # Regions keyed from the sheet even inside the old cell, where the first cutout left a part in pieces:
 # (frame, x0, y0, x1, y1 in sheet pixels, bar).
 PATCH = {"sola": [(0, 330, 50, 480, 210, 34), (1, 760, 60, 940, 205, 34)]}
+# Walk strips (poses/<id>/walk-<view>.png: four figures on flat green, left to right, made with agy and Gemini on
+# 2026-12-05; prompts in poses/<id>/README.md). `frames` picks the strip figure for each of the four steps, and `stand`
+# is the figure height in strip pixels with both feet down, when no chosen frame shows that.
+WALK = {"demi": {"front": dict(frames=[0, 0, 2, 2], stand=391)}}
+VIEWS = ("front", "side", "back")
 
 
 def fit_background(rgb):
@@ -155,6 +162,77 @@ def fan(lines, touch):
         for at in where: line[max(0, at - d - 3):at + d + 4] = True
 
 
+def head_centre(alpha, top, bottom):
+    """Column of the middle of the head (the upper 35 percent), which stays put while the legs and tail move."""
+    part = alpha[top:top + round((bottom - top) * .35)] > .4
+    return float((part.sum(0) * np.arange(part.shape[1])).sum() / part.sum())
+
+
+def bright(rgb, alpha):
+    """Median colour of the lighter half of a figure, for matching the white balance of two paintings of it."""
+    pixels = rgb[alpha > .9]; luma = pixels.sum(1)
+    return np.median(pixels[luma >= np.median(luma)], 0)
+
+
+def walk_strip(path, idle, frames=(0, 1, 2, 3), stand=None):
+    """The four walk cells of one view, at the scale, head position and white balance of the standing cell `idle`."""
+    rgb = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+    other = np.maximum(rgb[..., 0], rgb[..., 2])
+    alpha = np.clip(1 - (rgb[..., 1] - other - 40) / 60, 0, 1)
+    alpha = np.asarray(Image.fromarray((alpha * 255).astype(np.uint8)).filter(ImageFilter.MinFilter(3))).astype(np.float32) / 255
+    rgb[..., 1] = np.minimum(rgb[..., 1], other)
+    parts, areas = label(alpha > .5)
+    boxes = []
+    for part in np.argsort(areas[1:])[-4:] + 1:
+        ys, xs = np.nonzero(parts == part); boxes.append((xs.min(), ys.min(), xs.max(), ys.max(), part))
+    boxes = [sorted(boxes)[f] for f in frames]
+    height = idle["bottom"] - idle["top"] + 1
+    scale = height / (stand or min(y1 - y0 + 1 for _, y0, _, y1, _ in boxes))
+    gain = np.clip(bright(idle["rgb"], idle["alpha"]) / bright(rgb, alpha), .85, 1.15)
+    offset = head_centre(idle["alpha"], idle["top"], idle["bottom"]) - idle["anchor"]
+    cells = []
+    for x0, y0, x1, y1, part in boxes:
+        box = (max(0, x0 - 3), max(0, y0 - 3), x1 + 4, y1 + 4); crop = (slice(box[1], box[3]), slice(box[0], box[2]))
+        own = np.asarray(Image.fromarray(((parts[crop] == part) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 127
+        rgba = np.dstack([np.clip(rgb[crop] * gain, 0, 255), alpha[crop] * own * 255]).astype(np.uint8)
+        size = (round(rgba.shape[1] * scale), round(rgba.shape[0] * scale))
+        small = np.asarray(Image.fromarray(rgba, "RGBA").resize(size, Image.LANCZOS)).astype(np.float32)
+        cell_alpha = small[..., 3] / 255
+        ys, xs = np.nonzero(cell_alpha > .4); top, bottom = ys.min(), ys.max()
+        cells.append(dict(rgb=small[..., :3], alpha=cell_alpha, top=top, bottom=bottom, left=xs.min(), right=xs.max(),
+                          ground=top + height - 1, anchor=head_centre(cell_alpha, top, top + height - 1) - offset))
+    return cells
+
+
+def step_back(idle, side):
+    """The standing back view with one foot (side 0 left, 1 right of the feet centre) lifted a little."""
+    rgb, alpha = idle["rgb"].copy(), idle["alpha"].copy()
+    height = idle["bottom"] - idle["top"] + 1; foot, lift = round(height * .1), round(height * .03)
+    middle = int(round(idle["anchor"])); cols = slice(0, middle) if side == 0 else slice(middle, alpha.shape[1])
+    line, bottom = idle["bottom"] - foot, idle["bottom"]
+    foot_rgb, foot_alpha = rgb[line:bottom + 1, cols].copy(), alpha[line:bottom + 1, cols].copy()
+    alpha[line:bottom + 1, cols] = 0
+    over = foot_alpha[..., None]; rows = slice(line - lift, bottom - lift + 1)
+    rgb[rows, cols] = foot_rgb * over + rgb[rows, cols] * (1 - over)
+    alpha[rows, cols] = np.maximum(alpha[rows, cols], foot_alpha)
+    return dict(idle, rgb=rgb, alpha=alpha)
+
+
+def walk_rows(name, idle):
+    """Four rows of walk cells (front, side, back each), or none when the figure has no walk strips."""
+    strips = {view: f"{HERE}/poses/{name}/walk-{view}.png" for view in VIEWS}
+    if not any(os.path.exists(path) for path in strips.values()): return []
+    columns = []
+    for index, view in enumerate(VIEWS):
+        if os.path.exists(strips[view]): columns.append(walk_strip(strips[view], idle[index], **WALK.get(name, {}).get(view, {})))
+        elif view == "back": columns.append([step_back(idle[index], 0), idle[index], step_back(idle[index], 1), idle[index]])
+        else: columns.append([idle[index]] * 4)
+    return [list(row) for row in zip(*columns)]
+
+
+def number(value, digits): return f"{value:.{digits}f}".lstrip("0")
+
+
 def cut(name):
     sheet = Image.open(f"{HERE}/{name}.jpg").convert("RGB"); old = Image.open(f"{HERE}/cutouts-v1/{name}.webp").convert("RGBA")
     cw = old.width // 3; frames = [old.crop((i * cw, 0, (i + 1) * cw, OLD_CELL)) for i in range(3)]
@@ -213,20 +291,26 @@ def cut(name):
         parts, areas = label(opaque); main = int(np.argmax(areas[1:]) + 1)
         bys, bxs = np.nonzero(parts == main); foot_rows = bys >= bys.max() - max(2, round((bys.max() - bys.min()) * .05))
         anchor = (bxs[foot_rows].min() + bxs[foot_rows].max()) / 2
-        cells.append(dict(rgb=final_rgb, alpha=final_alpha, top=top, bottom=bottom, left=left, right=right, anchor=anchor,
+        cells.append(dict(rgb=final_rgb, alpha=final_alpha, top=top, bottom=bottom, left=left, right=right, anchor=anchor, ground=bottom,
                           added=int(new.sum()), dropped=int((alpha > .4).sum() - kept.sum()), error=error))
-    half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in cells)
-    cell_w = 2 * int(np.ceil(half)) + 2 * PAD + 2; cell_h = max(c["bottom"] - c["top"] + 1 for c in cells) + 2 * PAD
-    atlas = np.zeros((cell_h, cell_w * 3, 4), np.float32)
-    for i, c in enumerate(cells):
-        hgt, wid = c["bottom"] - c["top"] + 1, c["right"] - c["left"] + 1
-        dx = i * cell_w + cell_w // 2 - int(round(c["anchor"] - c["left"])); dy = cell_h - PAD - hgt
-        atlas[dy:dy + hgt, dx:dx + wid, :3] = c["rgb"][c["top"]:c["bottom"] + 1, c["left"]:c["right"] + 1]
-        atlas[dy:dy + hgt, dx:dx + wid, 3] = c["alpha"][c["top"]:c["bottom"] + 1, c["left"]:c["right"] + 1] * 255
+    rows = [cells] + walk_rows(name, cells); every = [c for row in rows for c in row]
+    half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in every)
+    # A foot stepping toward the camera lands below the line the figure stands on, so a cell may need room under it.
+    above = max(c["ground"] - c["top"] + 1 for c in every); below = max(0, max(c["bottom"] - c["ground"] for c in every))
+    cell_w = 2 * int(np.ceil(half)) + 2 * PAD + 2; cell_h = above + below + 2 * PAD
+    atlas = np.zeros((cell_h * len(rows), cell_w * 3, 4), np.float32)
+    for r, row in enumerate(rows):
+        for i, c in enumerate(row):
+            hgt, wid = c["bottom"] - c["top"] + 1, c["right"] - c["left"] + 1
+            dx = i * cell_w + cell_w // 2 - int(round(c["anchor"] - c["left"])); dy = r * cell_h + PAD + above - (c["ground"] - c["top"] + 1)
+            atlas[dy:dy + hgt, dx:dx + wid, :3] = c["rgb"][c["top"]:c["bottom"] + 1, c["left"]:c["right"] + 1]
+            atlas[dy:dy + hgt, dx:dx + wid, 3] = c["alpha"][c["top"]:c["bottom"] + 1, c["left"]:c["right"] + 1] * 255
     atlas[..., :3] = bleed(atlas[..., :3], atlas[..., 3] > 100)
     Image.fromarray(np.clip(atlas + .5, 0, 255).astype(np.uint8), "RGBA").save(f"{OUT}/{name}.webp", "WEBP", quality=90, method=6, exact=True)
     print(f"{name}: scale {scale:.3f} cell {cell_w}x{cell_h} " + " ".join(f"[err {c['error']:.4f} +{c['added']} -{c['dropped']}]" for c in cells), file=sys.stderr)
-    return f'  {KEYS[name]!r}: {{ file: "{name}", height: {WORLD[name] * cell_h / OLD_CELL:.3f}, aspect: {cell_w / cell_h:.4f} }},'
+    key = KEYS[name] if KEYS[name].isidentifier() else f'"{KEYS[name]}"'
+    walk = f", walk: {{ sole: {number(below / cell_h, 4)} }}" if len(rows) > 1 else ""
+    return f'  {key}: {{ file: "{name}", height: {number(WORLD[name] * cell_h / OLD_CELL, 3)}, aspect: {number(cell_w / cell_h, 4)}{walk} }},'
 
 
 if __name__ == "__main__":
