@@ -4,25 +4,29 @@ import { lightFigureMaterial } from "./figure-light";
 
 /**
  * Painted character cutouts (assets/source/concepts/characters-v2) drawn as camera-facing cards.
- * Each atlas holds three frames left to right: front, three-quarter (looking toward image-left) and back.
- * `height` is the card height in world units; `aspect` is one frame's width over its height.
+ * Each atlas holds three equal columns left to right: front, three-quarter (looking toward image-left) and back. In every
+ * cell the feet are centred and stand on one line (assets/source/concepts/characters-v2/build_sprites.py), so a
+ * card stays put when it changes view or mirrors. The rows below are printed by that script.
+ * `height` is the card height in world units; `aspect` is one cell's width over its height.
+ * An atlas with `walk` has five rows: the standing figure, then the four frames of a walk cycle. `sole` is the share of
+ * a cell's height under the line the figure stands on (a foot stepping toward the camera lands below that line).
  */
-export const SPRITES: Record<string, { file: string; height: number; aspect: number }> = {
-  player: { file: "player", height: .7, aspect: .6656 },
-  "char-a": { file: "sola", height: .82, aspect: .6906 },
-  "char-b": { file: "pomu", height: .74, aspect: .7375 },
-  "char-c": { file: "selen", height: .8, aspect: .6188 },
-  "char-d": { file: "tors", height: .74, aspect: .7719 },
-  "resident-postman": { file: "wisp", height: .62, aspect: .8625 },
-  "resident-stage": { file: "garland", height: .72, aspect: .7688 },
-  "resident-tasting": { file: "hearth", height: .7, aspect: .7156 },
-  "resident-books": { file: "archive", height: .72, aspect: .675 },
-  "resident-workshop": { file: "anvil", height: .7, aspect: .7469 },
-  "resident-fisher": { file: "shore", height: .7, aspect: .7937 },
-  "resident-merchant": { file: "drifter", height: .7, aspect: .7719 },
-  "resident-villager-a": { file: "little-a", height: .56, aspect: .9187 },
-  "resident-villager-b": { file: "little-b", height: .58, aspect: .6469 },
-  demi: { file: "demi", height: .4, aspect: .7531 },
+export const SPRITES: Record<string, { file: string; height: number; aspect: number; walk?: { sole: number } }> = {
+  player: { file: "player", height: .742, aspect: .6608, walk: { sole: .0354 } },
+  "char-a": { file: "sola", height: .848, aspect: .6767 },
+  "char-b": { file: "pomu", height: .754, aspect: .7669 },
+  "char-c": { file: "selen", height: .818, aspect: .7462 },
+  "char-d": { file: "tors", height: .752, aspect: .8185 },
+  "resident-postman": { file: "wisp", height: .622, aspect: .9283 },
+  "resident-stage": { file: "garland", height: .725, aspect: .8447 },
+  "resident-tasting": { file: "hearth", height: .707, aspect: .7430 },
+  "resident-books": { file: "archive", height: .727, aspect: .7059 },
+  "resident-workshop": { file: "anvil", height: .696, aspect: .8553 },
+  "resident-fisher": { file: "shore", height: .702, aspect: .9034 },
+  "resident-merchant": { file: "drifter", height: .713, aspect: .9939 },
+  "resident-villager-a": { file: "little-a", height: .572, aspect: 1.0642 },
+  "resident-villager-b": { file: "little-b", height: .587, aspect: .7963 },
+  demi: { file: "demi", height: .416, aspect: 1.0991, walk: { sole: .0330 } },
 };
 
 // The fixed village camera sits on the +x+z diagonal.
@@ -31,6 +35,7 @@ const CAMERA_YAW = Math.PI / 4;
 // same factor keeps the painted proportions on screen (and the on-screen height the layout expects).
 export const CARD_NARROW = Math.cos(THREE.MathUtils.degToRad(35));
 const FRONT = 0, SIDE = 1, BACK = 2;
+const STAND = 0, WALK_FRAMES = 4;
 const textures = new Map<string, THREE.Texture>();
 
 /** Loads (once) the atlas for a sprite key. Resolves when the image is ready, so the first frame never shows a blank card. */
@@ -47,17 +52,21 @@ export function loadSpriteTexture(key: string): Promise<THREE.Texture> {
 
 export type FigureState = "idle" | "walk" | "talk";
 
-const TURN_SECONDS = .2;
-const LEAN = .07;
+const LEAN = .045;
+const FRONT_EDGE = .3 * Math.PI, BACK_EDGE = .7 * Math.PI, EDGE_HOLD = .04 * Math.PI;
+// A new view stays for at least this long, and the card takes one small step as it turns.
+const VIEW_REST = .12, STEP_SECONDS = .16, STEP_HOP = .02;
 const reducedMotion = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Squash for a change of facing, with progress 0..1. The card narrows to about 60 percent and stretches a little taller
- * (a quick pivot on its feet) and springs back; the painted view swaps at the narrowest point, so no card visibly flips.
+ * Painted view (0 front, 1 three-quarter, 2 back) for a facing relative to the camera, in radians with 0 toward the camera.
+ * The view on show holds a little past each boundary, so a heading that wobbles on one does not flip the card back and forth.
  */
-export function turnSquash(progress: number): { x: number; y: number; swapped: boolean } {
-  const p = THREE.MathUtils.clamp(progress, 0, 1), pivot = Math.sin(Math.PI * p);
-  return { x: 1 - .4 * pivot + .05 * Math.sin(2 * Math.PI * p) * p, y: 1 + .07 * pivot, swapped: p >= .5 };
+export function pickView(relative: number, current: number): number {
+  const turn = Math.abs(relative);
+  const front = current === FRONT ? FRONT_EDGE + EDGE_HOLD : FRONT_EDGE - EDGE_HOLD;
+  const back = current === BACK ? BACK_EDGE - EDGE_HOLD : BACK_EDGE + EDGE_HOLD;
+  return turn < front ? FRONT : turn > back ? BACK : SIDE;
 }
 
 /**
@@ -78,24 +87,26 @@ export class SpriteFigure {
   /** Extra screen tilt (radians) and hop (world units) a caller can add, such as Demi's gestures. */
   tilt = 0;
   hop = 0;
-  /** 1 keeps the full height; Demi sits a little lower. */
-  crouch = 1;
   private state: FigureState = "idle";
   private time = Math.random() * 10;
   private pace = 1;
   private frame = -1;
   private mirrored = false;
+  /** Atlas row on show: 0 standing, 1..4 the walk cycle. */
+  private pose = STAND;
+  private readonly rows: number;
   /** Screen side of whoever this card is listening to or talking with: -1 left .. 1 right, 0 for nobody. */
   private attention = 0;
   private attentionNow = 0;
-  /** The first update picks the view without a squash, so a card does not pivot as it spawns. */
+  /** Seconds since the painted view last changed while on show. */
+  private sinceView = Infinity;
   private placed = false;
-  private turning: { time: number; frame: number; mirrored: boolean; swapped: boolean } | null = null;
 
   constructor(readonly key: string, texture: THREE.Texture = new THREE.Texture()) {
     const sprite = SPRITES[key];
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
-    const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height / 2, 0);
+    this.rows = sprite.walk ? 1 + WALK_FRAMES : 1;
+    const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
     // Painted colors are final: no scene lighting or tone mapping on top, and alpha-tested edges so cards sort like solid meshes.
     // The chapter tint, rim and foot bounce come from the shared figure light (see figure-light.ts), not from scene lights.
     const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, toneMapped: false, side: THREE.DoubleSide });
@@ -105,7 +116,7 @@ export class SpriteFigure {
     // A card without its painting yet stays hidden instead of drawing a blank square.
     this.mesh.visible = !!texture.image;
     this.object.add(this.mesh);
-    this.setFrame(FRONT, false);
+    this.setFrame(FRONT, false, STAND);
   }
 
   set texture(texture: THREE.Texture) { this.mesh.material.map = texture; this.mesh.material.needsUpdate = true; this.mesh.visible = !!texture.image; }
@@ -122,62 +133,54 @@ export class SpriteFigure {
   attend(side: number): void { this.attention = THREE.MathUtils.clamp(side, -1, 1); }
 
   update(dt: number): void {
-    this.time += dt;
+    this.time += dt; this.sinceView += dt;
     const still = reducedMotion();
     // Turn the card toward the camera whatever way the owner faces, and pick the painted view that matches that facing.
     const facing = this.object.parent?.rotation.y ?? 0;
     this.object.rotation.y = CAMERA_YAW - facing;
-    const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW)), turn = Math.abs(relative);
+    const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW));
     // relative > 0 means the owner looks toward screen-right; the painted three-quarter view looks left, so it is mirrored.
-    const frame = turn < .3 * Math.PI ? FRONT : turn > .7 * Math.PI ? BACK : SIDE, mirrored = frame === SIDE && relative > 0;
-    this.face(frame, mirrored, still);
+    let view = pickView(relative, this.frame), mirrored = view === SIDE && relative > 0;
+    const turned = view !== this.frame || mirrored !== this.mirrored;
+    if (turned && this.placed && !still && this.sinceView < VIEW_REST) { view = this.frame; mirrored = this.mirrored; }
+    // A card that just appeared does not step; one already on show does.
+    else if (turned && this.placed) this.sinceView = 0;
     this.placed = true;
-    let squashX = 1, squashY = 1;
-    if (this.turning) {
-      this.turning.time += dt;
-      const squash = turnSquash(this.turning.time / TURN_SECONDS);
-      if (squash.swapped && !this.turning.swapped) { this.turning.swapped = true; this.setFrame(this.turning.frame, this.turning.mirrored); }
-      squashX = squash.x; squashY = squash.y;
-      if (this.turning.time >= TURN_SECONDS) this.turning = null;
-    }
 
-    const t = this.time, mesh = this.mesh, walking = this.state === "walk";
-    let bob = 0, sway = 0, stretch = 1, lean = 0;
+    // The painting is never squeezed: the card only lifts, tilts about its feet, and breathes by one percent of its height.
+    // A figure painted mid-step walks through those frames (a foot down as the card touches the ground); one with only
+    // its standing pose rocks from side to side instead.
+    const t = this.time, mesh = this.mesh, walking = this.state === "walk", stride = t * 11 * this.pace;
+    const stepping = walking && !still && this.rows > 1;
+    this.setFrame(view, mirrored, stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
+    let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
+      if (this.sinceView < STEP_SECONDS) lift += Math.sin(Math.PI * this.sinceView / STEP_SECONDS) * STEP_HOP;
       if (walking) {
-        const stride = t * 11 * this.pace;
-        bob = Math.abs(Math.sin(stride)) * .035; sway = Math.sin(stride) * .06; stretch = 1 + Math.cos(stride * 2) * .02;
+        lift += Math.abs(Math.sin(stride)) * (stepping ? .015 : .03); sway = stepping ? 0 : Math.sin(stride) * .035;
       } else if (this.state === "talk") {
-        stretch = 1 + Math.abs(Math.sin(t * 8)) * .035; sway = Math.sin(t * 4) * .03;
+        lift += Math.abs(Math.sin(t * 7)) * .012; sway = Math.sin(t * 3.5) * .02;
       } else {
-        // Breathing: about a 1.5 percent swell on a 3.3 second cycle, rooted at the feet.
-        stretch = 1 + Math.sin(t * 1.9) * .015;
+        breath = 1 + Math.sin(t * 1.9) * .01;
       }
       // Lean into the walk toward the side of the screen the card is moving to, and toward whoever it is talking with.
       this.attentionNow += (this.attention - this.attentionNow) * Math.min(1, dt * 6);
       lean = leanTilt(walking ? Math.sin(relative) : 0, this.attentionNow);
     }
-    mesh.position.y = bob + this.hop;
+    mesh.position.y = lift + this.hop;
     mesh.rotation.z = sway + lean + this.tilt;
-    mesh.scale.set(CARD_NARROW * squashX / Math.sqrt(stretch), squashY * stretch * this.crouch, 1);
+    mesh.scale.set(CARD_NARROW, breath, 1);
   }
 
-  /** Switches to the painted view for the current facing: at once when still or first drawn, otherwise through a short squash. */
-  private face(frame: number, mirrored: boolean, still: boolean): void {
-    const shown = frame === SIDE ? frame === this.frame && mirrored === this.mirrored : frame === this.frame;
-    if (this.turning) { this.turning.frame = frame; this.turning.mirrored = mirrored; return; }
-    if (shown) return;
-    if (still || !this.placed) { this.setFrame(frame, mirrored); return; }
-    this.turning = { time: 0, frame, mirrored, swapped: false };
-  }
-
-  private setFrame(frame: number, mirrored: boolean): void {
-    if (frame === SIDE ? frame === this.frame && mirrored === this.mirrored : frame === this.frame) return;
-    this.frame = frame; this.mirrored = frame === SIDE && mirrored;
+  private setFrame(frame: number, mirrored: boolean, pose: number): void {
+    mirrored = frame === SIDE && mirrored;
+    if (frame === this.frame && mirrored === this.mirrored && pose === this.pose) return;
+    this.frame = frame; this.mirrored = mirrored; this.pose = pose;
     const uv = this.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
-    // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right.
-    const left = frame / 3, right = (frame + 1) / 3, [a, b] = this.mirrored ? [right, left] : [left, right];
-    uv.setXY(0, a, 1); uv.setXY(1, b, 1); uv.setXY(2, a, 0); uv.setXY(3, b, 0);
+    // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right. Atlas row 0 is at the top of the image.
+    const left = frame / 3, right = (frame + 1) / 3, [a, b] = mirrored ? [right, left] : [left, right];
+    const top = 1 - pose / this.rows, bottom = 1 - (pose + 1) / this.rows;
+    uv.setXY(0, a, top); uv.setXY(1, b, top); uv.setXY(2, a, bottom); uv.setXY(3, b, bottom);
     uv.needsUpdate = true;
   }
 }

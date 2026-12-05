@@ -94,3 +94,9 @@
 - 영상 · GPU를 다른 계산 프로세스와 나눠 쓰면 Cycles가 수백 프레임 뒤 CUDA `illegal address`로 멈출 수 있음 → 프레임이 시각 `t`의 순수 함수이므로 `node scripts/render-prelude.mjs frames --start <저장된 프레임 수>`로 이어 렌더하고, 긴 렌더는 이어 하기 재시도 루프로 돌린다 (2026-12-05)
 
 - three r187의 `updateMatrixWorld`는 `matrixWorldAutoUpdate=false`여도 자식을 모두 방문하고, 부모가 움직이면 `force`가 내려가 하위 트리 전체를 다시 계산한다. 하위 트리를 직접 관리하려면 그 루트의 `updateMatrixWorld`를 비우고 스스로 계산해야 한다(`scenes/spring-bones.ts`). `SkinnedMesh`의 `bindMatrixInverse` 갱신도 함께 해야 한다.
+
+- 그림 카드 · 방향 전환 때 카드 가로 배율을 줄이는 스쿼시는 그림이 찌그러져 보인다. 카드 폭 보정(`CARD_NARROW`)과 곱해지면 절반까지 좁아진다 → 카드는 들어올림, 발 축 기울임, 세로 1% 숨쉬기만 쓰고 가로 배율은 건드리지 않는다. 테스트가 `scale.x === CARD_NARROW`를 지킨다 (2026-12-05)
+- 그림 카드 · 원화 시트마다 옆모습이 보는 방향이 다를 수 있다(주인공만 오른쪽). 코드가 "옆모습은 왼쪽을 본다"고 가정하면 그 인물만 뒤로 걷는다 → 새 시트를 넣을 때 옆모습 방향을 눈으로 확인하고 `build_sprites.py`의 `FACES_RIGHT`에 적는다 (2026-12-05)
+- 그림 카드 · 고정 칸으로 자른 컷아웃은 귀·꼬리가 잘리고, 잘린 가장자리 전체에서 그림을 키우면 배경 조각이 따라 붙는다 → 잘린 픽셀에서 부채꼴로만 키운다(`fan`). 아틀라스를 다시 만든 뒤 파란 바탕에 올려 한 장씩 눈으로 본다 (2026-12-05)
+- agy 이미지 · `agy -p ... --model gemini-4-neon-high`의 이미지 생성은 주간 Gemini 한도와 별도로 이미지 한도가 있고, 하위 에이전트 둘이 동시에 쓰면 8장쯤에서 429(약 5시간 뒤 초기화)가 난다. 결과는 1376×768 JPEG로 agy 자체 폴더에 저장된다 → 한 번에 한 에이전트만 생성하고, 꼭 필요한 그림부터 받는다. 같은 인물의 4프레임도 머리 모양이 달라질 수 있어 프레임을 골라 쓴다 (2026-12-05)
+- 작업 환경 · 헤드리스 Edge를 `--use-angle=swiftshader`로 띄운 스크립트가 `chrome.kill()`만 하면 GPU·렌더러 자식 프로세스가 남아 게임을 소프트웨어로 계속 그린다. 네 번 돌린 뒤 `git log`가 3분, vitest가 시간 초과, Cycles 한 프레임이 150초가 됐다 → 끝낼 때 `taskkill /PID <pid> /T /F`로 트리째 끄거나 CDP `Browser.close`를 보낸다. PC가 갑자기 느려지면 `--user-data-dir`에 `probe-`가 든 msedge부터 찾는다 (2026-12-05)

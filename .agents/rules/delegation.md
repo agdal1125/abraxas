@@ -7,14 +7,17 @@ description: "작업 역할, 병렬 세션·PR·병합을 다룰 때 읽는다."
 
 2026-11-06 사람 지시: "agy, codex는 이제 제외하고, claude 네가 전부 진행하도록 해." ADR-0004와 T013의 역할 나눔은 이 지시로 대체되었다.
 
+2026-12-05 사람 지시: "Use agy cli and Neon 4 to edit and generate better quality image. You can also use Google flow. Run multi-sub agent to do the work effective and efficiently" 그림 생성·편집에는 agy(`gemini-4-neon-high`)와 Google Flow를 쓴다. 코드, 검수, 병합은 그대로 Claude가 한다.
+
 ## 누가 무엇을
 
 | 작업 | 담당 |
 | --- | --- |
 | 계획·디자인, 코드, 아트 애셋, 검수, PR 병합 | Claude |
+| 그림 생성·편집(캐릭터 포즈, 일러스트) | Claude의 graphic-designer 하위 에이전트가 agy(`gemini-4-neon-high`) 또는 Google Flow로 |
 | 비밀값·배포·결제, 측정 수치 변경 승인 | 사람 |
 
-agy와 Codex에 작업을 맡기지 않는다.
+그림 생성 밖의 작업은 agy와 Codex에 맡기지 않는다. agy로 만든 그림은 프롬프트와 모델을 그림 옆 README에 남기고, 메인이 직접 보고 고른다. 이미지 한도가 있으니 한 번에 한 에이전트만 생성한다.
 
 ## 역할별 subagent
 
