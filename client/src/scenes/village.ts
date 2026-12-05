@@ -377,7 +377,7 @@ export class Village {
       }
     }
   }
-  /** A pickup or a set-down the server just confirmed gets a burst of motes, a squash on the player and a sound. */
+  /** A pickup or a set-down the server just confirmed gets a burst of motes, a hop from the player and a sound. */
   private feelCarry(): void {
     const carrying = this.mokaView?.basket === "player" || !!(this.lumiView?.carriedObjectId ?? this.echoView?.carriedObjectId ?? this.orView?.carriedObjectId);
     const changed = this.carrying !== undefined && carrying !== this.carrying; this.carrying = carrying;

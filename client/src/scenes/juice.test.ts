@@ -23,10 +23,10 @@ it("reuses the oldest motes once the pool is full", () => {
   expect(velocity.updateRanges).toEqual([{ start: 0, count: 16 * 3 }]);
 });
 
-it("returns a popped object to its exact scale", () => {
+it("hops a popped object without changing its shape, and sets it back down exactly", () => {
   const pops = new Pops(), object = new THREE.Object3D(); object.scale.setScalar(.7);
   pops.pop(object); pops.update(.1);
-  expect(object.scale.y).not.toBeCloseTo(.7, 3);
+  expect(object.position.y).toBeGreaterThan(0); expect(object.scale.toArray()).toEqual([.7, .7, .7]);
   pops.pop(object); for (let i = 0; i < 30; i++) pops.update(1 / 60);
-  expect(object.scale.toArray()).toEqual([.7, .7, .7]);
+  expect(object.position.y).toBe(0); expect(object.scale.toArray()).toEqual([.7, .7, .7]);
 });

@@ -104,26 +104,26 @@ export class MoteBursts {
   }
 }
 
-/** A quick squash-and-stretch on an object, played from tick(); only objects mid-pop cost anything. */
+/** A quick double hop on an object, played from tick(); only objects mid-pop cost anything. The object keeps its shape. */
 export class Pops {
-  private active: { object: THREE.Object3D; base: THREE.Vector3; age: number }[] = [];
+  private active: { object: THREE.Object3D; base: number; age: number }[] = [];
   private readonly still = typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
   pop(object: THREE.Object3D): void {
     if (this.still) return;
     const running = this.active.find(entry => entry.object === object);
     if (running) { running.age = 0; return; }
-    this.active.push({ object, base: object.scale.clone(), age: 0 });
+    this.active.push({ object, base: object.position.y, age: 0 });
   }
 
   update(dt: number): void {
     if (!this.active.length) return;
     this.active = this.active.filter(entry => {
       entry.age += dt;
-      const u = Math.min(1, entry.age / .32), wobble = Math.sin(u * Math.PI * 2.5) * (1 - u) * .18;
-      entry.object.scale.set(entry.base.x * (1 - wobble * .5), entry.base.y * (1 + wobble), entry.base.z * (1 - wobble * .5));
+      const u = Math.min(1, entry.age / .32);
+      entry.object.position.y = entry.base + Math.abs(Math.sin(u * Math.PI * 2)) * (1 - u) * .06;
       if (u < 1) return true;
-      entry.object.scale.copy(entry.base); return false;
+      entry.object.position.y = entry.base; return false;
     });
   }
 }
