@@ -214,7 +214,17 @@ export class RigFigure {
     const step = Math.sin(p * TAU);                                      // + while the left foot carries the weight
     // Squash and stretch for joy: crouch, spring up, hang, land soft.
     const hop = hopCurve(t * 1.35), air = hop.height * joy, squash = hop.squash * joy;
-    const root = pose(this.tilt, 0, this.hop - drop + air);
+    // Figures without walking legs move as one body: small hops, a hover, or a snail's stretch and pull.
+    const gait = this.rig.gait;
+    let lift = 0, gx = 1, gy = 1;
+    if (gait === "hop") {
+      const h = hopCurve(p * 2); lift = h.height * .7 * k; gx = 1 + h.squash * .07 * k; gy = 1 - h.squash * .1 * k + h.tuck * .04 * k;
+    } else if (gait === "float") {
+      lift = .035 + Math.sin(t * 2.1) * .012 + Math.sin(t * 4.4) * .008 * k;
+    } else if (gait === "slide") {
+      const w = Math.sin(p * TAU * 2); gx = 1 + w * .04 * k; gy = 1 - w * .03 * k;
+    }
+    const root = pose(this.tilt, 0, this.hop - drop + air + lift);
     const breathe = Math.sin(t * 1.9), shift = Math.sin(t * .55);
 
     if (side) {
@@ -239,14 +249,16 @@ export class RigFigure {
       poses.set("body", pose(step * .045 * k + shift * .012 * rest, step * -.008 * k, 0, 1 + squash * .06 - breathe * .006 * rest, 1 + breathe * .012 * rest - squash * .08));
     }
 
+    if (gait !== "walk") { const body = poses.get("body")!; body.sx *= gx; body.sy *= gy; if (side) body.r -= .045 * k; }
+
     // Head stays level against the body, nods with speech and tips up in joy; ears and tail follow through on springs.
     const bodyLean = poses.get("body")!.r, bounce = -drop * k * 6 + hop.velocity * joy * .3;
     const nod = talk * (Math.sin(t * 5.2) * .035 + Math.sin(t * 1.7) * .03 + .02);
     const look = (Math.sin(t * .7) * .025 + Math.sin(t * .23) * .02) * rest;
     poses.set("head", pose(this.lags.head.step(-bodyLean * .7 + nod + look + joy * .08 + bounce * .05, dt)));
-    const flick = this.flick(t);
-    poses.set("earL", pose(this.lags.earL.step(bounce * .6 + flick + (talk * .08 + joy * .2) + Math.sin(t * 1.3) * .02, dt)));
-    poses.set("earR", pose(this.lags.earR.step(-bounce * .6 - (talk * .08 + joy * .2) + Math.sin(t * 1.3 + 1.2) * .02, dt)));
+    const flick = this.flick(t), flap = gait === "float" ? Math.sin(t * 5) * .1 : 0; // hovering figures keep their wings or frills moving
+    poses.set("earL", pose(this.lags.earL.step(bounce * .6 + flick + flap + (talk * .08 + joy * .2) + Math.sin(t * 1.3) * .02, dt)));
+    poses.set("earR", pose(this.lags.earR.step(-bounce * .6 - flap - (talk * .08 + joy * .2) + Math.sin(t * 1.3 + 1.2) * .02, dt)));
     const tail = Math.sin(t * 1.1) * .07 * rest + Math.sin(p * TAU) * .1 * k + Math.sin(t * 11) * .22 * joy + bounce * .15;
     poses.set("tail", pose(this.lags.tail.step(tail, dt)));
 
