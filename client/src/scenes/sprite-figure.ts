@@ -12,7 +12,7 @@ import { lightFigureMaterial } from "./figure-light";
  * a cell's height under the line the figure stands on (a foot stepping toward the camera lands below that line).
  */
 export const SPRITES: Record<string, { file: string; height: number; aspect: number; walk?: { sole: number } }> = {
-  player: { file: "player", height: .731, aspect: .6707, walk: { sole: .0210 } },
+  player: { file: "player", height: .742, aspect: .6608, walk: { sole: .0354 } },
   "char-a": { file: "sola", height: .848, aspect: .6767 },
   "char-b": { file: "pomu", height: .754, aspect: .7669 },
   "char-c": { file: "selen", height: .818, aspect: .7462 },

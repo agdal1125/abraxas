@@ -44,7 +44,11 @@ PATCH = {"sola": [(0, 330, 50, 480, 210, 34), (1, 760, 60, 940, 205, 34)]}
 # Walk strips (poses/<id>/walk-<view>.png: four figures on flat green, left to right, made with agy and Gemini on
 # 2026-12-05; prompts in poses/<id>/README.md). `frames` picks the strip figure for each of the four steps, and `stand`
 # is the figure height in strip pixels with both feet down, when no chosen frame shows that.
-WALK = {"demi": {"front": dict(frames=[0, 0, 2, 2], stand=391)}}
+# `mirror` maps a step to the height (share of the figure, from the top) below which that step is mirrored about the
+# middle of the head: the back strips lift the same foot in steps 1 and 3, so step 3 mirrors step 1's legs instead.
+# The player's back has an asymmetric constellation, so only the legs under the cape are mirrored.
+WALK = {"demi": {"front": dict(frames=[0, 0, 2, 2], stand=391), "back": dict(frames=[0, 1, 0, 3], mirror={2: 0.0})},
+        "player": {"back": dict(frames=[0, 1, 0, 3], mirror={2: .86})}}
 VIEWS = ("front", "side", "back")
 
 
@@ -174,7 +178,7 @@ def bright(rgb, alpha):
     return np.median(pixels[luma >= np.median(luma)], 0)
 
 
-def walk_strip(path, idle, frames=(0, 1, 2, 3), stand=None):
+def walk_strip(path, idle, frames=(0, 1, 2, 3), stand=None, mirror=None):
     """The four walk cells of one view, at the scale, head position and white balance of the standing cell `idle`."""
     rgb = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
     other = np.maximum(rgb[..., 0], rgb[..., 2])
@@ -191,10 +195,18 @@ def walk_strip(path, idle, frames=(0, 1, 2, 3), stand=None):
     gain = np.clip(bright(idle["rgb"], idle["alpha"]) / bright(rgb, alpha), .85, 1.15)
     offset = head_centre(idle["alpha"], idle["top"], idle["bottom"]) - idle["anchor"]
     cells = []
-    for x0, y0, x1, y1, part in boxes:
+    for step, (x0, y0, x1, y1, part) in enumerate(boxes):
         box = (max(0, x0 - 3), max(0, y0 - 3), x1 + 4, y1 + 4); crop = (slice(box[1], box[3]), slice(box[0], box[2]))
         own = np.asarray(Image.fromarray(((parts[crop] == part) * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(5))) > 127
         rgba = np.dstack([np.clip(rgb[crop] * gain, 0, 255), alpha[crop] * own * 255]).astype(np.uint8)
+        if mirror and step in mirror:
+            # Centre the crop on the head so the mirrored rows stay under the body, then flip the rows below the cut.
+            axis = int(round(head_centre(rgba[..., 3] / 255, 0, rgba.shape[0] - 1))); half = max(axis, rgba.shape[1] - axis)
+            wide = np.zeros((rgba.shape[0], 2 * half, 4), np.uint8); wide[:, half - axis:half - axis + rgba.shape[1]] = rgba
+            # Fade from the painting into its mirror over a band of rows, so the cut leaves no line across the body.
+            rows = np.arange(wide.shape[0])[:, None, None]; band = .05 * wide.shape[0]; cut = wide.shape[0] * mirror[step]
+            blend = np.clip((rows - cut + band / 2) / band, 0, 1) if mirror[step] > 0 else np.ones_like(rows, float)
+            rgba = (wide * (1 - blend) + wide[:, ::-1] * blend).round().astype(np.uint8)
         size = (round(rgba.shape[1] * scale), round(rgba.shape[0] * scale))
         small = np.asarray(Image.fromarray(rgba, "RGBA").resize(size, Image.LANCZOS)).astype(np.float32)
         cell_alpha = small[..., 3] / 255
