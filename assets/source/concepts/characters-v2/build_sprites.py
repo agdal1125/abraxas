@@ -34,6 +34,8 @@ KEYS = {"player": "player", "sola": "char-a", "pomu": "char-b", "selen": "char-c
 KEY = {"demi": 60, "garland": 45, "little-a": 40, "drifter": 40, "player": 30, "pomu": 40, "little-b": 50, "tors": 40, "shore": 40, "sola": 30, "wisp": 30}
 # Sides that must not grow although the old cell touches the figure there: the sheet corner behind them is not backdrop-flat.
 NO_GROW = {("tors", 2): "r"}
+# Sheets whose three-quarter view was painted looking toward image-right. The game expects image-left, so it is mirrored.
+FACES_RIGHT = {"player"}
 # Regions keyed from the sheet even inside the old cell, where the first cutout left a part in pieces:
 # (frame, x0, y0, x1, y1 in sheet pixels, bar).
 PATCH = {"sola": [(0, 330, 50, 480, 210, 34), (1, 760, 60, 940, 205, 34)]}
@@ -145,6 +147,14 @@ def figure_parts(alpha, left, right):
     return np.isin(parts, list(keep)) & solid
 
 
+def fan(lines, touch):
+    """Opens `lines` (nearest the cell edge first) where a clipped part may continue: line d reaches d + 3 px past the
+    pixels of the figure on the edge, so growth fans out from the cut and never runs along the edge into the backdrop."""
+    where = np.nonzero(touch)[0]
+    for d, line in enumerate(lines):
+        for at in where: line[max(0, at - d - 3):at + d + 4] = True
+
+
 def cut(name):
     sheet = Image.open(f"{HERE}/{name}.jpg").convert("RGB"); old = Image.open(f"{HERE}/cutouts-v1/{name}.webp").convert("RGBA")
     cw = old.width // 3; frames = [old.crop((i * cw, 0, (i + 1) * cw, OLD_CELL)) for i in range(3)]
@@ -176,9 +186,9 @@ def cut(name):
         # A side grows only where the old cell cut the figure (at least 2 px of it on that edge).
         allowed = np.zeros_like(inside)
         skip = NO_GROW.get((name, i), "")
-        if kept[:, 0].sum() >= 2 and "l" not in skip: allowed[:, :ox - x0] = True
-        if kept[:, -1].sum() >= 2 and "r" not in skip: allowed[:, ox - x0 + cw:] = True
-        if kept[0].sum() >= 2: allowed[:oy - y0] = True
+        if kept[:, 0].sum() >= 2 and "l" not in skip: fan(allowed[oy - y0:oy - y0 + OLD_CELL, :ox - x0][:, ::-1].T, kept[:, 0])
+        if kept[:, -1].sum() >= 2 and "r" not in skip: fan(allowed[oy - y0:oy - y0 + OLD_CELL, ox - x0 + cw:].T, kept[:, -1])
+        if kept[0].sum() >= 2: fan(allowed[:oy - y0, ox - x0:ox - x0 + cw][::-1], kept[0])
         patch = np.zeros_like(inside)
         for frame_index, px0, py0, px1, py1, patch_bar in PATCH.get(name, []):
             if frame_index != i: continue
@@ -196,6 +206,7 @@ def cut(name):
         old_rgb = np.zeros((y1 - y0, x1 - x0, 3), np.float32); old_rgb[inside] = rgba[..., :3].reshape(-1, 3)
         final_alpha = np.maximum(old_alpha, new_alpha)
         final_rgb = np.where(((old_alpha >= new_alpha) & (old_alpha > 0))[..., None], old_rgb, scaled[y0:y1, x0:x1])
+        if i == 1 and name in FACES_RIGHT: final_alpha, final_rgb = final_alpha[:, ::-1], final_rgb[:, ::-1]
         opaque = final_alpha > .4
         ys, xs = np.nonzero(opaque); top, bottom, left, right = ys.min(), ys.max(), xs.min(), xs.max()
         # Feet: the middle of what the body rests on (its lowest 5 percent).
