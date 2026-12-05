@@ -4,25 +4,27 @@ import { lightFigureMaterial } from "./figure-light";
 
 /**
  * Painted character cutouts (assets/source/concepts/characters-v2) drawn as camera-facing cards.
- * Each atlas holds three frames left to right: front, three-quarter (looking toward image-left) and back.
+ * Each atlas holds three equal cells left to right: front, three-quarter (looking toward image-left) and back. In every
+ * cell the feet are centred and rest on one baseline (assets/source/concepts/characters-v2/build_sprites.py), so a
+ * card stays put when it changes view or mirrors. The rows below are printed by that script.
  * `height` is the card height in world units; `aspect` is one frame's width over its height.
  */
 export const SPRITES: Record<string, { file: string; height: number; aspect: number }> = {
-  player: { file: "player", height: .7, aspect: .6656 },
-  "char-a": { file: "sola", height: .82, aspect: .6906 },
-  "char-b": { file: "pomu", height: .74, aspect: .7375 },
-  "char-c": { file: "selen", height: .8, aspect: .6188 },
-  "char-d": { file: "tors", height: .74, aspect: .7719 },
-  "resident-postman": { file: "wisp", height: .62, aspect: .8625 },
-  "resident-stage": { file: "garland", height: .72, aspect: .7688 },
-  "resident-tasting": { file: "hearth", height: .7, aspect: .7156 },
-  "resident-books": { file: "archive", height: .72, aspect: .675 },
-  "resident-workshop": { file: "anvil", height: .7, aspect: .7469 },
-  "resident-fisher": { file: "shore", height: .7, aspect: .7937 },
-  "resident-merchant": { file: "drifter", height: .7, aspect: .7719 },
-  "resident-villager-a": { file: "little-a", height: .56, aspect: .9187 },
-  "resident-villager-b": { file: "little-b", height: .58, aspect: .6469 },
-  demi: { file: "demi", height: .4, aspect: .7531 },
+  player: { file: "player", height: .715, aspect: .6850 },
+  "char-a": { file: "sola", height: .848, aspect: .6767 },
+  "char-b": { file: "pomu", height: .754, aspect: .7669 },
+  "char-c": { file: "selen", height: .818, aspect: .7462 },
+  "char-d": { file: "tors", height: .752, aspect: .8185 },
+  "resident-postman": { file: "wisp", height: .622, aspect: .9283 },
+  "resident-stage": { file: "garland", height: .725, aspect: .8447 },
+  "resident-tasting": { file: "hearth", height: .707, aspect: .7430 },
+  "resident-books": { file: "archive", height: .727, aspect: .7059 },
+  "resident-workshop": { file: "anvil", height: .696, aspect: .8553 },
+  "resident-fisher": { file: "shore", height: .702, aspect: .9034 },
+  "resident-merchant": { file: "drifter", height: .713, aspect: .9939 },
+  "resident-villager-a": { file: "little-a", height: .572, aspect: 1.0642 },
+  "resident-villager-b": { file: "little-b", height: .587, aspect: .7963 },
+  demi: { file: "demi", height: .403, aspect: .8261 },
 };
 
 // The fixed village camera sits on the +x+z diagonal.
