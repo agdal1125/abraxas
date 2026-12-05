@@ -5,8 +5,8 @@ film time t, so any still or frame range renders deterministically. The beat tim
 (heartbeats 2.2/4.0, cracks 5.8/7.1/8.4, bloom 9.4, ripples 11.4/12.6/13.8, Demi's chime 16.2, music swell from 10.0).
 
 Characters follow assets/source/concepts/characters-v2: the hatchling (player) is a pearl eggshell hood with a night-sky
-face and two star eyes, Demi is a plain white Maltese-Shih Tzu puppy with smooth porcelain-velvet forms (no fur clumps,
-no star pattern, no glow ring before the name reveal).
+face and two star eyes, Demi is a plain white Maltese-Shih Tzu puppy: fused soft forms under an opaque coat of short
+static hair (no glow, no star pattern, no glow ring before the name reveal).
 """
 import argparse
 import json
@@ -1020,10 +1020,11 @@ HERO_KEYS = [  # t, x, y
 ]
 
 DEMI_KEYS = [
-    (0.0, 0.55, 7.6),
-    (SHOT_DEMI - 0.2, 0.55, 7.6),
-    (DEMI_TOUCH - 0.35, 0.0, 2.0),
-    (DEMI_LEAD - 0.1, 0.0, 2.0),
+    (0.0, 0.5, 5.6),
+    (SHOT_DEMI - 0.7, 0.5, 5.6),
+    (DEMI_TOUCH - 0.35, 0.0, 2.12),
+    (DEMI_TOUCH + 0.4, 0.0, 2.12),
+    (DEMI_LEAD - 0.1, 0.0, 2.21),
     (DEMI_LEAD + 0.6, 0.06, 2.75),
     (SHOT_REVEAL, 0.14, 4.35),
     (DURATION + 1.0, 0.24, 9.6),
@@ -1252,65 +1253,271 @@ class Hatchling:
 
 
 # ---------------------------------------------------------------- Demi (characters-v2/demi): white Maltese-Shih Tzu puppy
+def blob(center, radii):
+    radii = (radii,) * 3 if np.ndim(radii) == 0 else radii
+    return np.asarray(center, dtype=float), np.asarray(radii, dtype=float)
+
+
+def chain(points, radii, step=0.01):
+    """Ellipsoids along a polyline with interpolated radii (scalars or xyz); fused() melts them into one smooth tube."""
+    points = [np.asarray(p, dtype=float) for p in points]
+    radii = [np.asarray(r, dtype=float) for r in radii]
+    out = []
+    for i, (a, b) in enumerate(zip(points, points[1:])):
+        n = max(1, int(np.linalg.norm(b - a) / step))
+        for k in range(n + (1 if i == len(points) - 2 else 0)):
+            out.append(blob(a + (b - a) * (k / n), mix(radii[i], radii[i + 1], k / n)))
+    return out
+
+
+def fused(name, blobs, material, parent, voxel, smooth=8):
+    """Melts overlapping ellipsoids into one closed surface: voxel remesh plus smoothing, applied once at build time."""
+    data = bmesh.new()
+    for c, r in blobs:
+        geom = bmesh.ops.create_uvsphere(data, u_segments=24, v_segments=12, radius=1.0)
+        for v in geom["verts"]:
+            v.co = Vector((v.co.x * r[0] + c[0], v.co.y * r[1] + c[1], v.co.z * r[2] + c[2]))
+    obj = from_bmesh(name, data, material, parent)
+    melt = obj.modifiers.new("Melt", "REMESH")
+    melt.mode = "VOXEL"
+    melt.voxel_size = voxel
+    melt.adaptivity = 0.0
+    soften = obj.modifiers.new("Soften", "SMOOTH")
+    soften.factor = 0.5
+    soften.iterations = smooth
+    mesh = bpy.data.meshes.new_from_object(obj.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    old = obj.data
+    obj.modifiers.clear()
+    obj.data = mesh
+    bpy.data.meshes.remove(old)
+    if not mesh.materials:
+        mesh.materials.append(material)
+    mesh.polygons.foreach_set("use_smooth", np.ones(len(mesh.polygons), dtype=bool))
+    return obj
+
+
+def fur(name, skin, material, length, flow, lift, density, seed, radius=0.0009):
+    """Static hair curves rooted on a fused skin, parented to the same pivot so the coat moves rigidly with it.
+
+    length(roots, normals) gives each strand's length in the pivot's frame (0 keeps a spot bare); strands lean from the
+    surface normal toward the tangential part of flow, so the coat lies down like a combed puppy coat. Seeded, so every
+    frame gets the same strands."""
+    mesh = skin.data
+    mesh.calc_loop_triangles()
+    co = np.zeros(len(mesh.vertices) * 3, dtype=np.float32)
+    mesh.vertices.foreach_get("co", co)
+    co = co.reshape(-1, 3).astype(float)
+    tri = np.zeros(len(mesh.loop_triangles) * 3, dtype=np.int32)
+    mesh.loop_triangles.foreach_get("vertices", tri)
+    tri = tri.reshape(-1, 3)
+    nor = np.zeros(len(mesh.loop_triangles) * 3, dtype=np.float32)
+    mesh.loop_triangles.foreach_get("normal", nor)
+    nor = nor.reshape(-1, 3).astype(float)
+    a, b, c = co[tri[:, 0]], co[tri[:, 1]], co[tri[:, 2]]
+    area = 0.5 * np.linalg.norm(np.cross(b - a, c - a), axis=1)
+    rng = np.random.default_rng(seed)
+    count = int(area.sum() * density)
+    pick = rng.choice(len(tri), count, p=area / area.sum())
+    u, v = rng.random(count), rng.random(count)
+    flip = u + v > 1
+    u[flip], v[flip] = 1 - u[flip], 1 - v[flip]
+    roots = a[pick] + (b[pick] - a[pick]) * u[:, None] + (c[pick] - a[pick]) * v[:, None]
+    normals = nor[pick]
+    lengths = length(roots, normals) * rng.uniform(0.85, 1.1, count)
+    twist = rng.uniform(-0.35, 0.35, count)
+    keep = lengths > 0.004
+    roots, normals, lengths, twist = roots[keep], normals[keep], lengths[keep], twist[keep]
+    flow = np.broadcast_to(np.asarray(flow(roots) if callable(flow) else flow, dtype=float), roots.shape)
+    tangent = flow - normals * np.sum(flow * normals, axis=1)[:, None]
+    spare = np.cross(normals, (0.0, 0.0, 1.0)) + np.cross(normals, (1.0, 0.0, 0.0)) * 0.01
+    weak = np.linalg.norm(tangent, axis=1) < 1e-3
+    tangent[weak] = spare[weak]
+    tangent /= np.linalg.norm(tangent, axis=1)[:, None]
+    side = np.cross(normals, tangent)
+    tangent = tangent * np.cos(twist)[:, None] + side * np.sin(twist)[:, None]
+    points = [roots - normals * 0.002]
+    for k in (1, 2, 3):
+        s = k / 3
+        d = normals * lift * (1.15 - s) + tangent * (0.35 + s)
+        d /= np.linalg.norm(d, axis=1)[:, None]
+        points.append(points[-1] + d * (lengths / 3)[:, None])
+    points = np.stack(points, axis=1)
+    curves = bpy.data.hair_curves.new(name)
+    curves.add_curves([4] * len(roots))
+    curves.position_data.foreach_set("vector", points.astype(np.float32).ravel())
+    widths = curves.attributes.new("radius", "FLOAT", "POINT")
+    widths.data.foreach_set("value", np.tile(np.array((1.0, 0.8, 0.5, 0.15), dtype=np.float32) * radius, len(roots)))
+    curves.materials.append(material)
+    obj = link(bpy.data.objects.new(name, curves))
+    obj.parent = skin.parent
+    return obj
+
+
+def near(points, centre, radius):
+    """0 at centre rising smoothly to 1 at radius; used to keep fur off the eyes, nose and mouth."""
+    d = np.linalg.norm(points - np.asarray(centre), axis=1)
+    u = np.clip(d / radius, 0.0, 1.0)
+    return u * u * (3 - 2 * u)
+
+
 class Demi:
-    """Smooth porcelain-velvet puppy: big round head, drooping ears, black bead eyes, button nose, curled tail."""
+    """Fluffy, opaque white puppy: big round head, long drooping ears, black bead eyes, button nose, curled plume tail.
+
+    Each rigid group (body, head, ears, legs, tail) is a few overlapping ellipsoids melted into one surface by a voxel
+    remesh, then coated with short static hair curves. Legs reach a planted paw by rotating (and slightly lengthening
+    or folding) at a hip buried deep in the body, so a paw on the ground stays put and no leg ever leaves the body."""
 
     SCALE = 0.95
-    HIP = np.array((0.0, -0.1, 0.1))
+    HIP = np.array((0.0, -0.1, 0.17))  # hind hips; rearing pivots here so the hind paws stay planted
+    HEAD = np.array((0.0, 0.11, 0.33))
+    LEGS = ((0.062, 0.095, 0.15, True), (-0.062, 0.095, 0.15, True), (0.066, -0.1, 0.17, False), (-0.066, -0.1, 0.17, False))
+    TROT = (0.0, 0.5, 0.5, 0.0)  # LF, RF, LH, RH phase offsets: diagonal pairs
+    GALLOP = (0.0, 0.12, 0.5, 0.62)  # front pair then hind pair, for the fast run in
+    REAR = 0.62  # body pitch on the hind legs at the nose touch
+    STEP = 1 / 96
+    FUR = 95000  # strands per square metre of skin (before SCALE)
 
     def __init__(self):
-        self.dist = distance_table(DEMI_KEYS)
-        white = principled("DemiPorcelain", "#FFF8F2", roughness=0.62, coat=0.08, coat_roughness=0.3, sheen=1.0, sheen_roughness=0.45,
-                           sheen_tint="#FFFFFF", subsurface=0.1, subsurface_scale=0.02, subsurface_radius=(1.0, 0.75, 0.6), emission="#FFF6EE", strength=0.06)
-        add_rim(white, "#FFEFD0", 0.8)
-        black = principled("DemiBead", "#0E0C14", roughness=0.08, coat=1.0, coat_roughness=0.02, specular=0.8)
-        nose = principled("DemiNose", "#17131C", roughness=0.25, coat=0.6)
-        pink = principled("DemiTongue", "#F08AA2", roughness=0.35, subsurface=0.3, subsurface_scale=0.02)
-        shine = emissive("DemiEyeShine", "#FFFFFF", 7.0)
+        skin = principled("DemiSkin", "#FBF8F6", roughness=0.85, sheen=0.4, sheen_roughness=0.5, sheen_tint="#FFFFFF")
+        coat = principled("DemiFur", "#FFFFFF", roughness=0.6, sheen=0.6, sheen_roughness=0.35, sheen_tint="#FFFFFF")
+        black = principled("DemiBead", "#0B0A10", roughness=0.1, coat=1.0, coat_roughness=0.03, specular=0.8)
+        nose = principled("DemiNose", "#141118", roughness=0.3, coat=0.5, coat_roughness=0.2)
+        pink = principled("DemiTongue", "#EE8BA0", roughness=0.4)
+        shine = emissive("DemiEyeShine", "#FFFFFF", 5.0)
 
         self.root = pivot("Demi")
         self.rig = pivot("DemiRig", self.root)
         self.rig.scale = (self.SCALE,) * 3
         self.body = pivot("DemiBody", self.rig, tuple(self.HIP))
         o = -self.HIP
+        down = np.array((0.0, -0.45, -1.0))
 
-        ellipsoid("DemiTrunk", o + (0.0, -0.02, 0.17), (0.12, 0.15, 0.105), white, self.body)
-        ellipsoid("DemiChest", o + (0.0, 0.06, 0.185), (0.112, 0.092, 0.105), white, self.body)
+        # Body: barrel trunk, deep chest, haunches and a neck ruff that rises into the head.
+        body = fused("DemiTorso", [
+            blob(o + (0.0, -0.01, 0.2), (0.105, 0.15, 0.097)),
+            blob(o + (0.0, 0.08, 0.215), (0.108, 0.09, 0.105)),
+            blob(o + (0.0, -0.1, 0.19), (0.098, 0.07, 0.088)),
+            blob(o + (0.0, 0.1, 0.29), (0.082, 0.07, 0.085)),
+        ], skin, self.body, 0.006)
+        fur("DemiTorsoFur", body, coat, lambda p, n: 0.03 + 0.012 * np.clip(-n[:, 2], 0, 1) + 0.008 * np.clip(n[:, 1], 0, 1),
+            down, 0.45, self.FUR, 11)
+
         self.legs = []
-        for lx, ly, front in ((0.07, 0.085, True), (-0.07, 0.085, True), (0.075, -0.11, False), (-0.075, -0.11, False)):
-            hip = pivot("DemiLeg", self.body, tuple(o + (lx, ly * 0.9, 0.1)))
-            ellipsoid("DemiLegPart", (0.0, 0.0, -0.035), (0.05, 0.055, 0.06), white, hip, 20, 10)
-            ellipsoid("DemiPawPad", (0.0, 0.014, -0.072), (0.056, 0.066, 0.03), white, hip, 20, 10)
-            self.legs.append((hip, front, lx))
-        self.tail = pivot("DemiTail", self.body, tuple(o + (0.0, -0.15, 0.22)))
-        ellipsoid("DemiTailPlume", (0.0, -0.025, 0.075), (0.068, 0.08, 0.1), white, self.tail, 24, 12)
-        ellipsoid("DemiTailCurl", (0.0, 0.03, 0.15), (0.062, 0.085, 0.058), white, self.tail, 24, 12)
+        for i, (lx, ly, hz, front) in enumerate(self.LEGS):
+            hip = pivot("DemiLeg", self.body, tuple(o + (lx, ly, hz)))
+            parts = chain([(0.0, 0.0, 0.03), (0.0, 0.0, -hz + 0.04)], (0.044, 0.037))
+            parts.append(blob((0.0, 0.012, -hz + 0.025), (0.044, 0.054, 0.026)))
+            if not front:
+                parts.append(blob((0.0, -0.012, -0.03), (0.046, 0.06, 0.07)))
+            leg = fused("DemiLegPart", parts, skin, hip, 0.005, 6)
+            fur("DemiLegFur", leg, coat, lambda p, n, hz=hz: np.where(n[:, 2] < -0.4, 0.0, np.where(p[:, 2] < -hz + 0.035, 0.012, 0.024)), (0.0, 0.0, -1.0), 0.5, self.FUR, 20 + i)
+            self.legs.append((hip, front, hz, i))
 
-        self.head = pivot("DemiHead", self.body, tuple(o + (0.0, 0.08, 0.27)))
-        hc = np.array((0.0, 0.03, 0.13))
-        hr = np.array((0.2, 0.17, 0.175))
-        ellipsoid("DemiSkull", hc, hr, white, self.head, 48, 24)
+        self.tail = pivot("DemiTail", self.body, tuple(o + (0.0, -0.17, 0.27)))
+        tail = fused("DemiTailPlume", chain([(0.0, 0.0, -0.01), (0.0, -0.03, 0.07), (0.0, 0.0, 0.13), (0.0, 0.06, 0.15), (0.0, 0.09, 0.12)],
+                                             (0.045, 0.05, 0.05, 0.042, 0.03)), skin, self.tail, 0.005)
+        fur("DemiTailFur", tail, coat, lambda p, n: np.full(len(p), 0.042), (0.0, 0.3, -1.0), 0.6, self.FUR, 30)
+
+        # Head: big round skull with puffy cheeks and a short muzzle; face fur kept short around eyes, nose and mouth.
+        self.head = pivot("DemiHead", self.body, tuple(o + self.HEAD))
+        hc = np.array((0.0, 0.03, 0.135))
+        hr = np.array((0.19, 0.165, 0.172))
+        nose_at = hc + (0.0, 0.205, -0.04)
+        mouth_at = hc + (0.0, 0.182, -0.1)
+        eyes = []
         for sign in (1, -1):
-            ellipsoid("DemiCheek", hc + (sign * 0.095, 0.085, -0.068), (0.09, 0.075, 0.07), white, self.head, 24, 12)
-        ellipsoid("DemiMuzzle", hc + (0.0, 0.142, -0.05), (0.072, 0.06, 0.055), white, self.head, 24, 12)
-        ellipsoid("DemiNoseBead", hc + (0.0, 0.2, -0.026), (0.028, 0.018, 0.021), nose, self.head, 16, 8)
-        ellipsoid("DemiTongueTip", hc + (0.0, 0.18, -0.104), (0.021, 0.014, 0.014), pink, self.head, 16, 8)
-        for sign in (1, -1):
-            d = np.array((sign * 0.46, 0.84, 0.28))
-            spot = surface_point(hc, hr, d)
+            d = np.array((sign * 0.42, 0.85, 0.16))
+            eyes.append((surface_point(hc, hr, d), d / np.linalg.norm(d)))
+        head = fused("DemiSkull", [
+            blob(hc, hr),
+            blob(hc + (0.085, 0.08, -0.068), (0.088, 0.078, 0.072)),
+            blob(hc + (-0.085, 0.08, -0.068), (0.088, 0.078, 0.072)),
+            blob(hc + (0.0, 0.142, -0.062), (0.068, 0.064, 0.055)),
+        ], skin, self.head, 0.005)
+
+        def face_fur(p, n):
+            base = 0.028 + 0.01 * np.clip(-n[:, 2], 0, 1) - 0.014 * np.clip(n[:, 1], 0, 1) * np.clip((p[:, 1] - hc[1]) / hr[1], 0, 1)
+            bare = near(p, nose_at, 0.055) * near(p, mouth_at, 0.04) * near(p, eyes[0][0], 0.058) * near(p, eyes[1][0], 0.058)
+            return base * bare
+
+        fur("DemiFaceFur", head, coat, face_fur, lambda p: np.column_stack(((p[:, 0] - hc[0]) * 2.0, (p[:, 1] - hc[1]) * 0.6 - 0.08, np.full(len(p), -0.12))),
+            0.5, self.FUR, 40)
+        ellipsoid("DemiNoseBead", nose_at, (0.029, 0.02, 0.021), nose, self.head, 16, 8)
+        ellipsoid("DemiTongueTip", mouth_at + (0.0, 0.004, -0.004), (0.021, 0.013, 0.012), pink, self.head, 16, 8)
+        for spot, d in eyes:
             eye = pivot("DemiEye", self.head, tuple(spot))
-            orient_to(eye, d / np.linalg.norm(d))
-            ellipsoid("DemiEyeBead", (0.0, -0.004, 0.0), (0.038, 0.022, 0.04), black, eye, 20, 10)
-            dot = ellipsoid("DemiEyeShine", (-0.012, 0.018, 0.015), (0.009, 0.003, 0.009), shine, eye, 8, 6)
+            orient_to(eye, d)
+            ellipsoid("DemiEyeBead", (0.0, 0.0, 0.0), (0.041, 0.032, 0.043), black, eye, 20, 10)
+            dot = ellipsoid("DemiEyeShine", (-0.013, 0.03, 0.016), (0.009, 0.003, 0.009), shine, eye, 8, 6)
             no_shadow(dot)
+
         self.ears = []
         for sign in (1, -1):
-            # Long, wide drooping ear hugging the side of the head and framing the face down past the chin.
-            ear = pivot("DemiEar", self.head, tuple(hc + (sign * 0.155, 0.0, 0.09)))
-            ellipsoid("DemiEarTop", (sign * 0.02, 0.0, -0.04), (0.055, 0.095, 0.085), white, ear, 24, 12)
-            ellipsoid("DemiEarDrop", (sign * 0.055, 0.012, -0.17), (0.065, 0.105, 0.13), white, ear, 24, 12)
+            # Long, wide drooping ear hanging from the top of the head and framing the face down past the chin.
+            ear = pivot("DemiEar", self.head, tuple(hc + (sign * 0.15, -0.015, 0.1)))
+            flap = fused("DemiEarFlap", chain([(sign * 0.03, 0.0, 0.0), (sign * 0.055, 0.0, -0.1), (sign * 0.05, 0.01, -0.2), (sign * 0.045, 0.015, -0.27)],
+                                              ((0.04, 0.06, 0.05), (0.042, 0.075, 0.06), (0.04, 0.072, 0.06), (0.032, 0.055, 0.045))), skin, ear, 0.005, 10)
+            fur(f"DemiEarFur{sign}", flap, coat, lambda p, n: np.full(len(p), 0.045), (sign * 0.15, 0.0, -1.0), 0.3, self.FUR, 50 + sign)
             self.ears.append((ear, sign))
-        self.objects = descendants(self.root)
+
+        # Soft key from the camera side, light-linked to Demi alone: the moon sits behind it in this shot, and the
+        # coat should read as plain white fur instead of borrowing a glow. Nothing else in the scene receives it.
+        receivers = bpy.data.collections.new("DemiKeyReceivers")
+        blockers = bpy.data.collections.new("DemiKeyBlockers")  # skins only: the key lights the coat without fur self-shadow
+        for obj in descendants(self.root):
+            receivers.objects.link(obj)
+            if obj.type == "MESH":
+                blockers.objects.link(obj)
+        self.key = link(bpy.data.objects.new("DemiKey", bpy.data.lights.new("DemiKey", "SUN")))
+        self.key.data.energy = 2.6
+        self.key.data.angle = math.radians(35.0)
+        self.key.data.color = linear("#FFF4EA")
+        self.key.rotation_mode = "QUATERNION"
+        self.key.rotation_quaternion = Vector((-0.6, -0.45, 0.65)).normalized().to_track_quat("Z", "Y")
+        self.key.light_linking.receiver_collection = receivers
+        self.key.light_linking.blocker_collection = blockers
+        self.objects = descendants(self.root) + [self.key]
+        self._gait_table()
+
+    # ------------------------------------------------------------ motion
+    @staticmethod
+    def heading(t):
+        """Yaw that faces the travel direction, eased from the run toward the child, then the spin round to lead."""
+        x, y = place(DEMI_KEYS, t)
+        ahead = place(DEMI_KEYS, t + 0.15) - np.array((x, y))
+        travel = math.atan2(-ahead[0], ahead[1]) % math.tau if np.linalg.norm(ahead) > 1e-3 else math.pi
+        if t < DEMI_LEAD - 0.1:
+            return mix(travel, math.pi, ease(DEMI_TOUCH - 0.65, DEMI_TOUCH - 0.35, t))
+        lead = travel if travel > math.pi else travel + math.tau
+        return mix(math.pi, lead, ease(DEMI_LEAD - 0.1, DEMI_LEAD + 0.35, t))
+
+    def _gait_table(self):
+        # Gait phase is integrated from ground speed (plus spin), with a stride that lengthens as Demi speeds up; it
+        # runs backwards while Demi backs off the child, so stance paws still stay planted.
+        times = np.arange(0.0, DURATION + 1.0, self.STEP)
+        points = np.array([place(DEMI_KEYS, x) for x in times])
+        yaws = np.array([self.heading(x) for x in times])
+        steps = np.diff(points, axis=0)
+        moved = np.concatenate(([0.0], np.linalg.norm(steps, axis=1)))
+        facing = np.sign(np.sum(steps * np.column_stack((-np.sin(yaws[1:]), np.cos(yaws[1:]))), axis=1))
+        turned = np.concatenate(([0.0], np.abs(np.diff(yaws))))
+        speed = moved / self.STEP
+        travel = moved + 0.12 * turned
+        phase = np.cumsum((moved * np.concatenate(([1.0], facing)) + 0.12 * turned) / (0.2 + 0.16 * speed))
+        effort = np.convolve(travel / self.STEP, np.ones(9) / 9, mode="same")
+        smooth_speed = np.convolve(speed, np.ones(9) / 9, mode="same")
+        self.phase = lambda t: float(np.interp(t, times, phase))
+        self.effort = lambda t: float(np.interp(t, times, effort))
+        self.speed = lambda t: float(np.interp(t, times, smooth_speed))
+
+    @staticmethod
+    def paw_offset(p, stride, duty, trot):
+        """Paw position (forward offset, lift) in the body frame over one gait cycle p in [0, 1)."""
+        reach = min(stride * duty / 2, 0.07) * trot
+        if p < duty:
+            return reach * (1 - 2 * p / duty), 0.0
+        u = (p - duty) / (1 - duty)
+        return reach * (2 * (u * u * (3 - 2 * u)) - 1), 0.03 * math.sin(math.pi * u) * trot
 
     def update(self, t):
         visible = t >= SHOT_DEMI - 0.3
@@ -1318,37 +1525,53 @@ class Demi:
         if not visible:
             return
         x, y = place(DEMI_KEYS, t)
-        ahead = place(DEMI_KEYS, t + 0.15) - np.array((x, y))
         self.root.location = (x, y, ground(y))
-        # Faces the hatchling while approaching, spins round to lead the way.
-        if t < DEMI_TOUCH - 0.4 and np.linalg.norm(ahead) > 1e-3:
-            yaw = math.atan2(-ahead[0], ahead[1]) % math.tau
-        elif t < DEMI_LEAD - 0.1:
-            yaw = math.pi
-        else:
-            yaw = mix(math.pi, math.tau, ease(DEMI_LEAD - 0.1, DEMI_LEAD + 0.35, t))
-        self.root.rotation_euler = (0.0, 0.0, yaw)
+        self.root.rotation_euler = (0.0, 0.0, self.heading(t))
 
-        dist = self.dist(t)
-        speed = (self.dist(t + 0.05) - self.dist(t - 0.05)) / 0.1
-        trot = clamp(speed / 0.9)
-        phase = dist / 0.2 * math.pi
+        speed = self.speed(t)
+        trot = clamp(self.effort(t) / 0.4)
+        gallop = ease(2.2, 3.2, speed)
+        phase = self.phase(t)
+        stride = 0.2 + 0.16 * speed
+        duty = mix(0.55, 0.42, gallop)
         rear = float(track(t, [(DEMI_TOUCH - 0.45, 0.0), (DEMI_TOUCH - 0.12, 1.0), (DEMI_TOUCH + 0.55, 1.0), (DEMI_TOUCH + 0.95, 0.0)]))
         hop = float(track(t, [(DEMI_LEAD + 0.75, 0.0), (DEMI_LEAD + 0.95, 1.0), (DEMI_LEAD + 1.15, 0.0)]))
-        self.rig.location = (0.0, 0.0, 0.012 * abs(math.sin(phase)) * trot + 0.05 * hop)
-        self.body.rotation_euler = (0.5 * rear + 0.03 * math.sin(phase * 2) * trot, 0.0, 0.0)
+        boop = float(track(t, [(DEMI_TOUCH - 0.2, 0.0), (DEMI_TOUCH, 1.0), (DEMI_TOUCH + 0.3, 0.0)]))
+
+        cycle = math.tau * phase
+        bob = (0.008 + 0.014 * gallop) * abs(math.sin(cycle)) * trot * (1 - rear)
+        lift = bob + 0.05 * hop
+        self.rig.location = (0.0, 0.0, lift)
+        rock = (0.03 + 0.05 * gallop) * math.sin(cycle) * trot * (1 - rear)
+        pitch = self.REAR * rear + rock
+        self.body.rotation_euler = (pitch, 0.0, 0.0)
         breathe = 0.008 * math.sin(t * 3.1)
-        self.head.rotation_euler = (-0.42 * rear + 0.08 * trot * math.sin(phase * 2) + breathe, 0.0, 0.16 * math.sin(t * 1.3) * (1 - rear) + 0.25 * rear * math.sin(clamp((t - DEMI_TOUCH) / 0.7) * math.pi))
-        for hip, front, lx in self.legs:
-            diagonal = (front and lx > 0) or (not front and lx < 0)
-            swing = math.sin(phase + (0.0 if diagonal else math.pi)) * 0.6 * trot
-            tuck = -0.9 * rear if front else 0.25 * rear
-            hip.rotation_euler = (swing + tuck, 0.0, 0.0)
+        nuzzle = 0.22 * rear * math.sin(clamp((t - DEMI_TOUCH) / 0.7) * math.pi)
+        self.head.location = tuple(-self.HIP + self.HEAD + (0.0, 0.036 * boop, 0.0))
+        self.head.rotation_euler = (-0.75 * self.REAR * rear - 0.6 * rock + breathe, 0.0, 0.14 * math.sin(t * 1.3) * (1 - rear) + nuzzle)
+
+        # Legs: aim each rigid leg from its buried hip at a planted or swinging paw on the ground.
+        ground_z = -lift / self.SCALE
+        rot = Matrix.Rotation(pitch, 3, "X")
+        offsets = mix(np.array(self.TROT), np.array(self.GALLOP), gallop)
+        for hip, front, hz, i in self.legs:
+            fwd, up = self.paw_offset((phase + offsets[i]) % 1.0, stride, duty, trot)
+            rest = Vector(self.LEGS[i][:3])
+            at_hip = Vector(self.HIP) + rot @ (rest - Vector(self.HIP))
+            local = rot.transposed() @ (Vector((rest.x, rest.y + fwd, ground_z + up)) - at_hip)
+            angle = math.atan2(local.y, -local.z)
+            reach = clamp(local.length / hz, 0.82, 1.06)
+            if front:
+                # On the hind legs the front paws fold in under the chest.
+                angle = mix(angle, -self.REAR - 0.25, rear)
+                reach = mix(reach, 0.84, rear)
+            hip.rotation_euler = (angle, 0.0, 0.0)
+            hip.scale = (1.0, 1.0, reach)
         wag = math.sin(t * (14.0 if t > DEMI_TOUCH - 0.3 else 6.0)) * (0.5 if t > DEMI_TOUCH - 0.3 else 0.22)
         self.tail.rotation_euler = (0.0, wag, 0.0)
         for ear, sign in self.ears:
-            flop = 0.12 * math.sin(phase * 2 + 0.6) * trot + 0.18 * rear
-            ear.rotation_euler = (flop, -sign * (0.05 + 0.1 * hop), 0.0)
+            flop = 0.1 * math.sin(cycle * 2 + 0.6) * trot + 0.15 * rear
+            ear.rotation_euler = (flop, -sign * (0.04 + 0.1 * hop), 0.0)
 
 
 class Greeting:
