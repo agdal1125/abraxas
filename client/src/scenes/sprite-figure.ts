@@ -47,17 +47,21 @@ export function loadSpriteTexture(key: string): Promise<THREE.Texture> {
 
 export type FigureState = "idle" | "walk" | "talk";
 
-const TURN_SECONDS = .2;
-const LEAN = .07;
+const LEAN = .045;
+const FRONT_EDGE = .3 * Math.PI, BACK_EDGE = .7 * Math.PI, EDGE_HOLD = .04 * Math.PI;
+// A new view stays for at least this long, and the card takes one small step as it turns.
+const VIEW_REST = .12, STEP_SECONDS = .16, STEP_HOP = .02;
 const reducedMotion = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Squash for a change of facing, with progress 0..1. The card narrows to about 60 percent and stretches a little taller
- * (a quick pivot on its feet) and springs back; the painted view swaps at the narrowest point, so no card visibly flips.
+ * Painted view (0 front, 1 three-quarter, 2 back) for a facing relative to the camera, in radians with 0 toward the camera.
+ * The view on show holds a little past each boundary, so a heading that wobbles on one does not flip the card back and forth.
  */
-export function turnSquash(progress: number): { x: number; y: number; swapped: boolean } {
-  const p = THREE.MathUtils.clamp(progress, 0, 1), pivot = Math.sin(Math.PI * p);
-  return { x: 1 - .4 * pivot + .05 * Math.sin(2 * Math.PI * p) * p, y: 1 + .07 * pivot, swapped: p >= .5 };
+export function pickView(relative: number, current: number): number {
+  const turn = Math.abs(relative);
+  const front = current === FRONT ? FRONT_EDGE + EDGE_HOLD : FRONT_EDGE - EDGE_HOLD;
+  const back = current === BACK ? BACK_EDGE - EDGE_HOLD : BACK_EDGE + EDGE_HOLD;
+  return turn < front ? FRONT : turn > back ? BACK : SIDE;
 }
 
 /**
@@ -78,8 +82,6 @@ export class SpriteFigure {
   /** Extra screen tilt (radians) and hop (world units) a caller can add, such as Demi's gestures. */
   tilt = 0;
   hop = 0;
-  /** 1 keeps the full height; Demi sits a little lower. */
-  crouch = 1;
   private state: FigureState = "idle";
   private time = Math.random() * 10;
   private pace = 1;
@@ -88,9 +90,9 @@ export class SpriteFigure {
   /** Screen side of whoever this card is listening to or talking with: -1 left .. 1 right, 0 for nobody. */
   private attention = 0;
   private attentionNow = 0;
-  /** The first update picks the view without a squash, so a card does not pivot as it spawns. */
+  /** Seconds since the painted view last changed while on show. */
+  private sinceView = Infinity;
   private placed = false;
-  private turning: { time: number; frame: number; mirrored: boolean; swapped: boolean } | null = null;
 
   constructor(readonly key: string, texture: THREE.Texture = new THREE.Texture()) {
     const sprite = SPRITES[key];
@@ -122,57 +124,44 @@ export class SpriteFigure {
   attend(side: number): void { this.attention = THREE.MathUtils.clamp(side, -1, 1); }
 
   update(dt: number): void {
-    this.time += dt;
+    this.time += dt; this.sinceView += dt;
     const still = reducedMotion();
     // Turn the card toward the camera whatever way the owner faces, and pick the painted view that matches that facing.
     const facing = this.object.parent?.rotation.y ?? 0;
     this.object.rotation.y = CAMERA_YAW - facing;
-    const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW)), turn = Math.abs(relative);
+    const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW));
     // relative > 0 means the owner looks toward screen-right; the painted three-quarter view looks left, so it is mirrored.
-    const frame = turn < .3 * Math.PI ? FRONT : turn > .7 * Math.PI ? BACK : SIDE, mirrored = frame === SIDE && relative > 0;
-    this.face(frame, mirrored, still);
-    this.placed = true;
-    let squashX = 1, squashY = 1;
-    if (this.turning) {
-      this.turning.time += dt;
-      const squash = turnSquash(this.turning.time / TURN_SECONDS);
-      if (squash.swapped && !this.turning.swapped) { this.turning.swapped = true; this.setFrame(this.turning.frame, this.turning.mirrored); }
-      squashX = squash.x; squashY = squash.y;
-      if (this.turning.time >= TURN_SECONDS) this.turning = null;
+    const view = pickView(relative, this.frame), mirrored = view === SIDE && relative > 0;
+    if ((view !== this.frame || mirrored !== this.mirrored) && (!this.placed || still || this.sinceView >= VIEW_REST)) {
+      this.setFrame(view, mirrored);
+      // A card that just appeared does not step; one already on show does.
+      if (this.placed) this.sinceView = 0;
     }
+    this.placed = true;
 
+    // The painting is never squeezed: the card only lifts, tilts about its feet, and breathes by one percent of its height.
     const t = this.time, mesh = this.mesh, walking = this.state === "walk";
-    let bob = 0, sway = 0, stretch = 1, lean = 0;
+    let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
+      if (this.sinceView < STEP_SECONDS) lift += Math.sin(Math.PI * this.sinceView / STEP_SECONDS) * STEP_HOP;
       if (walking) {
         const stride = t * 11 * this.pace;
-        bob = Math.abs(Math.sin(stride)) * .035; sway = Math.sin(stride) * .06; stretch = 1 + Math.cos(stride * 2) * .02;
+        lift += Math.abs(Math.sin(stride)) * .03; sway = Math.sin(stride) * .035;
       } else if (this.state === "talk") {
-        stretch = 1 + Math.abs(Math.sin(t * 8)) * .035; sway = Math.sin(t * 4) * .03;
+        lift += Math.abs(Math.sin(t * 7)) * .012; sway = Math.sin(t * 3.5) * .02;
       } else {
-        // Breathing: about a 1.5 percent swell on a 3.3 second cycle, rooted at the feet.
-        stretch = 1 + Math.sin(t * 1.9) * .015;
+        breath = 1 + Math.sin(t * 1.9) * .01;
       }
       // Lean into the walk toward the side of the screen the card is moving to, and toward whoever it is talking with.
       this.attentionNow += (this.attention - this.attentionNow) * Math.min(1, dt * 6);
       lean = leanTilt(walking ? Math.sin(relative) : 0, this.attentionNow);
     }
-    mesh.position.y = bob + this.hop;
+    mesh.position.y = lift + this.hop;
     mesh.rotation.z = sway + lean + this.tilt;
-    mesh.scale.set(CARD_NARROW * squashX / Math.sqrt(stretch), squashY * stretch * this.crouch, 1);
-  }
-
-  /** Switches to the painted view for the current facing: at once when still or first drawn, otherwise through a short squash. */
-  private face(frame: number, mirrored: boolean, still: boolean): void {
-    const shown = frame === SIDE ? frame === this.frame && mirrored === this.mirrored : frame === this.frame;
-    if (this.turning) { this.turning.frame = frame; this.turning.mirrored = mirrored; return; }
-    if (shown) return;
-    if (still || !this.placed) { this.setFrame(frame, mirrored); return; }
-    this.turning = { time: 0, frame, mirrored, swapped: false };
+    mesh.scale.set(CARD_NARROW, breath, 1);
   }
 
   private setFrame(frame: number, mirrored: boolean): void {
-    if (frame === SIDE ? frame === this.frame && mirrored === this.mirrored : frame === this.frame) return;
     this.frame = frame; this.mirrored = frame === SIDE && mirrored;
     const uv = this.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
     // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right.

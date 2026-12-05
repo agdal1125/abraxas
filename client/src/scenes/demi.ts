@@ -11,8 +11,6 @@ export function whitenPlayer(_object: THREE.Object3D): void {
   // Intentional identity: player.glb now carries its final cosmic COLOR_0 palette directly.
 }
 
-// Sitting folds the puppy a little lower on its card.
-const SIT_CROUCH = .9;
 const SPARK_LIFE = 1.1;
 // Faces the fixed village camera, which sits on the +x+z diagonal.
 const CAMERA_YAW = Math.PI / 4;
@@ -85,7 +83,6 @@ export class Demi {
     if (mode === this.mode) return;
     this.mode = mode; this.object.visible = mode !== "hidden";
     this.trail = []; this.last = { ...position };
-    this.figure.crouch = mode === "sit" || mode === "gate" ? SIT_CROUCH : 1;
   }
 
   update(position: Vec2, dt: number): void {
@@ -128,14 +125,14 @@ export class Demi {
   private perform(gesture: DemiGesture, dt: number): void {
     const figure = this.figure, ease = Math.min(1, dt * 10);
     if (gesture === "pet") {
-      // Happy little hops with a wiggle.
+      // Happy little hops, rocking once per hop.
       figure.hop = Math.abs(Math.sin(this.time * 9)) * .04;
-      figure.tilt = Math.sin(this.time * 18) * .08;
+      figure.tilt = Math.sin(this.time * 9) * .05;
     } else if (gesture === "sniff") {
-      figure.tilt += (-.16 + Math.sin(this.time * 14) * .03 - figure.tilt) * ease;
+      figure.tilt += (-.09 + Math.sin(this.time * 7) * .015 - figure.tilt) * ease;
       figure.hop -= figure.hop * ease;
     } else {
-      figure.tilt += (.22 - figure.tilt) * ease;
+      figure.tilt += (.1 - figure.tilt) * ease;
       figure.hop -= figure.hop * ease;
     }
   }
