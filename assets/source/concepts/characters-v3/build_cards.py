@@ -28,6 +28,10 @@ TARGET_PX_PER_UNIT = 420.0
 WORLD_HEIGHT_SCALE = 1.04
 # Per-character world height adjustment when a 3D guide silhouette overshoots canon relative scale (demi's curled tail).
 WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84}
+# Optional frame remapping when a generated 4-frame walk strip has a flawed passing frame (e.g. player side frame 4 turned right).
+WALK_FRAME_ORDER: dict[tuple[str, str], tuple[int, int, int, int]] = {
+    ("player", "side"): (0, 1, 2, 1),
+}
 MAX_CELL_H = 384
 PAD = 3
 MIN_SPECK_AREA = 30
@@ -282,11 +286,11 @@ def step_back(idle: dict, side: int) -> dict:
     return dict(idle, rgb=rgb, alpha=alpha)
 
 
-def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float) -> list[dict]:
+def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float, frame_order: tuple[int, int, int, int] = (0, 1, 2, 3)) -> list[dict]:
     """Keys and normalizes a 4-frame walk strip to match the standing `idle` cell's scale and white balance."""
     raw = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
     rgb, alpha = key_green_screen(raw)
-    figures = split_figures(alpha, 4)
+    figures = [split_figures(alpha, 4)[i] for i in frame_order]
 
     gain = np.clip(bright(idle["rgb"], idle["alpha"]) / bright(rgb, alpha), 0.85, 1.15)
     rgb = np.clip(rgb * gain, 0.0, 255.0)
@@ -327,7 +331,8 @@ def walk_rows(char_dir: str, char_id: str, idle_cells: list[dict], guides: dict,
     for idx, view in enumerate(WALK_VIEWS):
         if paths[view]:
             g_idle_h = guide_views[guide_view_names[idx]]["height_px"]
-            columns.append(process_walk_strip(paths[view], idle_cells[idx], guide_walks.get(view), g_idle_h, target_scale_from_guide))
+            order = WALK_FRAME_ORDER.get((char_id, view), (0, 1, 2, 3))
+            columns.append(process_walk_strip(paths[view], idle_cells[idx], guide_walks.get(view), g_idle_h, target_scale_from_guide, order))
         elif view == "back":
             columns.append([step_back(idle_cells[idx], 0), idle_cells[idx], step_back(idle_cells[idx], 1), idle_cells[idx]])
         else:

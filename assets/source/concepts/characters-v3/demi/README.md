@@ -25,3 +25,9 @@ Visual inspection & observed flaws:
 ## walk-front / walk-side / walk-back
 
 - Not yet generated (blocked by HTTP 429 quota exhaustion during `sola` retry; reset wait `3h23m55s`). Reference files `guide-walk-front.png`, `guide-walk-side.png`, `guide-walk-back.png` are staged in this folder.
+
+## Walk-Cycle Strips (2026-12-06, Antigravity `image-generator` / `gemini-4-neon-high`, 1 attempt each)
+
+- **`walk-front.png`** (cropped top row of `demi_walk_front_1796549606642.jpg`, placed on 1376x768 `#00FF00` PNG): References `guides/demi-walk-front.png` + `demi.jpg` (left view). Generator emitted two identical rows of 4 puppies; top row (y=0..374) was cleanly cropped onto pure `#00FF00` — all 4 trot frames (alternating front paws + raised passing poses) match `demi.jpg` identically.
+- **`walk-side.jpg`** (`demi_walk_side_sheet_1796549672817.jpg`, 1376x768 JPEG): References `guides/demi-walk-side.png` + `demi.jpg` (middle left-facing 3/4 view). Single row of 4 frames with crisp diagonal trot alternation, identical pure-white fluffy fur, clean `#00FF00` background.
+- **`walk-back.jpg`** (`demi_walk_back_sheet_1796549739440.jpg`, 1376x768 JPEG): References `guides/demi-walk-back.png` + `demi.jpg` (right back view). Single row of 4 frames with clear alternating hind-paw lifts and subtle paw pads, pure white fur, clean `#00FF00` background.
