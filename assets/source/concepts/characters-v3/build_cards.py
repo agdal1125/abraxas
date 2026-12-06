@@ -121,7 +121,7 @@ def key_green_screen(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     border = np.zeros(excess.shape, bool)
     border[0, :] = border[-1, :] = True
     border[:, 0] = border[:, -1] = True
-    seeds = (border & (excess >= 75.0)) | (excess >= 125.0)
+    seeds = (border & (excess >= 75.0)) | (excess >= 90.0)
 
     # Flood-fill only through pixels well above natural green characters' max excess (~45).
     comp, _ = label_components(excess >= 62.0)

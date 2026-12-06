@@ -3,9 +3,9 @@ import { assetUrl } from "../asset-url";
 import { lightFigureMaterial } from "./figure-light";
 
 /**
- * Painted character cutouts (assets/source/concepts/characters-v2) drawn as camera-facing cards.
+ * Camera-matched (35 deg) painted character cutouts (assets/source/concepts/characters-v3) drawn as camera-facing cards.
  * Each atlas holds three equal columns left to right: front, three-quarter (looking toward image-left) and back. In every
- * cell the feet are centred and stand on one line (assets/source/concepts/characters-v2/build_sprites.py), so a
+ * cell the feet are centred and stand on one line (assets/source/concepts/characters-v3/build_cards.py), so a
  * card stays put when it changes view or mirrors. The rows below are printed by that script.
  * `height` is the card height in world units; `aspect` is one cell's width over its height.
  * An atlas with `walk` has five rows: the standing figure, then the four frames of a walk cycle. `sole` is the share of
@@ -14,18 +14,18 @@ import { lightFigureMaterial } from "./figure-light";
 export const SPRITES: Record<string, { file: string; height: number; aspect: number; walk?: { sole: number } }> = {
   player: { file: "player", height: .743, aspect: .6533, walk: { sole: .0367 } },
   "char-a": { file: "sola", height: .820, aspect: .6465 },
-  "char-b": { file: "pomu", height: .754, aspect: .7669 },
-  "char-c": { file: "selen", height: .818, aspect: .7462 },
-  "char-d": { file: "tors", height: .752, aspect: .8185 },
-  "resident-postman": { file: "wisp", height: .622, aspect: .9283 },
-  "resident-stage": { file: "garland", height: .725, aspect: .8447 },
-  "resident-tasting": { file: "hearth", height: .707, aspect: .7430 },
-  "resident-books": { file: "archive", height: .727, aspect: .7059 },
-  "resident-workshop": { file: "anvil", height: .696, aspect: .8553 },
-  "resident-fisher": { file: "shore", height: .702, aspect: .9034 },
-  "resident-merchant": { file: "drifter", height: .713, aspect: .9939 },
-  "resident-villager-a": { file: "little-a", height: .572, aspect: 1.0642 },
-  "resident-villager-b": { file: "little-b", height: .587, aspect: .7963 },
+  "char-b": { file: "pomu", height: .770, aspect: .7717 },
+  "char-c": { file: "selen", height: .765, aspect: .7573 },
+  "char-d": { file: "tors", height: .785, aspect: .7823 },
+  "resident-postman": { file: "wisp", height: .565, aspect: .8860 },
+  "resident-stage": { file: "garland", height: .683, aspect: .8188 },
+  "resident-tasting": { file: "hearth", height: .636, aspect: .7471 },
+  "resident-books": { file: "archive", height: .723, aspect: .7260 },
+  "resident-workshop": { file: "anvil", height: .683, aspect: .7536 },
+  "resident-fisher": { file: "shore", height: .718, aspect: .9172 },
+  "resident-merchant": { file: "drifter", height: .716, aspect: .8997 },
+  "resident-villager-a": { file: "little-a", height: .565, aspect: .8509 },
+  "resident-villager-b": { file: "little-b", height: .617, aspect: .6667 },
   demi: { file: "demi", height: .443, aspect: 1.0423, walk: { sole: .0516 } },
 };
 
