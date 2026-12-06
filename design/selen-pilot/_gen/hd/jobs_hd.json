@@ -1,0 +1,57 @@
+[
+ {
+  "id": "hd_f0_d45",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, a small brass celestial monocle with a tiny hanging charm over her right eye, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Front view, facing the viewer.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f0_mask.png",
+  "denoise": 0.45,
+  "seeds": [
+   3,
+   17
+  ]
+ },
+ {
+  "id": "hd_f0_d60",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, a small brass celestial monocle with a tiny hanging charm over her right eye, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Front view, facing the viewer.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f0_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   3,
+   17
+  ]
+ },
+ {
+  "id": "hd_f1_d45",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, a small brass celestial monocle with a tiny hanging charm over her right eye, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Three-quarter view, body and head turned to the viewer's left.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f1_mask.png",
+  "denoise": 0.45,
+  "seeds": [
+   3,
+   17
+  ]
+ },
+ {
+  "id": "hd_f1_d60",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, a small brass celestial monocle with a tiny hanging charm over her right eye, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Three-quarter view, body and head turned to the viewer's left.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f1_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   3,
+   17
+  ]
+ },
+ {
+  "id": "hd_f2_d45",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, a small brass celestial monocle with a tiny hanging charm over her right eye, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Back view, seen from behind, the tail hanging to the right, face not visible.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\hd_f2_mask.png",
+  "denoise": 0.45,
+  "seeds": [
+   3,
+   17
+  ]
+ }
+]

@@ -1,0 +1,14 @@
+[
+ {
+  "id": "f1_mcb",
+  "prompt": "Close-up portrait of the face of Selen, a slender elegant violet fox god. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Three-quarter view, head turned to the viewer's left. Her mouth is open in a cheerful talking smile, a small open mouth with a little pink tongue visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\mc\\f1_mcb_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\mc\\f1_mcb_mask.png",
+  "denoise": 0.85,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

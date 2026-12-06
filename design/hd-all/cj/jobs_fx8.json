@@ -1,0 +1,81 @@
+[
+ {
+  "id": "hearth_f1_bowl2",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Held in its stubby wings: a small round shallow smooth polished gold bowl with a raised gold rim, its outer surface smooth and unbroken, holding four rounded soft pink-violet crystal seeds with smooth glossy rounded tops, each seed sitting in a thin gold cup; a small pink pearl on the front of the bowl. No cracks, no glowing lines on the bowl, no gold crumbs, no faceted gems. Soft warm glow.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f1_bowl2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f1_bowl2_mask.png",
+  "denoise": 0.66,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "sola_f2_rear",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Back view, seen from behind, face not visible. Back view, seen from behind. Seen from behind: under the short fluffy cream tail there is only plain smooth soft fur, one even rounded rump with no details; the two hind legs stand apart and the space between them shows the plain light grey background. Cute plush toy anatomy, nothing between the legs.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f2_rear_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f2_rear_mask.png",
+  "denoise": 0.85,
+  "seeds": [
+   5,
+   23,
+   41,
+   77
+  ]
+ },
+ {
+  "id": "shore_f0_drop",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Hanging from the tip of the wooden rod by a short thin line: one single smooth clear water droplet, a simple symmetric teardrop shape, pointed at the top and round and full at the bottom, glassy translucent pale blue with one soft white highlight, a clean smooth outline against the plain light grey background, no ripples, no wisps, no streaks, no torn edges.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f0_drop_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f0_drop_mask.png",
+  "denoise": 0.82,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "shore_f2_drop",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Back view, seen from behind, face not visible. Back view, seen from behind. Hanging from the tip of the wooden rod by a short thin line: one single smooth clear water droplet, a simple symmetric teardrop shape, pointed at the top and round and full at the bottom, glassy translucent pale blue with one soft white highlight, a clean smooth outline against the plain light grey background, no ripples, no wisps, no streaks, no torn edges.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f2_drop_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f2_drop_mask.png",
+  "denoise": 0.82,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "drifter_f0_roll2",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Behind the right shoulder stands one long straight rolled parchment map: a single straight smooth cylinder of cream parchment from top to bottom, a neat rolled spiral end on top, wrapped around the middle by one teal cloth band, one clean single outline against the plain light grey background, nothing sticking out of it.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_roll2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_roll2_mask.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "drifter_f1_roll2",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Behind the shell stands one long straight rolled parchment map: a single straight smooth cylinder of cream parchment, a neat rounded rolled end at the bottom, wrapped around the middle by one teal cloth band, one clean single outline against the plain light grey background, nothing sticking out of it, no hooks, no loose cords.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_roll2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_roll2_mask.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ }
+]

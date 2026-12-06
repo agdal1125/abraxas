@@ -1,0 +1,74 @@
+[
+ {
+  "id": "little-b_f0_talk",
+  "prompt": "Character art of a Little Sprite, a tiny floating jellyfish spirit shaped like a mist-blue water droplet (#7FA0C2), translucent soft body with two little ear-like frills on top, short wavy tentacles below, a simple cute face with dot eyes. Simple, small, background villager, hovering. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-b_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-b_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "little-b_f1_talk",
+  "prompt": "Character art of a Little Sprite, a tiny floating jellyfish spirit shaped like a mist-blue water droplet (#7FA0C2), translucent soft body with two little ear-like frills on top, short wavy tentacles below, a simple cute face with dot eyes. Simple, small, background villager, hovering. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-b_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-b_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "little-a_f0_talk",
+  "prompt": "Character art of a Little Sprite, a tiny round dormouse spirit curled like a seed, soft sage-green fur (#8FA89B), a little sprout with two leaves growing from the top of its head, tiny paws, sleepy content eyes. Simple, small, background villager. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-a_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-a_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "little-a_f1_talk",
+  "prompt": "Character art of a Little Sprite, a tiny round dormouse spirit curled like a seed, soft sage-green fur (#8FA89B), a little sprout with two leaves growing from the top of its head, tiny paws, sleepy content eyes. Simple, small, background villager. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-a_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-a_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "hearth_f0_talk",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "hearth_f1_talk",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

@@ -1,0 +1,46 @@
+[
+ {
+  "id": "f0_eyes",
+  "prompt": "Full body front-facing character art of Selen, a slender violet fox god with long ears, silver crescent-moon forehead mark and a brass monocle lens. Polished stylized 3D animated-film look, velvety matte fur. No hair, no bangs, no eyelashes, no text. Her eyes are gently closed in a soft blink, closed eyelids as smooth curved lines.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\src_f0.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_f0_eyes.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "f0_mouth",
+  "prompt": "Full body front-facing character art of Selen, a slender violet fox god with long ears, silver crescent-moon forehead mark and a brass monocle lens. Polished stylized 3D animated-film look, velvety matte fur. No hair, no bangs, no eyelashes, no text. Her mouth is open as if speaking, a small open mouth showing a little pink inside.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\src_f0.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_f0_mouth.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "f1_eyes",
+  "prompt": "Full body front-facing character art of Selen, a slender violet fox god with long ears, silver crescent-moon forehead mark and a brass monocle lens. Polished stylized 3D animated-film look, velvety matte fur. No hair, no bangs, no eyelashes, no text. Her eyes are gently closed in a soft blink, closed eyelids as smooth curved lines.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\src_f1.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_f1_eyes.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "f1_mouth",
+  "prompt": "Full body front-facing character art of Selen, a slender violet fox god with long ears, silver crescent-moon forehead mark and a brass monocle lens. Polished stylized 3D animated-film look, velvety matte fur. No hair, no bangs, no eyelashes, no text. Her mouth is open as if speaking, a small open mouth showing a little pink inside.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\src_f1.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_f1_mouth.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

@@ -1,0 +1,28 @@
+[
+ {
+  "id": "sola_f0_pennant2",
+  "prompt": "Soft glossy 3D cartoon render, pastel storybook game art, light background. Close-up of an orange glowing antler branch. Tied to the antler tip with a red knot, a thin dotted golden chain hangs down and holds a small swallowtail pennant flag woven from deep purple-blue starry cloth with a tiny gold constellation pattern: the flag widens away from the chain and its free end splits into two clean pointed tails of equal length, like the letter V cut into its end. Flat cloth, no creature.",
+  "neg": "face, eyes, mouth, head, deer, fawn, animal, character, creature, fur, ears, text",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f0_pennant2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f0_pennant2_mask.png",
+  "denoise": 0.85,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "little-a_f1_paw",
+  "prompt": "Character art of a Little Sprite, a tiny round dormouse spirit curled like a seed, soft sage-green fur (#8FA89B), a little sprout with two leaves growing from the top of its head, tiny paws, sleepy content eyes. Simple, small, background villager. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The small pink front paw rests against the chest and is tucked into the soft sage-green fur of the arm: a few green fur strands curl over the wrist, the paw has a rounded end, no hard edge between paw and arm.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-a_f1_paw_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\little-a_f1_paw_mask.png",
+  "denoise": 0.55,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ }
+]

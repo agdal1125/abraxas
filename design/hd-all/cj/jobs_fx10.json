@@ -1,0 +1,80 @@
+[
+ {
+  "id": "shore_f1_drop",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Hanging from the tip of the wooden rod by a short thin line: one single smooth clear water droplet, a simple symmetric teardrop shape, pointed at the top and round and full at the bottom, glassy translucent pale blue with one soft white highlight, a clean smooth outline against the plain light grey background, no ripples, no wisps, no streaks, no torn edges.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f1_drop_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f1_drop_mask.png",
+  "denoise": 0.82,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "tors_f2_bell",
+  "prompt": "Character art of Tors, the clockwork-time tortoise god. A sturdy, stocky little tortoise standing on four thick legs, skin in muted stone grey-blue (#7A8B99), carrying a large faceted shell of teal crystal (#14B8A6) and aged bronze plates, the shell engraved with constellation lines and slowly turning brass clockwork gear rings and a tiny bronze bell hanging from its rim, two small blunt rock horns on the head, calm narrow steady eyes, holding a small bronze forging hammer. Stoic, patient, reliable craftsman mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Back view, seen from behind, face not visible. Back view, seen from behind. Seen from behind: a small polished brass bell hangs from the lower edge of the shell on a short cord at the left side, a clear bell shape with a flared rim and a small round clapper, the same as the brass bell on the right side.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f2_bell_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f2_bell_mask.png",
+  "denoise": 0.85,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "tors_f2_tail",
+  "prompt": "Character art of Tors, the clockwork-time tortoise god. A sturdy, stocky little tortoise standing on four thick legs, skin in muted stone grey-blue (#7A8B99), carrying a large faceted shell of teal crystal (#14B8A6) and aged bronze plates, the shell engraved with constellation lines and slowly turning brass clockwork gear rings and a tiny bronze bell hanging from its rim, two small blunt rock horns on the head, calm narrow steady eyes, holding a small bronze forging hammer. Stoic, patient, reliable craftsman mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Back view, seen from behind, face not visible. Back view, seen from behind. Seen from behind: only a very short small pointed turtle tail tip peeks out from under the shell rim between the legs, grey scaly skin the same tone as the legs, the rest is shadow under the shell.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f2_tail_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f2_tail_mask.png",
+  "denoise": 0.85,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "sola_f0_pennant",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Tied to the antler on golden threads hangs a small swallowtail pennant woven from purple-blue constellation light with tiny gold stars: one flag that widens and then splits at its free end into two clean pointed swallowtail tails of equal length, like the letter V cut into its end.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f0_pennant_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f0_pennant_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "sola_f1_pennant",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The swallowtail pennant of purple-blue constellation light streams to the right; its upper tail tapers smoothly to a clean sharp point, nothing cut off.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f1_pennant_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f1_pennant_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "drifter_f1_roll2",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Behind the shell stands one long straight rolled parchment map: a single straight smooth cylinder of cream parchment, a neat rounded rolled end at the bottom, wrapped around the middle by one teal cloth band, one clean single outline against the plain light grey background, nothing sticking out of it, no hooks, no loose cords.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_roll2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_roll2_mask.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ }
+]

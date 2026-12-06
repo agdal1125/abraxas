@@ -1,0 +1,13 @@
+[
+ {
+  "id": "f0_legsrc",
+  "prompt": "Selen, a slender violet fox god with deep night-violet fur and a starry night-sky tail. Polished stylized 3D animated-film look, velvety matte fur. No hair, no text. Close view of the fox's dark violet furry leg, plain fur, no objects in front of it.",
+  "neg": "worst quality, blurry, extra legs, extra arms, hands, tablet, stone, text, human, hair",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\r6\\f0_legsrc_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\r6\\f0_legsrc_mask.png",
+  "denoise": 1.0,
+  "seeds": [
+   5
+  ]
+ }
+]

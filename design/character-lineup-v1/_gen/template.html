@@ -1,0 +1,68 @@
+<title>Abraxas 캐릭터 라인업</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, hushed and dreamy
+   IDEA a starlit casting book for the sanctuary's residents
+   PICTURE a lineup strip of every front view, then each turnaround sheet
+   COLOUR night #17142B ground, slate #F5F2FA ink, star gold #FFE082 accent, lavender #9E8FC7 rules
+   TYPE Gowun Batang display + Noto Sans KR text
+   LAYOUT title + art rules on top, full-width lineup strip, then grouped cards (2 columns ≥900px, 1 on phone) */
+:root{color-scheme:dark;--bg:#17142B;--bg2:#221C3E;--ink:#F5F2FA;--soft:#C9C0E6;--line:#4B3F72;--gold:#FFE082}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip;margin:0}
+.band{padding-block:clamp(28px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header.band{background:linear-gradient(180deg,#1E1B38 0%,#2C2352 60%,#4B3F72 100%);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 3rem)}
+h1,h2,h3{font-family:"Gowun Batang",serif;font-weight:700;letter-spacing:-.02em;line-height:1.1;margin:0}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:6px}
+.lede{max-width:66ch;color:var(--soft);margin:14px 0 0;font-size:17px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:12px;margin-top:28px}
+.rules div{background:rgb(23 20 43/.55);border:1px solid var(--line);padding:14px 16px;border-radius:8px}
+.rules b{display:block;color:var(--gold);margin-bottom:4px}
+.rules p{margin:0;color:var(--soft);font-size:15px}
+.pal{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.pal span{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);background:rgb(23 20 43/.55);padding:4px 10px 4px 4px;border-radius:20px}
+.pal i{width:22px;height:22px;border-radius:50%;border:1px solid rgb(255 255 255/.25)}
+.strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:8px;margin-top:8px}
+.fr{flex:0 0 auto;width:clamp(104px,11vw,150px);scroll-snap-align:start;text-decoration:none;color:var(--ink);text-align:center}
+.fr img{width:100%;height:auto;border-radius:10px;display:block;border:1px solid var(--line)}
+.fr span{display:block;font-size:14px;margin-top:6px}
+.fr:hover img,.fr:focus-visible img{border-color:var(--gold)}
+.sec{border-top:1px solid var(--line)}
+.sec>.wrap>p{color:var(--soft);margin:0 0 22px;max-width:70ch}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:22px}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card>img{width:100%;height:auto;display:block;aspect-ratio:1344/768;object-fit:cover}
+.txt{padding:16px 18px 18px}
+h3{font-size:24px}
+h3 small{font:400 14px "Noto Sans KR",sans-serif;color:var(--soft);margin-left:6px;letter-spacing:0}
+.role{margin:4px 0 10px;color:var(--gold);font-size:15px}
+.sws{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-bottom:10px}
+.sw{width:18px;height:18px;border-radius:50%;border:1px solid rgb(255 255 255/.3)}
+.sws code{font-size:13px;color:var(--soft);margin-right:6px}
+dl{margin:0;display:grid;grid-template-columns:auto 1fr;gap:6px 12px;font-size:15px}
+dt{color:var(--soft);white-space:nowrap}
+dd{margin:0}
+@media(min-width:1100px){.big{grid-column:span 1}}
+footer{color:var(--soft);font-size:14px}
+footer code{color:var(--ink)}
+</style>
+<header class="band"><div class="wrap">
+<h1>Abraxas 캐릭터 라인업</h1>
+<p class="lede">경계의 성소에 사는 15명의 새 디자인입니다. 신수 넷, 주인공 별아이, 정령 아홉, 그리고 오프닝 영상 그대로의 흰 강아지 데미. 모두 같은 빛과 색 규칙으로 묶었습니다.</p>
+<div class="rules">
+<div><b>한 장의 그림책 같은 3D</b><p>둥근 치비 비율, 벨벳 같은 털과 도자기 질감, 속에서 은은히 새어 나오는 빛.</p></div>
+<div><b>별실 한 가닥</b><p>신수와 정령은 몸 어딘가에 금빛 별자리 선(#FFE082)을 지닌다. 데미만 예외라 더 눈에 띈다.</p></div>
+<div><b>실루엣으로 구분</b><p>위로 뻗는 솔라, 둥근 포무, 뾰족한 셀렌, 낮고 넓은 토르스. 그림자만 봐도 누군지 안다.</p></div>
+<div><b>사람 흔적 0</b><p>살색 피부, 머리카락, 성별 단서, 옷 없음. 소품은 존재의 일부처럼 붙어 있다.</p></div>
+</div>
+<div class="pal"><span><i style="background:#1E1B38"></i>성운 남보라 #1E1B38</span><span><i style="background:#4B3F72"></i>황혼 라벤더 #4B3F72</span><span><i style="background:#8B6FA8"></i>여명 산호보라 #8B6FA8</span><span><i style="background:#4A7C89"></i>거울 수면 #4A7C89</span><span><i style="background:#F5F2FA"></i>성운 석판 #F5F2FA</span><span><i style="background:#FFE082"></i>별빛 금 #FFE082</span></div>
+</div></header>
+<section class="band" aria-label="전체 라인업"><div class="wrap"><h2>한눈에 보기</h2><div class="strip">{{STRIP}}</div></div></section>
+<section class="band sec"><div class="wrap"><h2>주인공과 데미</h2><p>주인공은 '빈 밤하늘' 얼굴로 누구든 될 수 있는 존재, 데미는 이 꿈 같은 세계에서 유일하게 평범한 흰 강아지라 가장 따뜻한 기준점이 됩니다.</p><div class="grid">{{LEADS}}</div></div></section>
+<section class="band sec"><div class="wrap"><h2>주역 신수 넷</h2><p>각자 대표색 하나가 몸 전체를 이끌고, 소품(깃발·꿈씨앗·서판·망치)이 에피소드의 일과 바로 이어집니다.</p><div class="grid">{{GODS}}</div></div></section>
+<section class="band sec"><div class="wrap"><h2>성소의 정령 아홉</h2><p>신수보다 작고 단순하게. 심부름 정령은 자기 신수의 색 온도를 따르고, 배경 정령은 채도를 낮춰 장면을 시끄럽게 하지 않습니다.</p><div class="grid">{{SPIRITS}}</div></div></section>
+<footer class="band sec"><div class="wrap"><p>PC의 ComfyUI(MOSS-Image)로 만든 컨셉 시안입니다. 원본과 생성 설정은 <code>design/character-lineup-v1/</code>에 있고, 게임 코드와 에셋은 건드리지 않았습니다.</p></div></footer>

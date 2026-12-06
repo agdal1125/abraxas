@@ -1,0 +1,13 @@
+[
+ {
+  "id": "f1_eyes3",
+  "prompt": "Character art of Selen, a slender violet fox god with long ears, big round violet eyes with soft full eyelids, silver crescent-moon forehead mark and a brass monocle. Polished stylized 3D animated-film look, velvety matte fur. No hair, no bangs, no eyelashes, no text. Her eyes are gently closed in a soft blink, closed eyelids as smooth curved lines.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\face\\src3_f1.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\face\\mask2_f1_eyes.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

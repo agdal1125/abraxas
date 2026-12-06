@@ -1,0 +1,14 @@
+[
+ {
+  "id": "garland_f1_cheek",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The far cheek outline beside the far eye is one smooth clean curve of soft green fur against the plain background, no dark line and no stray eyelash outside the eye.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f1_cheek_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f1_cheek_mask.png",
+  "denoise": 0.55,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

@@ -1,0 +1,98 @@
+[
+ {
+  "id": "archive_f1_jaw",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The far cheek and jaw is one smooth rounded outline of soft pink-cream fur against the plain light grey background, no holes, no grey lines, no jagged pixels; the thin whiskers start inside the cheek fur.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_jaw_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_jaw_mask.png",
+  "denoise": 0.55,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "archive_f2_antlerL",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Back view, seen from behind, face not visible. Back view, seen from behind. Two small twig antlers of smooth warm reddish-brown wood: each is one clean simple branching twig with rounded tips, evenly shaded, crisp clean outline against the plain light grey background. No flat red pieces, no translucent ghost branches.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f2_antlerL_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f2_antlerL_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "archive_f2_antlerR",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Back view, seen from behind, face not visible. Back view, seen from behind. Two small twig antlers of smooth warm reddish-brown wood: each is one clean simple branching twig with rounded tips, evenly shaded, crisp clean outline against the plain light grey background. No flat red pieces, no pale cut tips.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f2_antlerR_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f2_antlerR_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f0_roll",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. A rolled parchment map scroll and a rolled teal cloth are tied onto the shell bundle with brown cords; each roll is one clean cylinder with a single crisp outline against the plain light grey background, no doubled or ghost outlines, no stray loops, no flat painted blocks.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_roll_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_roll_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f1_roll",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. A rolled parchment map scroll and a rolled teal cloth are tied onto the shell bundle with brown cords; each roll is one clean cylinder with a single crisp outline against the plain light grey background, no doubled or ghost outlines, no stray loops, no flat painted blocks.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_roll_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_roll_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f1_face",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The far side of the face beside the far eye is smooth soft wine-plum skin; the head outline is one clean smooth curve just outside the eye, the eye sits fully inside the face, no grey smear, no seam.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_face_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_face_mask.png",
+  "denoise": 0.5,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "demi_f0_talk_B",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is clearly open, the lower jaw dropped a little, a small round open mouth with a dark inside and the pink tongue resting at the bottom of it, no teeth showing, the same gentle expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_talk_mask.png",
+  "denoise": 0.85,
+  "seeds": [
+   41,
+   77
+  ]
+ },
+ {
+  "id": "demi_f1_talk_B",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is clearly open, the lower jaw dropped a little, a small round open mouth with a dark inside and the pink tongue resting at the bottom of it, no teeth showing, the same gentle expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_talk_mask.png",
+  "denoise": 0.85,
+  "seeds": [
+   41,
+   77
+  ]
+ }
+]

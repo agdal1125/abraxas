@@ -1,0 +1,26 @@
+[
+ {
+  "id": "wisp_f0_talk",
+  "prompt": "Character art of the Threshold Wisp, a guardian spirit. A small floating stone statue shaped like a round owl that is also a bell, periwinkle blue stone (#6E8EF5) with pale moon-white patterns (#E8EEFF), a warm lantern light glowing inside its hollow belly, a small bell clapper dangling beneath it, little folded stone wings, big round friendly eyes, a playful mischievous grin. Hovering above the ground. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the little beak and the mouth around it are now closed into a small gentle closed smile with no dark opening, the same friendly expression as before, the eyes unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\wisp_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\wisp_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "wisp_f1_talk",
+  "prompt": "Character art of the Threshold Wisp, a guardian spirit. A small floating stone statue shaped like a round owl that is also a bell, periwinkle blue stone (#6E8EF5) with pale moon-white patterns (#E8EEFF), a warm lantern light glowing inside its hollow belly, a small bell clapper dangling beneath it, little folded stone wings, big round friendly eyes, a playful mischievous grin. Hovering above the ground. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the little beak and the mouth around it are now closed into a small gentle closed smile with no dark opening, the same friendly expression as before, the eyes unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\wisp_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\wisp_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

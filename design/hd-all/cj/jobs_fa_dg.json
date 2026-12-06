@@ -1,0 +1,98 @@
+[
+ {
+  "id": "drifter_f0_blink",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_blink_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f0_talk",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f1_blink",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_blink_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f1_talk",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "garland_f0_blink",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f0_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f0_blink_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "garland_f0_talk",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f0_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "garland_f1_blink",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f1_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f1_blink_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "garland_f1_talk",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\garland_f1_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

@@ -1,0 +1,48 @@
+[
+ {
+  "id": "anvil_f0_blink",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_blink_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   5
+  ]
+ },
+ {
+  "id": "anvil_f0_talk",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "anvil_f1_blink",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_blink_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   5
+  ]
+ },
+ {
+  "id": "anvil_f1_talk",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

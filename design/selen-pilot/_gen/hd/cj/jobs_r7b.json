@@ -1,0 +1,26 @@
+[
+ {
+  "id": "f0_chestb",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright, big round glossy violet eyes with large round blue-violet irises and soft full upper eyelids, a gentle closed-mouth smile. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, lavender eye patches, small black nose, a silver crescent moon mark on the forehead, small gold star dots on the shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Front view, facing the viewer. Plain soft lilac chest fur with no constellation and no marks on the chest. In her right paw she holds a dark charcoal six-sided hexagonal stone tablet with crisp bevelled edges and a thin gold constellation engraving; her short furry violet fingers curl over its front edge. Her other paw hangs empty at her side: a slender furry violet paw with short soft rounded fingers. No monocle, no glasses.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f0_chestb_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f0_chestb_mask.png",
+  "denoise": 0.5,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "f1_chestb",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright, big round glossy violet eyes with large round blue-violet irises and soft full upper eyelids, a small gentle closed-mouth smile with a short thin mouth line. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, lavender eye patches, small black nose, a silver crescent moon mark on the forehead, small gold star dots on the shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Three-quarter view, head turned to the viewer's left; her far eye peeks just past the bridge of the muzzle. Plain soft lilac chest fur with no constellation and no marks on the chest. Clean smooth outline of her far ear and far cheek. Her near paw rests against her thigh: short furry violet fingers, clearly separated from the thigh by a soft rim light. No monocle, no glasses.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f1_chestb_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f1_chestb_mask.png",
+  "denoise": 0.5,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

@@ -1,0 +1,14 @@
+[
+ {
+  "id": "player_f1_cape",
+  "prompt": "Character art of the Star-Child, a small creature that just hatched from a cosmic egg. Its whole body is wrapped in a smooth pearl-white porcelain eggshell hood and short cape (#FAF5EE) with glowing gold crack lines along the rim (#F3D9A4), the hood has two small rounded bumps like soft animal ears. Inside the hood there is no skin: the face is a deep night sky (#241E38) full of tiny stars, with two big warm glowing starlight eyes (#FFF6D6), a soft lavender nebula core glowing in the middle of the chest (#C9B8F5), short stubby arms hidden under the cape, chubby little round feet. Curious, innocent, wonder-filled mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The bottom corner of the porcelain eggshell cape: smooth pearl-white shell with a thin glowing gold crack line along its torn rim; the inside lining glimpsed at the corner is clean warm gold-orange, no muddy brown, no red or green specks; crisp clean outline against the plain light grey background.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\player_f1_cape_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\player_f1_cape_mask.png",
+  "denoise": 0.55,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]
