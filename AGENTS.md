@@ -40,7 +40,7 @@
 | 현재 진행 상황, 다음 할 일 | `docs/memory/status.md` |
 | 겪어본 함정, 우회법 | `docs/memory/lessons.md` |
 | 날짜별 작업 기록 | `docs/devlog/YYYY-MM-DD.md` |
-| 아트 기준 | `docs/art/design-system.md`, `docs/art/immersion-policy.md`, 옛 기준 `docs/art/style-guide.md` |
+| 아트 기준 | `docs/art/art-bible.md`, `docs/art/design-system.md`, `docs/art/immersion-policy.md` (보관 `docs/art/archive/`) |
 | 출시 순서, 사람 결정 | `docs/roadmap/release-plan.md` |
 | 벤치마크 리서치 | `docs/research/` |
 | 심리 자문 기록 | `docs/psych/` |
