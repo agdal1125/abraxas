@@ -15,8 +15,8 @@ const REGROW_STEPS = 4;
 // the view, so a layer at its capacity spends it on screen rather than on a wide band around it. Items are tested at
 // their lifted point, which sits higher on screen than their base by lift * cos(35deg), so the margin up and down
 // adds that much.
-const MARGIN_ACROSS = .51;
-const MARGIN_UP = .39;
+const MARGIN_ACROSS = .76;
+const MARGIN_UP = .60;
 const HEIGHT_ON_SCREEN = Math.cos(THREE.MathUtils.degToRad(35));
 const hash = (cx: number, cz: number) => cx * 4099 + cz;
 
@@ -25,7 +25,7 @@ export function viewCells(camera: THREE.OrthographicCamera, point: THREE.Vector3
   let minX = Infinity, maxX = -Infinity, minZ = Infinity, maxZ = -Infinity;
   const direction = camera.getWorldDirection(new THREE.Vector3());
   for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const) {
-    point.set(sx * 1.2, sy * 1.2, 0).unproject(camera);
+    point.set(sx * 1.35, sy * 1.35, 0).unproject(camera);
     const t = -point.y / direction.y;
     minX = Math.min(minX, point.x + direction.x * t); maxX = Math.max(maxX, point.x + direction.x * t);
     minZ = Math.min(minZ, point.z + direction.z * t); maxZ = Math.max(maxZ, point.z + direction.z * t);
@@ -93,7 +93,7 @@ export class ScatterLayer {
     if (resized) this.steps = STEPS;
     this.lastX = camera.position.x; this.lastZ = camera.position.z; this.lastWidth = width; this.lastHeight = height; this.lastDensity = this.density;
     const { minX, maxX, minZ, maxZ } = viewCells(camera, this.point);
-    const limitX = 1 + Math.min(.12, 2 * MARGIN_ACROSS / width), limitY = 1 + Math.min(.2, 2 * (MARGIN_UP + this.lift * HEIGHT_ON_SCREEN) / height);
+    const limitX = 1 + Math.min(.22, 2 * MARGIN_ACROSS / width), limitY = 1 + Math.min(.30, 2 * (MARGIN_UP + this.lift * HEIGHT_ON_SCREEN) / height);
     // First pass: the items in view, up to a few rank steps past those drawn now, counted per step.
     const counts = this.counts.fill(0), scan = Math.min(STEPS, this.steps + REGROW_STEPS), perStep = STEPS / this.density;
     let seen = 0;

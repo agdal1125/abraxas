@@ -45,6 +45,7 @@ export class Demi {
   private spark = buildPetSpark();
   private sparkAge = SPARK_LIFE;
   private seen: Vec2 = { x: 0, z: 0 };
+  private following = false;
 
   constructor(position: Vec2) {
     this.object.add(this.figure.object, this.spark);
@@ -54,17 +55,17 @@ export class Demi {
   }
 
   reset(position: Vec2): void {
-    this.object.position.set(position.x, 0, position.z); this.last = { ...position }; this.trail = []; this.seen = { ...position };
+    this.object.position.set(position.x, 0, position.z); this.last = { ...position }; this.trail = []; this.seen = { ...position }; this.following = false;
   }
 
   // While held the village moves Demi directly, so the follow trail stays out of the way.
   hold(gesture: DemiGesture | null): void {
-    this.held = true; this.gesture = gesture;
+    this.held = true; this.gesture = gesture; this.following = false;
     if (gesture === "pet") this.sparkAge = 0;
   }
 
   release(position: Vec2): void {
-    this.held = false; this.gesture = null; this.trail = []; this.last = { ...position };
+    this.held = false; this.gesture = null; this.trail = []; this.last = { ...position }; this.following = false;
     // End the petting mote at once so it cannot linger over a measurement choice.
     this.sparkAge = SPARK_LIFE; this.spark.visible = false;
   }
@@ -72,7 +73,7 @@ export class Demi {
   walkTo(position: Vec2): void {
     const dx = position.x - this.object.position.x, dz = position.z - this.object.position.z;
     this.object.position.set(position.x, 0, position.z);
-    if (dx || dz) this.object.rotation.y = Math.atan2(dx, dz);
+    if (Math.hypot(dx, dz) >= .005) this.object.rotation.y = Math.atan2(dx, dz);
   }
 
   face(position: Vec2): void {
@@ -82,7 +83,7 @@ export class Demi {
   setMode(mode: DemiMode, position: Vec2): void {
     if (mode === this.mode) return;
     this.mode = mode; this.object.visible = mode !== "hidden";
-    this.trail = []; this.last = { ...position };
+    this.trail = []; this.last = { ...position }; this.following = false;
   }
 
   update(position: Vec2, dt: number): void {
@@ -99,11 +100,18 @@ export class Demi {
   private step(position: Vec2, dt: number): void {
     if (this.gesture) { this.perform(this.gesture, dt); return; }
     this.settle(dt);
-    if (this.mode !== "follow" || this.held) return;
+    if (this.mode !== "follow" || this.held) { this.following = false; return; }
     const distance = Math.hypot(position.x - this.last.x, position.z - this.last.z);
     if (distance > 2) { this.reset(position); return; }
     if (distance > .025) { this.trail.push({ ...position }); this.last = { ...position }; }
-    if (this.trail.length < 2 || Math.hypot(position.x - this.object.position.x, position.z - this.object.position.z) < .45) return;
+    const dist = Math.hypot(position.x - this.object.position.x, position.z - this.object.position.z);
+    if (this.trail.length < 2) { this.following = false; return; }
+    if (this.following) {
+      if (dist <= .36) { this.following = false; return; }
+    } else {
+      if (dist < .50) return;
+      this.following = true;
+    }
     let remaining = dt * 1.4;
     while (remaining > 0 && this.trail.length > 1) {
       const next = this.trail[0]!;
@@ -111,7 +119,8 @@ export class Demi {
       if (length < 1e-5) { this.trail.shift(); continue; }
       const step = Math.min(length, remaining);
       this.object.position.x += dx / length * step; this.object.position.z += dz / length * step;
-      this.object.rotation.y = Math.atan2(dx, dz); remaining -= step;
+      if (length >= .005) this.object.rotation.y = Math.atan2(dx, dz);
+      remaining -= step;
       if (step === length) this.trail.shift();
     }
   }

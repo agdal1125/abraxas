@@ -39,4 +39,39 @@ describe("autowalk", () => {
     for (let i = 0; i < 100 && state.status === "walking"; i++) state = followPath(state, { x: 3, z: 0 }, wall, bounds, .05);
     expect(state.status).toBe("blocked");
   });
+
+  it("produces a smooth non-zigzag path on open diagonal and off-axis routes", () => {
+    for (const target of [{ x: 3, z: 3 }, { x: 3, z: 1 }]) {
+      const start = { x: 0, z: 0 };
+      const path = findPath(start, target, [], bounds)!;
+      expect(path).not.toBeNull();
+      expect(path.length).toBeLessThanOrEqual(2);
+      const headings: number[] = [];
+      let prev = start;
+      for (const wp of path) {
+        headings.push(Math.atan2(wp.z - prev.z, wp.x - prev.x));
+        prev = wp;
+      }
+      for (let i = 1; i < headings.length; i++) {
+        const turn = Math.abs(Math.atan2(Math.sin(headings[i]! - headings[i - 1]!), Math.cos(headings[i]! - headings[i - 1]!)));
+        expect(turn).toBeLessThan(0.1);
+      }
+      expect(Math.hypot(path.at(-1)!.x - target.x, path.at(-1)!.z - target.z)).toBeLessThanOrEqual(.85);
+    }
+  });
+
+  it("carries leftover dt smoothly across reached waypoints in followPath", () => {
+    const target = { x: 2, z: 0 };
+    const state = {
+      position: { x: 0, z: 0 },
+      path: [{ x: .01, z: 0 }, { x: 2, z: 0 }],
+      best: Infinity,
+      stalled: 0,
+      status: "walking" as const,
+    };
+    const next = followPath(state, target, [], bounds, .05);
+    expect(next.status).toBe("walking");
+    expect(next.path).toEqual([{ x: 2, z: 0 }]);
+    expect(next.position.x).toBeCloseTo(.05 * 1.4, 5);
+  });
 });
