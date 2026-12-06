@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
+import { PATH_FIELD_RANGE, type PathField } from "./path-field";
 import { wind } from "./nature-wind";
 
 /**
@@ -73,66 +74,115 @@ const GLSL = /* glsl */`
 uniform vec2 uZonePos[${ZONE_COUNT}];
 uniform vec3 uZoneTint[${ZONE_COUNT}];
 uniform float uTime;
+uniform sampler2D uPathField;
+uniform vec2 uPathOrigin;
+uniform vec2 uPathSize;
+uniform float uPathRange;
+uniform vec3 uPathCenter;
+uniform vec3 uPathEdge;
+uniform vec3 uPathBase;
+uniform vec3 uMossBase;
 varying vec3 vFieldPos;
 `;
 
+const FALLBACK_PATH_TEX = (() => {
+  const tex = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
+  tex.unpackAlignment = 1;
+  tex.needsUpdate = true;
+  return tex;
+})();
+
+const PATH_CENTER_LINEAR = new THREE.Color("#E6D9C8");
+const PATH_EDGE_LINEAR = new THREE.Color("#D6C8DC");
+const PATH_BASE_LINEAR = new THREE.Color("#DECFC8");
+const MOSS_BASE_LINEAR = new THREE.Color("#557082");
+
 /**
- * Mottles the moss-colored part of the terrain: broad light and dark meadow patches, hard-edged facets in the
- * low-poly style, and the tint of the nearest zones. It runs in the terrain's own fragment shader, so it costs no
- * draw call and no texture.
+ * Mottles the moss-colored part of the terrain with organic broad/mid patches and zone tints, and replaces
+ * the per-triangle path mosaic with a smooth path-field gradient feathered into the moss.
+ * Runs in the terrain's own fragment shader, so it costs no extra draw call.
  */
-export function paintGround(terrain: THREE.Object3D, map: BiomeMap): void {
+export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: PathField): void {
   const pos = Array.from({ length: ZONE_COUNT }, (_, i) => new THREE.Vector2(map.anchors[i]?.x ?? 1e5, map.anchors[i]?.z ?? 1e5));
   const tint = Array.from({ length: ZONE_COUNT }, (_, i) => new THREE.Vector3(...(map.anchors[i]?.biome.tint ?? [0, 0, 0])));
+  const pathOrigin = pathField ? new THREE.Vector2(pathField.bounds.minX, pathField.bounds.minZ) : new THREE.Vector2(0, 0);
+  const pathSize = pathField ? new THREE.Vector2(pathField.bounds.maxX - pathField.bounds.minX, pathField.bounds.maxZ - pathField.bounds.minZ) : new THREE.Vector2(1, 1);
+  const pathTex = pathField?.texture ?? FALLBACK_PATH_TEX;
   const done = new Set<THREE.Material>();
   terrain.traverse(child => {
     if (!(child instanceof THREE.Mesh)) return;
     for (const material of Array.isArray(child.material) ? child.material : [child.material] as THREE.Material[]) {
       if (done.has(material) || !(material as THREE.MeshStandardMaterial).vertexColors) continue;
       done.add(material);
-      material.customProgramCacheKey = () => "nature-ground-glint";
+      material.customProgramCacheKey = () => "nature-ground-field";
       material.onBeforeCompile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
-        shader.uniforms.uZonePos = { value: pos }; shader.uniforms.uZoneTint = { value: tint }; shader.uniforms.uTime = wind.uTime;
+        shader.uniforms.uZonePos = { value: pos };
+        shader.uniforms.uZoneTint = { value: tint };
+        shader.uniforms.uTime = wind.uTime;
+        shader.uniforms.uPathField = { value: pathTex };
+        shader.uniforms.uPathOrigin = { value: pathOrigin };
+        shader.uniforms.uPathSize = { value: pathSize };
+        shader.uniforms.uPathRange = { value: PATH_FIELD_RANGE };
+        shader.uniforms.uPathCenter = { value: PATH_CENTER_LINEAR };
+        shader.uniforms.uPathEdge = { value: PATH_EDGE_LINEAR };
+        shader.uniforms.uPathBase = { value: PATH_BASE_LINEAR };
+        shader.uniforms.uMossBase = { value: MOSS_BASE_LINEAR };
         shader.vertexShader = shader.vertexShader
           .replace("#include <common>", `#include <common>\n${GLSL}`)
           .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFieldPos = (modelMatrix * vec4(transformed, 1.)).xyz;");
         shader.fragmentShader = shader.fragmentShader
           .replace("#include <common>", `#include <common>\n${GLSL}`)
           .replace("#include <color_fragment>", `#include <color_fragment>
+            float onTop = step(-.012, vFieldPos.y);
+            float sandy = smoothstep(.58, .63, (vColor.r + vColor.g + vColor.b) / 3.) * onTop;
+            vec2 pathUv = clamp((vFieldPos.xz - uPathOrigin) / uPathSize, 0., 1.);
+            float pathD = texture2D(uPathField, pathUv).r * uPathRange;
+            // Feather ~0.09 world units across the path edge (halfWidth=0.45 -> 0.20*0.45 = 0.09u).
+            float pathMask = (1. - smoothstep(.84, 1.04, pathD)) * onTop;
+            // Small aprons outside path segments (bakery/smithy) stay smooth instead of triangle mosaic.
+            float apronMask = sandy * (1. - pathMask) * smoothstep(1.12, 1.28, pathD);
             {
-              // Moss on the top surface only (the rule of groundCover in nature-grass.ts): star-sand paths and eggshell are
-              // too pale, and the lake and the cliff strata, which are just as dark and blue, lie below the surface.
-              float grassy = smoothstep(1.08, 1.22, max(vColor.g, vColor.b) / max(vColor.r, .01)) * (1. - smoothstep(.38, .46, max(vColor.r, max(vColor.g, vColor.b)))) * step(-.012, vFieldPos.y);
+              float grassy = smoothstep(1.08, 1.22, max(vColor.g, vColor.b) / max(vColor.r, .01)) * (1. - smoothstep(.38, .46, max(vColor.r, max(vColor.g, vColor.b)))) * onTop;
+              float mossArea = max(grassy, step(pathD, 1.35) * onTop);
+              // Replace sandy vertex colour inside road polygons with moss base so the path border feathers cleanly into moss.
+              vec3 mossInput = mix(diffuseColor.rgb, uMossBase, sandy * (1. - apronMask));
               vec2 p = vFieldPos.xz;
               float broad = sin(p.x * .21 + sin(p.y * .17) * 1.7) * sin(p.y * .19 - p.x * .08 + 1.3);
               float mid = sin(p.x * .62 + sin(p.y * .5) * 1.7) * sin(p.y * .58 - p.x * .24 + 2.1);
-              float facet = floor((sin(p.x * 1.45 + sin(p.y * 1.1) * 1.5) * sin(p.y * 1.3 - p.x * .6 + .4) * .5 + .5) * 3.) / 3.;
-              float lift = -.02 + broad * .08 + mid * .05 + (facet - .5) * .12;
+              float lift = -.02 + broad * .08 + mid * .05;
               vec3 zone = vec3(0.);
               float sum = 0.;
               for (int i = 0; i < ${ZONE_COUNT}; i++) {
-                vec2 d = p - uZonePos[i];
-                float w = exp(-dot(d, d) / ${(2 * SIGMA * SIGMA).toFixed(1)});
+                vec2 zd = p - uZonePos[i];
+                float w = exp(-dot(zd, zd) / ${(2 * SIGMA * SIGMA).toFixed(1)});
                 zone += w * uZoneTint[i]; sum += w;
               }
               zone /= max(sum, 1.);
-              vec3 shifted = diffuseColor.rgb * (1. + lift + zone);
+              vec3 shifted = mossInput * (1. + lift + zone);
               // Meadow patches lean teal in the light parts and lavender in the dark parts.
               shifted.g *= 1. + broad * .05; shifted.r *= 1. - broad * .06;
-              diffuseColor.rgb = mix(diffuseColor.rgb, shifted, grassy);
+              vec3 groundRgb = mix(diffuseColor.rgb, shifted, mossArea);
+
+              float pathWave = sin(p.x * .42 + sin(p.y * .31) * 1.4) * cos(p.y * .37 - p.x * .19 + .8);
+              vec3 pathCol = mix(uPathEdge, uPathCenter, 1. - smoothstep(.35, 1., pathD));
+              pathCol = mix(pathCol, uPathBase, .2 * (.5 + .5 * sin(p.x * .35 - p.y * .29)));
+              pathCol *= 1. + pathWave * .035;
+              vec3 apronCol = mix(uPathEdge, uPathBase, .5) * (1. + pathWave * .03);
+
+              groundRgb = mix(groundRgb, pathCol, pathMask);
+              diffuseColor.rgb = mix(groundRgb, apronCol, apronMask);
             }`)
           .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
             {
               // Star sand: a few grains of the pale paths catch the light and twinkle. Each 11 cm cell may hold one grain at
               // a fixed spot with its own rhythm; the time comes from the wind clock, so it stands still with reduced motion.
-              // The paths are the palest ground (mean about .65); stepping stones and moss stay at or below .6.
-              float sandy = smoothstep(.61, .63, (vColor.r + vColor.g + vColor.b) / 3.) * step(-.012, vFieldPos.y);
+              float pathGlow = clamp(pathMask + apronMask, 0., 1.);
               vec2 cell = floor(vFieldPos.xz * 9.);
               float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
               vec2 at = vec2(fract(h * 17.3), fract(h * 31.7)) * .5 + .25;
               float spot = 1. - smoothstep(.0, .16, length(fract(vFieldPos.xz * 9.) - at));
               float twinkle = pow(max(0., sin(uTime * (1.2 + h * 2.3) + h * 40.)), 6.);
-              totalEmissiveRadiance += vec3(1., .93, .78) * step(.9, h) * spot * sandy * (.25 + 1.2 * twinkle);
+              totalEmissiveRadiance += vec3(1., .93, .78) * step(.9, h) * spot * pathGlow * (.25 + 1.2 * twinkle);
             }`);
       };
       material.needsUpdate = true;

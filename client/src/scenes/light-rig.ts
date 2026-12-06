@@ -51,14 +51,14 @@ type MoodLook = {
 // The dark ground colour keeps the wall that faces away from the sun well below the lit one, so the two visible faces
 // of every building stay apart; the sky term is strong enough that cast shadows still read on the dark moss.
 const MOODS: Record<LightMood, MoodLook> = {
-  waking: { sun: "#FFE2CF", sunIntensity: 2.3, sky: "#D2CBF4", ground: "#5A5282", skyIntensity: 1.85, shade: [.87, .87, .96],
-    figure: { tint: "#FBEBE0", rim: "#FFC9A8", rimStrength: .65, bounce: "#FFC9A8" } },
-  sanctum: { sun: "#FFE8D6", sunIntensity: 2.55, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: 1.7, shade: [.84, .83, .95],
-    figure: { tint: "#F3EDF8", rim: "#D9CBFF", rimStrength: .65, bounce: "#C9B8F5" } },
-  festival: { sun: "#FFD9A8", sunIntensity: 2.2, sky: "#9E98E0", ground: "#3A3260", skyIntensity: 1.6, shade: [.8, .8, .94],
-    figure: { tint: "#F5DDC2", rim: "#FFD08A", rimStrength: .75, bounce: "#FFC46B" } },
-  gate: { sun: "#F3E6FF", sunIntensity: 2.4, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: 1.8, shade: [.85, .86, .97],
-    figure: { tint: "#E3E2F8", rim: "#CFE0FF", rimStrength: .75, bounce: "#B9C6F2" } },
+  waking: { sun: "#FFE2CF", sunIntensity: 3.15, sky: "#D2CBF4", ground: "#524A78", skyIntensity: .92, shade: [.87, .87, .96],
+    figure: { tint: "#F2DFD2", rim: "#FFC9A8", rimStrength: .6, bounce: "#FFC9A8" } },
+  sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: .85, shade: [.84, .83, .95],
+    figure: { tint: "#EAE2F2", rim: "#D9CBFF", rimStrength: .6, bounce: "#C9B8F5" } },
+  festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#3A3260", skyIntensity: .80, shade: [.8, .8, .94],
+    figure: { tint: "#F0D5BC", rim: "#FFD08A", rimStrength: .7, bounce: "#FFC46B" } },
+  gate: { sun: "#F3E6FF", sunIntensity: 3.25, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: .90, shade: [.85, .86, .97],
+    figure: { tint: "#DBD9F0", rim: "#CFE0FF", rimStrength: .7, bounce: "#B9C6F2" } },
 };
 
 export class LightRig {
@@ -67,7 +67,7 @@ export class LightRig {
   private cloudShade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, shade: { value: new THREE.Color() } },
     vertexShader: "varying vec2 ground; void main() { vec4 world = modelMatrix * vec4( position, 1. ); ground = world.xz; gl_Position = projectionMatrix * viewMatrix * world; }",
-    fragmentShader: CLOUD_SHADE, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false,
+    fragmentShader: CLOUD_SHADE, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
   }));
   private right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIRECTION).normalize();
   private up = new THREE.Vector3();

@@ -8,9 +8,10 @@ import { Birds, Butterflies } from "./nature-fauna";
 import { LakeWater } from "./nature-water";
 import { SceneryField } from "./nature-scenery";
 import { applyWind, windDepthMaterial, wind } from "./nature-wind";
+import { PathField, type PathSpec } from "./path-field";
 
-type Spot = Vec2 & { asset: string };
-export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec2[]; actors?: Vec2[]; outer?: Vec2[]; bridges?: Vec2[][] };
+type Spot = Vec2 & { asset: string; id?: string };
+export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec2[]; actors?: Vec2[]; outer?: Vec2[]; bridges?: Vec2[][]; paths?: PathSpec[] };
 
 // Sway amplitude in world units at the very top of each asset. Roots stay planted because the weight grows with height squared.
 const SWAY: [RegExp, number][] = [[/^tree-/, .09], [/^bush$/, .05], [/^flower-cluster-/, .05], [/^grass-/, .06], [/^water-reed$/, .07]];
@@ -26,6 +27,7 @@ export class Nature {
   private butterflies?: Butterflies;
   private stones?: SceneryField;
   private readonly lake?: LakeWater;
+  private readonly pathField?: PathField;
   private time = 0;
   private mobile = false;
   private readonly reduced = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
@@ -33,6 +35,7 @@ export class Nature {
   constructor(private readonly scene: THREE.Scene, private readonly map: NatureMap) {
     const shore = map.lake, center = map.zones.lake;
     if (shore && center) this.lake = new LakeWater(scene, shore, center);
+    if (map.paths?.length && map.outer?.length) this.pathField = new PathField(map.paths, map.outer);
   }
 
   /** Called for every placed prop: gives plants their sway and hands lake plants to the water. */
@@ -54,11 +57,12 @@ export class Nature {
 
   /** Called once the terrain mesh is in the scene: everything that needs to know where the grass is. */
   build(terrain: THREE.Object3D, colliders: Collider[]): void {
-    const ground = new GroundSampler(terrain);
+    const ground = new GroundSampler(terrain, .1, this.pathField);
     const biomes = new BiomeMap(this.map.zones);
-    paintGround(terrain, biomes);
+    paintGround(terrain, biomes, this.pathField);
+    const clearObjects = [...(this.map.actors ?? []), ...this.map.props.filter(p => !p.id?.startsWith("nature-"))];
     // Tall grass and bushes keep clear of every spot where someone stands or talks.
-    this.meadow = new Meadow(this.scene, ground, colliders, biomes, [...Object.values(this.map.zones), ...(this.map.actors ?? [])], this.map.bridges ?? []);
+    this.meadow = new Meadow(this.scene, ground, colliders, biomes, [...Object.values(this.map.zones), ...(this.map.actors ?? [])], this.map.bridges ?? [], this.pathField, clearObjects);
     if (this.map.outer) this.backdrop = new Backdrop(this.scene, this.map.outer, (x, z) => ground.edgeDistance(x, z));
     this.meadow.setDensity(this.mobile ? .7 : 1);
     const anchors = ["entrance", "plaza", "bakery", "library", "smithy", "lake", "gate"].map(id => this.map.zones[id]).filter((zone): zone is Vec2 => !!zone);
@@ -69,7 +73,8 @@ export class Nature {
 
   /** Roadside rocks, pebbles, and fence pieces from the map, drawn as one shared mesh that holds only what is near the view. */
   async scenery(props: (Spot & { rot?: number; scale?: number })[], load: (asset: string) => Promise<{ scene: THREE.Object3D; scale: number }>): Promise<void> {
-    this.stones = await SceneryField.build(this.scene, props, load);
+    const clearObjects = [...(this.map.actors ?? []), ...this.map.props.filter(p => !p.id?.startsWith("nature-"))];
+    this.stones = await SceneryField.build(this.scene, props, load, { pathField: this.pathField, clearObjects });
   }
 
   resize(mobile: boolean): void { this.mobile = mobile; this.meadow?.setDensity(mobile ? .7 : 1); }

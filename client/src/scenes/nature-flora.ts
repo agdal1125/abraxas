@@ -4,6 +4,7 @@ import { BiomeMap, patchNoise, type Biome } from "./nature-biome";
 import { GroundSampler, Obstacles, TINTS, flatIcosahedron, seeded, tuftGeometry } from "./nature-grass";
 import { ScatterLayer } from "./nature-layer";
 import { applyWind, liteMaterial } from "./nature-wind";
+import type { PathField } from "./path-field";
 
 type V3 = [number, number, number];
 
@@ -131,6 +132,57 @@ const STRAW = hex("#9a917f");
 const PER_UNIT = 96; // candidate points per square unit; every layer thins this by its own rate
 const GRASS_CAPACITY = 5600;
 
+function smoothstep(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * Low-frequency world-space cluster mask: gathers small flora/scenery into ~2–3 clumps per 844×390 view
+ * with open breathing gaps between them. Peaks slightly above 1 inside clumps so average density balances ~50%
+ * once path/prop clearances are applied.
+ */
+export function clusterMask(x: number, z: number): number {
+  const n = patchNoise(x + 3.1, z - 2.7, 1.15) * .65 + patchNoise(x * .7 - z * .5, z * .7 + x * .5 + 4.2, 1.55) * .35;
+  return smoothstep(-.1, .45, n) * 2.4;
+}
+
+/** Spatial hash for fast nearest-point clearance checks against village actors and props. */
+export class ObjectClearance {
+  private readonly cells = new Map<number, Vec2[]>();
+
+  constructor(points: Vec2[], private readonly cellSize = 1) {
+    for (const p of points) {
+      const key = Math.floor(p.x / cellSize) * 4099 + Math.floor(p.z / cellSize);
+      const list = this.cells.get(key);
+      if (list) list.push(p); else this.cells.set(key, [p]);
+    }
+  }
+
+  /** Falls off to 0 within `inner` world units of any actor/prop, ramping to 1 by `outer`. */
+  factor(x: number, z: number, inner = .5, outer = .75): number {
+    const cx = Math.floor(x / this.cellSize), cz = Math.floor(z / this.cellSize);
+    const r = Math.ceil(outer / this.cellSize);
+    let minSq = outer * outer;
+    for (let dx = -r; dx <= r; dx++) for (let dz = -r; dz <= r; dz++) {
+      const list = this.cells.get((cx + dx) * 4099 + (cz + dz));
+      if (!list) continue;
+      for (const p of list) {
+        const dSq = (p.x - x) ** 2 + (p.z - z) ** 2;
+        if (dSq < minSq) minSq = dSq;
+      }
+    }
+    return smoothstep(inner, outer, Math.sqrt(minSq));
+  }
+}
+
+/** Computes combined clutter density factor from clustering, path-edge clearance (~0.25u) and object clearance (~0.5u). */
+export function clutterFactor(x: number, z: number, pathEdgeDist: number, objects?: ObjectClearance): number {
+  const pathFalloff = smoothstep(.25, .45, pathEdgeDist);
+  const objectFalloff = objects ? objects.factor(x, z, .5, .75) : 1;
+  return clusterMask(x, z) * pathFalloff * objectFalloff;
+}
+
 /**
  * The whole ground cover: grass, wildflowers, clover and leaf litter, low bushes, mushrooms, and tall grass in the
  * corners. Everything is scattered once, from the position alone, and drawn as six instanced meshes.
@@ -143,7 +195,7 @@ export class Meadow {
   readonly shrubs: ScatterLayer;
   readonly mushrooms: ScatterLayer;
 
-  constructor(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = []) {
+  constructor(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = [], pathField?: PathField, clearObjects: Vec2[] = []) {
     const grassMaterial = liteMaterial(); grassMaterial.vertexColors = true; applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
     this.grass = new ScatterLayer(scene, "grass-field", tuftGeometry(), grassMaterial, GRASS_CAPACITY);
     this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 1500, .12);
@@ -151,13 +203,13 @@ export class Meadow {
     this.tall = new ScatterLayer(scene, "tall-grass", tallGeometry(), floraMaterial("nature-tall", { amp: .07, height: .4 }), 900, .3);
     this.shrubs = new ScatterLayer(scene, "low-bushes", shrubGeometry(), floraMaterial("nature-shrub", undefined, true), 120, .12);
     this.mushrooms = new ScatterLayer(scene, "mushrooms", mushroomGeometry(), floraMaterial("nature-mushroom", undefined, true), 120, .08);
-    this.scatter(ground, colliders, biomes, keepClear, bridges.map(points => ({ minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5, minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5 })));
+    this.scatter(ground, colliders, biomes, keepClear, bridges.map(points => ({ minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5, minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5 })), pathField, clearObjects.length ? new ObjectClearance(clearObjects) : undefined);
     for (const layer of this.layers) layer.seal();
   }
 
   get layers(): ScatterLayer[] { return [this.grass, this.flowers, this.cover, this.tall, this.shrubs, this.mushrooms]; }
 
-  private scatter(ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], decks: { minX: number; maxX: number; minZ: number; maxZ: number }[]): void {
+  private scatter(ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], decks: { minX: number; maxX: number; minZ: number; maxZ: number }[], pathField?: PathField, objects?: ObjectClearance): void {
     const solids = new Obstacles(colliders), random = seeded(20261112), step = 1 / Math.sqrt(PER_UNIT), b = ground.bounds;
     const biome: Biome = { tint: [0, 0, 0], flowers: 0, palette: [0, 0, 0, 0], clover: 0, litter: 0, tall: 0, shrub: 0, mushrooms: 0, dry: 0 };
     const color = new THREE.Color(), r: [number, number, number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0, 0, 0];
@@ -182,24 +234,26 @@ export class Meadow {
       const patch = .5 + .5 * Math.sin(px * .31 + Math.sin(pz * .23) * 2) * Math.cos(pz * .27 - px * .11);
       if (r[0] < .58 + .34 * patch) this.grass.add(px, y, pz, yaw, .75 + r[1] * .7 * (.6 + .4 * patch), rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]));
       const near = (margin: number) => solids.blocked(px, pz, margin);
-      // Wildflowers: patches where they bloom thickly, a few strays elsewhere.
+      const pathEdge = pathField ? pathField.edgeDistance(px, pz) : ground.pathDistance(px, pz);
+      const clutter = clutterFactor(px, pz, pathEdge, objects);
+      // Wildflowers: clustered into 2–3 clumps per view with breathing gaps, clear of paths and actors/props.
       const bloom = Math.max(0, patchNoise(px + 17, pz - 9, .5) * .5 + .5 - .3) / .7;
-      if (r[5] < rate(biome.flowers * (.4 + 4.4 * bloom * bloom))) {
+      if (clutter > 0 && r[5] < rate(biome.flowers * (.4 + 4.4 * bloom * bloom)) * clutter) {
         let pick = r[6] * biome.palette.reduce((a, c) => a + c, 0), kind = 0;
         while (kind < 3 && pick > biome.palette[kind]!) { pick -= biome.palette[kind]!; kind++; }
         this.flowers.add(px, y, pz, yaw, .8 + r[7] * .7, rank, color.copy(FLOWERS[kind]!).multiplyScalar(.94 + r[4] * .1));
       }
-      // Clover everywhere, with a thicker mat in some places; pale petal and shell litter mostly under trees and walls.
+      // Clover and leaf litter follow the same cluster mask and path/object clearances.
       const mat = .35 + .65 * (patchNoise(px - 5, pz + 3, 1.05) * .5 + .5);
-      if (r[3] < rate(biome.clover * 2.5 * mat)) this.cover.add(px, y, pz, yaw, .8 + r[4] * .8, rank, color.copy(CLOVER[Math.floor(r[6] * CLOVER.length)]!).multiplyScalar(.92 + r[7] * .16));
-      else if (r[3] > 1 - rate(biome.litter * .45) && (r[4] < .3 || near(.8))) this.cover.add(px, y, pz, yaw, .9 + r[7] * .7, rank, color.copy(LEAVES[Math.floor(r[6] * LEAVES.length)]!));
+      if (clutter > 0 && r[3] < rate(biome.clover * 2.5 * mat) * clutter) this.cover.add(px, y, pz, yaw, .8 + r[4] * .8, rank, color.copy(CLOVER[Math.floor(r[6] * CLOVER.length)]!).multiplyScalar(.92 + r[7] * .16));
+      else if (clutter > 0 && r[3] > 1 - rate(biome.litter * .45) * clutter && (r[4] < .3 || near(.8))) this.cover.add(px, y, pz, yaw, .9 + r[7] * .7, rank, color.copy(LEAVES[Math.floor(r[6] * LEAVES.length)]!));
       // Tall grass and reeds only where nobody walks: beside trees, rocks and walls, along the shore, at the island's rim.
-      if (r[5] > 1 - rate(biome.tall * 2.4) && ground.pathDistance(px, pz) > 1.1 && clearOf(px, pz, 1.7)) {
+      if (clutter > 0 && r[5] > 1 - rate(biome.tall * 2.4) * Math.min(1, clutter) && ground.pathDistance(px, pz) > 1.1 && clearOf(px, pz, 1.7)) {
         const nook = near(.9) ? 1 : ground.waterDistance(px, pz) < 1.3 ? .9 : ground.edgeDistance(px, pz) < 1.6 ? .7 : .12;
         if (r[6] < nook) this.tall.add(px, y, pz, yaw, .8 + r[7] * .5, rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]).multiplyScalar(1.02));
       }
-      if (r[1] < rate(biome.shrub * 1.6) && (r[2] < .35 || near(.9)) && ground.pathDistance(px, pz) > .9 && clearOf(px, pz, 1.4)) this.shrubs.add(px, y, pz, yaw, .55 + r[7] * .45, rank, color.copy(SHRUBS[Math.floor(r[6] * SHRUBS.length)]!));
-      if (r[7] < rate(biome.mushrooms * 1.5) && (near(.7) || ground.waterDistance(px, pz) < 1.2) && ground.pathDistance(px, pz) > .5 && clearOf(px, pz, 1)) this.mushrooms.add(px, y, pz, yaw, .9 + r[0] * .6, rank, color.copy(CAPS[Math.floor(r[6] * CAPS.length)]!));
+      if (clutter > 0 && r[1] < rate(biome.shrub * 1.6) * Math.min(1, clutter) && (r[2] < .35 || near(.9)) && ground.pathDistance(px, pz) > .9 && clearOf(px, pz, 1.4)) this.shrubs.add(px, y, pz, yaw, .55 + r[7] * .45, rank, color.copy(SHRUBS[Math.floor(r[6] * SHRUBS.length)]!));
+      if (clutter > 0 && r[7] < rate(biome.mushrooms * 1.5) * clutter && (near(.7) || ground.waterDistance(px, pz) < 1.2) && ground.pathDistance(px, pz) > .5 && clearOf(px, pz, 1)) this.mushrooms.add(px, y, pz, yaw, .9 + r[0] * .6, rank, color.copy(CAPS[Math.floor(r[6] * CAPS.length)]!));
     }
   }
 

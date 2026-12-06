@@ -28,13 +28,14 @@ import { MoteBursts, Pops } from "./juice";
 import { twilightRim } from "./twilight-rim";
 import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
 import { FIGURE_LIGHT } from "./figure-light";
+import type { PathSpec } from "./path-field";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
 const STRIDE = .55;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
-type MapData = { spawn: Vec2; terrain: Placement; bounds: Bounds; zones: Record<string, Vec2>; actors: (Placement & { id: string })[]; props: (Placement & { id: string })[] };
+type MapData = { spawn: Vec2; terrain: Placement; bounds: Bounds; zones: Record<string, Vec2>; paths?: PathSpec[]; actors: (Placement & { id: string })[]; props: (Placement & { id: string })[] };
 type Asset = { path: string; scale: number; collision: Collider[]; clips?: string[] };
 const map = import.meta.glob<{ default: MapData }>("../../../content/world/village.json", { eager: true })["../../../content/world/village.json"]!.default;
 const manifest = import.meta.glob<{ default: { assets: Record<string, Asset> } }>("../../../content/assets/manifest.json", { eager: true })["../../../content/assets/manifest.json"]!.default.assets;
@@ -62,7 +63,7 @@ export class Village {
   private lights = new LightRig(this.scene);
   private renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   private effects?: DreamEffects;
-  private nature = new Nature(this.scene, { props: map.props, zones: map.zones, lake: map.bounds.holes[0], actors: map.actors, outer: map.bounds.outer, bridges: map.bounds.bridges.map(bridge => bridge.points) });
+  private nature = new Nature(this.scene, { props: map.props, zones: map.zones, lake: map.bounds.holes[0], actors: map.actors, outer: map.bounds.outer, bridges: map.bounds.bridges.map(bridge => bridge.points), paths: map.paths });
   private loader = new GLTFLoader();
   private models = new Map<string, Promise<GLTF>>();
   private actors = new Map<string, { object: THREE.Group; marker: THREE.Sprite; character?: Character }>();
@@ -132,7 +133,11 @@ export class Village {
     this.scene.matrixAutoUpdate = false;
     this.scene.fog = new THREE.Fog("#2D2552", 20, 42);
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace; this.renderer.toneMapping = THREE.NoToneMapping;
+    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    // ?tm=agx|neutral|none switches tone mapping for visual A/B checks; AgX is the default.
+    const tm = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tm");
+    this.renderer.toneMapping = tm === "none" ? THREE.NoToneMapping : tm === "neutral" ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
+    this.renderer.toneMappingExposure = tm === "none" ? 1 : 1.12;
     this.renderer.domElement.style.background = "linear-gradient(to bottom, #1E1B38 0%, #4B3F72 40%, #8B6FA8 74%, #4A7C89 100%)";
     app.append(this.renderer.domElement);
     this.effects = new DreamEffects(this.scene, map.props, map.zones.lake);
@@ -671,10 +676,10 @@ export class Village {
     // Design-system tokens: `marker` star gold with its `star-edge` rim, and the `ink` glyph (12.6:1 on the gold).
     ctx.fillStyle = "#FFE082"; ctx.strokeStyle = "#C79A2E"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#231C35"; ctx.font = "bold 96px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", 64, 68);
-    const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true })); marker.visible = false; return marker;
+    const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, toneMapped: false })); marker.visible = false; return marker;
   }
   private ring(color: string, opacity: number): THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(.25, .3, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide }));
+    const ring = new THREE.Mesh(new THREE.RingGeometry(.25, .3, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));
     ring.rotation.x = -Math.PI / 2; ring.visible = false; return ring;
   }
   private targetRingScale(id: string): number {
