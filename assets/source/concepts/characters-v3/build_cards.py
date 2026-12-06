@@ -1,9 +1,11 @@
 """Builds camera-matched character sprite atlases from green-screen v3 turnaround sheets.
 
 Reads `guides/guides.json` for `sprite_key`, `pixels_per_unit`, and per-view guide heights so every
-character renders at the exact same world scale. Outputs `<out_dir>/<id>.webp` (3 columns: front,
-three-quarter facing image-left, back; 1 standing row or 5 rows when `walk-{front,side,back}` exist),
-prints `SPRITES` rows for `client/src/scenes/sprite-figure.ts`, and writes medium-blue `#2855A8`
+character renders at the exact same world scale. Outputs `<out_dir>/<id>.webp`:
+- 3 columns (`front`, `three-quarter`, `back`) when only `<id>.{jpg,png}` exists
+- 5 columns (`front`, `front34`, `side90`, `back34`, `back`) when `<id>-extra.{jpg,png}` also exists
+1 standing row, or 5 rows when any walk strip (`walk-{front,side,side90,back34,back}`) exists.
+Prints `SPRITES` rows for `client/src/scenes/sprite-figure.ts`, and writes medium-blue `#2855A8`
 cutout QA sheets to `characters-v3/_check/`.
 
 Usage: python build_cards.py [--out-dir DIR] [--preview DIR] [--no-preview] [id ...]
@@ -37,7 +39,18 @@ PAD = 3
 MIN_SPECK_AREA = 30
 
 GUIDE_VIEWS = ("front", "three_quarter", "back")
-WALK_VIEWS = ("front", "side", "back")
+WALK_SPEC_3 = (
+    ("front", "front"),
+    ("side", "three_quarter"),
+    ("back", "back"),
+)
+WALK_SPEC_5 = (
+    ("front", "front"),
+    ("side", "three_quarter"),
+    ("side90", "side90"),
+    ("back34", "back34"),
+    ("back", "back"),
+)
 BLUE_BG = (40, 85, 168)       # #2855A8 medium blue QA backdrop
 BASELINE_RGB = (255, 64, 64)  # thin red baseline line
 GRID_RGB = (74, 122, 204)     # subtle cell grid lines
@@ -318,29 +331,29 @@ def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idl
 
 
 def walk_rows(char_dir: str, char_id: str, idle_cells: list[dict], guides: dict, target_scale_from_guide: float) -> list[list[dict]]:
-    """Returns 4 walk rows if any `walk-{front,side,back}` strip exists, otherwise empty."""
-    paths = {v: find_asset(char_dir, f"walk-{v}") for v in WALK_VIEWS}
+    """Returns 4 walk rows if any `walk-*` strip exists, otherwise empty."""
+    spec = WALK_SPEC_5 if len(idle_cells) == 5 else WALK_SPEC_3
+    paths = {walk_name: find_asset(char_dir, f"walk-{walk_name}") for walk_name, _ in spec}
     if not any(paths.values()):
         return []
 
     guide_walks = guides.get("walks", {}).get(char_id, {})
     guide_views = guides["characters"][char_id]["views"]
-    guide_view_names = ("front", "three_quarter", "back")
 
     columns = []
-    for idx, view in enumerate(WALK_VIEWS):
-        if paths[view]:
-            g_idle_h = guide_views[guide_view_names[idx]]["height_px"]
-            order = WALK_FRAME_ORDER.get((char_id, view), (0, 1, 2, 3))
-            columns.append(process_walk_strip(paths[view], idle_cells[idx], guide_walks.get(view), g_idle_h, target_scale_from_guide, order))
-        elif view == "back":
+    for idx, (walk_name, guide_view) in enumerate(spec):
+        if paths[walk_name]:
+            g_idle_h = guide_views[guide_view]["height_px"]
+            order = WALK_FRAME_ORDER.get((char_id, walk_name), (0, 1, 2, 3))
+            columns.append(process_walk_strip(paths[walk_name], idle_cells[idx], guide_walks.get(walk_name), g_idle_h, target_scale_from_guide, order))
+        elif walk_name == "back":
             columns.append([step_back(idle_cells[idx], 0), idle_cells[idx], step_back(idle_cells[idx], 1), idle_cells[idx]])
         else:
             columns.append([idle_cells[idx]] * 4)
     return [list(row) for row in zip(*columns)]
 
 
-def render_blue_preview(atlas_u8: np.ndarray, rows_count: int, cell_w: int, cell_h: int, baseline_offset_y: int) -> Image.Image:
+def render_blue_preview(atlas_u8: np.ndarray, cols_count: int, rows_count: int, cell_w: int, cell_h: int, baseline_offset_y: int) -> Image.Image:
     """Composites atlas onto #2855A8 blue with a thin red baseline line, cell grid, and anchor center lines."""
     h, w, _ = atlas_u8.shape
     bg = np.zeros((h, w, 3), dtype=np.float32)
@@ -351,10 +364,10 @@ def render_blue_preview(atlas_u8: np.ndarray, rows_count: int, cell_w: int, cell
     img = Image.fromarray(np.clip(comp + 0.5, 0, 255).astype(np.uint8), "RGB")
     draw = ImageDraw.Draw(img)
 
-    for c in range(1, 3):
+    for c in range(1, cols_count):
         x = c * cell_w
         draw.line([(x, 0), (x, h - 1)], fill=GRID_RGB, width=1)
-    for c in range(3):
+    for c in range(cols_count):
         cx = c * cell_w + cell_w // 2
         draw.line([(cx, 0), (cx, h - 1)], fill=ANCHOR_RGB, width=1)
     for r in range(rows_count):
@@ -405,11 +418,43 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
     sheet_to_guide = sum(guide_heights) / sum(sheet_heights)
     scale = sheet_to_guide * target_scale_from_guide
 
+    extra_path = find_asset(char_dir, f"{char_id}-extra")
+    cols = 5 if extra_path else 3
+    rgb_ex = alpha_ex = None
+    figures_ex: list[tuple[np.ndarray, tuple[int, int, int, int]]] = []
+    extra_scales: list[float] = []
+    if extra_path:
+        raw_ex = np.asarray(Image.open(extra_path).convert("RGB")).astype(np.float32)
+        rgb_ex, alpha_ex = key_green_screen(raw_ex)
+        figures_ex = split_figures(alpha_ex, 2)
+        extra_scales = [
+            (char_guide["views"][vname]["height_px"] / (box[3] - box[1] + 1)) * target_scale_from_guide
+            for vname, (_, box) in zip(("side90", "back34"), figures_ex)
+        ]
+
     def scale_standing(factor: float) -> tuple[list[list[dict]], int, int, int, int]:
-        idle = []
+        base_idle = []
         for mask, box in figures:
             s_rgb, s_alpha = resize_figure(rgb, alpha, mask, box, factor)
-            idle.append(measure_cell(s_rgb, s_alpha))
+            base_idle.append(measure_cell(s_rgb, s_alpha))
+
+        if extra_path and rgb_ex is not None and alpha_ex is not None:
+            gain_ex = np.clip(
+                bright(base_idle[0]["rgb"], base_idle[0]["alpha"]) / np.maximum(bright(rgb_ex, alpha_ex), 1.0),
+                0.85,
+                1.15,
+            )
+            rgb_ex_matched = np.clip(rgb_ex * gain_ex, 0.0, 255.0)
+            cap_ratio = factor / scale
+            extra_idle = []
+            for (mask, box), ex_scale in zip(figures_ex, extra_scales):
+                s_rgb, s_alpha = resize_figure(rgb_ex_matched, alpha_ex, mask, box, ex_scale * cap_ratio)
+                extra_idle.append(measure_cell(s_rgb, s_alpha))
+            # Col order: front, front34, side90, back34, back
+            idle = [base_idle[0], base_idle[1], extra_idle[0], extra_idle[1], base_idle[2]]
+        else:
+            idle = base_idle
+
         rows = [idle] + walk_rows(char_dir, char_id, idle, guides, target_scale_from_guide * (factor / scale))
         every = [c for row in rows for c in row]
         half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in every)
@@ -426,7 +471,7 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
         effective_ppu = TARGET_PX_PER_UNIT * cap
         rows, cell_w, cell_h, above, below = scale_standing(scale * cap)
 
-    atlas = np.zeros((cell_h * len(rows), cell_w * 3, 4), np.float32)
+    atlas = np.zeros((cell_h * len(rows), cell_w * cols, 4), np.float32)
     for r, row in enumerate(rows):
         for i, c in enumerate(row):
             hgt = c["bottom"] - c["top"] + 1
@@ -447,18 +492,19 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
     preview_img = None
     if preview_dir:
         os.makedirs(preview_dir, exist_ok=True)
-        preview_img = render_blue_preview(atlas_u8, len(rows), cell_w, cell_h, PAD + above - 1)
+        preview_img = render_blue_preview(atlas_u8, cols, len(rows), cell_w, cell_h, PAD + above - 1)
         preview_img.save(os.path.join(preview_dir, f"{char_id}-blue.png"), "PNG")
 
     sprite_key = char_guide["sprite_key"]
     key_ts = sprite_key if sprite_key.isidentifier() else f'"{sprite_key}"'
     world_h = (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE * WORLD_SCALE_ADJ.get(char_id, 1.0)
     aspect = cell_w / cell_h
+    cols_ts = f", cols: {cols}" if cols != 3 else ""
     walk_ts = f", walk: {{ sole: {number(below / cell_h, 4)} }}" if len(rows) > 1 else ""
-    ts_row = f'  {key_ts}: {{ file: "{char_id}", height: {number(world_h, 3)}, aspect: {number(aspect, 4)}{walk_ts} }},'
+    ts_row = f'  {key_ts}: {{ file: "{char_id}", height: {number(world_h, 3)}, aspect: {number(aspect, 4)}{cols_ts}{walk_ts} }},'
 
     print(
-        f"{char_id}: scale {scale:.4f} (sheet/guide {sheet_to_guide:.3f}) "
+        f"{char_id}: cols {cols} scale {scale:.4f} (sheet/guide {sheet_to_guide:.3f}) "
         f"cell {cell_w}x{cell_h} rows {len(rows)} atlas {atlas_u8.shape[1]}x{atlas_u8.shape[0]} "
         f"webp {webp_bytes} B -> {webp_path}",
         file=sys.stderr,

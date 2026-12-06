@@ -9,11 +9,12 @@ Matches the game's orthographic camera (35 deg pitch down, 45 deg azimuth) and k
 
 Outputs in this directory:
 - <id>-guide.png (1376x768, 3 columns: front, three-quarter facing image-left, back)
-- player-walk-{front,side,back}.png and demi-walk-{front,side,back}.png (1376x768, 4 frames)
+- <id>-guide-extra.png (1376x768, 2 columns: pure side-left -90 deg, back-left 3/4 -135 deg)
+- player-walk-{front,side,side90,back34,back}.png and demi-walk-{front,side,side90,back34,back}.png (1376x768, 4 frames)
 - guides.json (per-character world_height, baseline_y, cell_bounds, pixel dimensions)
 
 Usage:
-  "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python-exit-code 1 -P build_guides.py [-- id ...]
+  "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python-exit-code 1 -P build_guides.py [-- [--extra-only] id ...]
 """
 
 import json
@@ -43,12 +44,15 @@ TARGET_Z = 0.4704  # Places Z=0 ground origin at ~625 px from top (143 px from b
 KEY_DIR_BLENDER = Vector((-0.7200, -0.1779, 0.6708)).normalized()
 FILL_DIR_BLENDER = Vector((0.75, -0.15, 0.65)).normalized()
 
+COL_X_2 = (-0.48, 0.48)
 COL_X_3 = (-0.72, 0.0, 0.72)
 COL_X_4 = (-0.81, -0.27, 0.27, 0.81)
 
 # Character facing angles around Z (0 = facing -Y toward camera; negative = turn toward image-left -X)
 ANGLE_FRONT = 0.0
 ANGLE_THREE_QUARTER = -math.radians(58.0)
+ANGLE_SIDE90 = -math.radians(90.0)
+ANGLE_BACK34 = -math.radians(135.0)
 ANGLE_BACK = math.radians(180.0)
 
 WORLD = {
@@ -1224,7 +1228,8 @@ def render_sheet(scene, mats, name, cols_spec, out_path, tmp_dir):
 
 def main():
     args = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    only = set(args)
+    extra_only = "--extra-only" in args
+    only = {a for a in args if a != "--extra-only"}
 
     scene = setup_scene()
     mats = make_materials()
@@ -1233,7 +1238,7 @@ def main():
     origin_y_from_top = IMG_H * 0.5 + TARGET_Z * math.cos(VIEW_TILT) * PIXELS_PER_UNIT
 
     guides_path = os.path.join(HERE, "guides.json")
-    manifest = json.load(open(guides_path, "r", encoding="utf-8")) if os.path.exists(guides_path) and only else {
+    manifest = json.load(open(guides_path, "r", encoding="utf-8")) if os.path.exists(guides_path) and (only or extra_only) else {
         "image_size": [IMG_W, IMG_H],
         "camera": {
             "projection": "ORTHO",
@@ -1255,35 +1260,63 @@ def main():
     }
 
     with tempfile.TemporaryDirectory() as tmp_dir:
-        # 1. 15 turnaround guide sheets
+        # 1. 15 turnaround guide sheets (front, front-left 3/4, back)
+        if not extra_only:
+            for name in WORLD:
+                if only and name not in only:
+                    continue
+                out_file = f"{name}-guide.png"
+                out_path = os.path.join(HERE, out_file)
+                cols = [
+                    (COL_X_3[0], ANGLE_FRONT, None),
+                    (COL_X_3[1], ANGLE_THREE_QUARTER, None),
+                    (COL_X_3[2], ANGLE_BACK, None),
+                ]
+                meas = render_sheet(scene, mats, name, cols, out_path, tmp_dir)
+                baseline_y = max(m["foot_y_from_top"] for m in meas)
+                prev = manifest["characters"].get(name, {})
+                prev_views = prev.get("views", {})
+                entry = {
+                    "sprite_key": KEYS[name],
+                    "world_height": WORLD[name],
+                    "guide": out_file,
+                    "baseline_y_from_top": baseline_y,
+                    "baseline_y_from_bottom": IMG_H - baseline_y,
+                    "ground_origin_y_from_top": round(origin_y_from_top, 2),
+                    "views": {
+                        "front": meas[0],
+                        "three_quarter": meas[1],
+                        "back": meas[2],
+                    },
+                }
+                if "extra_guide" in prev:
+                    entry["extra_guide"] = prev["extra_guide"]
+                for extra_v in ("side90", "back34"):
+                    if extra_v in prev_views:
+                        entry["views"][extra_v] = prev_views[extra_v]
+                manifest["characters"][name] = entry
+                print(f"[guide] {name}: front={meas[0]['width_px']}x{meas[0]['height_px']} "
+                      f"3/4={meas[1]['width_px']}x{meas[1]['height_px']} "
+                      f"back={meas[2]['width_px']}x{meas[2]['height_px']} baseline={baseline_y}")
+
+        # 1b. 15 2-view extra guide sheets (pure side-left -90 deg, back-left 3/4 -135 deg)
         for name in WORLD:
             if only and name not in only:
                 continue
-            out_file = f"{name}-guide.png"
+            if name not in manifest["characters"]:
+                raise KeyError(f"'{name}' missing from {guides_path}; run without --extra-only first")
+            out_file = f"{name}-guide-extra.png"
             out_path = os.path.join(HERE, out_file)
             cols = [
-                (COL_X_3[0], ANGLE_FRONT, None),
-                (COL_X_3[1], ANGLE_THREE_QUARTER, None),
-                (COL_X_3[2], ANGLE_BACK, None),
+                (COL_X_2[0], ANGLE_SIDE90, None),
+                (COL_X_2[1], ANGLE_BACK34, None),
             ]
             meas = render_sheet(scene, mats, name, cols, out_path, tmp_dir)
-            baseline_y = max(m["foot_y_from_top"] for m in meas)
-            manifest["characters"][name] = {
-                "sprite_key": KEYS[name],
-                "world_height": WORLD[name],
-                "guide": out_file,
-                "baseline_y_from_top": baseline_y,
-                "baseline_y_from_bottom": IMG_H - baseline_y,
-                "ground_origin_y_from_top": round(origin_y_from_top, 2),
-                "views": {
-                    "front": meas[0],
-                    "three_quarter": meas[1],
-                    "back": meas[2],
-                },
-            }
-            print(f"[guide] {name}: front={meas[0]['width_px']}x{meas[0]['height_px']} "
-                  f"3/4={meas[1]['width_px']}x{meas[1]['height_px']} "
-                  f"back={meas[2]['width_px']}x{meas[2]['height_px']} baseline={baseline_y}")
+            manifest["characters"][name]["extra_guide"] = out_file
+            manifest["characters"][name]["views"]["side90"] = meas[0]
+            manifest["characters"][name]["views"]["back34"] = meas[1]
+            print(f"[extra] {name}: side90={meas[0]['width_px']}x{meas[0]['height_px']} "
+                  f"back34={meas[1]['width_px']}x{meas[1]['height_px']}")
 
         # 2. Walk-guide strips for player and demi (4 frames: contact-L, passing, contact-R, passing)
         walk_poses = {
@@ -1301,8 +1334,13 @@ def main():
             ],
         }
         walk_views = [
+            ("side90", ANGLE_SIDE90),
+            ("back34", ANGLE_BACK34),
+        ] if extra_only else [
             ("front", ANGLE_FRONT),
             ("side", ANGLE_THREE_QUARTER),
+            ("side90", ANGLE_SIDE90),
+            ("back34", ANGLE_BACK34),
             ("back", ANGLE_BACK),
         ]
         for name in ("player", "demi"):
