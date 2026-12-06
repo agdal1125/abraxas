@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Abraxas T029 체크포인트 ① 파일럿 검수 보고</title>
+<style>
+  body { margin: 0; padding: 24px; background: #17142B; color: #F5F2FA; font-family: "Pretendard", system-ui, sans-serif; line-height: 1.5; }
+  h1 { margin: 0 0 8px; color: #FFE082; font-size: 22px; }
+  p.meta { margin: 0 0 24px; color: #C9B8F5; font-size: 14px; }
+  h2 { margin: 32px 0 12px; font-size: 17px; border-bottom: 1px solid #382E66; padding-bottom: 6px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 16px; }
+  figure { margin: 0; background: #231C35; border: 1px solid #4B3F72; padding: 10px; }
+  figcaption { font-size: 13px; color: #D8C9B8; margin-bottom: 8px; font-weight: 600; }
+  figcaption span.tag { display: inline-block; padding: 1px 6px; margin-right: 6px; font-size: 11px; background: #382E66; color: #FFE082; }
+  img { width: 100%; height: auto; display: block; border: 1px solid #17142B; }
+</style>
+</head>
+<body>
+  <h1>Abraxas T029 그래픽 정렬 — 체크포인트 ① 파일럿 완료 (Before vs After)</h1>
+  <p class="meta">적용 범위: AgX 톤 매핑(추천) + 반구광 축소/방향광 강화 + 부드러운 별모래 길 필드 + 바닥 장식 군집화(46.0% / 42.2%) + 35° 카메라 매칭 카드(player 5행 · demi 5행 · sola 1행). 모든 자동 검사(typecheck, 263/263 테스트, check:size 7.68/10 MB, 에셋 오류 0) 통과.</p>
+
+  <h2>1. 성좌의 마당 허브 (02-hub, 844×390)</h2>
+  <div class="grid">
+    <figure><figcaption><span class="tag">BEFORE</span>기존 화면 (길 삼각형 모자이크 · 균일 장식 · NoToneMapping)</figcaption><img src="before/02-hub-844x390.jpg" alt="before hub" /></figure>
+    <figure><figcaption><span class="tag">AFTER · AgX</span>최종 파일럿 35° 별아이(5행) + AgX + 부드러운 길 + 군집 장식</figcaption><img src="checkpoint1/02-hub-844x390-agx.png" alt="after hub agx" /></figure>
+  </div>
+
+  <h2>2. 4방향 걷기 몽타주 — 별아이 + 데미 (앞 · 좌 3/4 · 우 3/4 반전 · 뒤 × 4프레임)</h2>
+  <div class="grid">
+    <figure><figcaption><span class="tag">844×390</span>4방향 걷기 · 35° 접지 · 발 교대 · 방향 전환 깜빡임 없음</figcaption><img src="checkpoint1/walk-montage-844x390.jpg" alt="walk montage 844" /></figure>
+    <figure><figcaption><span class="tag">740×360</span>최소 검증 해상도 4방향 걷기 확인</figcaption><img src="checkpoint1/walk-montage-740x360.jpg" alt="walk montage 740" /></figure>
+  </div>
+
+  <h2>3. 솔라 선택 장면 — 삼거리 모자이크 제거 + 3체 동시 등장 (844×390)</h2>
+  <div class="grid">
+    <figure><figcaption><span class="tag">BEFORE</span>기존 삼거리 폴리곤 모자이크 + 구 솔라</figcaption><img src="before/choice-lumi-844x390.jpg" alt="before choice" /></figure>
+    <figure><figcaption><span class="tag">AFTER · AgX</span>최종 파일럿 35° 솔라·별아이(뒷모습)·데미 + 부드러운 삼거리</figcaption><img src="checkpoint1/choice-sola-844x390-agx.png" alt="after choice" /></figure>
+  </div>
+
+  <h2>4. 깨어남 구간 (구 v2 문지기령과 각도 대비) + 축제(Festival) 챕터 무드</h2>
+  <div class="grid">
+    <figure><figcaption><span class="tag">WAKING · 844×390</span>새 35° 별아이·데미 vs 위쪽 구 v2 문지기령</figcaption><img src="interim/01-waking-demi-844x390-agx.png" alt="waking demi" /></figure>
+    <figure><figcaption><span class="tag">FESTIVAL · 844×390</span>황금빛 축제 무드 통합</figcaption><img src="checkpoint1/festival-sola-844x390-agx.png" alt="festival" /></figure>
+  </div>
+
+  <h2>5. 톤 매핑 비교 (AgX vs Neutral, 환경·조명 단독 844×390) + 740×360 선택 화면</h2>
+  <div class="grid">
+    <figure><figcaption><span class="tag">AgX (추천)</span>그늘 벽면 디테일 유지 + 건물 명암비 3.24배</figcaption><img src="light-only/02-hub-844x390-agx.png" alt="agx" /></figure>
+    <figure><figcaption><span class="tag">Neutral</span>이끼 채도는 진하나 출입구·그늘 틈이 어둡게 뭉개짐</figcaption><img src="light-only/02-hub-844x390-neutral.png" alt="neutral" /></figure>
+  </div>
+</body>
+</html>
