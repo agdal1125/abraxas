@@ -77,3 +77,32 @@ it("draws the white puppy as one painted card that keeps facing the camera", () 
   const yaw = new THREE.Euler().setFromQuaternion(cards[0]!.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
   expect(yaw).toBeCloseTo(Math.PI / 4, 5);
 });
+
+it("uses follow hysteresis (0.50 start / 0.36 stop) without flickering walk/idle or heading", () => {
+  const demi = new Demi({ x: 0, z: 0 });
+  demi.setMode("follow", { x: 0, z: 0 });
+  // Advance player up to 0.44 (< 0.50 start threshold): Demi waits in place.
+  for (let i = 1; i <= 11; i++) demi.update({ x: i * .04, z: 0 }, .05);
+  expect(demi.object.position.x).toBe(0);
+
+  // Advance player past 0.50: Demi starts following and continues past 0.45 down toward 0.36.
+  demi.update({ x: .52, z: 0 }, .05);
+  const afterStart = demi.object.position.x;
+  expect(afterStart).toBeGreaterThan(0);
+
+  // Walk steadily until Demi closes within 0.36, checking it never alternates stop/go mid-approach.
+  let stoppedAt = -1;
+  for (let i = 0; i < 15; i++) {
+    const before = demi.object.position.x;
+    demi.update({ x: .52, z: 0 }, .05);
+    const moved = demi.object.position.x - before > 1e-4;
+    if (!moved && stoppedAt === -1) stoppedAt = .52 - demi.object.position.x;
+    if (stoppedAt !== -1) expect(moved).toBe(false);
+  }
+  expect(stoppedAt).toBeLessThanOrEqual(.36 + 1e-6);
+
+  // Tiny movement noise < 0.005 does not snap heading.
+  const headingBefore = demi.object.rotation.y;
+  demi.walkTo({ x: demi.object.position.x, z: demi.object.position.z + .002 });
+  expect(demi.object.rotation.y).toBe(headingBefore);
+});

@@ -7,7 +7,7 @@ type Loaded = { scene: THREE.Object3D; scale: number };
 type Item = { x: number; z: number; start: number; count: number };
 type Placed = { asset: string; x: number; z: number; rot?: number; scale?: number };
 
-const MARGIN = 1.2;
+const MARGIN = 1.48;
 
 function hashRoll(x: number, z: number): number {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;

@@ -97,6 +97,80 @@ function webpSize(file: Buffer): { width: number; height: number } {
   return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
 }
 
+it("does not jump walk phase or vertical hop when setPace() changes after t = 60s", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const owner = new THREE.Group(), figure = new SpriteFigure("player", new THREE.Texture());
+  owner.add(figure.object);
+  // Advance idle time past 60s before starting to walk.
+  for (let i = 0; i < 60 * 60; i++) figure.update(1 / 60);
+  figure.play("walk");
+  figure.setPace(1);
+  figure.update(1 / 60);
+  const uv = figure.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
+  const row = () => Math.round((1 - uv.getY(0)) / (uv.getY(0) - uv.getY(2)));
+  const yBefore = figure.mesh.position.y;
+  const rowBefore = row();
+  // Abruptly changing pace on the next frame must only advance stride by dt * 11 * pace, never t * 11 * deltaPace.
+  figure.setPace(1.8);
+  figure.update(1 / 60);
+  expect(Math.abs(figure.mesh.position.y - yBefore)).toBeLessThan(.01);
+  expect(row() - rowBefore).toBeLessThanOrEqual(1);
+});
+
+it("selects all 5 views + mirroring with hysteresis across 360° for 8-direction atlases", () => {
+  const edges = [.125 * Math.PI, .375 * Math.PI, .625 * Math.PI, .875 * Math.PI];
+  const wobble = THREE.MathUtils.degToRad(4);
+  for (let view = 0; view < 5; view++) {
+    const center = view * (Math.PI / 4);
+    expect(pickView(center, -1, 5)).toBe(view);
+    expect(pickView(-center, -1, 5)).toBe(view);
+  }
+  for (let i = 0; i < edges.length; i++) {
+    expect(pickView(edges[i]! + wobble, i, 5)).toBe(i);
+    expect(pickView(edges[i]! - wobble, i + 1, 5)).toBe(i + 1);
+  }
+
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const prevCols = SPRITES["char-a"]!.cols;
+  SPRITES["char-a"]!.cols = 5;
+  try {
+    const owner = new THREE.Group(), figure = new SpriteFigure("char-a", new THREE.Texture());
+    owner.add(figure.object);
+    const uv = figure.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
+    const views = [0, 45, 90, 135, 180, -45, -90, -135].map(deg => {
+      owner.rotation.y = CAMERA_YAW + THREE.MathUtils.degToRad(deg);
+      figure.update(.2);
+      return { deg, u0: Number(uv.getX(0).toFixed(2)), u1: Number(uv.getX(1).toFixed(2)), scaleX: figure.mesh.scale.x };
+    });
+    expect(views).toEqual([
+      { deg: 0, u0: 0, u1: .2, scaleX: CARD_NARROW },
+      { deg: 45, u0: .4, u1: .2, scaleX: CARD_NARROW },
+      { deg: 90, u0: .6, u1: .4, scaleX: CARD_NARROW },
+      { deg: 135, u0: .8, u1: .6, scaleX: CARD_NARROW },
+      { deg: 180, u0: .8, u1: 1, scaleX: CARD_NARROW },
+      { deg: -45, u0: .2, u1: .4, scaleX: CARD_NARROW },
+      { deg: -90, u0: .4, u1: .6, scaleX: CARD_NARROW },
+      { deg: -135, u0: .6, u1: .8, scaleX: CARD_NARROW },
+    ]);
+
+    // Wobbling on any 5-col boundary never flickers between adjacent views.
+    for (const edge of edges) {
+      owner.rotation.y = CAMERA_YAW + edge;
+      figure.update(.2);
+      let changes = 0, shown = firstU(figure);
+      for (let i = 0; i < 120; i++) {
+        owner.rotation.y = CAMERA_YAW + edge + (i % 2 ? wobble : -wobble);
+        figure.update(1 / 60);
+        if (firstU(figure) !== shown) { changes++; shown = firstU(figure); }
+      }
+      expect(changes).toBeLessThanOrEqual(1);
+    }
+  } finally {
+    if (prevCols === undefined) delete SPRITES["char-a"]!.cols;
+    else SPRITES["char-a"]!.cols = prevCols;
+  }
+});
+
 it("draws every card at the proportions of its painted atlas", () => {
   const folder = new URL("../../public/assets/abraxas/sprites/", import.meta.url);
   const listed = Object.values(SPRITES).map(sprite => `${sprite.file}.webp`).sort();
@@ -104,8 +178,9 @@ it("draws every card at the proportions of its painted atlas", () => {
   for (const sprite of Object.values(SPRITES)) {
     const { width, height } = webpSize(readFileSync(new URL(`${sprite.file}.webp`, folder)));
     // A figure with walk frames has four more rows of them under the standing row.
+    const cols = sprite.cols ?? 3;
     const rows = sprite.walk ? 5 : 1;
-    expect([width % 3, height % rows], sprite.file).toEqual([0, 0]);
-    expect(Math.abs(width / 3 / (height / rows) - sprite.aspect), sprite.file).toBeLessThan(.002);
+    expect([width % cols, height % rows], sprite.file).toEqual([0, 0]);
+    expect(Math.abs(width / cols / (height / rows) - sprite.aspect), sprite.file).toBeLessThan(.002);
   }
 });

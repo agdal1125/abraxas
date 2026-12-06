@@ -753,7 +753,7 @@ export class Village {
       const target = this.target(this.auto.id);
       if (!target) this.auto = undefined;
       else {
-        const result = followPath({ position: { x: this.player.position.x, z: this.player.position.z }, path: this.auto.path, best: this.auto.best, stalled: this.auto.stalled, status: "walking" }, target, this.colliders, map.bounds, elapsed);
+        const result = followPath({ position: { x: this.player.position.x, z: this.player.position.z }, path: this.auto.path, best: this.auto.best, stalled: this.auto.stalled, status: "walking" }, target, this.colliders, map.bounds, dt);
         const dx = result.position.x - this.player.position.x, dz = result.position.z - this.player.position.z;
         distance = Math.hypot(dx, dz); moving = distance > 1e-6;
         if (moving) { this.player.rotation.y = Math.atan2(dx, dz); this.player.position.set(result.position.x, 0, result.position.z); }

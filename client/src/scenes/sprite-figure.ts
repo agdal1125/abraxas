@@ -11,7 +11,7 @@ import { lightFigureMaterial } from "./figure-light";
  * An atlas with `walk` has five rows: the standing figure, then the four frames of a walk cycle. `sole` is the share of
  * a cell's height under the line the figure stands on (a foot stepping toward the camera lands below that line).
  */
-export const SPRITES: Record<string, { file: string; height: number; aspect: number; walk?: { sole: number } }> = {
+export const SPRITES: Record<string, { file: string; height: number; aspect: number; cols?: 3 | 5; walk?: { sole: number } }> = {
   player: { file: "player", height: .743, aspect: .6533, walk: { sole: .0367 } },
   "char-a": { file: "sola", height: .820, aspect: .6465 },
   "char-b": { file: "pomu", height: .770, aspect: .7717 },
@@ -54,16 +54,26 @@ export type FigureState = "idle" | "walk" | "talk";
 
 const LEAN = .045;
 const FRONT_EDGE = .3 * Math.PI, BACK_EDGE = .7 * Math.PI, EDGE_HOLD = .04 * Math.PI;
+const EDGES_8 = [.125 * Math.PI, .375 * Math.PI, .625 * Math.PI, .875 * Math.PI] as const;
+const HOLD_8 = .03 * Math.PI;
 // A new view stays for at least this long, and the card takes one small step as it turns.
 const VIEW_REST = .12, STEP_SECONDS = .16, STEP_HOP = .02;
 const reducedMotion = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
- * Painted view (0 front, 1 three-quarter, 2 back) for a facing relative to the camera, in radians with 0 toward the camera.
+ * Painted view for a facing relative to the camera, in radians with 0 toward the camera.
+ * Supports 3-column (front, three-quarter, back) and 5-column (8-direction: front, front 3/4, side, back 3/4, back) atlases.
  * The view on show holds a little past each boundary, so a heading that wobbles on one does not flip the card back and forth.
  */
-export function pickView(relative: number, current: number): number {
+export function pickView(relative: number, current: number, cols: 3 | 5 = 3): number {
   const turn = Math.abs(relative);
+  if (cols === 5) {
+    for (let i = 0; i < EDGES_8.length; i++) {
+      const hold = current === i ? HOLD_8 : current === i + 1 ? -HOLD_8 : 0;
+      if (turn < EDGES_8[i]! + hold) return i;
+    }
+    return 4;
+  }
   const front = current === FRONT ? FRONT_EDGE + EDGE_HOLD : FRONT_EDGE - EDGE_HOLD;
   const back = current === BACK ? BACK_EDGE - EDGE_HOLD : BACK_EDGE + EDGE_HOLD;
   return turn < front ? FRONT : turn > back ? BACK : SIDE;
@@ -89,11 +99,13 @@ export class SpriteFigure {
   hop = 0;
   private state: FigureState = "idle";
   private time = Math.random() * 10;
+  private stride = 0;
   private pace = 1;
   private frame = -1;
   private mirrored = false;
   /** Atlas row on show: 0 standing, 1..4 the walk cycle. */
   private pose = STAND;
+  private readonly cols: 3 | 5;
   private readonly rows: number;
   /** Screen side of whoever this card is listening to or talking with: -1 left .. 1 right, 0 for nobody. */
   private attention = 0;
@@ -105,6 +117,7 @@ export class SpriteFigure {
   constructor(readonly key: string, texture: THREE.Texture = new THREE.Texture()) {
     const sprite = SPRITES[key];
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
+    this.cols = sprite.cols ?? 3;
     this.rows = sprite.walk ? 1 + WALK_FRAMES : 1;
     const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
     // Painted colors are final: no scene lighting or tone mapping on top, and alpha-tested edges so cards sort like solid meshes.
@@ -139,8 +152,8 @@ export class SpriteFigure {
     const facing = this.object.parent?.rotation.y ?? 0;
     this.object.rotation.y = CAMERA_YAW - facing;
     const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW));
-    // relative > 0 means the owner looks toward screen-right; the painted three-quarter view looks left, so it is mirrored.
-    let view = pickView(relative, this.frame), mirrored = view === SIDE && relative > 0;
+    // relative > 0 means the owner looks toward screen-right; painted side/three-quarter views look left, so they are mirrored.
+    let view = pickView(relative, this.frame, this.cols), mirrored = view > 0 && view < this.cols - 1 && relative > 0;
     const turned = view !== this.frame || mirrored !== this.mirrored;
     if (turned && this.placed && !still && this.sinceView < VIEW_REST) { view = this.frame; mirrored = this.mirrored; }
     // A card that just appeared does not step; one already on show does.
@@ -150,7 +163,10 @@ export class SpriteFigure {
     // The painting is never squeezed: the card only lifts, tilts about its feet, and breathes by one percent of its height.
     // A figure painted mid-step walks through those frames (a foot down as the card touches the ground); one with only
     // its standing pose rocks from side to side instead.
-    const t = this.time, mesh = this.mesh, walking = this.state === "walk", stride = t * 11 * this.pace;
+    const t = this.time, mesh = this.mesh, walking = this.state === "walk";
+    if (walking) this.stride += dt * 11 * this.pace;
+    else this.stride = 0;
+    const stride = this.stride;
     const stepping = walking && !still && this.rows > 1;
     this.setFrame(view, mirrored, stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
     let lift = 0, sway = 0, breath = 1, lean = 0;
@@ -173,12 +189,12 @@ export class SpriteFigure {
   }
 
   private setFrame(frame: number, mirrored: boolean, pose: number): void {
-    mirrored = frame === SIDE && mirrored;
+    mirrored = frame > 0 && frame < this.cols - 1 && mirrored;
     if (frame === this.frame && mirrored === this.mirrored && pose === this.pose) return;
     this.frame = frame; this.mirrored = mirrored; this.pose = pose;
     const uv = this.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
     // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right. Atlas row 0 is at the top of the image.
-    const left = frame / 3, right = (frame + 1) / 3, [a, b] = mirrored ? [right, left] : [left, right];
+    const left = frame / this.cols, right = (frame + 1) / this.cols, [a, b] = mirrored ? [right, left] : [left, right];
     const top = 1 - pose / this.rows, bottom = 1 - (pose + 1) / this.rows;
     uv.setXY(0, a, top); uv.setXY(1, b, top); uv.setXY(2, a, bottom); uv.setXY(3, b, bottom);
     uv.needsUpdate = true;
