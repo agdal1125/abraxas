@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Collider } from "../core/world/types";
+import type { PathField } from "./path-field";
 
 export function seeded(seed: number): () => number {
   let a = seed >>> 0;
@@ -19,7 +20,7 @@ export class GroundSampler {
   private readonly toWater: Float32Array;
   private readonly toEdge: Float32Array; // distance to the nearest cell with no terrain, or to the edge of the raster
 
-  constructor(terrain: THREE.Object3D, readonly cell = .1) {
+  constructor(terrain: THREE.Object3D, readonly cell = .1, private readonly pathField?: PathField) {
     terrain.updateMatrixWorld(true);
     const meshes: THREE.Mesh[] = [];
     terrain.traverse(child => { if (child instanceof THREE.Mesh) meshes.push(child); });
@@ -64,7 +65,8 @@ export class GroundSampler {
         if (y <= this.top[cell]!) continue;
         const r = w0 * c[0]![0]! + w1 * c[1]![0]! + w2 * c[2]![0]!, g = w0 * c[0]![1]! + w1 * c[1]![1]! + w2 * c[2]![1]!, bl = w0 * c[0]![2]! + w1 * c[1]![2]! + w2 * c[2]![2]!;
         this.top[cell] = y;
-        this.kind[cell] = y <= -.012 ? 3 : groundCover(r, g, bl) ? 1 : 2;
+        const onPath = this.pathField ? this.pathField.normDistance(x, z) <= 1.04 : false;
+        this.kind[cell] = y <= -.012 ? 3 : (!onPath && groundCover(r, g, bl)) ? 1 : 2;
         this.rgb[cell * 3] = Math.min(255, r * 255); this.rgb[cell * 3 + 1] = Math.min(255, g * 255); this.rgb[cell * 3 + 2] = Math.min(255, bl * 255);
       }
     }
@@ -103,7 +105,12 @@ export class GroundSampler {
   }
   grass(x: number, z: number): boolean { const i = this.at(x, z); return i >= 0 && this.kind[i] === 1; }
   /** Distance in world units to the nearest path or stone surface (large when none is near). */
-  pathDistance(x: number, z: number): number { const i = this.at(x, z); return i < 0 ? 0 : this.toPath[i]!; }
+  pathDistance(x: number, z: number): number {
+    const i = this.at(x, z);
+    if (i < 0) return 0;
+    const grid = this.toPath[i]!;
+    return this.pathField ? Math.min(grid, Math.max(0, this.pathField.edgeDistance(x, z))) : grid;
+  }
   waterDistance(x: number, z: number): number { const i = this.at(x, z); return i < 0 ? 0 : this.toWater[i]!; }
   edgeDistance(x: number, z: number): number { const i = this.at(x, z); return i < 0 ? 0 : this.toEdge[i]!; }
   height(x: number, z: number): number { const i = this.at(x, z); return i >= 0 ? this.top[i]! : 0; }

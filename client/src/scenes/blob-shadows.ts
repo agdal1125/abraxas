@@ -9,10 +9,10 @@ const matrix = new THREE.Matrix4();
 function paint(canvas: HTMLCanvasElement, bounce: THREE.Color): void {
   canvas.width = canvas.height = 64; const ctx = canvas.getContext("2d")!;
   const halo = ctx.createRadialGradient(32, 32, 10, 32, 32, 32), hex = bounce.getHexString(), rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",");
-  halo.addColorStop(0, `rgba(${rgb},0)`); halo.addColorStop(.62, `rgba(${rgb},.3)`); halo.addColorStop(1, `rgba(${rgb},0)`);
+  halo.addColorStop(0, `rgba(${rgb},0)`); halo.addColorStop(.62, `rgba(${rgb},.22)`); halo.addColorStop(1, `rgba(${rgb},0)`);
   ctx.fillStyle = halo; ctx.fillRect(0, 0, 64, 64);
-  // Radius 26 of 32 keeps the dark pool the size it was before the halo was added.
-  const pool = ctx.createRadialGradient(32, 32, 2, 32, 32, 26); pool.addColorStop(0, "rgba(26,20,48,.34)"); pool.addColorStop(1, "rgba(26,20,48,0)");
+  // Radius 27 of 32 anchors the dark contact pool under feet across both pale star-sand paths and dark moss.
+  const pool = ctx.createRadialGradient(32, 32, 2, 32, 32, 27); pool.addColorStop(0, "rgba(22,16,42,.48)"); pool.addColorStop(.52, "rgba(22,16,42,.26)"); pool.addColorStop(1, "rgba(22,16,42,0)");
   ctx.fillStyle = pool; ctx.fillRect(0, 0, 64, 64);
 }
 
@@ -34,7 +34,7 @@ export class BlobShadows {
 
   private build(capacity: number): THREE.InstancedMesh {
     const old = this.mesh as THREE.InstancedMesh | undefined;
-    const mesh = new THREE.InstancedMesh(old?.geometry ?? new THREE.PlaneGeometry(.66, .66), old?.material ?? new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(this.canvas), transparent: true, depthWrite: false }), capacity);
+    const mesh = new THREE.InstancedMesh(old?.geometry ?? new THREE.PlaneGeometry(.7, .7), old?.material ?? new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(this.canvas), transparent: true, depthWrite: false }), capacity);
     mesh.name = "blob-shadows"; mesh.count = 0;
     // The discs lie on the ground under everything else that is see-through, as they did when each was its own mesh.
     mesh.renderOrder = -1; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;

@@ -1,10 +1,18 @@
 import * as THREE from "three";
+import type { Vec2 } from "../core/world/types";
+import { clutterFactor, ObjectClearance } from "./nature-flora";
+import type { PathField } from "./path-field";
 
 type Loaded = { scene: THREE.Object3D; scale: number };
 type Item = { x: number; z: number; start: number; count: number };
 type Placed = { asset: string; x: number; z: number; rot?: number; scale?: number };
 
 const MARGIN = 1.2;
+
+function hashRoll(x: number, z: number): number {
+  const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return s - Math.floor(s);
+}
 
 /**
  * Static roadside rocks, pebbles, and fence pieces. Every piece is pre-transformed once; each refresh copies only the
@@ -41,11 +49,17 @@ export class SceneryField {
     scene.add(this.mesh);
   }
 
-  static async build(scene: THREE.Scene, props: Placed[], load: (asset: string) => Promise<Loaded>): Promise<SceneryField | undefined> {
+  static async build(scene: THREE.Scene, props: Placed[], load: (asset: string) => Promise<Loaded>, options?: { pathField?: PathField; clearObjects?: Vec2[] }): Promise<SceneryField | undefined> {
     const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), normals = new THREE.Matrix3();
     const pieces: { x: number; z: number; position: number[]; normal: number[]; color: number[] }[] = [];
+    const objects = options?.clearObjects?.length ? new ObjectClearance(options.clearObjects) : undefined;
     let material: THREE.Material | undefined;
     for (const prop of props) {
+      // Structural fences and large landmark boulders stay; small scattered pebbles/rocks follow clutter clustering and clearances.
+      if (prop.asset === "pebbles" || prop.asset === "rock-small") {
+        const edge = options?.pathField ? options.pathField.edgeDistance(prop.x, prop.z) : Infinity;
+        if (hashRoll(prop.x, prop.z) >= clutterFactor(prop.x, prop.z, edge, objects)) continue;
+      }
       const { scene: model, scale } = await load(prop.asset);
       model.updateMatrixWorld(true);
       const placement = new THREE.Matrix4().compose(new THREE.Vector3(prop.x, 0, prop.z), quaternion.setFromAxisAngle(up, prop.rot ?? 0), new THREE.Vector3().setScalar(scale * (prop.scale ?? 1)));
