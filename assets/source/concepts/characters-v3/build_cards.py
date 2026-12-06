@@ -427,10 +427,15 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
         raw_ex = np.asarray(Image.open(extra_path).convert("RGB")).astype(np.float32)
         rgb_ex, alpha_ex = key_green_screen(raw_ex)
         figures_ex = split_figures(alpha_ex, 2)
-        extra_scales = [
-            (char_guide["views"][vname]["height_px"] / (box[3] - box[1] + 1)) * target_scale_from_guide
-            for vname, (_, box) in zip(("side90", "back34"), figures_ex)
-        ]
+        base_gh_mean = sum(guide_heights) / len(guide_heights)
+        base_target_mean = (sum(sheet_heights) / len(sheet_heights)) * scale
+        extra_scales = []
+        for vname, (_, box) in zip(("side90", "back34"), figures_ex):
+            rel = char_guide["views"][vname]["height_px"] / base_gh_mean
+            # Clamp extra-view height ratio against base views so 3D ear/foot/tail depth foreshortening
+            # in side90/back34 guides never inflates the character's head/body scale or camera auto-zoom.
+            target_h = base_target_mean * float(np.clip(rel, 0.88, 1.02))
+            extra_scales.append(target_h / (box[3] - box[1] + 1))
 
     def scale_standing(factor: float) -> tuple[list[list[dict]], int, int, int, int]:
         base_idle = []

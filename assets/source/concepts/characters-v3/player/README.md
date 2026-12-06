@@ -32,3 +32,7 @@ Visual inspection & observed flaws:
 - **`walk-front.jpg`** (`player_walk_front_sprite_1796549428774.jpg`, 1376x768 JPEG): References `guides/player-walk-front.png` + `player.jpg` (left view). All 4 frames clean: alternating left/right stride + raised passing poses, identical hood/eyes/nebula, clean `#00FF00` background.
 - **`walk-side.jpg`** (`player_walk_side_sprite_1796549489522.jpg`, 1376x768 JPEG): References `guides/player-walk-side.png` + `player.jpg` (middle 3/4 left-facing view). Frames 1–3 exact (contact-L, passing, contact-R); Frame 4 head turned right, so `build_cards.py` remaps `("player", "side") -> (0, 1, 2, 1)` reusing Frame 2 for the second passing pose.
 - **`walk-back.jpg`** (`player_walk_back_strip_1796549549172.jpg`, 1376x768 JPEG): References `guides/player-walk-back.png` + `player.jpg` (right back view). All 4 frames clean: alternating back steps + passing poses, consistent gold constellation markings on head/cape, no face visible.
+
+## 8-Direction Extra Views (2026-12-06, Antigravity `image-generator` / `gemini-4-neon-high`, 1 attempt)
+
+- **`player-extra.png`** (derived from `player_extra_v3_1796562381753.jpg`, 1376x768 PNG): References `guides/player-guide-extra.png` + `player.jpg`. Right column (`back34`, -135°) matched directly; left column (`side90`) generated facing +90° right profile on symmetric character, so left half was horizontally flipped (`x=0..688`) to face -90° left cleanly without re-rolling. `walk-side90` and `walk-back34` queued after quota reset.
