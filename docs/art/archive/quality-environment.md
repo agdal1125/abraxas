@@ -1,3 +1,5 @@
+> **보관 (2026-12-06):** 이 문서는 보관본입니다. 현행 아트 기준은 [art-bible.md](../art-bible.md)를 따릅니다.
+
 # 환경 밀도 및 장식(Decor) 구성 — Quality Pass 1 (Q1)
 
 근거: `docs/design/quality-pass-contract.md` (§계약 1), `docs/reviews/2026-11-01-quality-review.md` (§2 환경 밀도, §4 P1 환경 밀도).

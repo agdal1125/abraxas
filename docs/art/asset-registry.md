@@ -10,3 +10,26 @@
 | `client/public/assets/abraxas/sprites/*.webp` (15장) | 게임 속 인물 그림 카드(정면·옆·뒤). 원화 `assets/source/concepts/characters-v2/<id>.jpg`, 첫 컷아웃 `cutouts-v1/`, 빌더 `build_sprites.py`(2026-12-05 다시 만듦: 잘린 부분 복원, 발 위치 통일, 주인공 옆모습 뒤집기) | 새 생성 이미지 없음(원화는 2026-12-04 기준 그림) | 사람 확인 대기 (`fix/card-figures-clean`) |
 | `sprites/player.webp`·`sprites/demi.webp`의 걷기 줄(아래 네 줄) | 주인공·데미가 걸을 때 보이는 4프레임(정면·옆·뒤). 원본 `assets/source/concepts/characters-v2/poses/{player,demi}/walk-{front,side,back}.png` | agy CLI `gemini-4-neon-high`(Gemini 4 Neon), 2026-12-05. 프롬프트 전문은 각 폴더 `README.md`. 주인공 옆 그림은 생성 뒤 좌우 반전, 정면 3번 그림도 반전. 뒷모습 3번 그림은 1번의 반전(주인공은 다리만) | 사람 확인 대기 (`fix/card-figures-clean`) |
 | `client/public/og.jpg` | 링크 미리보기(알·별아이 주인공·데미·부유 성소). 원본 `assets/source/marketing/og/build_og.py`(Blender 5.3 Cycles, 오프닝 생성기 재사용) + `compose_og.mjs`(글자) | 새 생성 이미지 없음. 인물은 이미 게임에 쓰는 스프라이트(`sprites/player.webp`·`demi.webp`) 정면 카드 | 사람 승인 대기 |
+
+## 캐릭터 그림 카드 아틀라스 (`client/public/assets/abraxas/sprites/*.webp`, 15체)
+
+- **공통 규격**: 3열(정면 · 3/4 좌측 · 뒷면) × 1행(걷기 있는 `player`·`demi`는 5행), 셀 높이 ≤ 384 px, 15체 총합 **≤ 1.6 MB**, 발밑 공통 기준선 및 `CARD_NARROW = cos(35°)` 보정 (`client/src/scenes/sprite-figure.ts`, 세부 규칙은 [art-bible.md](art-bible.md)).
+- **출처 기록 규칙**: v2 원화(`assets/source/concepts/characters-v2/`) 또는 v3 카메라 매칭 M2 파이프라인(`assets/source/concepts/characters-v3/`)으로 생성할 때 각 폴더 `README.md`에 모델(`agy` CLI `gemini-4-neon-high`), 날짜, 참조 가이드·레퍼런스, 프롬프트 전문, 생성 횟수·429 여부, 결함 및 후처리를 반드시 기록한다.
+
+| 아틀라스 파일 | `SPRITES` 키 | 캐릭터명 | 현재 원본 (v2) | M2 카메라 매칭 대상 (v3) | 승인 상태 |
+| --- | --- | --- | --- | --- | --- |
+| `sprites/player.webp` | `player` | 주인공 (별아이) | `characters-v2/player.jpg` + `poses/player/walk-*.png` | `characters-v3/player/` (가이드 + v2 참조) | v2 기준 / v3 파일럿 진행 (`T029`) |
+| `sprites/demi.webp` | `demi` | 데미 | `characters-v2/demi.jpg` + `poses/demi/walk-*.png` | `characters-v3/demi/` (가이드 + v2 참조) | v2 기준 / v3 파일럿 진행 (`T029`) |
+| `sprites/sola.webp` | `char-a` | 솔라 | `characters-v2/sola.jpg` | `characters-v3/sola/` (가이드 + v2 참조) | v2 기준 / v3 파일럿 진행 (`T029`) |
+| `sprites/pomu.webp` | `char-b` | 포무 | `characters-v2/pomu.jpg` | `characters-v3/pomu/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/selen.webp` | `char-c` | 셀렌 | `characters-v2/selen.jpg` | `characters-v3/selen/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/tors.webp` | `char-d` | 토르스 | `characters-v2/tors.jpg` | `characters-v3/tors/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/wisp.webp` | `resident-postman` | 문지기령 | `characters-v2/wisp.jpg` | `characters-v3/wisp/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/garland.webp` | `resident-stage` | 빛줄 정령 | `characters-v2/garland.jpg` | `characters-v3/garland/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/hearth.webp` | `resident-tasting` | 온기 정령 | `characters-v2/hearth.jpg` | `characters-v3/hearth/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/archive.webp` | `resident-books` | 서고 정령 | `characters-v2/archive.jpg` | `characters-v3/archive/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/anvil.webp` | `resident-workshop` | 모루 정령 | `characters-v2/anvil.jpg` | `characters-v3/anvil/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/shore.webp` | `resident-fisher` | 물가 정령 | `characters-v2/shore.jpg` | `characters-v3/shore/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/drifter.webp` | `resident-merchant` | 유랑 정령 | `characters-v2/drifter.jpg` | `characters-v3/drifter/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/little-a.webp` | `resident-villager-a` | 작은 정령 A | `characters-v2/little-a.jpg` | `characters-v3/little-a/` | v2 기준 / v3 롤아웃 예정 (`T029`) |
+| `sprites/little-b.webp` | `resident-villager-b` | 작은 정령 B | `characters-v2/little-b.jpg` | `characters-v3/little-b/` | v2 기준 / v3 롤아웃 예정 (`T029`) |

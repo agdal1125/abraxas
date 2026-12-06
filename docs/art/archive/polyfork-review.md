@@ -1,3 +1,5 @@
+> **보관 (2026-12-06):** 이 문서는 보관본입니다. 현행 아트 기준은 [art-bible.md](../art-bible.md)를 따릅니다.
+
 # Polyfork 에셋 검토
 
 2026-11-07 · 대상: [polyfork-catalog](https://github.com/lucas-martinic/polyfork-catalog), 모델 2,791개와 키트 26종

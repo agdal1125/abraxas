@@ -5,20 +5,20 @@ description: "화면, UI, 대사창, 결과 카드, 캐릭터·배경 아트, �
 
 # 디자인 정책 (몽환 성소 · 비인간 원형)
 
-이 파일은 지켜야 할 경계만 담는다. 정본 명세는 `docs/design/cosmic-overhaul-canon.md`, 토큰과 컴포넌트는 `docs/art/design-system.md`, 환경 표현과 화면 판정 규칙은 `docs/art/immersion-policy.md`, 글꼴은 `docs/art/typography.md`에 있다. 결정의 날짜와 이유는 `docs/memory/decisions.md`에 있다.
+이 파일은 지켜야 할 경계만 담는다. 정본 명세는 `docs/design/cosmic-overhaul-canon.md`, 카메라·조명·그림 카드·환경·파이프라인의 단일 아트 기준은 `docs/art/art-bible.md`, 토큰과 컴포넌트는 `docs/art/design-system.md`, 화면 판정 절차는 `docs/art/immersion-policy.md`, 글꼴은 `docs/art/typography.md`에 있다. 결정의 날짜와 이유는 `docs/memory/decisions.md` 및 `docs/adr/0007-painted-cards-camera-matched.md`에 있다.
 
 2026-12-01 전면 개편 반영. 인간형 마을 주민, 나무 표지판, 한낮 초록 들판 기준은 폐기되었다.
 
 ## 고정 사항
 
 - 화면은 가로 우선이다. 16:9를 구성 기준으로 삼고 844×390, 740×360처럼 긴 가로 화면부터 1280×720까지 지원한다. 실제 뷰포트에 맞춰 렌더러·카메라·UI를 리사이즈하며 CSS로 화면을 회전하지 않는다. 세로 모바일에는 회전 안내 오버레이를 표시하고 위치·대화·선택 상태를 유지하며 이동 입력을 해제한다. 검증 해상도는 844×390, 740×360, 960×540, 1280×720이다.
-- 쿼터뷰(3/4 탑다운) 시점. Three.js 3D 월드를 정사영 카메라로 표시한다. 줌·회전 조작은 두지 않는다.
-- 모든 등장 존재는 **성별과 인간 외형(살구색 피부, 인간 헤어스타일, 수염, 치마·원피스 등)이 없는 비인간 원형 신수·정령**이다.
+- 쿼터뷰(3/4 탑다운) 시점. Three.js 3D 월드를 정사영 카메라(내려다봄 35°, 방위각 45°)로 표시한다. 줌·회전 조작은 두지 않는다.
+- 15체 등장 존재 전원은 저폴리 GLB가 아니라 **35° 카메라 매칭 2D 그림 카드(`client/src/scenes/sprite-figure.ts`, `client/public/assets/abraxas/sprites/*.webp`)** 로 렌더링한다. 모든 등장 존재는 **성별과 인간 외형(살구색 피부, 인간 헤어스타일, 수염, 치마·원피스 등)이 없는 비인간 원형 신수·정령**이다.
   - **주인공(`player`)**: '알' 모티브를 유지하되 강한 정서적 애착을 주도록 설계한 **깨어난 알의 별아이**. 매끈한 진주백자 알 껍질 후드·망토(금빛 균열 테두리) 안에 깊은 밤하늘 안면과 따뜻한 두 별빛 눈동자, 가슴 성운 핵을 지닌다. 피부색·성별 단서·커스터마이징은 두지 않는다.
   - **길잡이(`demi`)**: 오프닝 영상(11/7 `prelude-v3`)의 작은 흰 말티즈·시츄 강아지. 순백 털, 큰 둥근 머리, 늘어진 귀, 까만 점 눈과 단추 코, 등 위로 말린 꼬리. 목줄·장식·별무늬가 없는 유일한 '평범한' 존재로 둔다.
   - **주역 4신수**: 솔라(새벽불꽃 사슴신), 포무(구름화로 양신), 셀렌(천문 여우신), 토르스(시간태엽 거북신). 실루엣과 대표색으로 740×360에서도 즉시 구별된다. 시각 기준은 `assets/source/concepts/characters-v2/`(2026-12-04 라인업)다.
   - **성소 정령들**: 문지기령 및 작은 자연·별빛 정령들로 구성하며 인간 복장이나 성별 표지를 쓰지 않는다.
-- 환경은 **황혼~성야(Twilight-to-Astral) 몽환 성소 디오라마**다. 면이 보이는 각진 저폴리 조형과 또렷한 실시간 그림자는 유지하되, 달빛 이끼·별모래 길·거울 수면·부유 알 유적·은은한 성운 안개로 '알에서 깨어나 내 우주를 찾는 꿈'의 분위기를 만든다.
+- 환경은 **황혼~성야(Twilight-to-Astral) 몽환 성소 디오라마**다. 건물·소품은 면이 보이는 각진 저폴리 플랫 셰이딩과 또렷한 실시간 그림자를 유지하고, 지면·길은 부드러운 셰이딩과 필드 기반 경계로 달빛 이끼·별모래 길·거울 수면·부유 알 유적·은은한 성운 안개를 표현한다(세부 규격은 `docs/art/art-bible.md`).
 - 특정 상용 게임의 이름, 캐릭터, 에셋, 외관을 복제하지 않는다.
 
 ## UI 규칙
@@ -33,7 +33,8 @@ description: "화면, UI, 대사창, 결과 카드, 캐릭터·배경 아트, �
 
 ## 에셋 규칙
 
-- 3D 에셋은 Draco 압축 GLB로 `client/public/assets/abraxas/` 아래에 두고 `content/assets/manifest.json` 및 각 `asset-metadata.json`과 바이트·삼각형 수가 일치해야 한다(`node client/scripts/check-abraxas-assets.mjs`).
+- 환경·소품 3D 에셋은 Draco 압축 GLB로 `client/public/assets/abraxas/` 아래에 두고 `content/assets/manifest.json` 및 각 `asset-metadata.json`과 바이트·삼각형 수가 일치해야 한다(`node client/scripts/check-abraxas-assets.mjs`).
+- 캐릭터 스프라이트 아틀라스는 `client/public/assets/abraxas/sprites/<id>.webp`(3열×1행 또는 걷기 포함 5행, 셀 높이 ≤ 384 px)로 두고 15체 총합 **1.6 MB 이하**를 유지한다. 모든 생성 원화·프롬프트·모델·날짜·결함·후처리 내역은 소스 폴더 `README.md`와 `docs/art/asset-registry.md`에 출처를 남긴다(세부 파이프라인은 `docs/art/art-bible.md`).
 - 배포 묶음은 게임 10MB, 오프닝 영상(`prelude-v5.mp4`) 13MB를 넘지 않는다(`npm --prefix client run check:size`). 영상은 첫 화면에서 받지 않는다.
 
 ## 측정 오염 금지 (아트·연출)

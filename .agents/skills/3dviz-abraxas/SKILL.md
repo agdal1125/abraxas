@@ -1,20 +1,21 @@
 ---
 name: 3dviz-abraxas
-description: Abraxas의 기존 3D 캐릭터·NPC·역할 소품·환경 자산을 다듬을 때 실제 게임 크기의 실루엣, 연결부, 상태 표현과 소스·GLB 정합성을 설계·검토한다. 범용 3D 앱 생성이나 측정 로직 변경에는 적용하지 않는다.
+description: Abraxas의 3D 환경·역할 소품·캐릭터 35° 클레이 가이드 프록시를 다듬을 때 실제 게임 크기의 실루엣, 연결부, 상태 표현과 소스·GLB 정합성을 설계·검토한다. 실제 인게임 캐릭터는 2D 그림 카드(`art-asset`·`art-bible.md`)이며, 범용 3D 앱 생성이나 측정 로직 변경에는 적용하지 않는다.
 ---
 
 # Abraxas 3D 외관 다듬기
 
 ## 먼저 읽을 기준
 
-- 환경 자산은 `assets/source/environment/`의 생성기로 만들고, [T018-P3 결정](../../../docs/tasks/T018-P3-faceted-direction.md)의 플랫 셰이딩·재료 색·부재 단위 형태를 따른다. 아래의 '둥근 형태' 기준은 인물에만 적용한다. 합격 판단은 `lowpoly-art-gate`로 한다.
+- **3D 작업 범위 경계**: 인게임 캐릭터 15체 전원은 3D GLB가 아니라 35° 카메라 매칭 그림 카드(`SpriteFigure`, [아트 바이블](../../../docs/art/art-bible.md))로 렌더링한다. 이 스킬의 3D 작업 범위는 **환경 자산(`assets/source/environment/`) · 역할 소품(`moka-errand`, `residents-errands`) · M2 그림 카드용 35° 클레이 가이드 프록시(`assets/source/concepts/characters-v3/guides/`)** 로 한정한다.
+- 환경·소품 자산은 `assets/source/environment/`의 생성기로 만들고, [T018-P3 결정](../../../docs/tasks/T018-P3-faceted-direction.md)의 플랫 셰이딩·재료 색·부재 단위 형태를 따른다. 지면·길만 [아트 바이블](../../../docs/art/art-bible.md) 5절의 부드러운 셰이딩·필드 기반 경계를 따른다. 합격 판단은 `lowpoly-art-gate`로 한다.
 - [측정 무결성](../../rules/game-design-policy.md): 선택 전 기대 답변 암시와 선택 후 평가성 몸짓을 막는다. 수치·문항·초대권 변경은 이 스킬의 일이 아니다.
-- [디자인 시스템](../../../docs/art/design-system.md), 필요한 역할 정보만 [스타일 가이드](../../../docs/art/style-guide.md): 최신 결정이 우선한다. 약 3등신·성별 중립·선명한 대표색·정사영을 보존하고 얼굴 없는 알 껍질 주인공을 결함으로 취급하지 않는다.
+- [아트 바이블](../../../docs/art/art-bible.md), [디자인 시스템](../../../docs/art/design-system.md), [우주·원형 개편 정본](../../../docs/design/cosmic-overhaul-canon.md): 최신 결정이 우선한다. 비인간 원형·선명한 대표색·정사영 35° 구도·좌상단 앞 키 라이트를 보존한다. (옛 `style-guide.md`는 `docs/art/archive/`로 보관됨)
 - [위임과 파일 소유권](../../rules/delegation.md), [개선 제안](../../../docs/design/character-npc-polish-plan.md): 현재 사용자 지시와 실제 승인 범위를 확인한다. 제안 문서는 사람의 승인 기록을 대신하지 않는다. 계획만 요청받았다면 코드·아트를 만들지 않는다.
 
 ## 대상과 관찰 거리에서 시작
 
-변경할 대상의 source·metadata·GLB·manifest·프리뷰와 런타임 소비자를 먼저 맞춰 본다. 저장소 루트 기준 `assets/source/characters/build_characters.py`, `asset-metadata.json`, `provenance.md`, `client/public/assets/abraxas/characters/`, `content/assets/manifest.json`, `client/src/scenes/village.ts`가 출발점이다. 생성기가 일부 대상만 갱신하면 기존 라인업을 최신 증거로 쓰지 않는다.
+변경할 대상의 source·metadata·GLB·manifest·프리뷰와 런타임 소비자를 먼저 맞춰 본다. 저장소 루트 기준 환경·소품은 `assets/source/{environment,moka-errand,residents-errands}/`, `asset-metadata.json`, `provenance.md`, `client/public/assets/abraxas/environment/`, `content/assets/manifest.json`, `client/src/scenes/village.ts`가 출발점이며, 캐릭터 가이드 프록시는 `assets/source/concepts/characters-v3/guides/`를 따른다. 생성기가 일부 대상만 갱신하면 기존 라인업을 최신 증거로 쓰지 않는다.
 
 실제 740×360·844×390 게임 시점에서 무엇이 안 읽히는지 정한다. 단독 프리뷰 관찰, 현재 런타임 관찰, 추정을 구별한다. 이름표·대표색 외에 외곽선과 역할 소품이 정체성을 설명하는지 본다. 가까운 렌더에만 보이는 장식보다 이 거리에서 보이는 연결·면적·여백을 우선한다. 여러 모델을 고칠 때는 대표 한 개를 먼저 검토하고 결과가 유효한 부분만 확장한다.
 
