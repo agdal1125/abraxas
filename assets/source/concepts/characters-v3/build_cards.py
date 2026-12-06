@@ -24,6 +24,10 @@ DEFAULT_PREVIEW = os.path.join(HERE, "_check")
 
 # Shared world-to-pixel density across all characters: 420 px/unit puts sola (0.831 u) at 349 px + pad <= 384 px.
 TARGET_PX_PER_UNIT = 420.0
+# Slight uniform calibration so player standing + walk sole matches v2's ~0.742 upright box height (preserving village.ts auto-zoom).
+WORLD_HEIGHT_SCALE = 1.04
+# Per-character world height adjustment when a 3D guide silhouette overshoots canon relative scale (demi's curled tail).
+WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84}
 MAX_CELL_H = 384
 PAD = 3
 MIN_SPECK_AREA = 30
@@ -443,7 +447,7 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
 
     sprite_key = char_guide["sprite_key"]
     key_ts = sprite_key if sprite_key.isidentifier() else f'"{sprite_key}"'
-    world_h = cell_h / effective_ppu
+    world_h = (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE * WORLD_SCALE_ADJ.get(char_id, 1.0)
     aspect = cell_w / cell_h
     walk_ts = f", walk: {{ sole: {number(below / cell_h, 4)} }}" if len(rows) > 1 else ""
     ts_row = f'  {key_ts}: {{ file: "{char_id}", height: {number(world_h, 3)}, aspect: {number(aspect, 4)}{walk_ts} }},'
