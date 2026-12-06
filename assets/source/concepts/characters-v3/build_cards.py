@@ -1,0 +1,492 @@
+"""Builds camera-matched character sprite atlases from green-screen v3 turnaround sheets.
+
+Reads `guides/guides.json` for `sprite_key`, `pixels_per_unit`, and per-view guide heights so every
+character renders at the exact same world scale. Outputs `<out_dir>/<id>.webp` (3 columns: front,
+three-quarter facing image-left, back; 1 standing row or 5 rows when `walk-{front,side,back}` exist),
+prints `SPRITES` rows for `client/src/scenes/sprite-figure.ts`, and writes medium-blue `#2855A8`
+cutout QA sheets to `characters-v3/_check/`.
+
+Usage: python build_cards.py [--out-dir DIR] [--preview DIR] [--no-preview] [id ...]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GUIDES_PATH = os.path.join(HERE, "guides", "guides.json")
+DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "../../../../client/public/assets/abraxas/sprites"))
+DEFAULT_PREVIEW = os.path.join(HERE, "_check")
+
+# Shared world-to-pixel density across all characters: 420 px/unit puts sola (0.831 u) at 349 px + pad <= 384 px.
+TARGET_PX_PER_UNIT = 420.0
+MAX_CELL_H = 384
+PAD = 3
+MIN_SPECK_AREA = 30
+
+GUIDE_VIEWS = ("front", "three_quarter", "back")
+WALK_VIEWS = ("front", "side", "back")
+BLUE_BG = (40, 85, 168)       # #2855A8 medium blue QA backdrop
+BASELINE_RGB = (255, 64, 64)  # thin red baseline line
+GRID_RGB = (74, 122, 204)     # subtle cell grid lines
+ANCHOR_RGB = (110, 160, 235)  # faint vertical foot-anchor center line
+
+
+def label_components(mask: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """4-connected components by row runs and union-find. Returns (labels, areas)."""
+    h, w = mask.shape
+    parent = [0]
+
+    def find(a: int) -> int:
+        while parent[a] != a:
+            parent[a] = parent[parent[a]]
+            a = parent[a]
+        return a
+
+    runs = []
+    prev = []
+    for y in range(h):
+        edges = np.flatnonzero(np.diff(np.concatenate(([0], mask[y].astype(np.int8), [0]))))
+        cur = []
+        for s, e in zip(edges[::2], edges[1::2]):
+            lab = 0
+            for ps, pe, pl in prev:
+                if ps < e and pe > s:
+                    r = find(pl)
+                    if not lab:
+                        lab = r
+                    elif r != lab:
+                        parent[r] = lab
+            if not lab:
+                lab = len(parent)
+                parent.append(lab)
+            cur.append((s, e, lab))
+            runs.append((y, s, e, lab))
+        prev = cur
+
+    out = np.zeros((h, w), np.int32)
+    for y, s, e, lab in runs:
+        out[y, s:e] = find(lab)
+    return out, np.bincount(out.ravel(), minlength=len(parent))
+
+
+def dilate_mask(mask: np.ndarray, size: int) -> np.ndarray:
+    return np.asarray(Image.fromarray((mask * 255).astype(np.uint8)).filter(ImageFilter.MaxFilter(size))) > 127
+
+
+def bleed(rgb: np.ndarray, known: np.ndarray, passes: int = 8) -> np.ndarray:
+    """Spreads figure colours into transparent pixels so bilinear filtering never pulls dark or green fringes."""
+    rgb = rgb.astype(np.float32).copy()
+    known = known.copy()
+    for _ in range(passes):
+        total = np.zeros_like(rgb)
+        count = np.zeros(known.shape, np.float32)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                if dy == 0 and dx == 0:
+                    continue
+                k = np.roll(np.roll(known, dy, 0), dx, 1)
+                total += np.roll(np.roll(rgb, dy, 0), dx, 1) * k[..., None]
+                count += k
+        fill = ~known & (count > 0)
+        if not np.any(fill):
+            break
+        rgb[fill] = total[fill] / count[fill][:, None]
+        known |= fill
+    return rgb
+
+
+def key_green_screen(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """Chroma-keys #00FF00 using exterior flood-fill so green characters never get interior holes, then despills edges.
+
+    Natural mossy/sage/frog greens have excess green <= 45, whereas #00FF00 JPEG backgrounds have excess ~195..255.
+    """
+    rgb = rgb.astype(np.float32).copy()
+    other = np.maximum(rgb[..., 0], rgb[..., 2])
+    excess = rgb[..., 1] - other
+
+    # Seed background from image borders and unmistakable pure chroma pockets (e.g. gaps between legs).
+    border = np.zeros(excess.shape, bool)
+    border[0, :] = border[-1, :] = True
+    border[:, 0] = border[:, -1] = True
+    seeds = (border & (excess >= 75.0)) | (excess >= 125.0)
+
+    # Flood-fill only through pixels well above natural green characters' max excess (~45).
+    comp, _ = label_components(excess >= 62.0)
+    bg_labels = np.unique(comp[seeds])
+    bg_labels = bg_labels[bg_labels > 0]
+    bg_region = np.isin(comp, bg_labels)
+
+    # Soft alpha ramp only on the key boundary (bg_region + 1 px rim); interior body pixels stay 1.0.
+    ring1 = dilate_mask(bg_region, 3)
+    ring2 = dilate_mask(bg_region, 5)
+    raw_alpha = np.clip((125.0 - excess) / (125.0 - 50.0), 0.0, 1.0)
+    alpha = np.where(bg_region & (excess >= 125.0), 0.0, np.where(ring1, raw_alpha, 1.0))
+
+    # Despill the 2 px outer boundary so alphaTest (0.4) and studio green bounce never leave a lime rim,
+    # while leaving interior green fur/skin untouched.
+    rgb[ring2, 1] = np.minimum(rgb[ring2, 1], other[ring2])
+    return rgb, alpha
+
+
+def box_distance_sq(cx: float, cy: float, box: tuple[int, int, int, int]) -> float:
+    x0, y0, x1, y1 = box
+    dx = max(x0 - cx, 0.0, cx - x1)
+    dy = max(y0 - cy, 0.0, cy - y1)
+    return dx * dx + dy * dy
+
+
+def split_figures(alpha: np.ndarray, count: int) -> list[tuple[np.ndarray, tuple[int, int, int, int]]]:
+    """Splits `count` figures left-to-right by connected components, dropping specks < 30 px and merging loose parts."""
+    solid = alpha > 0.4
+    parts, areas = label_components(solid)
+    keep_ids = [int(p) for p in range(1, len(areas)) if areas[p] >= MIN_SPECK_AREA]
+    if len(keep_ids) < count:
+        raise ValueError(f"Expected at least {count} connected bodies, found {len(keep_ids)}")
+
+    # Largest `count` components are the main figure bodies, ordered left-to-right.
+    body_ids = sorted(keep_ids, key=lambda p: areas[p], reverse=True)[:count]
+    body_meta = []
+    for p in body_ids:
+        ys, xs = np.nonzero(parts == p)
+        cx = float(xs.mean())
+        body_meta.append((cx, p, (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))))
+    body_meta.sort(key=lambda item: item[0])
+
+    assigned = [{p} for _, p, _ in body_meta]
+    body_set = {p for _, p, _ in body_meta}
+    for p in keep_ids:
+        if p in body_set:
+            continue
+        ys, xs = np.nonzero(parts == p)
+        cx, cy = float(xs.mean()), float(ys.mean())
+        best = min(range(count), key=lambda idx: box_distance_sq(cx, cy, body_meta[idx][2]))
+        assigned[best].add(p)
+
+    # Include 2 px soft anti-aliased edge around each figure, partitioned cleanly so neighbours never leak in.
+    hard_masks = [np.isin(parts, list(pids)) for pids in assigned]
+    soft_masks = [dilate_mask(m, 5) for m in hard_masks]
+    h, w = alpha.shape
+    xs_grid = np.arange(w)[None, :]
+    centers = [m[0] for m in body_meta]
+    nearest = np.argmin(np.stack([np.abs(xs_grid - cx) for cx in centers], axis=0), axis=0)
+
+    out = []
+    for idx, (hard, soft) in enumerate(zip(hard_masks, soft_masks)):
+        # Any pixel in soft (but not hard) belongs to this figure unless another figure's hard mask owns it
+        # or another figure is horizontally closer.
+        other_hard = np.zeros((h, w), bool)
+        for j, oh in enumerate(hard_masks):
+            if j != idx:
+                other_hard |= oh
+        mask = hard | (soft & ~other_hard & (nearest == idx) & (alpha > 0.01))
+        ys, xs = np.nonzero(hard)
+        box = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+        out.append((mask, box))
+    return out
+
+
+def find_asset(folder: str, stem: str) -> str | None:
+    for ext in (".png", ".jpg", ".jpeg", ".webp"):
+        path = os.path.join(folder, f"{stem}{ext}")
+        if os.path.exists(path):
+            return path
+    return None
+
+
+def head_centre(alpha: np.ndarray, top: int, bottom: int) -> float:
+    """Horizontal centre of the upper 35% (head), which stays stable while legs and tails swing."""
+    head_end = max(top + 1, top + round((bottom - top) * 0.35))
+    part = alpha[top:head_end] > 0.4
+    if not np.any(part):
+        ys, xs = np.nonzero(alpha > 0.4)
+        return float(xs.mean())
+    return float((part.sum(0) * np.arange(part.shape[1])).sum() / part.sum())
+
+
+def bright(rgb: np.ndarray, alpha: np.ndarray) -> np.ndarray:
+    """Median colour of the lighter half of opaque pixels for white-balance matching."""
+    pixels = rgb[alpha > 0.9]
+    if len(pixels) == 0:
+        return np.array([128.0, 128.0, 128.0], dtype=np.float32)
+    luma = pixels.sum(1)
+    return np.median(pixels[luma >= np.median(luma)], 0)
+
+
+def resize_figure(rgb: np.ndarray, alpha: np.ndarray, mask: np.ndarray, box: tuple[int, int, int, int], scale: float) -> tuple[np.ndarray, np.ndarray]:
+    """Crops one isolated figure, bleeds colour past its alpha edge, and resizes cleanly with LANCZOS."""
+    x0, y0, x1, y1 = box
+    pad = 4
+    cx0, cy0 = max(0, x0 - pad), max(0, y0 - pad)
+    cx1, cy1 = min(rgb.shape[1], x1 + pad + 1), min(rgb.shape[0], y1 + pad + 1)
+
+    crop_mask = mask[cy0:cy1, cx0:cx1]
+    crop_alpha = np.where(crop_mask, alpha[cy0:cy1, cx0:cx1], 0.0)
+    # Bleed from solid interior pixels (alpha > 0.75) into semi-transparent/empty surround so LANCZOS never pulls
+    # darkened green-screen edge colours into the silhouette.
+    crop_rgb = bleed(rgb[cy0:cy1, cx0:cx1], crop_alpha > 0.75, passes=6)
+
+    new_w = max(1, round((cx1 - cx0) * scale))
+    new_h = max(1, round((cy1 - cy0) * scale))
+    rgb_img = Image.fromarray(np.clip(crop_rgb + 0.5, 0, 255).astype(np.uint8), "RGB").resize((new_w, new_h), Image.LANCZOS)
+    a_img = Image.fromarray(np.clip(crop_alpha * 255 + 0.5, 0, 255).astype(np.uint8), "L").resize((new_w, new_h), Image.LANCZOS)
+    return np.asarray(rgb_img).astype(np.float32), np.asarray(a_img).astype(np.float32) / 255.0
+
+
+def measure_cell(rgb: np.ndarray, alpha: np.ndarray, ground: int | None = None, anchor: float | None = None) -> dict:
+    opaque = alpha > 0.4
+    ys, xs = np.nonzero(opaque)
+    top, bottom, left, right = int(ys.min()), int(ys.max()), int(xs.min()), int(xs.max())
+    if anchor is None:
+        parts, areas = label_components(opaque)
+        main = int(np.argmax(areas[1:]) + 1)
+        bys, bxs = np.nonzero(parts == main)
+        foot_rows = bys >= bys.max() - max(2, round((bys.max() - bys.min()) * 0.05))
+        anchor = float((bxs[foot_rows].min() + bxs[foot_rows].max()) * 0.5)
+    if ground is None:
+        ground = bottom
+    return {
+        "rgb": rgb,
+        "alpha": alpha,
+        "top": top,
+        "bottom": bottom,
+        "left": left,
+        "right": right,
+        "anchor": float(anchor),
+        "ground": int(ground),
+    }
+
+
+def step_back(idle: dict, side: int) -> dict:
+    """Fallback walk pose for back view: lifts left (side=0) or right (side=1) foot slightly."""
+    rgb, alpha = idle["rgb"].copy(), idle["alpha"].copy()
+    height = idle["bottom"] - idle["top"] + 1
+    foot, lift = round(height * 0.1), round(height * 0.03)
+    middle = int(round(idle["anchor"]))
+    cols = slice(0, middle) if side == 0 else slice(middle, alpha.shape[1])
+    line, bottom = idle["bottom"] - foot, idle["bottom"]
+    foot_rgb, foot_alpha = rgb[line:bottom + 1, cols].copy(), alpha[line:bottom + 1, cols].copy()
+    alpha[line:bottom + 1, cols] = 0.0
+    over = foot_alpha[..., None]
+    rows = slice(line - lift, bottom - lift + 1)
+    rgb[rows, cols] = foot_rgb * over + rgb[rows, cols] * (1.0 - over)
+    alpha[rows, cols] = np.maximum(alpha[rows, cols], foot_alpha)
+    return dict(idle, rgb=rgb, alpha=alpha)
+
+
+def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float) -> list[dict]:
+    """Keys and normalizes a 4-frame walk strip to match the standing `idle` cell's scale and white balance."""
+    raw = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
+    rgb, alpha = key_green_screen(raw)
+    figures = split_figures(alpha, 4)
+
+    gain = np.clip(bright(idle["rgb"], idle["alpha"]) / bright(rgb, alpha), 0.85, 1.15)
+    rgb = np.clip(rgb * gain, 0.0, 255.0)
+
+    if guide_walk and len(guide_walk.get("frames", [])) == 4:
+        g_heights = [f["height_px"] for f in guide_walk["frames"]]
+        s_heights = [box[3] - box[1] + 1 for _, box in figures]
+        scale = (sum(g_heights) / sum(s_heights)) * target_scale_from_guide
+    else:
+        idle_h = idle["bottom"] - idle["top"] + 1
+        stand_h = min(box[3] - box[1] + 1 for _, box in figures)
+        scale = idle_h / stand_h
+
+    idle_h = idle["bottom"] - idle["top"] + 1
+    offset = head_centre(idle["alpha"], idle["top"], idle["bottom"]) - idle["anchor"]
+    cells = []
+    for mask, box in figures:
+        s_rgb, s_alpha = resize_figure(rgb, alpha, mask, box, scale)
+        ys, _ = np.nonzero(s_alpha > 0.4)
+        top = int(ys.min())
+        ground = top + idle_h - 1
+        anchor = head_centre(s_alpha, top, ground) - offset
+        cells.append(measure_cell(s_rgb, s_alpha, ground=ground, anchor=anchor))
+    return cells
+
+
+def walk_rows(char_dir: str, char_id: str, idle_cells: list[dict], guides: dict, target_scale_from_guide: float) -> list[list[dict]]:
+    """Returns 4 walk rows if any `walk-{front,side,back}` strip exists, otherwise empty."""
+    paths = {v: find_asset(char_dir, f"walk-{v}") for v in WALK_VIEWS}
+    if not any(paths.values()):
+        return []
+
+    guide_walks = guides.get("walks", {}).get(char_id, {})
+    guide_views = guides["characters"][char_id]["views"]
+    guide_view_names = ("front", "three_quarter", "back")
+
+    columns = []
+    for idx, view in enumerate(WALK_VIEWS):
+        if paths[view]:
+            g_idle_h = guide_views[guide_view_names[idx]]["height_px"]
+            columns.append(process_walk_strip(paths[view], idle_cells[idx], guide_walks.get(view), g_idle_h, target_scale_from_guide))
+        elif view == "back":
+            columns.append([step_back(idle_cells[idx], 0), idle_cells[idx], step_back(idle_cells[idx], 1), idle_cells[idx]])
+        else:
+            columns.append([idle_cells[idx]] * 4)
+    return [list(row) for row in zip(*columns)]
+
+
+def render_blue_preview(atlas_u8: np.ndarray, rows_count: int, cell_w: int, cell_h: int, baseline_offset_y: int) -> Image.Image:
+    """Composites atlas onto #2855A8 blue with a thin red baseline line, cell grid, and anchor center lines."""
+    h, w, _ = atlas_u8.shape
+    bg = np.zeros((h, w, 3), dtype=np.float32)
+    bg[..., 0], bg[..., 1], bg[..., 2] = BLUE_BG
+
+    a = atlas_u8[..., 3:4].astype(np.float32) / 255.0
+    comp = atlas_u8[..., :3].astype(np.float32) * a + bg * (1.0 - a)
+    img = Image.fromarray(np.clip(comp + 0.5, 0, 255).astype(np.uint8), "RGB")
+    draw = ImageDraw.Draw(img)
+
+    for c in range(1, 3):
+        x = c * cell_w
+        draw.line([(x, 0), (x, h - 1)], fill=GRID_RGB, width=1)
+    for c in range(3):
+        cx = c * cell_w + cell_w // 2
+        draw.line([(cx, 0), (cx, h - 1)], fill=ANCHOR_RGB, width=1)
+    for r in range(rows_count):
+        if r > 0:
+            y_grid = r * cell_h
+            draw.line([(0, y_grid), (w - 1, y_grid)], fill=GRID_RGB, width=1)
+        y_base = r * cell_h + baseline_offset_y
+        draw.line([(0, y_base), (w - 1, y_base)], fill=BASELINE_RGB, width=1)
+    draw.rectangle([(0, 0), (w - 1, h - 1)], outline=GRID_RGB, width=1)
+    return img
+
+
+def make_contact_sheet(previews: list[tuple[str, Image.Image]]) -> Image.Image:
+    """Stacks per-character blue QA previews vertically into one combined contact sheet."""
+    gutter = 10
+    max_w = max(im.width for _, im in previews)
+    total_h = sum(im.height for _, im in previews) + gutter * (len(previews) - 1)
+    sheet = Image.new("RGB", (max_w, total_h), (20, 38, 74))
+    y = 0
+    for _, im in previews:
+        sheet.paste(im, (0, y))
+        y += im.height + gutter
+    return sheet
+
+
+def number(value: float, digits: int) -> str:
+    return f"{value:.{digits}f}".lstrip("0")
+
+
+def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str | None) -> tuple[str, Image.Image | None]:
+    char_dir = os.path.join(HERE, char_id)
+    sheet_path = find_asset(char_dir, char_id)
+    if not sheet_path:
+        raise FileNotFoundError(f"Missing turnaround sheet for '{char_id}' in {char_dir}")
+    if char_id not in guides["characters"]:
+        raise KeyError(f"'{char_id}' missing from {GUIDES_PATH}")
+
+    char_guide = guides["characters"][char_id]
+    guide_ppu = float(guides["camera"]["pixels_per_unit"])
+    target_scale_from_guide = TARGET_PX_PER_UNIT / guide_ppu
+
+    raw = np.asarray(Image.open(sheet_path).convert("RGB")).astype(np.float32)
+    rgb, alpha = key_green_screen(raw)
+    figures = split_figures(alpha, 3)
+
+    guide_heights = [char_guide["views"][v]["height_px"] for v in GUIDE_VIEWS]
+    sheet_heights = [box[3] - box[1] + 1 for _, box in figures]
+    sheet_to_guide = sum(guide_heights) / sum(sheet_heights)
+    scale = sheet_to_guide * target_scale_from_guide
+
+    def scale_standing(factor: float) -> tuple[list[list[dict]], int, int, int, int]:
+        idle = []
+        for mask, box in figures:
+            s_rgb, s_alpha = resize_figure(rgb, alpha, mask, box, factor)
+            idle.append(measure_cell(s_rgb, s_alpha))
+        rows = [idle] + walk_rows(char_dir, char_id, idle, guides, target_scale_from_guide * (factor / scale))
+        every = [c for row in rows for c in row]
+        half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in every)
+        above = max(c["ground"] - c["top"] + 1 for c in every)
+        below = max(0, max(c["bottom"] - c["ground"] for c in every))
+        cw = 2 * int(np.ceil(half)) + 2 * PAD + 2
+        ch = above + below + 2 * PAD
+        return rows, cw, ch, above, below
+
+    rows, cell_w, cell_h, above, below = scale_standing(scale)
+    effective_ppu = TARGET_PX_PER_UNIT
+    if cell_h > MAX_CELL_H:
+        cap = (MAX_CELL_H - 2 * PAD) / (cell_h - 2 * PAD)
+        effective_ppu = TARGET_PX_PER_UNIT * cap
+        rows, cell_w, cell_h, above, below = scale_standing(scale * cap)
+
+    atlas = np.zeros((cell_h * len(rows), cell_w * 3, 4), np.float32)
+    for r, row in enumerate(rows):
+        for i, c in enumerate(row):
+            hgt = c["bottom"] - c["top"] + 1
+            wid = c["right"] - c["left"] + 1
+            dx = i * cell_w + cell_w // 2 - int(round(c["anchor"] - c["left"]))
+            dy = r * cell_h + PAD + above - (c["ground"] - c["top"] + 1)
+            atlas[dy:dy + hgt, dx:dx + wid, :3] = c["rgb"][c["top"]:c["bottom"] + 1, c["left"]:c["right"] + 1]
+            atlas[dy:dy + hgt, dx:dx + wid, 3] = c["alpha"][c["top"]:c["bottom"] + 1, c["left"]:c["right"] + 1] * 255.0
+
+    atlas[..., :3] = bleed(atlas[..., :3], atlas[..., 3] > 150)
+    atlas_u8 = np.clip(atlas + 0.5, 0, 255).astype(np.uint8)
+
+    os.makedirs(out_dir, exist_ok=True)
+    webp_path = os.path.join(out_dir, f"{char_id}.webp")
+    Image.fromarray(atlas_u8, "RGBA").save(webp_path, "WEBP", quality=88, method=6, exact=True)
+    webp_bytes = os.path.getsize(webp_path)
+
+    preview_img = None
+    if preview_dir:
+        os.makedirs(preview_dir, exist_ok=True)
+        preview_img = render_blue_preview(atlas_u8, len(rows), cell_w, cell_h, PAD + above - 1)
+        preview_img.save(os.path.join(preview_dir, f"{char_id}-blue.png"), "PNG")
+
+    sprite_key = char_guide["sprite_key"]
+    key_ts = sprite_key if sprite_key.isidentifier() else f'"{sprite_key}"'
+    world_h = cell_h / effective_ppu
+    aspect = cell_w / cell_h
+    walk_ts = f", walk: {{ sole: {number(below / cell_h, 4)} }}" if len(rows) > 1 else ""
+    ts_row = f'  {key_ts}: {{ file: "{char_id}", height: {number(world_h, 3)}, aspect: {number(aspect, 4)}{walk_ts} }},'
+
+    print(
+        f"{char_id}: scale {scale:.4f} (sheet/guide {sheet_to_guide:.3f}) "
+        f"cell {cell_w}x{cell_h} rows {len(rows)} atlas {atlas_u8.shape[1]}x{atlas_u8.shape[0]} "
+        f"webp {webp_bytes} B -> {webp_path}",
+        file=sys.stderr,
+    )
+    return ts_row, preview_img
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build v3 character sprite atlases from green-screen sheets.")
+    parser.add_argument("ids", nargs="*", help="Character IDs to build (default: all characters with a source sheet).")
+    parser.add_argument("--out-dir", default=DEFAULT_OUT, help=f"Output directory for .webp atlases (default: {DEFAULT_OUT}).")
+    parser.add_argument("--preview", default=DEFAULT_PREVIEW, help=f"Output directory for blue-bg QA sheets (default: {DEFAULT_PREVIEW}).")
+    parser.add_argument("--no-preview", action="store_true", help="Skip saving blue-bg QA preview PNGs.")
+    args = parser.parse_args()
+
+    with open(GUIDES_PATH, "r", encoding="utf-8") as f:
+        guides = json.load(f)
+
+    char_ids = args.ids or [cid for cid in guides["characters"] if find_asset(os.path.join(HERE, cid), cid)]
+    if not char_ids:
+        print("No character turnaround sheets found.", file=sys.stderr)
+        sys.exit(1)
+
+    preview_dir = None if args.no_preview else args.preview
+    ts_rows = []
+    previews = []
+    for cid in char_ids:
+        ts_row, preview_img = build_character(cid, guides, args.out_dir, preview_dir)
+        ts_rows.append(ts_row)
+        if preview_img is not None:
+            previews.append((cid, preview_img))
+
+    if preview_dir and previews:
+        make_contact_sheet(previews).save(os.path.join(preview_dir, "contact-blue.png"), "PNG")
+
+    print("\n".join(ts_rows))
+
+
+if __name__ == "__main__":
+    main()
