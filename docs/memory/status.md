@@ -31,6 +31,7 @@
 - [ ] T031 성소 수목·암석·화단·별꽃 GLB + 별빛 새·나비 + 계층 군집 (`art/sanctum-flora-fauna`). 묶음 A(수목 4종·관목)·B(암석 3종)·D(별꽃 무리 5종)와 나비 팔레트·풀밭 방사형 층은 main 반영(d4d3c6d). 지도 전체 삼각형 약 +14.6k. 묶음 C(flower-bed·water-flower·water-reed)는 한도 초기화 뒤 진행. 캡처 `docs/reviews/2026-12-07-asset-pilot/after-t031/`.
 - [x] T032 전각 5채·무대·기억의 문·다리 + 길 앞마당·원경 마감 (`art/sanctum-architecture-world`, main 35c45ab). 8키 재조형(키당 1.4~2.8k tri), 기억의 문·다리 통로 비움을 Draco 디코드로 확인, 스폰 길을 입구 전각 문 앞까지 연결, 원경을 빛 받지 않는 안개판으로, 수면을 얕은 물·물결선·깊은 가운데로 나눔. 캡처 `docs/reviews/2026-12-07-asset-pilot/after-t032/`. `environment_kit.blend`는 T031과 함께 전체 재빌드 필요.
 - [x] T033 비측정 성소 어휘·미니게임 여백(QA-001)·조작·발걸음 (`feat/sanctum-copy`, `feat/gameplay-feel` main 반영). G1-light 두 건 통과([A](../reviews/2026-12-07-t033a-g1-light.md), [B](../reviews/2026-12-07-t033b-g1-light.md)). B의 조건(답으로 갈린 심부름 단계 발걸음 음색 고정)은 393d05e로 반영.
+- 통합 게이트(2026-12-08 00:40, main f2dd5f6 푸시): G2 랜드마크 캡처 36장(`docs/reviews/2026-12-07-asset-pilot/after/`), G3 dist 7.25 / 10 MB·스프라이트 1.11 / 1.6 MB, G6 E2E 4종 답 42·오류 0·비정상 0(resume 재개 12·뷰포트 32), Go vet·test·govulncheck·check-scoring 통과, 클라이언트 270개 통과. 지형 GLB와 환경 킷을 Blender 5.2.3으로 다시 빌드.
 - agy 운용: Gemini 5시간 한도가 2026-12-07 23:30쯤 0%가 됐다. `agy usage`로 잔량을 보고 이미지 시트 > T032 > T031 순으로 회차를 연다(T031 40%·T032 25% 이상일 때만). 초기화 01:05 KST.
 
 ## 다음 할 일 (M1 · 실기기 · 사람 확인)
