@@ -45,6 +45,9 @@ WALK_FRAME_ORDER: dict[tuple[str, str], tuple[int, int, int, int]] = {
 WALK_FRAME_MIRROR: dict[tuple[str, str], tuple[int, ...]] = {
     ("player", "side90"): (1, 3),
 }
+# Extra sheets generated with both figures facing image-right on a near-symmetric character; each figure is mirrored
+# inside its own band so side90/back34 face image-left like the other columns (the runtime mirrors the other half).
+EXTRA_MIRROR: set[str] = {"tors"}
 MAX_CELL_H = 384
 # Art bible: all 15 sprite atlases together stay within 1.6 MB.
 SPRITE_BUDGET_BYTES = 1_600_000
@@ -478,6 +481,12 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
         raw_ex = np.asarray(Image.open(extra_path).convert("RGB")).astype(np.float32)
         rgb_ex, alpha_ex = key_green_screen(raw_ex)
         figures_ex = split_figures(alpha_ex, 2)
+        if char_id in EXTRA_MIRROR:
+            mirrored = []
+            for mask, box in figures_ex:
+                rgb_ex, alpha_ex, mask = mirror_in_column(rgb_ex, alpha_ex, mask, box)
+                mirrored.append((mask, box))
+            figures_ex = mirrored
         base_gh_mean = sum(guide_heights) / len(guide_heights)
         base_target_mean = (sum(sheet_heights) / len(sheet_heights)) * scale
         extra_scales = []
