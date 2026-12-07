@@ -33,6 +33,13 @@ WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84}
 # Optional frame remapping when a generated 4-frame walk strip has a flawed passing frame (e.g. player side frame 4 turned right).
 WALK_FRAME_ORDER: dict[tuple[str, str], tuple[int, int, int, int]] = {
     ("player", "side"): (0, 1, 2, 1),
+    # side90 frame 3 has the face to image-left but the chest nebula on the trailing side; reuse frame 1.
+    ("player", "side90"): (0, 1, 0, 3),
+}
+# Source frames (indices before WALK_FRAME_ORDER) generated facing image-right on a left-right symmetric character;
+# each is mirrored inside its own column so every walk cell faces image-left like the standing cell.
+WALK_FRAME_MIRROR: dict[tuple[str, str], tuple[int, ...]] = {
+    ("player", "side90"): (1, 3),
 }
 MAX_CELL_H = 384
 PAD = 3
@@ -299,29 +306,57 @@ def step_back(idle: dict, side: int) -> dict:
     return dict(idle, rgb=rgb, alpha=alpha)
 
 
-def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float, frame_order: tuple[int, int, int, int] = (0, 1, 2, 3)) -> list[dict]:
-    """Keys and normalizes a 4-frame walk strip to match the standing `idle` cell's scale and white balance."""
+def mirror_in_column(rgb: np.ndarray, alpha: np.ndarray, mask: np.ndarray, box: tuple[int, int, int, int]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Mirrors one figure left-right inside a band centred on its box, so the box itself stays where it was."""
+    x0, _, x1, _ = box
+    pad = min(8, x0, rgb.shape[1] - 1 - x1)
+    a, b = x0 - pad, x1 + pad + 1
+    rgb, alpha, mask = rgb.copy(), alpha.copy(), mask.copy()
+    rgb[:, a:b] = rgb[:, a:b][:, ::-1]
+    alpha[:, a:b] = alpha[:, a:b][:, ::-1]
+    mask[:, a:b] = mask[:, a:b][:, ::-1]
+    return rgb, alpha, mask
+
+
+def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float, frame_order: tuple[int, int, int, int] = (0, 1, 2, 3), mirror: tuple[int, ...] = (), match_idle: bool = False) -> list[dict]:
+    """Keys and normalizes a 4-frame walk strip to match the standing `idle` cell's scale and white balance.
+
+    `match_idle` sizes the frames from the standing cell's pixel height and the guide's walk/stand ratio instead of the
+    raw guide density; the side90/back34 standing cells are height-clamped, so raw guide density would overshoot them.
+    """
     raw = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
     rgb, alpha = key_green_screen(raw)
-    figures = [split_figures(alpha, 4)[i] for i in frame_order]
 
     gain = np.clip(bright(idle["rgb"], idle["alpha"]) / bright(rgb, alpha), 0.85, 1.15)
     rgb = np.clip(rgb * gain, 0.0, 255.0)
 
-    if guide_walk and len(guide_walk.get("frames", [])) == 4:
+    sources = []
+    for i, (mask, box) in enumerate(split_figures(alpha, 4)):
+        if i in mirror:
+            sources.append((*mirror_in_column(rgb, alpha, mask, box), box))
+        else:
+            sources.append((rgb, alpha, mask, box))
+    figures = [sources[i] for i in frame_order]
+
+    if guide_walk and len(guide_walk.get("frames", [])) == 4 and match_idle:
         g_heights = [f["height_px"] for f in guide_walk["frames"]]
-        s_heights = [box[3] - box[1] + 1 for _, box in figures]
+        s_heights = [box[3] - box[1] + 1 for *_, box in figures]
+        idle_px = idle["bottom"] - idle["top"] + 1
+        scale = idle_px * (sum(g_heights) / len(g_heights) / guide_idle_h) / (sum(s_heights) / len(s_heights))
+    elif guide_walk and len(guide_walk.get("frames", [])) == 4:
+        g_heights = [f["height_px"] for f in guide_walk["frames"]]
+        s_heights = [box[3] - box[1] + 1 for *_, box in figures]
         scale = (sum(g_heights) / sum(s_heights)) * target_scale_from_guide
     else:
         idle_h = idle["bottom"] - idle["top"] + 1
-        stand_h = min(box[3] - box[1] + 1 for _, box in figures)
+        stand_h = min(box[3] - box[1] + 1 for *_, box in figures)
         scale = idle_h / stand_h
 
     idle_h = idle["bottom"] - idle["top"] + 1
     offset = head_centre(idle["alpha"], idle["top"], idle["bottom"]) - idle["anchor"]
     cells = []
-    for mask, box in figures:
-        s_rgb, s_alpha = resize_figure(rgb, alpha, mask, box, scale)
+    for f_rgb, f_alpha, mask, box in figures:
+        s_rgb, s_alpha = resize_figure(f_rgb, f_alpha, mask, box, scale)
         ys, _ = np.nonzero(s_alpha > 0.4)
         top = int(ys.min())
         ground = top + idle_h - 1
@@ -345,7 +380,8 @@ def walk_rows(char_dir: str, char_id: str, idle_cells: list[dict], guides: dict,
         if paths[walk_name]:
             g_idle_h = guide_views[guide_view]["height_px"]
             order = WALK_FRAME_ORDER.get((char_id, walk_name), (0, 1, 2, 3))
-            columns.append(process_walk_strip(paths[walk_name], idle_cells[idx], guide_walks.get(walk_name), g_idle_h, target_scale_from_guide, order))
+            mirror = WALK_FRAME_MIRROR.get((char_id, walk_name), ())
+            columns.append(process_walk_strip(paths[walk_name], idle_cells[idx], guide_walks.get(walk_name), g_idle_h, target_scale_from_guide, order, mirror, walk_name in ("side90", "back34")))
         elif walk_name == "back":
             columns.append([step_back(idle_cells[idx], 0), idle_cells[idx], step_back(idle_cells[idx], 1), idle_cells[idx]])
         else:
