@@ -25,14 +25,15 @@
 - [x] 이동·깜박임 수정과 8방향 엔진 (2026-12-06 밤, `1ca6352`·`0611c7c`): 8방향 A*·코너 컷 방지·경로 직선화·남은 `dt` 이월로 자동 이동 지그재그 제거(`autowalk.ts`), 데미 추적 히스테리시스(0.36~0.50u), 데스크톱 식생·원경 마진 확대로 팝인 해소, `SpriteFigure` 보폭 위상 점프 수정과 5열 8방향(`cols?: 3 | 5`) 아틀라스 지원. 캐릭터 컨셉 `design/character-lineup-v1/` 보관(`a370098`).
 - [x] Phase 0 기반 정리 (2026-12-07, `chore/repo-hygiene-and-policy`): 결정 4건 기록, 초대권 경제·카카오톡 SDK 공유 폐기를 정책·보안·출시 계획에 반영, 구 캐릭터 GLB 14종·`prelude-v3.mp4` 참조 영상 제거(액터 충돌 반경은 `manifest.json`에 유지, 경로는 스프라이트), `village.ts`의 GLB 인물 경로·`spring-bones`·`twilight-rim` 제거, `check-abraxas-assets.mjs`가 스프라이트 합계 1.6 MB 단언.
 
-## 진행 중 (T030~T033, [작업 지시](../tasks/T030-asset-refinement.md))
+## 완료 (T030~T033, [작업 지시](../tasks/T030-asset-refinement.md), 2026-12-08)
 
 - [x] T030 15체 5열 8방향 아틀라스 + 데미 측면 비가림 정지. 8체는 2026-12-07(971ecaa), 남은 7체(hearth·archive·anvil·shore·drifter·little-a·little-b)는 2026-12-08(d3573f8) main 반영. 15체 전원 게임에서 45° 간격 8방향 전환 확인(`turntable-15-*.webp`), 데미 정지 위치(화면 왼쪽 .30·뒤 .10) 확인. 스프라이트 1,277,006 / 1,600,000 B. 증거 `docs/reviews/2026-12-07-asset-pilot/t030/`.
 - [x] T031 성소 수목·암석·화단·별꽃 GLB + 별빛 새·나비 + 계층 군집 (`art/sanctum-flora-fauna`, main 반영 d4d3c6d·7ac6101). 묶음 A(수목 4종·관목)·B(암석 3종)·C(화단·물꽃·갈대)·D(별꽃 무리 5종), 나비 팔레트·풀밭 방사형 층. 지도 전체 삼각형 약 +17.5k. 무대 앞 화단 셋을 겹치지 않게 한 줄로 정리(771c6ec). 캡처 `docs/reviews/2026-12-07-asset-pilot/after-t031/`, `after/`.
-- [x] T032 전각 5채·무대·기억의 문·다리 + 길 앞마당·원경 마감 (`art/sanctum-architecture-world`, main 35c45ab). 8키 재조형(키당 1.4~2.8k tri), 기억의 문·다리 통로 비움을 Draco 디코드로 확인, 스폰 길을 입구 전각 문 앞까지 연결, 원경을 빛 받지 않는 안개판으로, 수면을 얕은 물·물결선·깊은 가운데로 나눔. 캡처 `docs/reviews/2026-12-07-asset-pilot/after-t032/`. `environment_kit.blend`는 T031과 함께 전체 재빌드 필요.
+- [x] T032 전각 5채·무대·기억의 문·다리 + 길 앞마당·원경 마감 (`art/sanctum-architecture-world`, main 35c45ab). 8키 재조형(키당 1.4~2.8k tri), 기억의 문·다리 통로 비움을 Draco 디코드로 확인, 스폰 길을 입구 전각 문 앞까지 연결, 원경을 빛 받지 않는 안개판으로, 수면을 얕은 물·물결선·깊은 가운데로 나눔. 캡처 `docs/reviews/2026-12-07-asset-pilot/after-t032/`. `environment_kit.blend`는 T031과 함께 전체 재빌드(01fcffb), 보강 회차(78a20ba: 회당 박공 고리·서고 슬릿 테·정자 지붕) 뒤 다시 재빌드(9e29b99).
 - [x] T033 비측정 성소 어휘·미니게임 여백(QA-001)·조작·발걸음 (`feat/sanctum-copy`, `feat/gameplay-feel` main 반영). G1-light 두 건 통과([A](../reviews/2026-12-07-t033a-g1-light.md), [B](../reviews/2026-12-07-t033b-g1-light.md)). B의 조건(답으로 갈린 심부름 단계 발걸음 음색 고정)은 393d05e로 반영.
 - 통합 게이트(2026-12-08 00:40, main f2dd5f6 푸시): G2 랜드마크 캡처 36장(`docs/reviews/2026-12-07-asset-pilot/after/`), G3 dist 7.25 / 10 MB·스프라이트 1.11 / 1.6 MB, G6 E2E 4종 답 42·오류 0·비정상 0(resume 재개 12·뷰포트 32), Go vet·test·govulncheck·check-scoring 통과, 클라이언트 270개 통과. 지형 GLB와 환경 킷을 Blender 5.2.3으로 다시 빌드.
-- agy 운용: Gemini 5시간 한도가 2026-12-07 23:30쯤 0%가 됐다. `agy usage`로 잔량을 보고 이미지 시트 > T032 > T031 순으로 회차를 연다(T031 40%·T032 25% 이상일 때만). 초기화 01:05 KST.
+- 최종 게이트(2026-12-08 04:28, main c646902 이후): 15체 5열 상태에서 E2E 4종 다시 통과(답 42·오류 0·비정상 0, resume 재개 12·뷰포트 32), 스프라이트 1.28 / 1.6 MB, typecheck·vitest 270개·`check-abraxas-assets` 통과.
+- agy 운용: Gemini 5시간 한도가 2026-12-07 23:30쯤 0%가 됐다. `agy usage`로 잔량을 보고 이미지 시트 > T032 > T031 순으로 회차를 열었다. 2026-12-08 03:46 기준 5시간 69%·주간 39% 남음(주간 초기화 2026-12-13 07:06 KST). 다음 agy 작업 전에도 `agy usage`부터 본다.
 
 ## 다음 할 일 (M1 · 실기기 · 사람 확인)
 - [x] 오프닝 영상을 흰 강아지 데미·그림 카드 별아이·황혼→성야 색 흐름으로 다시 렌더(`prelude-v5.mp4`, 2026-12-05, `art/prelude-v5`). 마지막 성소 샷(19.8~24초)은 T028-A 소품 GLB로 다시 렌더(`art/prelude-v5-sanctum`). 사람 인상 확인 대기.
