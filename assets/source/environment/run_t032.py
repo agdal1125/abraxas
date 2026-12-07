@@ -5,5 +5,5 @@ agy cannot pass environment variables, so the target list lives here. Claude edi
 import os
 import runpy
 
-os.environ["ABRAXAS_ENV_TARGETS"] = "entrance-house,bakery"
+os.environ["ABRAXAS_ENV_TARGETS"] = "plaza-hall,library"
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_environment.py"), run_name="__main__")
