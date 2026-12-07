@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 31300,
-    "totalBytes": 387144,
-    "totalKiB": 378.07
+    "totalTriangles": 32356,
+    "totalBytes": 409976,
+    "totalKiB": 400.37
   },
   "assets": {
     "entrance-house": {
@@ -1678,8 +1678,8 @@
           "radius": 0.2
         }
       ],
-      "triangles": 670,
-      "bytes": 13756,
+      "triangles": 572,
+      "bytes": 12296,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1830,8 +1830,8 @@
           "radius": 0.16
         }
       ],
-      "triangles": 124,
-      "bytes": 3420,
+      "triangles": 564,
+      "bytes": 12388,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1847,8 +1847,23 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-slender.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
         "silver_leaf_dark": {
           "paletteHex": "#5F86AE",
           "measuredHex": "#5F86AE",
@@ -1908,6 +1923,51 @@
             0.7454
           ],
           "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -1922,8 +1982,8 @@
           "radius": 0.12
         }
       ],
-      "triangles": 184,
-      "bytes": 5316,
+      "triangles": 424,
+      "bytes": 9316,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1939,8 +1999,23 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-young.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
         "nature_wood": {
           "paletteHex": "#8B84B0",
           "measuredHex": "#8B84B0",
@@ -1953,6 +2028,21 @@
             0.2582,
             0.2307,
             0.4342
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
           ],
           "maxDiff255": 0.0
         },
@@ -2029,8 +2119,8 @@
           "radius": 0.22
         }
       ],
-      "triangles": 180,
-      "bytes": 5192,
+      "triangles": 328,
+      "bytes": 7608,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
@@ -2046,7 +2136,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/bush.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -2060,6 +2150,21 @@
             0.0284,
             0.159,
             0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
+          "measuredSrgb255": [
+            63.0,
+            142.0,
+            148.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.2705,
+            0.2961
           ],
           "maxDiff255": 0.0
         },
@@ -2078,17 +2183,17 @@
           ],
           "maxDiff255": 0.0
         },
-        "nature_wood": {
-          "paletteHex": "#8B84B0",
-          "measuredHex": "#8B84B0",
+        "lavender_leaf_dark": {
+          "paletteHex": "#7565B0",
+          "measuredHex": "#7565B0",
           "measuredSrgb255": [
-            139.0,
-            132.0,
+            117.0,
+            101.0,
             176.0
           ],
           "measuredLinear": [
-            0.2582,
-            0.2307,
+            0.1779,
+            0.1301,
             0.4342
           ],
           "maxDiff255": 0.0
@@ -2108,6 +2213,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
         "pale_gold_light": {
           "paletteHex": "#F6E7BE",
           "measuredHex": "#F6E7BE",
@@ -2120,6 +2240,21 @@
             0.9216,
             0.7991,
             0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         }
@@ -2504,8 +2639,8 @@
       "path": "assets/abraxas/environment/pebbles.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 80,
-      "bytes": 3084,
+      "triangles": 124,
+      "bytes": 4096,
       "maxTriangles": 160,
       "maxBytes": 15360,
       "bounds": {
@@ -2521,7 +2656,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/pebbles.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
@@ -2734,8 +2869,8 @@
           "radius": 0.18
         }
       ],
-      "triangles": 20,
-      "bytes": 1812,
+      "triangles": 120,
+      "bytes": 3904,
       "maxTriangles": 300,
       "maxBytes": 20480,
       "bounds": {
@@ -2751,54 +2886,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/rock-small.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
-      "colorVerification": {
-        "nature_stone": {
-          "paletteHex": "#8A86AE",
-          "measuredHex": "#8A86AE",
-          "measuredSrgb255": [
-            138.0,
-            134.0,
-            174.0
-          ],
-          "measuredLinear": [
-            0.2542,
-            0.2384,
-            0.4233
-          ],
-          "maxDiff255": 0.0
-        }
-      }
-    },
-    "rock-large": {
-      "path": "assets/abraxas/environment/rock-large.glb",
-      "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.36
-        }
-      ],
-      "triangles": 66,
-      "bytes": 2688,
-      "maxTriangles": 600,
-      "maxBytes": 35840,
-      "bounds": {
-        "width": 0.8,
-        "depth": 0.72,
-        "height": 0.52,
-        "minY": 0.0,
-        "maxY": 0.52
-      },
-      "materials": 1,
-      "vertexColorAttribute": "COLOR_0",
-      "colorAttributeType": "FLOAT_COLOR",
-      "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/rock-large.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
@@ -2830,6 +2918,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "nature_stone_light": {
+          "paletteHex": "#B4B0D2",
+          "measuredHex": "#B4B0D2",
+          "measuredSrgb255": [
+            180.0,
+            176.0,
+            210.0
+          ],
+          "measuredLinear": [
+            0.4564,
+            0.4342,
+            0.6445
+          ],
+          "maxDiff255": 0.0
+        },
         "violet": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
@@ -2842,6 +2945,128 @@
             0.5841,
             0.4793,
             0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        }
+      }
+    },
+    "rock-large": {
+      "path": "assets/abraxas/environment/rock-large.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.36
+        }
+      ],
+      "triangles": 238,
+      "bytes": 6296,
+      "maxTriangles": 600,
+      "maxBytes": 35840,
+      "bounds": {
+        "width": 0.8,
+        "depth": 0.72,
+        "height": 0.52,
+        "minY": 0.0,
+        "maxY": 0.52
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/rock-large.png",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
+      "colorVerification": {
+        "nature_stone_dark": {
+          "paletteHex": "#5E5A82",
+          "measuredHex": "#5E5A82",
+          "measuredSrgb255": [
+            94.0,
+            90.0,
+            130.0
+          ],
+          "measuredLinear": [
+            0.1119,
+            0.1022,
+            0.2232
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_stone": {
+          "paletteHex": "#8A86AE",
+          "measuredHex": "#8A86AE",
+          "measuredSrgb255": [
+            138.0,
+            134.0,
+            174.0
+          ],
+          "measuredLinear": [
+            0.2542,
+            0.2384,
+            0.4233
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_stone_light": {
+          "paletteHex": "#B4B0D2",
+          "measuredHex": "#B4B0D2",
+          "measuredSrgb255": [
+            180.0,
+            176.0,
+            210.0
+          ],
+          "measuredLinear": [
+            0.4564,
+            0.4342,
+            0.6445
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue_light": {
+          "paletteHex": "#DCEEFF",
+          "measuredHex": "#DCEEFF",
+          "measuredSrgb255": [
+            220.0,
+            238.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.7157,
+            0.855,
+            1.0
           ],
           "maxDiff255": 0.0
         }
@@ -4985,8 +5210,8 @@
       "path": "assets/abraxas/environment/flower-cluster-red.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 280,
-      "bytes": 7444,
+      "triangles": 282,
+      "bytes": 7824,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -5084,8 +5309,8 @@
       "path": "assets/abraxas/environment/flower-cluster-yellow.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 280,
-      "bytes": 7576,
+      "triangles": 282,
+      "bytes": 7904,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -5183,8 +5408,8 @@
       "path": "assets/abraxas/environment/flower-cluster-white.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 280,
-      "bytes": 7308,
+      "triangles": 282,
+      "bytes": 7952,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -5282,8 +5507,8 @@
       "path": "assets/abraxas/environment/flower-cluster-pink.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 280,
-      "bytes": 7456,
+      "triangles": 282,
+      "bytes": 7940,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -5381,8 +5606,8 @@
       "path": "assets/abraxas/environment/flower-cluster-purple.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 280,
-      "bytes": 7520,
+      "triangles": 282,
+      "bytes": 7880,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
