@@ -56,6 +56,7 @@ EXTRA_ANCHOR_FRAC: dict[tuple[str, str], float] = {
     ("selen", "back34"): 0.26,
     ("anvil", "side90"): 0.45,
     ("anvil", "back34"): 0.52,
+    ("drifter", "back34"): 0.28,
 }
 MAX_CELL_H = 384
 # Art bible: all 15 sprite atlases together stay within 1.6 MB.
