@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 41683,
-    "totalBytes": 496436,
-    "totalKiB": 484.8
+    "totalTriangles": 42363,
+    "totalBytes": 512952,
+    "totalKiB": 500.93
   },
   "assets": {
     "entrance-house": {
@@ -2519,8 +2519,8 @@
       "path": "assets/abraxas/environment/flower-bed.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 292,
-      "bytes": 7276,
+      "triangles": 560,
+      "bytes": 12052,
       "maxTriangles": 600,
       "maxBytes": 35840,
       "bounds": {
@@ -2536,7 +2536,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flower-bed.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -2553,6 +2553,66 @@
           ],
           "maxDiff255": 0.0
         },
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
+          "measuredSrgb255": [
+            61.0,
+            50.0,
+            120.0
+          ],
+          "measuredLinear": [
+            0.0467,
+            0.0319,
+            0.1878
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
+          "measuredSrgb255": [
+            63.0,
+            142.0,
+            148.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.2705,
+            0.2961
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
+          "measuredSrgb255": [
+            63.0,
+            163.0,
+            158.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.3663,
+            0.3419
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
         "stone": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
@@ -2565,6 +2625,36 @@
             0.1746,
             0.1559,
             0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "silver_leaf": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
+          "measuredSrgb255": [
+            127.0,
+            166.0,
+            201.0
+          ],
+          "measuredLinear": [
+            0.2122,
+            0.3813,
+            0.5841
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
           ],
           "maxDiff255": 0.0
         },
@@ -2598,6 +2688,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
         "pale_gold_light": {
           "paletteHex": "#F6E7BE",
           "measuredHex": "#F6E7BE",
@@ -2625,21 +2730,6 @@
             0.9301,
             0.4508,
             0.521
-          ],
-          "maxDiff255": 0.0
-        },
-        "blossom_white": {
-          "paletteHex": "#FAF5FF",
-          "measuredHex": "#FAF5FF",
-          "measuredSrgb255": [
-            250.0,
-            245.0,
-            255.0
-          ],
-          "measuredLinear": [
-            0.956,
-            0.9131,
-            1.0
           ],
           "maxDiff255": 0.0
         },
@@ -4471,8 +4561,8 @@
       "path": "assets/abraxas/environment/water-reed.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 136,
-      "bytes": 2724,
+      "triangles": 304,
+      "bytes": 8484,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
@@ -4488,8 +4578,38 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/water-reed.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
+        "nature_leaf_dark": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
+          "measuredSrgb255": [
+            47.0,
+            111.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.159,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
+          "measuredSrgb255": [
+            47.0,
+            127.0,
+            134.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.2122,
+            0.2384
+          ],
+          "maxDiff255": 0.0
+        },
         "nature_leaf": {
           "paletteHex": "#3F8E94",
           "measuredHex": "#3F8E94",
@@ -4502,6 +4622,36 @@
             0.0497,
             0.2705,
             0.2961
+          ],
+          "maxDiff255": 0.0
+        },
+        "silver_leaf": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
+          "measuredSrgb255": [
+            127.0,
+            166.0,
+            201.0
+          ],
+          "measuredLinear": [
+            0.2122,
+            0.3813,
+            0.5841
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_dark": {
+          "paletteHex": "#D9BE84",
+          "measuredHex": "#D9BE84",
+          "measuredSrgb255": [
+            217.0,
+            190.0,
+            132.0
+          ],
+          "measuredLinear": [
+            0.6939,
+            0.5149,
+            0.2307
           ],
           "maxDiff255": 0.0
         },
@@ -4519,6 +4669,21 @@
             0.3813
           ],
           "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
         }
       }
     },
@@ -4526,8 +4691,8 @@
       "path": "assets/abraxas/environment/water-flower.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 68,
-      "bytes": 2672,
+      "triangles": 312,
+      "bytes": 8652,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
@@ -4543,7 +4708,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/water-flower.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "teal_dark": {
           "paletteHex": "#2F7F86",
@@ -4560,6 +4725,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
+          "measuredSrgb255": [
+            63.0,
+            163.0,
+            158.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.3663,
+            0.3419
+          ],
+          "maxDiff255": 0.0
+        },
         "violet": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
@@ -4572,6 +4752,21 @@
             0.5841,
             0.4793,
             0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "blossom_white": {
+          "paletteHex": "#FAF5FF",
+          "measuredHex": "#FAF5FF",
+          "measuredSrgb255": [
+            250.0,
+            245.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.956,
+            0.9131,
+            1.0
           ],
           "maxDiff255": 0.0
         },

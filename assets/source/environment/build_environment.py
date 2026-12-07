@@ -2178,6 +2178,232 @@ def t031_pebble(pb: PartBuilder, center_xy, rx, ry, height, profile_pts, tone, t
     pb.add_loft([r0, r1, r2], tone)
 
 
+def t031_chamfered_rect_ring(hx, hy, chamfer, z):
+    # Strictly convex 8-vertex chamfered rectangle in CCW order, symmetric about origin.
+    c = min(chamfer, hx * 0.45, hy * 0.45)
+    return [
+        (-hx + c, -hy, z),
+        (hx - c, -hy, z),
+        (hx, -hy + c, z),
+        (hx, hy - c, z),
+        (hx - c, hy, z),
+        (-hx + c, hy, z),
+        (-hx, hy - c, z),
+        (-hx, -hy + c, z),
+    ]
+
+
+def t031_hollow_curb_ring(pb: PartBuilder, hx, hy, chamfer, wall_w, z0, z1, bevel_in, tone):
+    # Closed 8-segment beveled stone coping rim around a chamfered-rectangle planter cavity.
+    bm = bmesh.new()
+    in_c = max(0.012, chamfer - wall_w * 0.55)
+    top_c = max(0.012, chamfer - bevel_in * 0.60)
+    ob = [bm.verts.new(p) for p in t031_chamfered_rect_ring(hx, hy, chamfer, z0)]
+    ot = [bm.verts.new(p) for p in t031_chamfered_rect_ring(hx - bevel_in, hy - bevel_in, top_c, z1)]
+    it = [bm.verts.new(p) for p in t031_chamfered_rect_ring(hx - wall_w, hy - wall_w, in_c, z1)]
+    ib = [bm.verts.new(p) for p in t031_chamfered_rect_ring(hx - wall_w, hy - wall_w, in_c, z0)]
+    count = len(ob)
+    for i in range(count):
+        j = (i + 1) % count
+        bm.faces.new((ob[i], ob[j], ot[j], ot[i]))
+        bm.faces.new((ot[i], ot[j], it[j], it[i]))
+        bm.faces.new((it[i], it[j], ib[j], ib[i]))
+        bm.faces.new((ib[i], ib[j], ob[j], ob[i]))
+    pb._finalize_part_mesh(bm, tone, bevel_width=0.0, bevel_segments=0, smooth=False)
+
+
+def t031_star_blossom(pb: PartBuilder, center, radius, cup_h, tilt_euler, petal_tone, center_tone, phase=0.0):
+    # 5-pointed upward-cupped star blossom (20 tris) with a faceted golden diamond core (8 tris).
+    rot_mat = Euler(tilt_euler, 'XYZ').to_matrix().to_4x4()
+    shift = Vector(center)
+
+    bm = bmesh.new()
+    v_bot = bm.verts.new((0.0, 0.0, -cup_h * 0.30))
+    v_hub = bm.verts.new((0.0, 0.0, cup_h * 0.14))
+    tips = []
+    notches = []
+    for i in range(5):
+        a_tip = phase + i * math.tau / 5.0
+        a_notch = a_tip + math.pi / 5.0
+        tips.append(bm.verts.new((math.cos(a_tip) * radius, math.sin(a_tip) * radius, cup_h)))
+        notches.append(bm.verts.new((math.cos(a_notch) * radius * 0.54, math.sin(a_notch) * radius * 0.54, cup_h * 0.38)))
+    for i in range(5):
+        prev_n = notches[(i - 1) % 5]
+        curr_n = notches[i]
+        tip = tips[i]
+        bm.faces.new((v_hub, prev_n, tip))
+        bm.faces.new((v_hub, tip, curr_n))
+        bm.faces.new((v_bot, tip, prev_n))
+        bm.faces.new((v_bot, curr_n, tip))
+    bmesh.ops.transform(bm, matrix=rot_mat, verts=bm.verts)
+    bmesh.ops.translate(bm, vec=shift, verts=bm.verts)
+    pb._finalize_part_mesh(bm, petal_tone, bevel_width=0.0, bevel_segments=0, smooth=False)
+
+    bm_c = bmesh.new()
+    r_c = radius * 0.30
+    z_mid = cup_h * 0.42
+    v_lo = bm_c.verts.new((0.0, 0.0, cup_h * 0.08))
+    v_hi = bm_c.verts.new((0.0, 0.0, cup_h * 0.88))
+    eq = [
+        bm_c.verts.new((math.cos(phase + 0.35 + k * math.pi * 0.5) * r_c, math.sin(phase + 0.35 + k * math.pi * 0.5) * r_c, z_mid))
+        for k in range(4)
+    ]
+    for k in range(4):
+        nk = (k + 1) % 4
+        bm_c.faces.new((eq[k], eq[nk], v_hi))
+        bm_c.faces.new((eq[nk], eq[k], v_lo))
+    bmesh.ops.transform(bm_c, matrix=rot_mat, verts=bm_c.verts)
+    bmesh.ops.translate(bm_c, vec=shift, verts=bm_c.verts)
+    pb._finalize_part_mesh(bm_c, center_tone, bevel_width=0.0, bevel_segments=0, smooth=False)
+
+
+def t031_notched_lily_pad(pb: PartBuilder, center_xy, radius, notch_angle, notch_gap, height, dark_tone, top_tone, rim_steps=3, seed=0.0):
+    # Two-tone lily pad with an open V-notch built from two strictly convex halves so triangulation never fills the cut.
+    cx, cy = center_xy
+    half_gap = notch_gap * 0.5
+    halves = (
+        (notch_angle + half_gap, notch_angle + math.pi),
+        (notch_angle + math.pi, notch_angle + math.tau - half_gap),
+    )
+
+    def half_ring(a0, a1, scale, z_center, z_rim):
+        pts = [(cx, cy, z_center)]
+        for i in range(rim_steps + 1):
+            t = i / float(rim_steps)
+            a = a0 + (a1 - a0) * t
+            wob = 1.0 + 0.05 * math.sin(3.0 * a + seed)
+            pts.append((cx + math.cos(a) * radius * scale * wob, cy + math.sin(a) * radius * scale * wob, z_rim))
+        return pts
+
+    for a0, a1 in halves:
+        pb.add_loft(
+            [
+                half_ring(a0, a1, 0.90, 0.0, 0.0),
+                half_ring(a0, a1, 1.00, height * 0.56, height * 0.64),
+            ],
+            dark_tone,
+        )
+        pb.add_loft(
+            [
+                half_ring(a0, a1, 0.95, height * 0.48, height * 0.56),
+                half_ring(a0, a1, 0.85, height * 0.88, height),
+            ],
+            top_tone,
+        )
+
+
+def t031_lotus_petal(pb: PartBuilder, origin, azimuth, pitch_rad, length, width, thickness, curl_rad, tone):
+    # Plump, upward-curving pointed lotus petal (16 tris) with faceted top ridge and lower keel.
+    bm = bmesh.new()
+    v0 = bm.verts.new((0.0, 0.0, 0.0))
+
+    x1 = length * 0.36
+    z1 = length * 0.06 * math.sin(curl_rad)
+    w1 = width * 0.52
+    t1 = thickness * 0.52
+    r1 = [
+        bm.verts.new((x1, -w1, z1)),
+        bm.verts.new((x1, 0.0, z1 + t1)),
+        bm.verts.new((x1, w1, z1)),
+        bm.verts.new((x1, 0.0, z1 - t1)),
+    ]
+
+    x2 = length * 0.72
+    z2 = length * 0.24 * math.sin(curl_rad)
+    w2 = width * 0.42
+    t2 = thickness * 0.38
+    r2 = [
+        bm.verts.new((x2, -w2, z2)),
+        bm.verts.new((x2, 0.0, z2 + t2)),
+        bm.verts.new((x2, w2, z2)),
+        bm.verts.new((x2, 0.0, z2 - t2)),
+    ]
+
+    x3 = length * (1.0 - 0.16 * (1.0 - math.cos(curl_rad)))
+    z3 = length * 0.46 * math.sin(curl_rad)
+    v3 = bm.verts.new((x3, 0.0, z3))
+
+    for k in range(4):
+        nk = (k + 1) % 4
+        bm.faces.new((v0, r1[nk], r1[k]))
+        bm.faces.new((r1[k], r1[nk], r2[nk], r2[k]))
+        bm.faces.new((r2[k], r2[nk], v3))
+
+    rot_mat = Euler((0.0, 0.0, azimuth), 'XYZ').to_matrix().to_4x4() @ Euler((0.0, -pitch_rad, 0.0), 'XYZ').to_matrix().to_4x4()
+    bmesh.ops.transform(bm, matrix=rot_mat, verts=bm.verts)
+    bmesh.ops.translate(bm, vec=Vector(origin), verts=bm.verts)
+    pb._finalize_part_mesh(bm, tone, bevel_width=0.0, bevel_segments=0, smooth=False)
+
+
+def t031_reed_blade(pb: PartBuilder, base_xy, azimuth, stations, base_tone, tip_tone=None):
+    # Tapering arched or mid-kinked reed leaf ribbon with a triangular midrib cross-section (solid under backface culling).
+    bx, by = base_xy
+    ux, uy = math.cos(azimuth), math.sin(azimuth)
+    vx, vy = -uy, ux
+    rings = []
+    count = len(stations)
+    for idx, (r, z, hw, thick) in enumerate(stations):
+        if idx == 0:
+            dr = stations[1][0] - r
+            dz = stations[1][1] - z
+        elif idx == count - 1:
+            dr = r - stations[idx - 1][0]
+            dz = z - stations[idx - 1][1]
+        else:
+            dr = stations[idx + 1][0] - stations[idx - 1][0]
+            dz = stations[idx + 1][1] - stations[idx - 1][1]
+        mag = max(1e-4, math.hypot(dr, dz))
+        nr, nz = -dz / mag, dr / mag
+        cx, cy = bx + ux * r, by + uy * r
+        rings.append([
+            (cx - vx * hw, cy - vy * hw, z),
+            (cx + vx * hw, cy + vy * hw, z),
+            (cx + ux * nr * thick, cy + uy * nr * thick, z + nz * thick),
+        ])
+    if tip_tone and count >= 3:
+        pb.add_loft(rings[:-1], base_tone)
+        pb.add_loft(rings[-2:], tip_tone)
+    else:
+        pb.add_loft(rings, base_tone)
+
+
+def t031_reed_plume(pb: PartBuilder, stalk_pts, stalk_r, plume_len, plume_r, stalk_tone, plume_tones):
+    # Slender curved reed stalk (3-sided loft) topped with an elongated 3-band staggered-diamond seed plume.
+    stalk_rings = []
+    for idx, pt in enumerate(stalk_pts):
+        p = Vector(pt)
+        if idx == 0:
+            axis = (Vector(stalk_pts[1]) - p).normalized()
+        elif idx == len(stalk_pts) - 1:
+            axis = (p - Vector(stalk_pts[idx - 1])).normalized()
+        else:
+            axis = (Vector(stalk_pts[idx + 1]) - Vector(stalk_pts[idx - 1])).normalized()
+        ref = Vector((1.0, 0.0, 0.0)) if abs(axis.z) > 0.92 else Vector((0.0, 0.0, 1.0))
+        u = axis.cross(ref).normalized()
+        v = axis.cross(u).normalized()
+        rad = stalk_r[0] + (stalk_r[1] - stalk_r[0]) * (idx / float(len(stalk_pts) - 1))
+        stalk_rings.append([tuple(p + (u * math.cos(k * math.tau / 3.0) + v * math.sin(k * math.tau / 3.0)) * rad) for k in range(3)])
+    pb.add_loft(stalk_rings, stalk_tone)
+
+    base = Vector(stalk_pts[-1])
+    axis = (base - Vector(stalk_pts[-2])).normalized()
+    ref = Vector((1.0, 0.0, 0.0)) if abs(axis.z) > 0.92 else Vector((0.0, 0.0, 1.0))
+    u = axis.cross(ref).normalized()
+    v = axis.cross(u).normalized()
+
+    def plume_ring(frac, rad, phase):
+        c = base + axis * (plume_len * frac)
+        return [tuple(c + (u * math.cos(phase + k * math.pi * 0.5) + v * math.sin(phase + k * math.pi * 0.5)) * rad) for k in range(4)]
+
+    p0 = plume_ring(0.00, stalk_r[1] * 1.15, 0.0)
+    p1 = plume_ring(0.28, plume_r, math.pi * 0.25)
+    p2 = plume_ring(0.72, plume_r * 0.88, 0.0)
+    p3 = plume_ring(1.00, plume_r * 0.16, math.pi * 0.25)
+    pb.add_loft([p0, p1], plume_tones[0])
+    pb.add_loft([p1, p2], plume_tones[1])
+    pb.add_loft([p2, p3], plume_tones[2])
+
+
 def build_tree_round(pb: PartBuilder):
     # Teal nebula cushion tree: stocky curved moonstone trunk under one unified rounded mass of 5 interlocking cushion lobes.
     spine = (
@@ -2353,19 +2579,59 @@ def build_bush(pb: PartBuilder):
 
 
 def build_flower_bed(pb: PartBuilder):
-    # Slate planter of star blossoms.
-    box(pb, (0.68, 0.48, 0.09), (0.0, 0.0, 0.045), PALETTE["stone"])
-    pb.add_foliage(0.28, (0.0, 0.0, 0.10), PALETTE["nature_leaf_dark"], scale=(1.1, 0.75, 0.38))
-    blossoms = (
-        ((-0.18, -0.08, 0.215), PALETTE["coral_leaf_light"]),
-        ((0.0, -0.10, 0.225), PALETTE["pale_gold_light"]),
-        ((0.18, -0.06, 0.215), PALETTE["lavender_leaf_light"]),
-        ((-0.10, 0.08, 0.225), PALETTE["star_blue_light"]),
-        ((0.12, 0.08, 0.215), PALETTE["blossom_white"]),
+    # Chamfered constellation slate planter (0.70 x 0.50 x 0.25) with recessed indigo soil,
+    # gold curb inlays & star studs, uneven crystal leaves, and 6 cupped 5-point star blossoms at 3 heights.
+    # 1. Stepped chamfered stone curb: dark plinth (z=0..0.032), mid wall (0.030..0.068), beveled hollow coping (0.066..0.088).
+    pb.add_loft(
+        [t031_chamfered_rect_ring(0.350, 0.250, 0.058, 0.000), t031_chamfered_rect_ring(0.342, 0.242, 0.055, 0.032)],
+        PALETTE["stone_dark"],
     )
-    for index, (position, tone) in enumerate(blossoms):
-        gem(pb, 0.065, 0.055, position, tone, phase=index * 0.6)
-        orb(pb, 0.022, (position[0], position[1], position[2] + 0.02), PALETTE["gold"])
+    pb.add_loft(
+        [t031_chamfered_rect_ring(0.336, 0.236, 0.054, 0.030), t031_chamfered_rect_ring(0.334, 0.234, 0.053, 0.068)],
+        PALETTE["stone"],
+    )
+    t031_hollow_curb_ring(pb, 0.338, 0.238, 0.054, 0.054, 0.066, 0.088, 0.010, PALETTE["stone_light"])
+
+    # 2. Gold constellation inlay lines & 3 diamond star studs seated proud on the coping top (z=0.088).
+    inlay(pb, [(-0.22, -0.214), (0.22, -0.214)], 0.090, PALETTE["shell_gold"], thickness=0.014, proud=0.006)
+    inlay(pb, [(-0.22, 0.214), (0.22, 0.214)], 0.090, PALETTE["shell_gold"], thickness=0.014, proud=0.006)
+    inlay(pb, [(0.314, -0.14), (0.314, 0.14)], 0.090, PALETTE["shell_gold"], thickness=0.014, proud=0.006)
+    inlay(pb, [(-0.314, -0.14), (-0.314, 0.14)], 0.090, PALETTE["shell_gold"], thickness=0.014, proud=0.006)
+    for sx, sy in ((0.296, -0.198), (-0.07, -0.214), (-0.296, 0.198)):
+        box(pb, (0.026, 0.026, 0.012), (sx, sy, 0.092), PALETTE["gold"], rot=(0.0, 0.0, math.pi * 0.25))
+
+    # 3. Recessed indigo soil bed inside the planter cavity (top z=0.073 < 0.088 coping rim).
+    pb.add_loft(
+        [t031_chamfered_rect_ring(0.290, 0.190, 0.036, 0.056), t031_chamfered_rect_ring(0.258, 0.160, 0.030, 0.073)],
+        PALETTE["indigo"],
+    )
+
+    # 4. Seven uneven leaning crystal leaves (heights 0.07..0.14) framing and filling the blossom bed.
+    crystal_leaves = (
+        ((-0.22, -0.08, 0.064), 0.023, 0.100, PALETTE["nature_leaf"], (0.30, -0.26), 0.2),
+        ((-0.09, -0.10, 0.064), 0.021, 0.078, PALETTE["teal_muted"], (0.34, -0.08), 1.1),
+        ((0.08, -0.10, 0.064), 0.022, 0.088, PALETTE["silver_leaf"], (0.32, 0.16), 2.0),
+        ((0.22, -0.01, 0.064), 0.023, 0.112, PALETTE["nature_leaf"], (0.14, 0.34), 0.7),
+        ((0.15, 0.09, 0.064), 0.024, 0.138, PALETTE["teal_muted"], (-0.24, 0.24), 1.6),
+        ((-0.03, 0.10, 0.064), 0.023, 0.128, PALETTE["silver_leaf"], (-0.28, -0.10), 2.5),
+        ((-0.20, 0.05, 0.064), 0.022, 0.096, PALETTE["nature_leaf"], (-0.20, -0.32), 0.4),
+    )
+    for base, rad, h, tone, lean, ph in crystal_leaves:
+        shard(pb, base, rad, h, tone, lean=lean, n=3, phase=ph, sink=0.0)
+
+    # 5. Six fuller cupped 5-point star blossoms on leaning stems across 3 clear height tiers (~0.12 / 0.17 / 0.23; peak=0.250).
+    blossoms = (
+        # (stem_root_xy, blossom_center, radius, cup_h, tilt_euler, petal_tone, phase)
+        ((-0.03, 0.02), (-0.04, 0.03, 0.218), 0.064, 0.030, (0.22, 0.10, 0.0), PALETTE["pale_gold_light"], 0.18),
+        ((0.10, 0.04), (0.12, 0.05, 0.208), 0.059, 0.028, (0.24, -0.15, 0.0), PALETTE["lavender_leaf_light"], 0.85),
+        ((-0.15, -0.03), (-0.17, -0.04, 0.166), 0.056, 0.026, (0.26, 0.18, 0.0), PALETTE["coral_leaf_light"], 1.42),
+        ((0.03, -0.07), (0.04, -0.09, 0.162), 0.055, 0.026, (0.30, -0.06, 0.0), PALETTE["star_blue_light"], 2.10),
+        ((0.18, -0.06), (0.20, -0.07, 0.122), 0.052, 0.024, (0.32, -0.20, 0.0), PALETTE["coral_leaf_light"], 0.55),
+        ((-0.12, 0.08), (-0.14, 0.09, 0.126), 0.052, 0.024, (0.18, 0.18, 0.0), PALETTE["lavender_leaf_light"], 1.80),
+    )
+    for (rx, ry), b_pos, rad, cup_h, tilt, tone, ph in blossoms:
+        t031_branch(pb, (rx, ry, 0.060), (b_pos[0], b_pos[1], b_pos[2] - 0.004), 0.010, 0.008, PALETTE["nature_leaf_dark"], n=3)
+        t031_star_blossom(pb, b_pos, rad, cup_h, tilt, tone, PALETTE["gold"], phase=ph)
 
 
 def build_grass_tuft(pb: PartBuilder):
@@ -2868,22 +3134,121 @@ def build_bridge(pb: PartBuilder):
 
 
 def build_water_reed(pb: PartBuilder):
-    reeds = (
-        ((-0.05, 0.0, 0.17), 0.34, True),
-        ((0.04, -0.03, 0.15), 0.30, True),
-        ((0.01, 0.04, 0.12), 0.24, False),
-        ((-0.06, -0.04, 0.10), 0.20, False),
+    # Shoreline reed clump (0.26 x 0.24 x 0.35): low water collar, 7 tapering arched/kinked leaf ribbons,
+    # and 3 slender stalks bearing elongated 3-tone faceted plumes at staggered heights.
+    collar_bot = [
+        (p.x, p.y, 0.0)
+        for p in t031_wobble_ring(0.064, 0.058, 0.0, 7, phase=0.25, wobble=0.10, seed=1.7)
+    ]
+    collar_top = [
+        (p.x, p.y, 0.022)
+        for p in t031_wobble_ring(0.044, 0.040, 0.022, 7, phase=0.68, wobble=0.08, seed=1.7)
+    ]
+    pb.add_loft([collar_bot, collar_top], PALETTE["teal_dark"])
+
+    # 4 tall arching/kinked outer ribbons with moonlit silver tips (bold game-scale width) balancing X=+-0.130, Y=+-0.120.
+    tall_blades = (
+        ((0.012, -0.004), math.radians(6), ((0.00, 0.008, 0.021, 0.009), (0.032, 0.138, 0.018, 0.008), (0.080, 0.244, 0.013, 0.006), (0.118, 0.224, 0.005, 0.004))),
+        ((-0.012, 0.004), math.radians(184), ((0.00, 0.008, 0.021, 0.009), (0.026, 0.142, 0.018, 0.008), (0.048, 0.214, 0.014, 0.007), (0.118, 0.168, 0.005, 0.004))),
+        ((-0.004, -0.010), math.radians(-84), ((0.00, 0.008, 0.020, 0.009), (0.028, 0.128, 0.017, 0.008), (0.072, 0.230, 0.012, 0.006), (0.110, 0.208, 0.005, 0.004))),
+        ((0.004, 0.010), math.radians(94), ((0.00, 0.008, 0.020, 0.009), (0.026, 0.148, 0.017, 0.008), (0.068, 0.268, 0.012, 0.006), (0.110, 0.252, 0.005, 0.004))),
     )
-    for (rx, ry, rz), height, has_head in reeds:
-        cyl(pb, 0.018, 0.012, height, (rx, ry, rz), PALETTE["nature_leaf"])
-        if has_head:
-            cyl(pb, 0.028, 0.026, 0.09, (rx, ry, height - 0.06), PALETTE["pale_gold"], n=8)
+    for b_xy, az, st in tall_blades:
+        t031_reed_blade(pb, b_xy, az, st, PALETTE["nature_leaf"], tip_tone=PALETTE["silver_leaf"])
+
+    # 3 shorter/mid inner ribbons (including a crisp front-right kink) for dense base silhouette.
+    short_blades = (
+        ((0.010, -0.008), math.radians(-38), ((0.00, 0.008, 0.020, 0.009), (0.032, 0.145, 0.016, 0.007), (0.102, 0.118, 0.005, 0.004)), PALETTE["nature_leaf_dark"]),
+        ((-0.010, 0.008), math.radians(136), ((0.00, 0.008, 0.020, 0.009), (0.036, 0.130, 0.015, 0.007), (0.086, 0.220, 0.005, 0.004)), PALETTE["nature_leaf_dark"]),
+        ((-0.008, -0.010), math.radians(-136), ((0.00, 0.008, 0.019, 0.009), (0.032, 0.106, 0.015, 0.007), (0.082, 0.162, 0.005, 0.004)), PALETTE["nature_leaf"]),
+    )
+    for b_xy, az, st, tone in short_blades:
+        t031_reed_blade(pb, b_xy, az, st, tone)
+
+    # 3 curved reed stalks with bold elongated faceted plumes at staggered heights (tallest reaches exact z=0.350).
+    plume_tones = (PALETTE["pale_gold_dark"], PALETTE["pale_gold"], PALETTE["pale_gold_light"])
+    t031_reed_plume(
+        pb,
+        ((0.004, -0.004, 0.008), (0.015, -0.010, 0.145), (0.028, -0.018, 0.250)),
+        (0.009, 0.006),
+        0.101,
+        0.021,
+        PALETTE["nature_leaf_dark"],
+        plume_tones,
+    )
+    t031_reed_plume(
+        pb,
+        ((-0.010, 0.006, 0.008), (-0.026, 0.016, 0.118), (-0.044, 0.028, 0.202)),
+        (0.0085, 0.0055),
+        0.089,
+        0.019,
+        PALETTE["nature_leaf"],
+        plume_tones,
+    )
+    t031_reed_plume(
+        pb,
+        ((0.008, 0.012, 0.008), (0.020, 0.028, 0.096), (0.036, 0.048, 0.162)),
+        (0.008, 0.0055),
+        0.075,
+        0.017,
+        PALETTE["nature_leaf_dark"],
+        plume_tones,
+    )
 
 
 def build_water_flower(pb: PartBuilder):
-    cyl(pb, 0.13, 0.13, 0.025, (0.0, 0.0, 0.015), PALETTE["teal_dark"], n=8)
-    pb.add_sphere(0.065, (0.02, -0.01, 0.065), PALETTE["lavender_leaf_light"], subdivisions=1, scale=(1.2, 1.2, 0.75), smooth=False)
-    pb.add_sphere(0.032, (0.02, -0.01, 0.095), PALETTE["gold_light"], subdivisions=1, smooth=False)
+    # Star lotus (0.28 x 0.26 x 0.12): two smooth curved V-notched lily pads (main + smaller companion) carrying
+    # a two-tiered cloud-like star lotus (5 broad spreading outer petals, 5 staggered cupping inner petals, gold core).
+    t031_notched_lily_pad(
+        pb,
+        (-0.022, -0.012),
+        0.118,
+        math.radians(-42),
+        math.radians(46),
+        0.022,
+        PALETTE["teal_dark"],
+        PALETTE["teal_muted"],
+        rim_steps=4,
+        seed=1.2,
+    )
+    t031_notched_lily_pad(
+        pb,
+        (0.074, 0.064),
+        0.066,
+        math.radians(108),
+        math.radians(44),
+        0.018,
+        PALETTE["teal_dark"],
+        PALETTE["teal_muted"],
+        rim_steps=3,
+        seed=3.4,
+    )
+
+    lotus_origin = (-0.022, -0.012, 0.022)
+    # Outer ring: 5 broad plump spreading lavender petals forming a soft cloud cushion.
+    for i in range(5):
+        az = math.radians(18.0 + i * 72.0)
+        t031_lotus_petal(pb, lotus_origin, az, math.radians(18.0), 0.094, 0.060, 0.018, math.radians(26.0), PALETTE["lavender_leaf_light"])
+
+    # Inner ring: 5 staggered broad cupping pearl petals (36 deg offset, peak z=0.120).
+    for i in range(5):
+        az = math.radians(54.0 + i * 72.0)
+        t031_lotus_petal(pb, (lotus_origin[0], lotus_origin[1], lotus_origin[2] + 0.006), az, math.radians(48.0), 0.100, 0.052, 0.016, math.radians(30.0), PALETTE["blossom_white"])
+
+    # Faceted golden lotus heart (8-tri octahedron) tucked inside the inner petal cup.
+    bm_g = bmesh.new()
+    cx, cy, cz = lotus_origin[0], lotus_origin[1], lotus_origin[2] + 0.044
+    v_lo = bm_g.verts.new((cx, cy, cz - 0.020))
+    v_hi = bm_g.verts.new((cx, cy, cz + 0.024))
+    eq = [
+        bm_g.verts.new((cx + math.cos(0.35 + k * math.pi * 0.5) * 0.028, cy + math.sin(0.35 + k * math.pi * 0.5) * 0.028, cz))
+        for k in range(4)
+    ]
+    for k in range(4):
+        nk = (k + 1) % 4
+        bm_g.faces.new((eq[k], eq[nk], v_hi))
+        bm_g.faces.new((eq[nk], eq[k], v_lo))
+    pb._finalize_part_mesh(bm_g, PALETTE["gold_light"], bevel_width=0.0, bevel_segments=0, smooth=False)
 
 
 def build_shore_post(pb: PartBuilder):
