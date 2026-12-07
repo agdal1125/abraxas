@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { Demi, whitenPlayer } from "./demi";
+import { Demi } from "./demi";
 
 it("keeps a stationary pose during sit and gate modes", () => {
   const demi = new Demi({ x: 0, z: 0 });
@@ -46,23 +46,6 @@ it("hides the petting starlight mote immediately on release", () => {
   expect(spark.visible).toBe(false);
   demi.update({ x: 0, z: 0 }, .1);
   expect(spark.visible).toBe(false);
-});
-
-it("preserves cosmic player vertex colors without washing out night-sky or gold accents", () => {
-  const geometry = new THREE.BufferGeometry();
-  // Night-sky face (#241E38 linear ~ .018, .013, .039) and kintsugi gold (#F3D9A4 linear ~ .896, .694, .371)
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute([.018, .013, .039, .896, .694, .371], 3));
-  const material = new THREE.MeshStandardMaterial({ vertexColors: true });
-  const player = new THREE.Mesh(geometry, material), npc = new THREE.Mesh(geometry, material);
-  whitenPlayer(player);
-  const colors = player.geometry.getAttribute("color");
-  expect(colors.getX(0)).toBeCloseTo(.018, 4);
-  expect(colors.getY(0)).toBeCloseTo(.013, 4);
-  expect(colors.getZ(0)).toBeCloseTo(.039, 4);
-  expect(colors.getX(1)).toBeCloseTo(.896, 4);
-  expect(colors.getY(1)).toBeCloseTo(.694, 4);
-  expect(colors.getZ(1)).toBeCloseTo(.371, 4);
-  expect(player.material).toBe(npc.material);
 });
 
 it("draws the white puppy as one painted card that keeps facing the camera", () => {

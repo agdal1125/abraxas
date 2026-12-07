@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { step, walkable } from "../core/world/move";
 import { findPath, findPathVia, followPath } from "../core/world/autowalk";
 import { DEMI_FOLLOW, DEMI_RESTED, pickDemiSpot, stepDemiPlay, tapDemi, type DemiPlay, type DemiSpot } from "../core/world/demi-play";
@@ -17,15 +16,13 @@ import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
 import type { ResidentView } from "../core/residents";
 import quest from "../../../content/quests/moka-errand.json";
-import { Demi, whitenPlayer, type DemiMode } from "./demi";
+import { Demi, type DemiMode } from "./demi";
 import { BlobShadows } from "./blob-shadows";
-import { SpringBones } from "./spring-bones";
 import { setAmbience, sfx } from "../ui/sfx";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createDestinationRing, createTapRing, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
-import { twilightRim } from "./twilight-rim";
 import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
@@ -55,7 +52,7 @@ const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-bor
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
 
 // A character is either a painted card (figure) or, for any asset without a painting, the rigged model with its clips.
-type Character = { object: THREE.Object3D; figure?: SpriteFigure; mixer?: THREE.AnimationMixer; springs?: SpringBones; actions: Map<string, THREE.AnimationAction>; current?: string; far?: boolean; pending?: number };
+type Character = { object: THREE.Object3D; figure: SpriteFigure; current?: string; far?: boolean; pending?: number };
 
 export class Village {
   private scene = new THREE.Scene();
@@ -641,18 +638,9 @@ export class Village {
     return object;
   }
   private async character(key: string, parent: THREE.Group): Promise<Character> {
-    if (SPRITES[key]) {
-      const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent);
-      const character: Character = { object: figure.object, figure, actions: new Map() }; this.characters.push(character); this.animate(character, "idle"); return character;
-    }
-    const gltf = await this.load(key); const object = clone(gltf.scene); object.scale.setScalar(manifest[key]!.scale); parent.add(object);
-    if (key === "player") whitenPlayer(object);
-    object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; for (const material of [child.material].flat()) twilightRim(material); } });
-    this.blobs.add(parent);
-    // Secondary bones belong to the spring solver; the exporter still writes rest-pose tracks for them.
-    for (const clip of gltf.animations) clip.tracks = clip.tracks.filter(track => !track.name.startsWith("sec_"));
-    const mixer = new THREE.AnimationMixer(object), actions = new Map(gltf.animations.map(clip => [clip.name.toLowerCase(), mixer.clipAction(clip)]));
-    const character: Character = { object, mixer, springs: new SpringBones(object, !window.matchMedia("(prefers-reduced-motion: reduce)").matches), actions }; this.characters.push(character); this.animate(character, "idle"); return character;
+    if (!SPRITES[key]) throw new Error(`No sprite card for actor: ${key}`);
+    const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent);
+    const character: Character = { object: figure.object, figure }; this.characters.push(character); this.animate(character, "idle"); return character;
   }
   /**
    * While a line is being spoken, the player and the speaking card lean slightly toward each other. It follows the
@@ -661,15 +649,12 @@ export class Village {
   private attendSpeaker(): void {
     const speaking = this.talking && !this.enabled && this.choicesTop === null ? this.actors.get(this.talking) : undefined;
     const side = speaking ? screenSide(speaking.object.position.x - this.player.position.x, speaking.object.position.z - this.player.position.z) : 0;
-    this.playerCharacter?.figure?.attend(side);
-    for (const actor of this.actors.values()) actor.character?.figure?.attend(actor === speaking ? -side : 0);
+    this.playerCharacter?.figure.attend(side);
+    for (const actor of this.actors.values()) actor.character?.figure.attend(actor === speaking ? -side : 0);
   }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
-    if (character.figure) { character.figure.play(name as "idle" | "walk" | "talk"); character.current = name; return; }
-    const action = character.actions.get(name); if (!action) return;
-    if (character.current) character.actions.get(character.current)?.fadeOut(.12);
-    action.reset().fadeIn(.12).play(); character.current = name;
+    character.figure.play(name as "idle" | "walk" | "talk"); character.current = name;
   }
   private label(): THREE.Sprite {
     const canvas = document.createElement("canvas"); canvas.width = canvas.height = 128; const ctx = canvas.getContext("2d")!;
@@ -779,7 +764,7 @@ export class Village {
       this.demiPath = result.status === "walking" ? { ...this.demiPath, path: result.path, best: result.best, stalled: result.stalled } : undefined;
       if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
     }
-    if (moving && this.playerCharacter) { this.playerCharacter.actions.get("walk")?.setEffectiveTimeScale(distance / (1.4 * dt)); this.playerCharacter.figure?.setPace(distance / (1.4 * dt)); }
+    if (moving && this.playerCharacter) { this.playerCharacter.figure.setPace(distance / (1.4 * dt)); }
     for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && this.talking === id && this.choicesTop === null ? "talk" : "idle");
     this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
@@ -797,7 +782,7 @@ export class Village {
     const near: { character: Character; distance: number }[] = [];
     for (const character of this.characters) {
       const at = character.object.parent!.position, distance = Math.hypot(at.x - this.cameraTarget.x, at.z - this.cameraTarget.z);
-      // SpringBones owns the character's matrices, so a skipped character simply keeps its last pose.
+      // A skipped character simply keeps its last pose.
       character.far = distance > reach; character.pending = (character.pending ?? 0) + dt;
       if (!character.far) near.push({ character, distance });
     }
@@ -805,7 +790,7 @@ export class Village {
     near.forEach(({ character }, rank) => {
       if (rank >= FULL_RATE && (rank + this.frameCount) % 2) return;
       const elapsed = character.pending!; character.pending = 0;
-      character.mixer?.update(elapsed); character.springs?.update(elapsed); character.figure?.update(elapsed);
+      character.figure.update(elapsed);
     });
     this.blobs.update();
     this.updateCamera(dt);

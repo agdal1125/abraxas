@@ -2,7 +2,7 @@
   "version": 1,
   "assets": {
     "char-a": {
-      "path": "assets/abraxas/characters/char-a.glb",
+      "path": "assets/abraxas/sprites/sola.webp",
       "scale": 1,
       "collision": [
         {
@@ -11,15 +11,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "char-b": {
-      "path": "assets/abraxas/characters/char-b.glb",
+      "path": "assets/abraxas/sprites/pomu.webp",
       "scale": 1,
       "collision": [
         {
@@ -28,15 +23,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "char-c": {
-      "path": "assets/abraxas/characters/char-c.glb",
+      "path": "assets/abraxas/sprites/selen.webp",
       "scale": 1,
       "collision": [
         {
@@ -45,15 +35,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "char-d": {
-      "path": "assets/abraxas/characters/char-d.glb",
+      "path": "assets/abraxas/sprites/tors.webp",
       "scale": 1,
       "collision": [
         {
@@ -62,15 +47,10 @@
           "z": 0,
           "radius": 0.2
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "player": {
-      "path": "assets/abraxas/characters/player.glb",
+      "path": "assets/abraxas/sprites/player.webp",
       "scale": 1,
       "collision": [
         {
@@ -79,15 +59,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-postman": {
-      "path": "assets/abraxas/characters/resident-postman.glb",
+      "path": "assets/abraxas/sprites/wisp.webp",
       "scale": 1,
       "collision": [
         {
@@ -96,15 +71,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-stage": {
-      "path": "assets/abraxas/characters/resident-stage.glb",
+      "path": "assets/abraxas/sprites/garland.webp",
       "scale": 1,
       "collision": [
         {
@@ -113,15 +83,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-tasting": {
-      "path": "assets/abraxas/characters/resident-tasting.glb",
+      "path": "assets/abraxas/sprites/hearth.webp",
       "scale": 1,
       "collision": [
         {
@@ -130,15 +95,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-books": {
-      "path": "assets/abraxas/characters/resident-books.glb",
+      "path": "assets/abraxas/sprites/archive.webp",
       "scale": 1,
       "collision": [
         {
@@ -147,15 +107,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-workshop": {
-      "path": "assets/abraxas/characters/resident-workshop.glb",
+      "path": "assets/abraxas/sprites/anvil.webp",
       "scale": 1,
       "collision": [
         {
@@ -164,15 +119,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-fisher": {
-      "path": "assets/abraxas/characters/resident-fisher.glb",
+      "path": "assets/abraxas/sprites/shore.webp",
       "scale": 1,
       "collision": [
         {
@@ -181,15 +131,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-merchant": {
-      "path": "assets/abraxas/characters/resident-merchant.glb",
+      "path": "assets/abraxas/sprites/drifter.webp",
       "scale": 1,
       "collision": [
         {
@@ -198,15 +143,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-villager-a": {
-      "path": "assets/abraxas/characters/resident-villager-a.glb",
+      "path": "assets/abraxas/sprites/little-a.webp",
       "scale": 1,
       "collision": [
         {
@@ -215,15 +155,10 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "resident-villager-b": {
-      "path": "assets/abraxas/characters/resident-villager-b.glb",
+      "path": "assets/abraxas/sprites/little-b.webp",
       "scale": 1,
       "collision": [
         {
@@ -232,11 +167,6 @@
           "z": 0,
           "radius": 0.18
         }
-      ],
-      "clips": [
-        "idle",
-        "walk",
-        "talk"
       ]
     },
     "entrance-house": {

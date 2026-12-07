@@ -10,7 +10,7 @@ const root = path.resolve(client, "..");
 const json = file => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 const manifest = json("content/assets/manifest.json").assets;
 const map = json("content/world/village.json");
-const metadata = { ...json("assets/source/characters/asset-metadata.json").assets, ...json("assets/source/environment/asset-metadata.json").assets, ...json("assets/source/moka-errand/asset-metadata.json").assets, ...json("assets/source/residents-errands/lumi/asset-metadata.json").assets, ...json("assets/source/residents-errands/echo/asset-metadata.json").assets, ...json("assets/source/residents-errands/or/asset-metadata.json").assets };
+const metadata = { ...json("assets/source/environment/asset-metadata.json").assets, ...json("assets/source/moka-errand/asset-metadata.json").assets, ...json("assets/source/residents-errands/lumi/asset-metadata.json").assets, ...json("assets/source/residents-errands/echo/asset-metadata.json").assets, ...json("assets/source/residents-errands/or/asset-metadata.json").assets };
 
 function parseGlb(data, clips = []) {
   assert(data.length >= 20 && data.readUInt32LE(0) === 0x46546c67 && data.readUInt32LE(4) === 2 && data.readUInt32LE(8) === data.length, "invalid GLB header");
@@ -38,10 +38,19 @@ const draco = await context.module.exports();
 const decoder = new draco.Decoder();
 let total = 0, failures = 0;
 for (const entry of [map.terrain, ...map.actors, ...map.props]) if (!manifest[entry.asset]) throw new Error(`unknown manifest asset: ${entry.asset}`);
+// Actors are drawn as sprite cards; their manifest entries keep only the collision contract and point at the atlas.
+const spriteDir = path.join(client, "public", "assets", "abraxas", "sprites");
+const SPRITE_BUDGET = 1_600_000;
 for (const [id, asset] of Object.entries(manifest)) {
   const filename = path.resolve(client, "public", asset.path);
   try {
     assert(filename.startsWith(path.join(client, "public", "assets", "abraxas") + path.sep), "invalid asset path");
+    if (asset.path.endsWith(".webp")) {
+      assert(path.dirname(filename) === spriteDir && !asset.clips, "sprite entries live in sprites/ and carry no clips");
+      assert(fs.statSync(filename).size > 0, "empty sprite atlas");
+      console.log(`${id}: sprite ${path.basename(filename)}`);
+      continue;
+    }
     if (id === "terrain" && !fs.existsSync(filename)) { console.warn("terrain: missing; temporary ground required"); continue; }
     const data = fs.readFileSync(filename), { gltf, bin } = parseGlb(data, asset.clips);
     let triangles = 0;
@@ -72,5 +81,8 @@ for (const [id, asset] of Object.entries(manifest)) {
   } catch (error) { failures++; console.error(`${id}: ${error.message}`); }
 }
 draco.destroy(decoder);
+const sprites = fs.readdirSync(spriteDir).filter(name => name.endsWith(".webp")).reduce((sum, name) => sum + fs.statSync(path.join(spriteDir, name)).size, 0);
+console.log(`sprites: ${sprites} / ${SPRITE_BUDGET} bytes`);
+if (sprites > SPRITE_BUDGET) { failures++; console.error(`sprites: ${sprites} bytes exceed ${SPRITE_BUDGET}`); }
 console.log(`total: ${total} bytes; errors: ${failures}`);
 if (failures) process.exitCode = 1;
