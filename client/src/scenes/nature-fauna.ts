@@ -21,21 +21,23 @@ class Mesher {
   }
 }
 
-// Linear-space colors (vertex colors are not converted by three).
-const BROWN: Vertex = [.2, .09, .04], CREAM: Vertex = [.62, .5, .36], DARK: Vertex = [.07, .04, .03], BEAK: Vertex = [.85, .38, .05];
+// Vertex colors are read as linear; THREE.Color turns these sRGB hex values into linear once.
+const linear = (hex: string): Vertex => new THREE.Color(hex).toArray() as Vertex;
+// Sanctum starling: silver-blue back, lavender wings, pearl breast, alchemy-gold beak and tail.
+const SILVER = linear("#9FBADB"), PEARL = linear("#EEE8F4"), WING = linear("#9A88D4"), WING_TIP = linear("#7565B0"), BEAK = linear("#E6BE68"), TAIL = linear("#D9B062");
 
 function birdGeometry(): THREE.BufferGeometry {
   const m = new Mesher();
   const F: Vertex = [0, .034, .075], B: Vertex = [0, .04, -.07], T: Vertex = [0, .09, .005], D: Vertex = [0, .004, 0], L: Vertex = [-.048, .04, 0], R: Vertex = [.048, .04, 0];
-  for (const [a, b] of [[F, R], [R, B], [B, L], [L, F]] as const) m.tri(T, a, b, BROWN).tri(D, b, a, CREAM);
+  for (const [a, b] of [[F, R], [R, B], [B, L], [L, F]] as const) m.tri(T, a, b, SILVER).tri(D, b, a, PEARL);
   const h: Vertex = [0, .08, .068], r = .03;
   const ring: Vertex[] = [[h[0] + r, h[1], h[2]], [h[0], h[1], h[2] + r], [h[0] - r, h[1], h[2]], [h[0], h[1], h[2] - r]];
-  for (let i = 0; i < 4; i++) m.tri([h[0], h[1] + r, h[2]], ring[i]!, ring[(i + 1) % 4]!, BROWN).tri([h[0], h[1] - r * .8, h[2]], ring[(i + 1) % 4]!, ring[i]!, CREAM);
+  for (let i = 0; i < 4; i++) m.tri([h[0], h[1] + r, h[2]], ring[i]!, ring[(i + 1) % 4]!, SILVER).tri([h[0], h[1] - r * .8, h[2]], ring[(i + 1) % 4]!, ring[i]!, PEARL);
   m.tri([0, .078, .126], [-.011, .086, .1], [.011, .086, .1], BEAK).tri([0, .078, .126], [-.011, .086, .1], [0, .07, .1], BEAK).tri([0, .078, .126], [.011, .086, .1], [0, .07, .1], BEAK);
-  m.tri([0, .046, -.06], [-.026, .04, -.135], [.026, .04, -.135], DARK);
+  m.tri([0, .046, -.06], [-.026, .04, -.135], [.026, .04, -.135], TAIL);
   for (const s of [-1, 1]) {
     const rootF: Vertex = [s * .045, .06, .035], rootB: Vertex = [s * .045, .055, -.035], tipF: Vertex = [s * .15, .062, .02], tipB: Vertex = [s * .12, .058, -.075];
-    m.tri(rootF, tipF, tipB, DARK, [0, 1, .85]).tri(rootF, tipB, rootB, BROWN, [0, .85, 0]);
+    m.tri(rootF, tipF, tipB, WING_TIP, [0, 1, .85]).tri(rootF, tipB, rootB, WING, [0, .85, 0]);
   }
   return m.build();
 }

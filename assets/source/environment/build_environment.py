@@ -1138,29 +1138,183 @@ def build_lake_pavilion(pb: PartBuilder):
     orb(pb, 0.065, (0.0, 0.0, 1.385), PALETTE["gold_light"])
 
 
+# --- T031 sanctum flora helpers ---
+def t031_wobble_ring(rx, ry, z, n, phase=0.0, wobble=0.0, seed=0.0):
+    pts = []
+    for i in range(n):
+        a = phase + i * math.tau / n
+        mod = 1.0 + wobble * (0.65 * math.cos(2.0 * a + seed) + 0.35 * math.sin(3.0 * a - seed * 0.7))
+        pts.append(Vector((math.cos(a) * rx * mod, math.sin(a) * ry * mod, z)))
+    return pts
+
+
+def t031_trunk(pb: PartBuilder, spine, bands, n=7, phase=0.25, root_wobble=0.11):
+    # Gently curved moonstone trunk with convex flared root buttresses at z=0.
+    rings = []
+    for idx, (cx, cy, z, r) in enumerate(spine):
+        wob = root_wobble if idx == 0 else (root_wobble * 0.45 if idx == 1 else 0.03)
+        ring = []
+        for i in range(n):
+            a = phase + i * math.tau / n
+            mod = 1.0 + wob * math.cos(3.0 * a + 0.4)
+            ring.append((cx + math.cos(a) * r * mod, cy + math.sin(a) * r * mod, z))
+        rings.append(ring)
+    for start_idx, end_idx, tone in bands:
+        pb.add_loft(rings[start_idx:end_idx + 1], tone)
+
+
+def t031_branch(pb: PartBuilder, start, end, r_start, r_end, tone, n=6):
+    # Short faceted moonstone branch lofted cleanly from trunk spine into a canopy cluster.
+    p0, p1 = Vector(start), Vector(end)
+    axis = (p1 - p0).normalized()
+    up = Vector((0.0, 0.0, 1.0)) if abs(axis.z) < 0.92 else Vector((1.0, 0.0, 0.0))
+    u = axis.cross(up).normalized()
+    v = axis.cross(u).normalized()
+    rings = []
+    for pt, rad in ((p0, r_start), (p1, r_end)):
+        rings.append([tuple(pt + (u * math.cos(i * math.tau / n) + v * math.sin(i * math.tau / n)) * rad) for i in range(n)])
+    pb.add_loft(rings, tone)
+
+
+def t031_cushion_cluster(pb: PartBuilder, center, rx, ry, h_down, h_up, tones, n=7, phase=0.0, tilt=(0.0, 0.0), wobble=0.05, seed=0.0):
+    # Rounded, billowy cushion lobe with half-step staggered ring phases so facets never form umbrella ribs.
+    # The brightest top tone covers the upper half and wide rounded crown plateau (0.88 -> 0.56 -> 0.36).
+    origin = Vector(center)
+    rot = Euler((tilt[0], tilt[1], 0.0), 'XYZ').to_matrix()
+    half_step = math.pi / n
+    profile = (
+        (0.74, -h_down, 0.0, wobble * 0.35),
+        (1.00, 0.0, 0.0, wobble),
+        (0.88, h_up * 0.45, half_step, wobble * 0.75),
+        (0.56, h_up * 0.85, 0.0, wobble * 0.50),
+        (0.36, h_up, half_step, wobble * 0.25),
+    )
+    rings = []
+    for scale, z_local, ph_off, w_amp in profile:
+        local_ring = t031_wobble_ring(rx * scale, ry * scale, z_local, n, phase + ph_off, w_amp, seed)
+        rings.append([tuple(origin + rot @ p) for p in local_ring])
+    pb.add_loft(rings[0:2], tones[0])
+    pb.add_loft(rings[1:3], tones[1])
+    pb.add_loft(rings[2:5], tones[2])
+
+
+def t031_foliage_pad(pb: PartBuilder, center, rx, ry, h_down, h_up, tones, n=9, phase=0.0, tilt=(0.0, 0.0), wobble=0.14, seed=0.0):
+    # Cloud-pruned bonsai foliage pad: irregular convex 2-3 lobed cloud outline, plump cushioned thickness,
+    # gentle staggered mound (no flat saucer, no umbrella ribs), mid tone over most of top and light only on small cap.
+    origin = Vector(center)
+    rot = Euler((tilt[0], tilt[1], 0.0), 'XYZ').to_matrix()
+    half_step = math.pi / n
+    profile = (
+        (0.74, -h_down, 0.0, wobble * 0.45),
+        (1.00, 0.0, 0.0, wobble),
+        (0.82, h_up * 0.56, half_step, wobble * 0.82),
+        (0.48, h_up * 0.90, 0.0, wobble * 0.55),
+        (0.28, h_up, half_step, wobble * 0.30),
+    )
+
+    def make_cloud_ring(sx, sy, z_local, ph, w_amp):
+        raw = []
+        for i in range(n):
+            a = ph + i * math.tau / n
+            mod = 1.0 + w_amp * (0.55 * math.cos(2.0 * a + seed) + 0.45 * math.sin(3.0 * a - seed * 1.3))
+            raw.append((math.cos(a) * mod, math.sin(a) * mod))
+        xs = [p[0] for p in raw]
+        ys = [p[1] for p in raw]
+        cx = (min(xs) + max(xs)) * 0.5
+        cy = (min(ys) + max(ys)) * 0.5
+        # Uniform normalization preserves the 2-3 lobed organic cloud outline while keeping local bbox centered.
+        span = max(1e-4, max((max(xs) - min(xs)) * 0.5, (max(ys) - min(ys)) * 0.5))
+        return [Vector(((x - cx) / span * sx, (y - cy) / span * sy, z_local)) for x, y in raw]
+
+    rings = []
+    for scale, z_local, ph_off, w_amp in profile:
+        local_ring = make_cloud_ring(rx * scale, ry * scale, z_local, phase + ph_off, w_amp)
+        rings.append([tuple(origin + rot @ p) for p in local_ring])
+    # Dark underside rim, rich mid-lavender over ~78% of visible upper mound, light lavender only on small crown cap.
+    pb.add_loft(rings[0:2], tones[0])
+    pb.add_loft(rings[1:4], tones[1])
+    pb.add_loft(rings[3:5], tones[2])
+
+
 def build_tree_round(pb: PartBuilder):
-    # Teal dream tree: root flare, faceted crown clumps and pale gold star buds.
-    cyl(pb, 0.175, 0.118, 0.18, (0.0, 0.0, 0.09), PALETTE["nature_wood"])
-    cyl(pb, 0.118, 0.09, 0.54, (0.0, 0.0, 0.44), PALETTE["nature_wood"])
-    cyl(pb, 0.065, 0.035, 0.46, (-0.16, -0.03, 0.72), PALETTE["nature_wood"], rot=(0.0, -0.65, 0.0))
-    cyl(pb, 0.06, 0.03, 0.42, (0.16, 0.08, 0.76), PALETTE["nature_wood"], rot=(0.0, 0.70, 0.0))
-    pb.add_foliage(0.31, (-0.25, -0.05, 0.98), PALETTE["nature_leaf_dark"], scale=(1.15, 1.0, 0.84), seed=1)
-    pb.add_foliage(0.32, (0.21, 0.12, 1.02), PALETTE["nature_leaf_dark"], scale=(1.08, 1.05, 0.86), seed=2)
-    pb.add_foliage(0.31, (0.0, 0.02, 1.24), PALETTE["nature_leaf"], scale=(1.15, 1.05, 0.88), seed=3)
-    pb.add_foliage(0.26, (-0.10, -0.20, 1.08), PALETTE["nature_leaf_light"], scale=(1.1, 0.95, 0.82), seed=4, detail=1)
-    pb.add_foliage(0.22, (0.30, -0.14, 0.94), PALETTE["nature_leaf_light"], scale=(1.1, 1.0, 0.82), seed=5, detail=1)
-    for index, (x, y, z) in enumerate(((-0.30, -0.28, 1.12), (0.12, -0.26, 1.30), (0.38, -0.20, 1.10), (-0.08, 0.10, 1.50))):
-        gem(pb, 0.05, 0.10, (x, y, z), PALETTE["pale_gold_light"], phase=index * 0.5)
+    # Teal nebula cushion tree: stocky curved moonstone trunk under one unified rounded mass of 5 interlocking cushion lobes.
+    spine = (
+        (0.000, 0.000, 0.00, 0.200),
+        (0.015, 0.010, 0.15, 0.132),
+        (0.048, 0.032, 0.35, 0.114),
+        (0.076, 0.050, 0.56, 0.100),
+        (0.050, 0.034, 0.80, 0.080),
+    )
+    t031_trunk(
+        pb,
+        spine,
+        ((0, 1, PALETTE["wood_dark"]), (1, 3, PALETTE["nature_wood"]), (3, 4, PALETTE["wood_light"])),
+        n=7,
+        phase=0.25,
+        root_wobble=0.11,
+    )
+    t031_branch(pb, (0.054, 0.036, 0.48), (-0.16, -0.05, 0.72), 0.062, 0.036, PALETTE["nature_wood"], n=6)
+    t031_branch(pb, (0.070, 0.046, 0.53), (0.18, 0.03, 0.74), 0.056, 0.032, PALETTE["wood_light"], n=6)
+
+    teal_band = (PALETTE["nature_leaf_dark"], PALETTE["nature_leaf"], PALETTE["nature_leaf_light"])
+    silver_top = (PALETTE["nature_leaf_dark"], PALETTE["nature_leaf"], PALETTE["silver_leaf_light"])
+    silver_mid_top = (PALETTE["nature_leaf_dark"], PALETTE["nature_leaf"], PALETTE["silver_leaf"])
+
+    # Large central cushion heart flanked by 4 half-embedded side lobes; outer X/Y balance at +/-0.51.
+    t031_cushion_cluster(pb, (0.00, 0.01, 0.97), 0.42, 0.41, 0.14, 0.39, teal_band, n=8, phase=0.20, tilt=(0.04, -0.03), wobble=0.05, seed=1.1)
+    t031_cushion_cluster(pb, (-0.18, -0.04, 0.87), 0.33, 0.31, 0.07, 0.29, silver_top, n=7, phase=0.52, tilt=(0.05, -0.09), wobble=0.05, seed=2.4)
+    t031_cushion_cluster(pb, (0.18, 0.05, 0.82), 0.33, 0.30, 0.07, 0.26, teal_band, n=7, phase=0.15, tilt=(-0.05, 0.09), wobble=0.05, seed=3.7)
+    t031_cushion_cluster(pb, (0.04, -0.19, 0.76), 0.31, 0.32, 0.07, 0.25, teal_band, n=7, phase=0.82, tilt=(0.08, 0.03), wobble=0.05, seed=4.9)
+    t031_cushion_cluster(pb, (-0.05, 0.19, 0.90), 0.31, 0.32, 0.07, 0.26, silver_mid_top, n=7, phase=0.40, tilt=(-0.07, -0.05), wobble=0.05, seed=6.2)
+
+    # 4 starlight buds seated cleanly on the outer rounded cushion ridges; the crown bud sets the 1.50 m tip.
+    buds = (
+        ((0.00, 0.01, 1.43), 0.056, 0.14, PALETTE["pale_gold_light"], 0.25),
+        ((-0.37, -0.11, 1.11), 0.050, 0.115, PALETTE["gold"], 0.65),
+        ((0.36, -0.04, 1.05), 0.050, 0.115, PALETTE["pale_gold_light"], 1.05),
+        ((0.06, -0.38, 1.00), 0.048, 0.11, PALETTE["gold"], 1.45),
+    )
+    for pos, rad, height, tone, ph in buds:
+        gem(pb, rad, height, pos, tone, phase=ph)
 
 
 def build_tree_layered(pb: PartBuilder):
-    # Lavender star pine: each tier turns against the one below.
-    cyl(pb, 0.18, 0.12, 0.52, (0.0, 0.0, 0.26), PALETTE["nature_wood"], n=7)
-    tiers = ((0.55, 0.18, 0.40, 0.96, PALETTE["lavender_leaf_dark"]), (0.44, 0.14, 0.82, 1.34, PALETTE["lavender_leaf"]), (0.32, 0.03, 1.24, 1.72, PALETTE["lavender_leaf_light"]))
-    for index, (wide, narrow, low, high, tone) in enumerate(tiers):
-        turn = index * math.pi / 6
-        pb.add_loft([ring_points(0.0, 0.0, low, wide, wide, 6, turn), ring_points(0.0, 0.0, high, narrow, narrow, 6, turn + math.pi / 6)], tone)
-    gem(pb, 0.07, 0.15, (0.0, 0.0, 1.74), PALETTE["pale_gold_light"])
+    # Lavender cloud-pruned pine: S-curved moonstone trunk threaded through 4 plump staggered foliage pads with open starlit gaps.
+    spine = (
+        (0.000, 0.000, 0.00, 0.240),
+        (-0.020, -0.016, 0.17, 0.148),
+        (-0.058, -0.044, 0.45, 0.122),
+        (0.036, -0.022, 0.74, 0.098),
+        (-0.044, 0.016, 1.15, 0.074),
+        (0.052, 0.044, 1.60, 0.044),
+    )
+    t031_trunk(
+        pb,
+        spine,
+        ((0, 1, PALETTE["wood_dark"]), (1, 3, PALETTE["nature_wood"]), (3, 5, PALETTE["wood_light"])),
+        n=7,
+        phase=0.35,
+        root_wobble=0.11,
+    )
+
+    lav_band = (PALETTE["lavender_leaf_dark"], PALETTE["lavender_leaf"], PALETTE["lavender_leaf_light"])
+
+    # 4 ascending plump cloud-pruned foliage pads (thickness 0.22 -> 0.18 -> 0.16 -> 0.13); Tier 1 anchors symmetric +/-0.55 bounds.
+    t031_foliage_pad(pb, (0.00, 0.00, 0.49), 0.55, 0.55, 0.09, 0.13, lav_band, n=10, phase=0.22, tilt=(0.04, -0.05), wobble=0.14, seed=1.57)
+    t031_foliage_pad(pb, (0.11, 0.13, 0.94), 0.41, 0.40, 0.07, 0.11, lav_band, n=9, phase=0.64, tilt=(-0.05, 0.06), wobble=0.15, seed=2.9)
+    t031_foliage_pad(pb, (-0.11, -0.03, 1.32), 0.32, 0.30, 0.06, 0.10, lav_band, n=9, phase=0.11, tilt=(0.05, -0.05), wobble=0.15, seed=4.7)
+    t031_foliage_pad(pb, (0.06, 0.05, 1.60), 0.22, 0.20, 0.05, 0.08, lav_band, n=9, phase=0.52, tilt=(-0.03, 0.04), wobble=0.13, seed=6.1)
+
+    # 5 starlight buds seated on the low mound tops, including one tucked inside the open Tier 1-2 gap beside the curved trunk.
+    buds = (
+        ((0.06, 0.05, 1.725), 0.056, 0.15, PALETTE["pale_gold_light"], 0.30),
+        ((0.11, -0.12, 0.66), 0.052, 0.13, PALETTE["gold"], 0.70),
+        ((-0.27, -0.24, 0.63), 0.048, 0.11, PALETTE["pale_gold_light"], 1.10),
+        ((0.28, -0.02, 1.06), 0.048, 0.11, PALETTE["gold"], 1.50),
+        ((-0.22, -0.13, 1.43), 0.044, 0.10, PALETTE["pale_gold_light"], 1.90),
+    )
+    for pos, rad, height, tone, ph in buds:
+        gem(pb, rad, height, pos, tone, phase=ph)
 
 
 def build_tree_slender(pb: PartBuilder):

@@ -1,15 +1,15 @@
 {
   "version": 2,
-  "blenderVersion": "5.3.0",
+  "blenderVersion": "5.2.3 LTS",
   "paletteVersion": "astral-sanctum-v1",
   "colorSpaceNote": "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
   "phase1Only": false,
   "buildTerrain": false,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 30524,
-    "totalBytes": 373004,
-    "totalKiB": 364.26
+    "totalTriangles": 31300,
+    "totalBytes": 387144,
+    "totalKiB": 378.07
   },
   "assets": {
     "entrance-house": {
@@ -1496,8 +1496,8 @@
           "radius": 0.16
         }
       ],
-      "triangles": 440,
-      "bytes": 10324,
+      "triangles": 650,
+      "bytes": 13812,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1513,7 +1513,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-round.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -1545,6 +1545,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
         "nature_leaf_light": {
           "paletteHex": "#67B9B4",
           "measuredHex": "#67B9B4",
@@ -1557,6 +1572,21 @@
             0.1356,
             0.4851,
             0.4564
+          ],
+          "maxDiff255": 0.0
+        },
+        "silver_leaf": {
+          "paletteHex": "#7FA6C9",
+          "measuredHex": "#7FA6C9",
+          "measuredSrgb255": [
+            127.0,
+            166.0,
+            201.0
+          ],
+          "measuredLinear": [
+            0.2122,
+            0.3813,
+            0.5841
           ],
           "maxDiff255": 0.0
         },
@@ -1575,6 +1605,36 @@
           ],
           "maxDiff255": 0.0
         },
+        "silver_leaf_light": {
+          "paletteHex": "#A9C4E0",
+          "measuredHex": "#A9C4E0",
+          "measuredSrgb255": [
+            169.0,
+            196.0,
+            224.0
+          ],
+          "measuredLinear": [
+            0.3968,
+            0.552,
+            0.7454
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
         "pale_gold_light": {
           "paletteHex": "#F6E7BE",
           "measuredHex": "#F6E7BE",
@@ -1587,6 +1647,21 @@
             0.9216,
             0.7991,
             0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         }
@@ -1603,8 +1678,8 @@
           "radius": 0.2
         }
       ],
-      "triangles": 104,
-      "bytes": 3104,
+      "triangles": 670,
+      "bytes": 13756,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1620,8 +1695,23 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-layered.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
         "lavender_leaf_dark": {
           "paletteHex": "#7565B0",
           "measuredHex": "#7565B0",
@@ -1667,6 +1757,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
         "violet": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
@@ -1694,6 +1799,21 @@
             0.9216,
             0.7991,
             0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         }
