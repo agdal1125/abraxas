@@ -93,7 +93,7 @@
 - 영상 · Cycles 오프닝 개화 순간 화면 전체가 크림색으로 씻김 → 카메라가 투명 발광 원뿔(빛줄기) 안쪽에 들어가 안쪽 면 발광을 보고 있었음 → 빛줄기 기울기를 카메라 높이에 닿지 않게(수직에서 0.55 rad 이내) 제한하고, 화면 섬광은 베일 한 겹으로만 준다 (2026-12-05)
 - 영상 · GPU를 다른 계산 프로세스와 나눠 쓰면 Cycles가 수백 프레임 뒤 CUDA `illegal address`로 멈출 수 있음 → 프레임이 시각 `t`의 순수 함수이므로 `node scripts/render-prelude.mjs frames --start <저장된 프레임 수>`로 이어 렌더하고, 긴 렌더는 이어 하기 재시도 루프로 돌린다 (2026-12-05)
 
-- three r187의 `updateMatrixWorld`는 `matrixWorldAutoUpdate=false`여도 자식을 모두 방문하고, 부모가 움직이면 `force`가 내려가 하위 트리 전체를 다시 계산한다. 하위 트리를 직접 관리하려면 그 루트의 `updateMatrixWorld`를 비우고 스스로 계산해야 한다(`scenes/spring-bones.ts`). `SkinnedMesh`의 `bindMatrixInverse` 갱신도 함께 해야 한다.
+- three r187의 `updateMatrixWorld`는 `matrixWorldAutoUpdate=false`여도 자식을 모두 방문하고, 부모가 움직이면 `force`가 내려가 하위 트리 전체를 다시 계산한다. 하위 트리를 직접 관리하려면 그 루트의 `updateMatrixWorld`를 비우고 스스로 계산해야 한다(옛 `scenes/spring-bones.ts`, 2026-12-07 인물 GLB와 함께 삭제). `SkinnedMesh`의 `bindMatrixInverse` 갱신도 함께 해야 한다.
 
 - 그림 카드 · 방향 전환 때 카드 가로 배율을 줄이는 스쿼시는 그림이 찌그러져 보인다. 카드 폭 보정(`CARD_NARROW`)과 곱해지면 절반까지 좁아진다 → 카드는 들어올림, 발 축 기울임, 세로 1% 숨쉬기만 쓰고 가로 배율은 건드리지 않는다. 테스트가 `scale.x === CARD_NARROW`를 지킨다 (2026-12-05)
 - 그림 카드 · 원화 시트마다 옆모습이 보는 방향이 다를 수 있다(주인공만 오른쪽). 코드가 "옆모습은 왼쪽을 본다"고 가정하면 그 인물만 뒤로 걷는다 → 새 시트를 넣을 때 옆모습 방향을 눈으로 확인하고 `build_sprites.py`의 `FACES_RIGHT`에 적는다 (2026-12-05)
@@ -103,3 +103,13 @@
 - 이미지 생성 · `agy` CLI와 Antigravity 내장 `image-generator`는 텍스트 Gemini 한도와 별도의 **공통 이미지 생성 한도 풀**을 쓰며, 서브에이전트가 내부 리파인먼트를 2~3회 돌리면 한도가 금방 소진된다 → 프롬프트에 `Call generate_image EXACTLY ONCE` 단일 호출 규칙을 명시하고, HTTP 429가 나면 즉시 중단해 reset time 이후로 `schedule` 재개한다 (2026-12-06)
 - 그림 카드 · `village.ts` 자동 줌(`viewHalfHeight`)이 `Box3(playerCharacter.object)` 세로 높이를 직접 읽어 주인공을 ~70 CSS px로 맞추므로, 35° 가이드 투영 높이에 `1/cos(35°)`를 곱하면 월드 전체가 14% 줌아웃된다 → `build_cards.py`에서 `WORLD_HEIGHT_SCALE = 1.04`와 `WORLD_SCALE_ADJ = {"demi": 0.84}`로 기존 `player`(~`.743`)·`demi`(~`.443`) 높이를 맞춰 카메라 줌을 고정한다 (2026-12-06)
 - 크로마키 · `#00FF00` 배경 키잉 시 단순 녹색 우세 임계값을 쓰면 녹색 캐릭터(`garland`·`shore`·`little-a`) 몸통에 구멍이 뚫리고, 시드가 너무 높으면(`excess >= 125`) 좁은 틈(`tors` 태엽·`selen` 겨드랑이)에 초록 픽셀이 남는다 → 테두리 외곽 플러드필 + 내부 고립 순수 크로마 시드(`excess >= 90`, 자연 녹색 최대 `~45`의 2배) + 2px 경계 디스필·`bleed`로 양쪽 문제를 모두 막는다 (2026-12-06)
+
+- E2E · `node scripts/e2e-play.mjs`는 `[ko|en] [출력 폴더] [a-auto|b-manual|resume]` 순서라 출력 폴더를 빼면 의도한 시나리오가 돌지 않는다. 한 판에 8~11분이 걸리고 5173·8080을 쓴다 → 4종(ko·en a-auto, ko resume, ko b-manual)을 차례로 돌리는 래퍼를 쓰고, 그동안 Blender·vitest 같은 무거운 작업을 겹치지 않는다 (2026-12-07)
+- 서버 · `go -C server tool govulncheck`가 "no such tool"로 실패 → 이 저장소 `go.mod`에는 tool 지시문이 없음 → CI와 같은 `go run golang.org/x/vuln/cmd/govulncheck@latest ./...`를 `server/`에서 돌린다 (2026-12-07)
+- 에셋 · 인물 GLB를 지운 뒤 E2E가 `Moka assets failed to load Error: Invalid asset: resident-villager-a`로 멈춤 → 포무 심부름 소품 `moka-tired-neighbor`가 옛 인물 GLB를 소품으로 빌려 쓰고 있었음 → 인물 키를 지울 때는 `content/world/village.json` props의 `asset`까지 찾아보고, 인물 소품은 그림 카드로 그려 `MokaProps.adopt`로 넘긴다 (2026-12-07)
+- 작업 환경 · 하위 에이전트 worktree의 `client/node_modules`는 메인 checkout을 가리키는 junction일 수 있다. 이때 `rmdir /s`나 `git worktree remove --force`를 하면 원본까지 지워질 위험이 있음 → `cmd /c rmdir <junction>`(`/s` 없이)으로 연결만 먼저 끊고 worktree를 지운다 (2026-12-07)
+- 에이전트 · `isolation: worktree` 하위 에이전트의 worktree가 메인 checkout HEAD가 아니라 옛 커밋(origin/main)에서 시작한 일이 있음 → 지시문에 `git switch -c <branch> <sha>`로 기준 커밋을 못 박는다 (2026-12-07)
+- 작업 환경 · PowerShell 명령 안에 한국어 굽은 따옴표(‘ ’)를 넣으면 작은따옴표로 파싱돼 구문 오류가 난다 → 그런 문구는 Edit·Write 도구로 고치거나 파일로 넘긴다 (2026-12-07)
+- 검증 · 미니게임 판을 띄우자마자 크기를 재면 등장 애니메이션(`appear`, scale .95) 때문에 `getBoundingClientRect`가 5% 작게 나옴(48px 기록석이 46px) → `getComputedStyle`를 함께 보거나 애니메이션이 끝난 뒤 잰다 (2026-12-07)
+- 검증 · 리뷰 캡처를 DPR 2 PNG로 36장 찍으니 37 MB → `scripts/capture-village.mjs` 기본 출력을 WebP q85로 두어 3.5 MB로 줄였다(`--format png`도 가능) (2026-12-07)
+- agy 이미지 · `HTTP 503 No capacity available for model gemini-3.1-flash-image`는 한도(429)가 아니라 서버 용량 부족이다 → 몇 분 쉬고 다시 시도하고, 인물당 3회를 넘기면 그 인물은 보류한 채 다음 인물로 넘어간 뒤 마지막에 다시 시도한다 (2026-12-07)
