@@ -4,6 +4,10 @@
 .minigame-heading { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: var(--label-size, 12px); font-weight: 700; color: var(--ink-soft); letter-spacing: .02em; }
 .minigame-heading::before, .minigame-heading::after { content: ""; flex: none; width: 7px; height: 7px; background: var(--slate-edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
 .minigame-status { min-height: 1.5em; }
+/* A dialogue line may scroll inside its own <p>, but a board keeps its title and instruction whole:
+   if space runs out the whole board scrolls, never the instruction alone (QA-001). */
+.dialogue .panel.minigame p { flex: none; min-height: auto; max-height: none; overflow: visible; }
+.dialogue .panel.minigame .minigame-status { min-height: 1.55em; }
 .minigame.is-cleared .minigame-status { color: var(--focus-ink); font-weight: 700; }
 /* The play area is an inset craft tray: a slightly deeper pale slate with cut corners and its own lower lip.
    Pieces stay drawings on pale slate, so the tray only frames them and adds no height. */
@@ -67,7 +71,7 @@
 .bookcase { padding: 10px 12px 0; background: linear-gradient(180deg, #3D3278, #332A68); box-shadow: inset 0 0 0 6px #2C2352; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
 .shelf-row { display: flex; gap: 6px; align-items: flex-end; min-height: 110px; padding: 0 4px; border-bottom: 8px solid var(--slate-edge); }
 /* Each stone has a bright and a shadow facet, a chamfered top and a carved line near its foot. */
-.minigame-stage .book { --tone: #9fb6e6; --shade: #6a82bd; position: relative; width: 46px; height: var(--height, 88px); background: linear-gradient(90deg, var(--tone) 0 58%, var(--shade) 58%) !important; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px); transition: transform 140ms; }
+.minigame-stage .book { --tone: #9fb6e6; --shade: #6a82bd; position: relative; width: 48px; height: var(--height, 88px); background: linear-gradient(90deg, var(--tone) 0 58%, var(--shade) 58%) !important; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px); transition: transform 140ms; }
 .minigame-stage .book-0 { --tone: #9fb6e6; --shade: #6a82bd; } .minigame-stage .book-1 { --tone: #e4a3b9; --shade: #b46f88; } .minigame-stage .book-2 { --tone: #8fd0bd; --shade: #559c88; } .minigame-stage .book-3 { --tone: #e9cc8a; --shade: #b99749; }
 .book-bands { position: absolute; left: 6px; right: 6px; bottom: 10px; height: 3px; background: rgb(35 28 53 / .35); box-shadow: 0 -6px 0 rgb(255 255 255 / .35); }
 .book-plate { position: absolute; left: 7px; right: 7px; top: 30%; padding: 2px 0; background: var(--slate); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.2; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
@@ -87,5 +91,15 @@
 .gear:nth-child(even) .gear-art { transform: scale(.86); }
 .minigame-gears.is-cleared .gear .gear-body { animation: spin 600ms linear; }
 @keyframes spin { to { transform: rotate(calc(var(--turn, 0) * 90deg + 360deg)); } }
+
+/* Short landscape phones (740×360, 844×390): the board is capped at 80vh, so trim the frame and the shelf rather
+   than the type. The stones stay at least 66px tall and 48px wide, and the tallest one can still rise when picked. */
+@media (max-height: 420px) {
+  .overlay.dialogue .panel.minigame { gap: 6px; padding: 8px 14px 12px; }
+  .minigame-stage { gap: 8px; }
+  .bookcase { padding-top: 8px; }
+  .shelf-row { min-height: 92px; }
+  .minigame-stage .book { height: calc(var(--height, 88px) - 12px); }
+}
 
 @media (prefers-reduced-motion: reduce) { .ribbon, .pennant, .book, .gear .gear-body { transition: none; } .garland.shake, .minigame-gears.is-cleared .gear .gear-body { animation: none; } }

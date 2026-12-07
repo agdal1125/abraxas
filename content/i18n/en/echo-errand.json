@@ -1,7 +1,7 @@
 {
   "objective": {
     "locked": "Talk to Selen",
-    "choose_01": "Choose a note for the dream stone",
+    "choose_01": "Choose a note to send with the dream stone",
     "enclose": "Enclose the note",
     "book_delivery": "Return the dream stone to its borrower",
     "choose_02": "Choose where to look for the tablet",
@@ -80,7 +80,7 @@
       "V"
     ],
     "title": "Sort the shelf",
-    "howto": "Tap two stones to swap them until the marks for the arrangement you chose run in order.",
+    "howto": "Tap two stones to swap them until the marks run in order.",
     "cleared": "Every stone is in the spot you chose!",
     "round": "{n}/{total}"
   },
