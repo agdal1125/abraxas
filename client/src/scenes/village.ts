@@ -18,10 +18,11 @@ import type { ResidentView } from "../core/residents";
 import quest from "../../../content/quests/moka-errand.json";
 import { Demi, type DemiMode } from "./demi";
 import { BlobShadows } from "./blob-shadows";
-import { setAmbience, sfx } from "../ui/sfx";
+import { setAmbience, setMeasureQuiet, sfx } from "../ui/sfx";
+import { STONE_YARD_ZONES, surfaceAt, type FootingMap } from "./footing";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
-import { createDestinationRing, createTapRing, updateTapRing } from "./tap-ring";
+import { createDestinationRing, createTapRing, destinationFade, setDestinationFade, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
 import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
 import { FIGURE_LIGHT } from "./figure-light";
@@ -30,6 +31,12 @@ import type { PathSpec } from "./path-field";
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
 const STRIDE = .55;
+/** The language the game saved, else the browser's; used where no game state exists yet, such as a failed load. */
+function savedLang(): "ko" | "en" {
+  try { const saved = JSON.parse(localStorage.getItem("abraxas-prototype") || "null") as { lang?: string } | null; if (saved?.lang === "ko" || saved?.lang === "en") return saved.lang; } catch { /* Storage may be unavailable. */ }
+  return typeof navigator !== "undefined" && navigator.language?.startsWith("en") ? "en" : "ko";
+}
+const reducedMotion = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
 type MapData = { spawn: Vec2; terrain: Placement; bounds: Bounds; zones: Record<string, Vec2>; paths?: PathSpec[]; actors: (Placement & { id: string })[]; props: (Placement & { id: string })[] };
@@ -88,7 +95,10 @@ export class Village {
   private talking?: string;
   private speaker: string | null = null;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
-  private choicesTop: number | null = null;
+  private choicesTopValue: number | null = null;
+  private get choicesTop(): number | null { return this.choicesTopValue; }
+  /** Open choices put the sound in measurement quiet (see sfx.ts), whatever closes them. */
+  private set choicesTop(value: number | null) { this.choicesTopValue = value; setMeasureQuiet(value !== null); }
   private available = new Set<string>();
   private mokaView: MokaView | null = null;
   private mokaProps?: MokaProps;
@@ -111,6 +121,12 @@ export class Village {
   private frameCount = 0;
   private covered = false;
   private stride = 0;
+  private destinationAlpha = 0;
+  private footingMap?: FootingMap;
+  /** Ground lookup for footsteps, built on first use. */
+  private footing(): FootingMap {
+    return this.footingMap ??= { pathDistance: (x, z) => this.nature.pathDistance(x, z), bridges: map.bounds.bridges.map(bridge => bridge.points), yards: STONE_YARD_ZONES.flatMap(id => map.zones[id] ? [map.zones[id]!] : []) };
+  }
   private qualityStep = 0;
   private governor = new QualityGovernor();
   private frame = 0;
@@ -190,7 +206,7 @@ export class Village {
       performance.measure("village:prepare", "village:start", "village:ready");
     }).catch(error => {
       console.error("Village assets failed to load", error); this.enabled = false;
-      const message = document.createElement("div"); message.textContent = "성소를 불러오지 못했어요. 새로고침해 주세요."; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
+      const message = document.createElement("div"); message.textContent = translations(savedLang()).ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
       throw error;
     });
     window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
@@ -757,7 +773,7 @@ export class Village {
     }
     this.animate(this.playerCharacter, moving ? "walk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
-    if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(); } } else this.stride = STRIDE * .7;
+    if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing())); } } else this.stride = STRIDE * .7;
     setAmbience(true);
     this.demi.update(this.player.position, dt);
     this.updateDemiPlay(dt, moving);
@@ -778,8 +794,11 @@ export class Village {
     if (nearby) { const target = this.target(nearby)!; this.nearbyMarker.position.set(target.x, .04, target.z); }
     this.tapAge += dt; updateTapRing(this.tapMarker, this.tapAge);
     this.motes.update(dt); this.pops.update(dt);
-    const destination = this.auto?.path.at(-1); this.destinationMarker.visible = !!destination;
+    // The ring eases out when a walk ends or a drag takes over, and keeps its last spot while it does.
+    const destination = this.auto?.path.at(-1);
+    this.destinationAlpha = destinationFade(this.destinationAlpha, !!destination, dt, !!reducedMotion?.matches);
     if (destination) this.destinationMarker.position.set(destination.x, .04, destination.z);
+    setDestinationFade(this.destinationMarker, this.destinationAlpha);
     // Characters far outside the view are not posed or drawn, so their animation, spring and matrix work is skipped until they come back.
     const reach = Math.hypot(this.cameraHalfHeight * this.viewAspect, this.cameraHalfHeight / Math.sin(THREE.MathUtils.degToRad(35))) + 3;
     // In a crowd, characters beyond the nearest FULL_RATE are posed on alternate frames with the time they skipped.

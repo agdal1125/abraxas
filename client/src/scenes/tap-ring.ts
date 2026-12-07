@@ -88,6 +88,18 @@ export function createDestinationRing(): TapRing {
   return ring;
 }
 
+const DESTINATION_FADE = .18;
+/** Visibility of the destination ring, 0 to 1: back at once when a walk starts, eased out over ~.18 s when it ends (arrival, a drag taking over, a block). */
+export function destinationFade(fade: number, active: boolean, dt: number, instant = false): number {
+  if (active) return 1;
+  return instant ? 0 : Math.max(0, fade - dt / DESTINATION_FADE);
+}
+
+/** Show the destination ring at `fade`; the caller keeps the last position while it fades. */
+export function setDestinationFade(ring: TapRing, fade: number): void {
+  ring.visible = fade > 0; ring.material.uniforms.uOpacity!.value = .9 * fade;
+}
+
 export function updateTapRing(ring: TapRing, age: number): void {
   const frame = tapRingAt(age, !!reduced?.matches);
   ring.visible = frame.visible; if (!frame.visible) return;

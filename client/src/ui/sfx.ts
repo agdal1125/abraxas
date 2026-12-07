@@ -61,20 +61,50 @@ function noise(center: number, { at = 0, length = .06, gain = 1, q = 4 }: { at?:
   source.connect(filter).connect(amp).connect(ctx.destination); source.start(start);
 }
 
-let stepSide = 0;
+// Measurement quiet: while a measured choice is open, and for a few seconds after one is answered, nothing may depend on where the player stands,
+// who is talking or what was picked. Footsteps fall back to one fixed voice then. The world calls this; sound itself never reads a choice.
+const QUIET_GRACE_MS = 4000;
+let quietOpen = false, quietUntil = 0;
+export function setMeasureQuiet(open: boolean, now = performance.now()): void { if (quietOpen && !open) quietUntil = now + QUIET_GRACE_MS; quietOpen = open; }
+export function measureQuiet(now = performance.now()): boolean { return quietOpen || now < quietUntil; }
+
+export type Ground = "moss" | "path" | "stone";
+export interface StepVoice { center: number; length: number; gain: number; q: number; tick?: { frequency: number; gain: number } }
+/** Fixed voice for quiet times, and the moss voice outside them. */
+const MOSS_STEP: [StepVoice, StepVoice] = [{ center: 310, length: .08, gain: .5, q: 1.1 }, { center: 360, length: .08, gain: .5, q: 1.1 }];
+const GROUND_STEPS: Record<Ground, [StepVoice, StepVoice]> = {
+  moss: MOSS_STEP,
+  // Star-sand: a drier, higher grain.
+  path: [{ center: 1500, length: .06, gain: .32, q: 1.4 }, { center: 1750, length: .06, gain: .32, q: 1.4 }],
+  // Slab: a short hard tap with a faint low body.
+  stone: [{ center: 640, length: .045, gain: .6, q: 2.2, tick: { frequency: 170, gain: .14 } }, { center: 720, length: .045, gain: .6, q: 2.2, tick: { frequency: 190, gain: .14 } }],
+};
+/** The footfall for a ground and foot. While measurement is quiet the ground is ignored, so the sound never changes with the scene. */
+export function stepVoice(ground: Ground, side: 0 | 1, quiet: boolean): StepVoice { return (quiet ? MOSS_STEP : GROUND_STEPS[ground])[side]; }
+
+let stepSide: 0 | 1 = 0;
 const RIBBON_NOTES = [523.25, 587.33, 659.25, 783.99]; // C5 D5 E5 G5: any order sounds pleasant.
 export const sfx = {
   /** One soft footfall. The two feet differ slightly so a walk does not sound like a metronome. */
-  step: () => { stepSide ^= 1; noise(stepSide ? 310 : 360, { length: .08, gain: .5, q: 1.1 }); },
-  ribbon: (index: number) => tone(RIBBON_NOTES[index] ?? 523.25, { length: .38 }),
-  wrong: () => tone(220, { length: .2, type: "square", gain: .35, slideTo: 150 }),
+  step: (ground: Ground = "moss") => {
+    stepSide = stepSide ? 0 : 1;
+    const voice = stepVoice(ground, stepSide, measureQuiet());
+    noise(voice.center, { length: voice.length, gain: voice.gain, q: voice.q });
+    if (voice.tick) tone(voice.tick.frequency, { length: .05, type: "sine", gain: voice.tick.gain });
+  },
+  /** One memory fragment gathered: a soft rising three-note shimmer. The same whichever answers came before. */
+  fragment: () => [659.25, 987.77, 1318.5].forEach((note, i) => { tone(note, { at: i * .09, length: .5, type: "sine", gain: .55 }); tone(note * 2, { at: i * .09, length: .22, type: "sine", gain: .12 }); }),
+  // A round tone with a quiet octave above: warmer than a bare triangle.
+  ribbon: (index: number) => { const note = RIBBON_NOTES[index] ?? 523.25; tone(note, { length: .38 }); tone(note * 2, { length: .16, type: "sine", gain: .14 }); },
+  // Soft and short: a missed beat is never punished.
+  wrong: () => tone(247, { length: .22, type: "sine", gain: .45, slideTo: 175 }),
   cleared: () => [523.25, 659.25, 783.99, 1046.5].forEach((note, i) => tone(note, { at: i * .08, length: .4, type: "sine", gain: .8 })),
   ovenTick: () => tone(1760, { length: .05, type: "sine", gain: .25 }),
   ovenDing: () => { tone(1318.5, { length: .9, type: "sine" }); tone(1975.5, { length: .6, type: "sine", gain: .35 }); },
   ovenThud: () => { noise(180, { length: .14, gain: 1.4, q: 1 }); tone(110, { length: .16, type: "sine", gain: .6 }); },
   bookTok: () => { noise(950, { length: .05, gain: 1.2 }); tone(330, { length: .07, type: "sine", gain: .4 }); },
   bookSwap: () => { sfx.bookTok(); noise(780, { at: .09, length: .05, gain: 1.1 }); },
-  gearClick: () => noise(2600, { length: .035, gain: .9, q: 8 }),
+  gearClick: () => { noise(2600, { length: .035, gain: .9, q: 8 }); tone(150, { length: .04, type: "sine", gain: .16 }); },
   // World actions: the same sound whatever was answered before, so they never hint at a preferred choice.
   /** Lifting something: a short rising pair. */
   pickup: () => { tone(587.33, { length: .12, type: "sine", gain: .45 }); tone(880, { at: .06, length: .2, type: "sine", gain: .4 }); },

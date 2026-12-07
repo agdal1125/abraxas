@@ -6,7 +6,7 @@ import { aligned, gauge, inZone, scrambled, seeded, sequence, shelfHint, shuffle
 // and renders the next round. The element the player should tap next carries data-solve, so the
 // manual E2E scenario can play it the way a person would.
 export type MinigameKind = "ribbons" | "oven" | "shelf" | "gears";
-export type MinigameCopy = { title: string; howto: string; watch: string; yourTurn: string; retry: string; cleared: string; action: string; early: string; late: string; marks: string[]; marksField?: string[]; round: string };
+export type MinigameCopy = { title: string; howto: string; watch: string; yourTurn: string; retry: string; cleared: string; action: string; early: string; late: string; stone?: string; marks: string[]; marksField?: string[]; round: string };
 export type Round = { kind: MinigameKind; index: number; rounds: number; label?: string; variant?: string };
 // round.variant "field" (lumi_04 = b) swaps the ribbon bows for a pinecone and leaves; order, length and tones stay the same.
 export type Controls = { auto: string; close: string; onAuto: () => void; onClose: () => void };
@@ -62,22 +62,24 @@ const ribbons: Game = (stage, status, copy, round, win) => {
   let step = 0, timers: ReturnType<typeof setTimeout>[] = [];
   const mark = () => { for (const b of buttons) delete b.dataset.solve; if (step < order.length) buttons[RIBBONS.indexOf(order[step]!)]!.dataset.solve = "1"; };
   const fill = () => flags.forEach((flag, i) => { flag.className = i < step ? `pennant ribbon-${order[i]}` : "pennant"; });
-  const show = () => {
+  // The first showing keeps the how-to on screen for a moment before the pattern plays; a replay after a miss starts at once.
+  const INTRO_MS = 2200;
+  const show = (intro = false) => {
     step = 0; fill(); for (const b of buttons) { b.disabled = true; delete b.dataset.solve; }
-    status.textContent = copy.watch;
-    const beat = reducedMotion() ? 900 : 650;
+    const beat = reducedMotion() ? 900 : 650, lead = intro ? INTRO_MS : 0;
+    if (intro) timers.push(setTimeout(() => { status.textContent = copy.watch; }, lead - 300)); else status.textContent = copy.watch;
     order.forEach((color, i) => {
       const b = buttons[RIBBONS.indexOf(color)]!;
-      timers.push(setTimeout(() => { b.classList.add("lit"); sfx.ribbon(RIBBONS.indexOf(color)); }, beat * i + 300), setTimeout(() => b.classList.remove("lit"), beat * i + 300 + beat * .6));
+      timers.push(setTimeout(() => { b.classList.add("lit"); sfx.ribbon(RIBBONS.indexOf(color)); }, lead + beat * i + 300), setTimeout(() => b.classList.remove("lit"), lead + beat * i + 300 + beat * .6));
     });
-    timers.push(setTimeout(() => { for (const b of buttons) b.disabled = false; status.textContent = copy.yourTurn; mark(); }, beat * order.length + 300));
+    timers.push(setTimeout(() => { for (const b of buttons) b.disabled = false; status.textContent = copy.yourTurn; mark(); }, lead + beat * order.length + 300));
   };
   buttons.forEach((b, i) => b.addEventListener("click", () => {
-    if (RIBBONS[i] !== order[step]) { sfx.wrong(); status.textContent = copy.retry; garland.classList.add("shake"); timers.push(setTimeout(() => garland.classList.remove("shake"), 400), setTimeout(show, 700)); for (const x of buttons) x.disabled = true; return; }
+    if (RIBBONS[i] !== order[step]) { sfx.wrong(); status.textContent = copy.retry; garland.classList.add("shake"); timers.push(setTimeout(() => garland.classList.remove("shake"), 400), setTimeout(() => show(), 700)); for (const x of buttons) x.disabled = true; return; }
     b.classList.add("lit"); sfx.ribbon(i); timers.push(setTimeout(() => b.classList.remove("lit"), 200));
     step++; fill(); mark(); if (step === order.length) win();
   }));
-  show();
+  show(true);
   return () => { for (const t of timers) clearTimeout(t); timers = []; };
 };
 
@@ -133,6 +135,7 @@ const shelf: Game = (stage, status, copy, round, win) => {
       const b = document.createElement("button"); b.className = `book book-${book % 4}`; b.style.setProperty("--height", `${78 + book * 6}px`);
       const plate = document.createElement("span"); plate.className = "book-plate"; plate.textContent = copy.marks[book] ?? String(book + 1);
       const bands = document.createElement("span"); bands.className = "book-bands"; bands.setAttribute("aria-hidden", "true"); b.append(bands, plate);
+      b.setAttribute("aria-label", (copy.stone ?? "{n}").replace("{n}", plate.textContent ?? ""));
       b.setAttribute("aria-pressed", String(picked === spot)); if (book === spot) b.classList.add("in-place");
       if (hint && spot === (picked === null ? hint[0] : picked === hint[0] ? hint[1] : hint[0])) b.dataset.solve = "1";
       b.onclick = () => {
