@@ -48,9 +48,15 @@ WALK_FRAME_MIRROR: dict[tuple[str, str], tuple[int, ...]] = {
 # Extra sheets generated with both figures facing image-right on a near-symmetric character; each figure is mirrored
 # inside its own band so side90/back34 face image-left like the other columns (the runtime mirrors the other half).
 EXTRA_MIRROR: set[str] = {"tors"}
-# Foot-anchor override for an extra view whose lowest silhouette rows are not the feet (a big tail resting on the
-# ground off to one side): anchor x as a fraction of the figure's width, read from the visible foot in the source.
-EXTRA_ANCHOR_FRAC: dict[tuple[str, str], float] = {("archive", "back34"): 0.40}
+# Foot-anchor override for an extra view whose lowest 5% of silhouette rows also catch a tail resting on the ground
+# off to one side: anchor x as a fraction of the figure's width, measured from the visible feet in the built cell.
+EXTRA_ANCHOR_FRAC: dict[tuple[str, str], float] = {
+    ("archive", "back34"): 0.40,
+    ("selen", "side90"): 0.31,
+    ("selen", "back34"): 0.26,
+    ("anvil", "side90"): 0.45,
+    ("anvil", "back34"): 0.52,
+}
 MAX_CELL_H = 384
 # Art bible: all 15 sprite atlases together stay within 1.6 MB.
 SPRITE_BUDGET_BYTES = 1_600_000

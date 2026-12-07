@@ -30,3 +30,9 @@ Visual inspection:
 Post-processing (`build_cards.py`):
 - Added to `FULL_DESPILL` (no natural green): clears the few green-tinted pixels on the thin monocle wire (opaque pixels with green excess > 8: 17 → 6). The wire keeps its olive-gold tone from the source; no chroma pocket remains inside the rings, and the rear-view ring stays attached to the head (no detached alpha islands).
 - Build: `python build_cards.py selen` → cols 5, cell 234x309, atlas 1170x309, `selen.webp` 71,052 B. `SPRITES`: `"char-c": { file: "selen", height: .765, aspect: .7573, cols: 5 }`.
+
+## Foot-Anchor Fix for the Extra Views (2026-12-08, no new image)
+
+- An anchor audit of all atlases showed that in `selen-extra.jpg` the galaxy tail comes down to the ground line next to the feet. The default anchor (centre of the bottom 5% silhouette rows) therefore sat on the tail side: 30 px off in side90 and 50 px off in back34. In the game the body would slide sideways when the view switches.
+- `build_cards.py` now sets `EXTRA_ANCHOR_FRAC[("selen", "side90")] = 0.31` and `[("selen", "back34")] = 0.26`. These are the centre of the two feet as a fraction of the figure width, read from the opaque runs of the built cells. The front, front34 and back columns already had the anchor at the feet and are unchanged.
+- The shared cell widens because the tail now extends further from the anchor: cell 304x309, atlas 1520x309, `selen.webp` 70,190 B. `SPRITES`: `"char-c": { file: "selen", height: .765, aspect: .9838, cols: 5 }` (aspect was .7573; height unchanged).
