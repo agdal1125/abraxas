@@ -51,7 +51,7 @@ const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-bor
 // Errand walk-ons stand on zones, not in the map's actor list, so their models are named here.
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
 
-// A character is either a painted card (figure) or, for any asset without a painting, the rigged model with its clips.
+// Every character is a painted card; the manifest entry only supplies its collision radius.
 type Character = { object: THREE.Object3D; figure: SpriteFigure; current?: string; far?: boolean; pending?: number };
 
 export class Village {
