@@ -2,43 +2,43 @@
   "objective": {
     "locked": "Talk to Pomu",
     "choose_route": "Talk to Pomu",
-    "deliver": "Bring the dream seeds to the Anvil of Time stone",
-    "pick_up_rest": "Pick up the warmth basket again",
+    "deliver": "Bring the dream seeds to the Anvil of Time stand",
+    "pick_up_rest": "Pick up the warmth cradle again",
     "reservation": "Meet the regular spirit at the hearth",
     "reservation_action": "Sort out the promise mix-up",
     "choose_display": "Choose how to arrange the display",
-    "arrange": "Warm the cloud sweets on the star-fire hearth",
+    "arrange": "Warm treats on the star-fire hearth for the shelf",
     "share": "Share the leftover cloud sweets",
-    "share_action": "Put the shared sweets where you chose",
-    "order": "Prepare sweet dough for the Night",
-    "order_action": "Prepare the amount of dough you chose",
+    "share_action": "Share the cloud sweets as you chose",
+    "order": "Shape star-honey sweets for the Night",
+    "order_action": "Shape as many star-honey sweets as you chose",
     "feedback": "Talk with Pomu about the star-flower sweets",
-    "report": "Finish talking about the errand",
+    "report": "Report to Pomu",
     "completed": "You finished Pomu's errand"
   },
   "items": {
     "empty": "Empty hands",
-    "basket": "Dream seed warmth basket",
-    "moka-basket-source": "Dream seed warmth basket",
-    "moka-rest": "Basket stone",
-    "moka-workshop-dropoff": "Anvil of Time stone",
+    "basket": "Dream seed warmth cradle",
+    "moka-basket-source": "Dream seed warmth cradle",
+    "moka-rest": "Cradle stand",
+    "moka-workshop-dropoff": "Anvil of Time stand",
     "moka-ledger": "Promise slate",
     "moka-reservation-bread": "Cloud sweets for the regular",
     "customer": "Regular spirit",
     "tastingGuide": "Hearth Sprite",
     "moka-tired-neighbor": "Tired little spirit",
     "moka-tasting-plate": "Sharing plate",
-    "moka-dough-double": "Extra star-honey dough",
-    "moka-dough-reserved": "Promised star-honey dough",
-    "walnut": "Dream seed sweet",
+    "moka-dough-double": "Star mold for extra sweets",
+    "moka-dough-reserved": "Star mold for the promised amount",
+    "walnut": "Dream seed",
     "roll": "Round cloud sweet",
     "flower": "Star-flower cloud sweet"
   },
   "puzzle": {
     "hint": "Hint",
-    "auto": "Arrange automatically",
+    "auto": "Finish automatically",
     "close": "Close for now",
-    "wrong": "Shall we take another look at the shapes?"
+    "wrong": "Shall we look at the symbols again?"
   },
   "game": {
     "watch": "",
@@ -48,8 +48,8 @@
     "early": "A bit early. Try again!",
     "late": "A little late. Try again!",
     "marks": [],
-    "title": "Warm the cloud sweets",
-    "howto": "Take it out when the needle is in the gold band.",
+    "title": "Warm at the hearth",
+    "howto": "Take it out when the needle enters the marked band.",
     "cleared": "Warm and just right!",
     "round": "{n}/{total}"
   },
@@ -62,6 +62,6 @@
     "invalidResponse": "Couldn't verify the saved progress. Please restart the game later.",
     "version": "Load the new version to continue.",
     "otherTab": "We loaded the progress from your other screen.",
-    "wrongItem": "Those aren't the sweets for this spot."
+    "wrongItem": "That item doesn't belong here."
   }
 }

@@ -7,7 +7,7 @@
     "find_sand": "Find the map or the Shore Sprite",
     "sand": "Fill the jar with galaxy sand",
     "sand_delivery": "Bring the sand to the polishing bench",
-    "gears": "Connect the planet clockwork gears",
+    "gears": "Set the planet clockwork gears",
     "choose_03": "Choose the clockwork weight",
     "weight": "Attach the weight",
     "assistant": "Meet the Anvil Sprite",
@@ -79,7 +79,7 @@
       "Fourth gear"
     ],
     "title": "Set the clockwork gears",
-    "howto": "Tap a gear to turn it until every tooth points up.",
+    "howto": "Tap a gear to turn it until its bright tooth points at the arrow.",
     "cleared": "The planet clockwork meshes and turns!",
     "round": "{n}/{total}"
   },
