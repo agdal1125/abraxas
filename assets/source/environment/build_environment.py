@@ -1047,6 +1047,141 @@ def t032_constellation_drum(pb: PartBuilder, base_z, height, rx, ry, segments=10
             t032_bar_between(pb, p0, p1, 0.030, PALETTE["gold"])
 
 
+def t032_cyl_between(pb: PartBuilder, p0, p1, r0, r1, tone, n=8):
+    # Faceted tapered cylinder connecting two exact 3D endpoints p0 -> p1.
+    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+    length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if length < 1e-4:
+        return
+    horiz = math.hypot(dx, dy)
+    tilt = math.atan2(horiz, dz)
+    yaw = math.atan2(dy, dx)
+    mid = ((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5)
+    cyl(pb, r0, r1, length, mid, tone, n=n, rot=(0.0, tilt, yaw))
+
+
+def t032_temple_column(pb: PartBuilder, x, y, base_z, height, radius=0.066):
+    # Classical sanctuary column with 2-step square plinth base, tapered shaft, and flared capital.
+    box(pb, (radius * 2.75, radius * 2.75, 0.042), (x, y, base_z + 0.021), PALETTE["stone_dark"])
+    box(pb, (radius * 2.35, radius * 2.35, 0.036), (x, y, base_z + 0.056), PALETTE["stone_light"])
+    shaft_h = height - 0.140
+    shaft_mid = base_z + 0.070 + shaft_h * 0.5
+    cyl(pb, radius, radius * 0.88, shaft_h, (x, y, shaft_mid), PALETTE["cream"], n=6)
+    box(pb, (radius * 2.25, radius * 2.25, 0.036), (x, y, base_z + height - 0.052), PALETTE["cream_warm"], taper=(1.18, 1.18))
+    box(pb, (radius * 2.75, radius * 2.75, 0.036), (x, y, base_z + height - 0.018), PALETTE["shell_gold"])
+
+
+def t032_pediment(pb: PartBuilder, y_front, width, depth, base_z, peak_h, recess=0.052):
+    # Triangular temple pediment facing -Y with recessed indigo tympanum and celestial ring relief.
+    hw = width * 0.5
+    peak_z = base_z + peak_h
+    y_tymp = y_front + recess
+    y_back = y_front + depth
+    # Recessed indigo tympanum triangle anchored cleanly into the roof deck
+    pb.add_loft(
+        [
+            [(-hw + 0.06, y_tymp, base_z + 0.01), (hw - 0.06, y_tymp, base_z + 0.01), (0.0, y_tymp, peak_z - 0.03)],
+            [(-hw + 0.06, y_back, base_z + 0.01), (hw - 0.06, y_back, base_z + 0.01), (0.0, y_back, peak_z - 0.03)],
+        ],
+        PALETTE["indigo"],
+    )
+    # Proud horizontal cornice sill & raking molding beams projecting ahead of the tympanum
+    m_y = y_front + depth * 0.5
+    box(pb, (width + 0.04, depth + 0.015, 0.036), (0.0, m_y - 0.005, base_z), PALETTE["cream_warm"])
+    slope_len = math.hypot(hw + 0.03, peak_h + 0.01)
+    slope_ang = math.atan2(peak_h, hw)
+    for sx in (-1, 1):
+        cx = sx * (hw * 0.5)
+        cz = base_z + peak_h * 0.5 + 0.012
+        box(pb, (slope_len, depth + 0.02, 0.044), (cx, m_y - 0.008, cz), PALETTE["cream"], rot=(0.0, sx * slope_ang, 0.0))
+        box(pb, (slope_len + 0.02, depth + 0.03, 0.020), (cx, m_y - 0.012, cz + 0.028), PALETTE["shell_gold"], rot=(0.0, sx * slope_ang, 0.0))
+    # Apex finial stud on pediment peak
+    gem(pb, 0.038, 0.075, (0.0, y_front + 0.02, peak_z + 0.046), PALETTE["gold"], n=4)
+    # Celestial ring relief set inside the recessed tympanum
+    cz = base_z + peak_h * 0.42
+    ry_relief = y_tymp - 0.016
+    pb.add_ring(0.088, 0.024, 0.024, (0.0, ry_relief, cz), PALETTE["shell_gold"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.0))
+    pb.add_ring(0.056, 0.018, 0.022, (0.0, ry_relief - 0.004, cz), PALETTE["gold"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.35))
+    orb(pb, 0.030, (0.0, ry_relief - 0.004, cz), PALETTE["gold_light"])
+    for sx in (-1, 1):
+        box(pb, (0.24, 0.022, 0.024), (sx * 0.215, ry_relief, cz - 0.012), PALETTE["gold"])
+
+
+def t032_crescent_window(pb: PartBuilder, center, yaw, radius, depth, frame_tone, back_tone, pane_tone, crescent_tone, mullion_tone, sill_tone=None):
+    # Recessed circular/octagonal window with a bold crescent-moon tracery filling the upper half.
+    nx, ny = math.cos(yaw), math.sin(yaw)
+    tx, ty = -ny, nx
+    cx, cy, cz = center
+    rot_axis = (0.0, math.pi * 0.5, yaw)
+    # Deep recessed glass pane (>= 0.04 behind outer frame rim)
+    cyl(pb, radius * 0.88, radius * 0.88, 0.02, (cx + nx * 0.010, cy + ny * 0.010, cz), pane_tone, n=8, rot=rot_axis)
+    # Crescent tracery arcing cleanly across the upper half (horns up-left/up-right, belly across midline)
+    c_off = 0.030
+    c_depth = 0.024
+    c_rings = []
+    arc_r = radius * 0.58
+    arc_cz = cz + radius * 0.56
+    for i in range(6):
+        s = i / 5.0
+        ang = math.radians(196.0 + s * 148.0)
+        thick = radius * (0.12 + 0.24 * (math.sin(math.pi * s) ** 0.75))
+        ring = []
+        for r_cur, d_cur in ((arc_r + thick * 0.5, -0.5), (arc_r + thick * 0.5, 0.5), (arc_r - thick * 0.5, 0.5), (arc_r - thick * 0.5, -0.5)):
+            u = math.cos(ang) * r_cur
+            v = arc_cz + math.sin(ang) * r_cur
+            off = c_off + d_cur * c_depth
+            ring.append((cx + nx * off + tx * u, cy + ny * off + ty * u, v))
+        c_rings.append(ring)
+    pb.add_loft(c_rings, crescent_tone)
+    # Lower vertical mullion bar supporting the crescent belly down to the window bottom
+    box(pb, (0.020, 0.024, radius * 0.80), (cx + nx * 0.028, cy + ny * 0.028, cz - radius * 0.36), mullion_tone, rot=(0.0, 0.0, yaw))
+    # Proud outer octagonal stone/bronze frame ring
+    pb.add_ring(radius, radius * 0.36, depth, (cx + nx * (depth * 0.45), cy + ny * (depth * 0.45), cz), frame_tone, vertices=8, rot_euler=rot_axis)
+    if sill_tone:
+        box(pb, (depth * 1.05, radius * 2.35, 0.034), (cx + nx * (depth * 0.48), cy + ny * (depth * 0.48), cz - radius - 0.024), sill_tone, rot=(0.0, 0.0, yaw))
+
+
+def t032_dome_slit(pb: PartBuilder, base, rx, ry, height, crown, azimuth, slit_width=0.12, rib_width=0.038, rib_proud=0.036, levels=6):
+    # Flush observatory slit (ink) flanked by proud bronze_light shutter ribs hugging the dome ellipsoid.
+    bx, by, bz = base
+    limit = math.acos(crown)
+    ux, uy = math.cos(azimuth), math.sin(azimuth)
+    tx, ty = -uy, ux
+
+    def strip_loft(s0, s1, embed_in, proud_out, tone):
+        rings = []
+        for i in range(levels + 1):
+            a = 0.04 + (limit * 0.96 - 0.04) * (i / levels)
+            ca, sa = math.cos(a), math.sin(a)
+            # Ellipsoid surface point & outward normal along the slit meridian (inscribed factor 0.975 hugs flat facets)
+            r_x = rx * 0.975 * ca
+            r_y = ry * 0.975 * ca
+            px = bx + ux * r_x
+            py = by + uy * r_y
+            pz = bz + height * sa / math.sin(limit)
+            # Approximate outward surface normal along meridian
+            nr_x = ux * ca / max(0.15, rx)
+            nr_y = uy * ca / max(0.15, ry)
+            nr_z = sa / max(0.15, height)
+            n_len = math.sqrt(nr_x * nr_x + nr_y * nr_y + nr_z * nr_z)
+            nx_s, ny_s, nz_s = nr_x / n_len, nr_y / n_len, nr_z / n_len
+            # Scale lateral width gently near apex so strips meet cleanly at the crown cap
+            w_scale = max(0.45, min(1.0, ca / 0.35))
+            ls0, ls1 = s0 * w_scale, s1 * w_scale
+            rings.append([
+                (px + tx * ls0 - nx_s * embed_in, py + ty * ls0 - ny_s * embed_in, pz - nz_s * embed_in),
+                (px + tx * ls1 - nx_s * embed_in, py + ty * ls1 - ny_s * embed_in, pz - nz_s * embed_in),
+                (px + tx * ls1 + nx_s * proud_out, py + ty * ls1 + ny_s * proud_out, pz + nz_s * proud_out),
+                (px + tx * ls0 + nx_s * proud_out, py + ty * ls0 + ny_s * proud_out, pz + nz_s * proud_out),
+            ])
+        pb.add_loft(rings, tone)
+
+    hw = slit_width * 0.5
+    strip_loft(-hw, hw, 0.025, 0.014, PALETTE["ink"])
+    strip_loft(-hw - rib_width, -hw + 0.004, 0.022, rib_proud, PALETTE["bronze_light"])
+    strip_loft(hw - 0.004, hw + rib_width, 0.022, rib_proud, PALETTE["bronze_light"])
+
+
 def build_entrance_house(pb: PartBuilder):
     # Waking Shore lantern shrine: stepped slate plinth, buttressed porcelain sanctuary,
     # arched porch canopy, constellation drum, faceted dome, and proud blue crystal spire cluster.
@@ -1156,36 +1291,87 @@ def build_entrance_house(pb: PartBuilder):
 
 
 def build_plaza_hall(pb: PartBuilder):
-    # Starlight Court temple: indigo cella behind porcelain columns, under a constellation disc.
-    stone_plinth(pb, 1.80, 1.50, 0.12)
-    box(pb, (1.64, 1.34, 0.06), (0.0, 0.0, 0.15), PALETTE["stone_light"])
-    box(pb, (1.22, 0.94, 0.72), (0.0, 0.04, 0.54), PALETTE["indigo"])
-    for x in (-0.74, -0.36, 0.36, 0.74):
-        column(pb, x, -0.58, 0.18, 0.72)
+    # Starlight Court temple: stepped colonnaded sanctuary with carved stair entry,
+    # deep shaded porch, celestial-ring front pediment, signature indigo constellation disc,
+    # and octagonal roof lantern cupola reaching z=1.60 (bounds: 1.80 x 1.50 x 1.60).
+
+    # 1. Multi-tier stone plinth with carved front steps & cheek walls (bounds: x +-0.90, y +-0.75)
+    stone_plinth(pb, 1.80, 1.50, 0.07, block=0.30, base_z=0.0)
+    # Tier 2 (z=0.07..0.13): recessed 0.07 per side, notched open at front middle for steps
+    box(pb, (1.66, 1.12, 0.06), (0.0, 0.12, 0.10), PALETTE["stone_light"])
+    for sx in (-1, 1):
+        box(pb, (0.52, 0.24, 0.06), (sx * 0.57, -0.56, 0.10), PALETTE["stone_light"])
+    # Tier 3 (z=0.13..0.185): temple stylobate floor extending under colonnade & porch
+    box(pb, (1.58, 1.06, 0.055), (0.0, 0.11, 0.1575), PALETTE["cream_shadow"])
+    for sx in (-1, 1):
+        box(pb, (0.49, 0.22, 0.055), (sx * 0.545, -0.53, 0.1575), PALETTE["cream_shadow"])
+    box(pb, (1.56, 1.26, 0.016), (0.0, 0.01, 0.188), PALETTE["shell_gold"])
+    # 3 carved ceremonial steps leading from y=-0.75 up onto the porch floor
+    box(pb, (0.56, 0.14, 0.066), (0.0, -0.68, 0.038), PALETTE["stone_light"])
+    box(pb, (0.52, 0.12, 0.064), (0.0, -0.615, 0.100), PALETTE["cream_shadow"])
+    box(pb, (0.48, 0.12, 0.058), (0.0, -0.55, 0.158), PALETTE["cream_warm"])
+    for sx in (-0.305, 0.305):
+        box(pb, (0.07, 0.20, 0.155), (sx, -0.63, 0.112), PALETTE["stone"])
+        box(pb, (0.084, 0.215, 0.022), (sx, -0.63, 0.194), PALETTE["shell_gold"])
+
+    # 2. Deep-set indigo cella (front wall at y=-0.34 -> 0.26 porch setback behind front columns at y=-0.60)
+    box(pb, (1.16, 0.86, 0.62), (0.0, 0.09, 0.495), PALETTE["indigo"])
+    box(pb, (1.19, 0.89, 0.055), (0.0, 0.09, 0.212), PALETTE["stone_dark"])
+    box(pb, (1.19, 0.89, 0.042), (0.0, 0.09, 0.785), PALETTE["indigo_light"])
+    # Lit sanctuary doorway on the cella front with dark bronze framing, gold leaf, and bold astragal bars
+    portal(pb, (0.0, -0.34, 0.185), 0.42, 0.52, PALETTE["bronze_dark"], PALETTE["gold"], border=0.052, depth=0.065)
+    box(pb, (0.028, 0.030, 0.44), (0.0, -0.376, 0.405), PALETTE["bronze_dark"])
+    box(pb, (0.31, 0.028, 0.028), (0.0, -0.376, 0.455), PALETTE["bronze"])
+    gem(pb, 0.044, 0.088, (0.0, -0.382, 0.455), PALETTE["gold_light"], n=4)
+    for sx in (-0.43, 0.43):
+        stud(pb, (sx, -0.346, 0.58), 0.064, PALETTE["gold"])
+        stud(pb, (sx, -0.346, 0.36), 0.052, PALETTE["gold_light"])
+    # Recessed side arched windows on +X and -X cella walls (clearly visible between side columns)
+    for sx in (-1, 1):
+        for sy in (-0.08, 0.28):
+            portal(pb, (sx * 0.58, sy, 0.32), 0.18, 0.34, PALETTE["stone_light"], PALETTE["violet"], facing=(sx, 0), border=0.034, depth=0.055)
+            box(pb, (0.065, 0.21, 0.028), (sx * 0.595, sy, 0.31), PALETTE["shell_gold"])
+
+    # 3. Classical front colonnade (4 bold columns, r=0.066) + side colonnade columns (inside collision +-0.85, +-0.70)
+    for x in (-0.74, -0.34, 0.34, 0.74):
+        t032_temple_column(pb, x, -0.60, 0.185, 0.61, radius=0.066)
     for x in (-0.74, 0.74):
-        column(pb, x, 0.0, 0.18, 0.72)
-        column(pb, x, 0.58, 0.18, 0.72)
-    box(pb, (1.72, 1.42, 0.09), (0.0, 0.0, 0.945), PALETTE["cream"])
-    box(pb, (1.76, 1.46, 0.03), (0.0, 0.0, 1.005), PALETTE["shell_gold"])
-    cyl(pb, 0.70, 0.66, 0.11, (0.0, 0.0, 1.075), PALETTE["cream_warm"], n=12, sxy=(1.0, 0.82))
-    cyl(pb, 0.82, 0.78, 0.09, (0.0, 0.0, 1.175), PALETTE["indigo"], n=12, sxy=(1.0, 0.84))
-    pb.add_ring(0.79, 0.06, 0.035, (0.0, 0.0, 1.225), PALETTE["shell_gold"], vertices=12, scale_xy=(1.0, 0.84))
-    # Constellation drawn on the disc: gold lines between star gems.
-    stars = [(-0.56, -0.16), (-0.30, 0.24), (-0.34, -0.36), (0.08, -0.42), (0.40, -0.20), (0.58, 0.14), (0.26, 0.38)]
-    inlay(pb, stars, 1.222, PALETTE["gold"])
+        t032_temple_column(pb, x, -0.02, 0.185, 0.61, radius=0.066)
+        t032_temple_column(pb, x, 0.56, 0.185, 0.61, radius=0.066)
+
+    # 4. Stepped entablature + celestial-ring triangular pediment anchored into roof deck on front (-Y)
+    box(pb, (1.68, 1.38, 0.048), (0.0, -0.01, 0.818), PALETTE["cream_warm"])
+    box(pb, (1.76, 1.46, 0.040), (0.0, -0.01, 0.862), PALETTE["cream_shadow"])
+    box(pb, (1.72, 1.42, 0.022), (0.0, -0.01, 0.892), PALETTE["shell_gold"])
+    t032_pediment(pb, -0.71, 1.64, 0.20, 0.898, 0.210, recess=0.054)
+
+    # 5. Signature indigo constellation disc roof & bold inlaid gold constellation (preserved identity)
+    disc_y = 0.05
+    cyl(pb, 0.68, 0.65, 0.10, (0.0, disc_y, 0.945), PALETTE["cream_warm"], n=12, sxy=(1.0, 0.82))
+    cyl(pb, 0.80, 0.77, 0.095, (0.0, disc_y, 1.042), PALETTE["indigo"], n=12, sxy=(1.0, 0.82))
+    pb.add_ring(0.775, 0.058, 0.034, (0.0, disc_y, 1.096), PALETTE["shell_gold"], vertices=12, scale_xy=(1.0, 0.82))
+    stars = [(-0.56, -0.14 + disc_y), (-0.30, 0.24 + disc_y), (-0.34, -0.34 + disc_y), (0.08, -0.38 + disc_y), (0.40, -0.18 + disc_y), (0.56, 0.14 + disc_y), (0.26, 0.36 + disc_y)]
+    inlay(pb, stars, 1.094, PALETTE["gold"], thickness=0.028, proud=0.018)
     for index, (x, y) in enumerate(stars):
-        gem(pb, 0.055 if index % 2 else 0.04, 0.05, (x, y, 1.235), PALETTE["gold_light"], phase=index * 0.4)
-    # Astrolabe at the hub.
-    cyl(pb, 0.09, 0.07, 0.10, (0.0, 0.0, 1.27), PALETTE["bronze_dark"], n=6)
-    orb(pb, 0.085, (0.0, 0.0, 1.41), PALETTE["gold_light"])
-    pb.add_ring(0.165, 0.035, 0.03, (0.0, 0.0, 1.41), PALETTE["bronze_light"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.5))
-    pb.add_ring(0.125, 0.03, 0.03, (0.0, 0.0, 1.41), PALETTE["gold"], vertices=10, rot_euler=(1.05, 0.5, 0.0))
-    # Lit doorway and star studs on the cella front.
-    portal(pb, (0.0, -0.43, 0.18), 0.40, 0.58, PALETTE["shell_gold"], PALETTE["gold_light"])
-    for x, z in ((-0.42, 0.62), (-0.50, 0.38), (0.42, 0.62), (0.50, 0.38)):
-        stud(pb, (x, -0.432, z), 0.06, PALETTE["gold"])
-    for sy in (-0.24, 0.30):
-        portal(pb, (0.61, sy, 0.34), 0.16, 0.34, PALETTE["stone_light"], PALETTE["violet"], facing=(1, 0), border=0.03)
+        gem(pb, 0.056 if index % 2 else 0.044, 0.055, (x, y, 1.108), PALETTE["gold_light"], phase=index * 0.4)
+
+    # 6. Tall proud octagonal roof lantern cupola rising cleanly above the disc silhouette (r=0.19, top z=1.60)
+    lt_y = disc_y
+    cyl(pb, 0.245, 0.212, 0.050, (0.0, lt_y, 1.115), PALETTE["bronze_dark"], n=8)
+    cyl(pb, 0.208, 0.194, 0.028, (0.0, lt_y, 1.152), PALETTE["bronze"], n=8)
+    # Bright lantern glazing core framed by 8 dark bronze mullions
+    cyl(pb, 0.174, 0.174, 0.205, (0.0, lt_y, 1.268), PALETTE["amber_light"], n=8)
+    cyl(pb, 0.178, 0.178, 0.032, (0.0, lt_y, 1.182), PALETTE["gold"], n=8)
+    for i in range(8):
+        ang = i * math.tau / 8 + math.pi / 8
+        mx, my = math.cos(ang) * 0.186, lt_y + math.sin(ang) * 0.186
+        box(pb, (0.038, 0.038, 0.215), (mx, my, 1.268), PALETTE["bronze_dark"], rot=(0.0, 0.0, ang))
+    # Lantern cornice + faceted indigo cupola dome + proud gold finial (top tip z=1.60)
+    cyl(pb, 0.224, 0.218, 0.034, (0.0, lt_y, 1.384), PALETTE["bronze"], n=8)
+    cyl(pb, 0.212, 0.200, 0.018, (0.0, lt_y, 1.406), PALETTE["shell_gold"], n=8)
+    dome(pb, (0.0, lt_y, 1.412), 0.196, 0.196, 0.118, (PALETTE["indigo"], PALETTE["indigo_light"], PALETTE["bronze_light"]), n=8, levels=3, crown=0.20)
+    cyl(pb, 0.056, 0.038, 0.030, (0.0, lt_y, 1.536), PALETTE["bronze"], n=6)
+    gem(pb, 0.048, 0.096, (0.0, lt_y, 1.552), PALETTE["gold_light"], n=4, phase=math.pi * 0.25)
 
 
 def build_bakery(pb: PartBuilder):
@@ -1382,41 +1568,134 @@ def build_bakery(pb: PartBuilder):
 
 
 def build_library(pb: PartBuilder):
-    # Archive of Stars observatory: indigo and bronze dome over a porch of constellation tablets.
-    stone_plinth(pb, 1.80, 1.50, 0.12)
-    box(pb, (1.64, 1.34, 0.06), (0.0, 0.0, 0.15), PALETTE["stone_light"])
-    box(pb, (1.50, 1.20, 0.66), (0.0, 0.0, 0.51), PALETTE["cream"])
-    for sx in (-0.70, -0.32, 0.32, 0.70):
-        box(pb, (0.10, 1.26, 0.66), (sx, 0.0, 0.51), PALETTE["stone"])
-    # Tablets set as voussoirs around the door, each carrying one star.
-    for index in range(7):
-        angle = math.radians(12 + index * 26)
-        x, z = math.cos(angle) * 0.315, 0.50 + math.sin(angle) * 0.315
-        box(pb, (0.105, 0.06, 0.135), (x, -0.625, z), PALETTE["indigo"] if index % 2 else PALETTE["indigo_light"], rot=(0.0, math.pi * 0.5 - angle, 0.0))
-        stud(pb, (x, -0.658, z), 0.04, PALETTE["gold_light"])
-    portal(pb, (0.0, -0.61, 0.18), 0.40, 0.52, PALETTE["ink"], PALETTE["violet"])
-    for x in (-0.51, 0.51):
-        portal(pb, (x, -0.605, 0.34), 0.16, 0.36, PALETTE["stone_dark"], PALETTE["violet"], border=0.03)
-    box(pb, (1.66, 1.36, 0.07), (0.0, 0.0, 0.875), PALETTE["cream_shadow"])
-    box(pb, (1.58, 1.28, 0.03), (0.0, 0.0, 0.925), PALETTE["bronze"])
-    cyl(pb, 0.66, 0.64, 0.13, (0.0, 0.0, 1.005), PALETTE["bronze_dark"], n=10, sxy=(1.0, 0.86))
-    dome(pb, (0.0, 0.0, 1.07), 0.62, 0.535, 0.62, (PALETTE["ink"], PALETTE["indigo"], PALETTE["indigo"], PALETTE["indigo_light"]), n=10, crown=0.12)
-    arc_band(pb, (0.0, 0.0, 1.07), 0.63, 0.04, 0.05, math.radians(6), math.radians(174), PALETTE["bronze_light"], n=8)
-    arc_band(pb, (0.0, 0.0, 1.07), 0.545, 0.04, 0.05, math.radians(6), math.radians(174), PALETTE["bronze_light"], n=8, squash=0.63 / 0.545, plane="YZ")
-    gem(pb, 0.05, 0.12, (0.0, 0.0, 1.74), PALETTE["gold"])
-    # Telescope through the dome and stars on its front facets.
-    cyl(pb, 0.05, 0.07, 0.40, (0.27, -0.24, 1.50), PALETTE["bronze"], n=6, rot=(0.62, 0.52, 0.0))
-    for x, z in ((-0.30, 1.34), (-0.14, 1.52), (-0.40, 1.16)):
-        y = -0.535 * math.sqrt(max(0.0, 1.0 - (x / 0.62) ** 2 - ((z - 1.07) / 0.62) ** 2)) - 0.01
-        gem(pb, 0.035, 0.05, (x, y, z), PALETTE["gold_light"])
-    # Side wall shelf of record stones.
-    box(pb, (0.05, 0.58, 0.44), (0.76, 0.0, 0.48), PALETTE["stone_dark"])
+    # Archive of Stars observatory: record-stone stele portal, crescent-tracery windows,
+    # protruding +X archive bay, rear +Y archive niche + window, tall indigo observatory dome
+    # with flush viewing slit, shutter ribs, and protruding brass telescope (bounds: 1.80 x 1.50 x 1.80).
+
+    # 1. Two-tier plinth + observatory hall body (x +-0.72 so +X bay stays within collision |x|<=0.85)
+    stone_plinth(pb, 1.80, 1.50, 0.09, block=0.30, base_z=0.0)
+    box(pb, (1.66, 1.36, 0.07), (0.0, 0.0, 0.125), PALETTE["stone_light"])
+    # Entry threshold step on front (-Y, flush with -0.75)
+    box(pb, (0.56, 0.15, 0.075), (0.0, -0.675, 0.125), PALETTE["cream_shadow"])
+    # Layered hall body: dado + cream main walls + upper frieze (z=0.16..0.82)
+    box(pb, (1.46, 1.20, 0.12), (0.0, 0.0, 0.22), PALETTE["cream_shadow"])
+    box(pb, (1.44, 1.18, 0.48), (0.0, 0.0, 0.52), PALETTE["cream"])
+    box(pb, (1.46, 1.20, 0.06), (0.0, 0.0, 0.79), PALETTE["cream_warm"])
+    # Four corner stone pilasters with bronze capitals
+    for sx in (-0.71, 0.71):
+        for sy in (-0.58, 0.58):
+            box(pb, (0.12, 0.12, 0.66), (sx, sy, 0.49), PALETTE["stone"])
+            box(pb, (0.14, 0.14, 0.04), (sx, sy, 0.18), PALETTE["stone_dark"])
+            box(pb, (0.14, 0.14, 0.032), (sx, sy, 0.81), PALETTE["bronze"])
+    # Stepped observatory eaves cornice (z=0.82..0.91)
+    box(pb, (1.64, 1.36, 0.055), (0.0, 0.0, 0.848), PALETTE["cream_shadow"])
+    box(pb, (1.58, 1.30, 0.036), (0.0, 0.0, 0.892), PALETTE["bronze"])
+
+    # 2. Front (-Y) record-stone stele portal: upright flanking stelae, lintel tablet, flush gold inlays, recessed doorway
+    # Recessed violet/ink arched doorway (wall at -0.59, inner surround at -0.595)
+    portal(pb, (0.0, -0.595, 0.16), 0.36, 0.47, PALETTE["ink"], PALETTE["violet_muted"], border=0.042, depth=0.06)
+    box(pb, (0.20, 0.025, 0.31), (0.0, -0.612, 0.32), PALETTE["violet"])
+    box(pb, (0.020, 0.022, 0.35), (0.0, -0.625, 0.34), PALETTE["bronze_dark"])
+    # Compact voussoir tablets cradling the arch under the lintel
+    t032_voussoir_arch(pb, 0.0, -0.625, 0.455, 0.185, 0.055, 0.052, 5, (PALETTE["indigo"], PALETTE["indigo_light"]), keystone_tone=PALETTE["bronze_light"])
+    # Two upright record-stone stelae flanking the door (z=0.16..0.63) with flush gold orbit/star inlays (thickness 0.028)
+    for sx in (-0.28, 0.28):
+        box(pb, (0.165, 0.085, 0.045), (sx, -0.62, 0.182), PALETTE["stone_dark"])
+        box(pb, (0.148, 0.068, 0.43), (sx, -0.62, 0.415), PALETTE["indigo"])
+        box(pb, (0.165, 0.082, 0.028), (sx, -0.62, 0.635), PALETTE["bronze"])
+        # Flush gold orbit polyline + 2 bold star gems strictly centered inside the stele face y=-0.650
+        y_face = -0.648
+        sign = 1.0 if sx > 0 else -1.0
+        p_bot = (sx - sign * 0.024, y_face, 0.27)
+        p_mid = (sx + sign * 0.024, y_face, 0.42)
+        p_top = (sx - sign * 0.020, y_face, 0.56)
+        t032_bar_between(pb, p_bot, p_mid, 0.028, PALETTE["gold"])
+        t032_bar_between(pb, p_mid, p_top, 0.028, PALETTE["gold"])
+        for pt in (p_bot, p_top):
+            gem(pb, 0.034, 0.056, (pt[0], y_face - 0.004, pt[2]), PALETTE["gold_light"], n=4)
+    # Horizontal record-stone lintel slab spanning above both stelae (z=0.65..0.75)
+    box(pb, (0.74, 0.088, 0.095), (0.0, -0.625, 0.70), PALETTE["indigo_light"])
+    box(pb, (0.78, 0.105, 0.026), (0.0, -0.625, 0.758), PALETTE["bronze_light"])
+    t032_bar_between(pb, (-0.26, -0.665, 0.70), (0.26, -0.665, 0.70), 0.028, PALETTE["gold"])
+    for lx in (-0.22, 0.0, 0.22):
+        gem(pb, 0.036 if lx == 0.0 else 0.028, 0.056, (lx, -0.669, 0.70), PALETTE["gold_light"], n=4)
+
+    # 3. Recessed crescent-tracery windows on front (-Y) flanking the portal and on -X side wall
+    for sx in (-0.54, 0.54):
+        t032_crescent_window(
+            pb, (sx, -0.59, 0.475), -math.pi * 0.5, 0.115, 0.062,
+            PALETTE["stone_light"], PALETTE["ink"], PALETTE["ink"], PALETTE["gold"], PALETTE["bronze"], sill_tone=PALETTE["stone"],
+        )
+    t032_crescent_window(
+        pb, (-0.72, 0.0, 0.50), math.pi, 0.135, 0.065,
+        PALETTE["stone_light"], PALETTE["ink"], PALETTE["ink"], PALETTE["gold"], PALETTE["bronze"], sill_tone=PALETTE["stone"],
+    )
+
+    # 4. Protruding +X bookshelf/archive bay (projects 0.12 from x=0.72 to x=0.84, strictly inside collision |x|<=0.85)
+    # Corbeled stone sill base + recessed bay cheeks + dark back + sloped bronze-trimmed hood
+    box(pb, (0.13, 0.70, 0.055), (0.78, 0.0, 0.215), PALETTE["stone_light"], taper=(1.08, 1.02))
+    box(pb, (0.04, 0.64, 0.46), (0.74, 0.0, 0.47), PALETTE["stone_dark"])
+    for sy in (-0.315, 0.315):
+        box(pb, (0.125, 0.065, 0.46), (0.782, sy, 0.47), PALETTE["stone"])
+        box(pb, (0.135, 0.075, 0.028), (0.785, sy, 0.705), PALETTE["bronze"])
+    # Sloped bay hood roof (wedge loft from wall x=0.72, z=0.80 down to eave x=0.85, z=0.70)
+    pb.add_loft(
+        [
+            [(0.72, -0.36, 0.70), (0.85, -0.36, 0.70), (0.72, -0.36, 0.805)],
+            [(0.72, 0.36, 0.70), (0.85, 0.36, 0.70), (0.72, 0.36, 0.805)],
+        ],
+        PALETTE["bronze_dark"],
+    )
+    box(pb, (0.025, 0.74, 0.026), (0.845, 0.0, 0.705), PALETTE["bronze_light"])
+    # 3 recessed shelves with bold, chunky colored record-stone blocks
     stones = (PALETTE["violet"], PALETTE["teal"], PALETTE["shell_gold"], PALETTE["coral"], PALETTE["cream_shadow"], PALETTE["teal_muted"], PALETTE["violet_muted"])
-    for shelf, z in enumerate((0.36, 0.52, 0.68)):
-        box(pb, (0.05, 0.50, 0.02), (0.775, 0.0, z - 0.07), PALETTE["stone_light"])
-        for index in range(6):
-            height = 0.08 + 0.02 * ((index * 3 + shelf) % 3)
-            box(pb, (0.03, 0.07, height), (0.785, -0.20 + index * 0.08, z - 0.06 + height * 0.5), stones[(index * 2 + shelf * 3) % 7])
+    for shelf, sz in enumerate((0.255, 0.405, 0.555)):
+        box(pb, (0.10, 0.58, 0.024), (0.79, 0.0, sz), PALETTE["wood_light"])
+        for index in range(4):
+            bh = 0.095 + 0.022 * ((index * 3 + shelf) % 2)
+            by = -0.20 + index * 0.135
+            box(pb, (0.068, 0.105, bh), (0.792, by, sz + 0.012 + bh * 0.5), stones[(index * 2 + shelf * 3) % 7])
+
+    # 5. Rear (+Y) facade (visible on the 2nd in-game library): shallow archive bay + flanking arched windows
+    box(pb, (0.54, 0.085, 0.045), (0.0, 0.625, 0.22), PALETTE["stone_light"])
+    box(pb, (0.50, 0.035, 0.40), (0.0, 0.60, 0.44), PALETTE["stone_dark"])
+    for sx in (-0.23, 0.23):
+        box(pb, (0.06, 0.09, 0.40), (sx, 0.625, 0.44), PALETTE["stone"])
+    box(pb, (0.58, 0.11, 0.042), (0.0, 0.635, 0.66), PALETTE["bronze"])
+    for shelf, sz in enumerate((0.28, 0.45)):
+        box(pb, (0.42, 0.07, 0.022), (0.0, 0.63, sz), PALETTE["wood_light"])
+        for index in range(3):
+            bh = 0.105 + 0.018 * ((index + shelf) % 2)
+            box(pb, (0.105, 0.058, bh), (-0.13 + index * 0.13, 0.632, sz + 0.011 + bh * 0.5), stones[(index * 3 + shelf) % 7])
+    for sx in (-0.49, 0.49):
+        portal(pb, (sx, 0.59, 0.34), 0.18, 0.34, PALETTE["stone_light"], PALETTE["violet"], facing=(0, 1), border=0.035, depth=0.055)
+        box(pb, (0.21, 0.068, 0.030), (sx, 0.605, 0.33), PALETTE["stone"])
+
+    # 6. Revolving bronze drum + tall indigo observatory dome + flush front viewing slit + brass telescope (top z=1.80)
+    cyl(pb, 0.65, 0.635, 0.14, (0.0, 0.0, 0.98), PALETTE["bronze_dark"], n=10, sxy=(1.0, 0.86))
+    pb.add_ring(0.645, 0.032, 0.024, (0.0, 0.0, 0.925), PALETTE["bronze_light"], vertices=10, scale_xy=(1.0, 0.86))
+    pb.add_ring(0.635, 0.032, 0.024, (0.0, 0.0, 1.045), PALETTE["bronze_light"], vertices=10, scale_xy=(1.0, 0.86))
+    dome(pb, (0.0, 0.0, 1.05), 0.615, 0.53, 0.66, (PALETTE["ink"], PALETTE["indigo"], PALETTE["indigo"], PALETTE["indigo_light"]), n=10, levels=4, crown=0.12)
+    # Flush viewing slit (width 0.12) descending straight down the front (-Y) face so telescope breaks the 45-deg silhouette
+    slit_az = math.radians(-90.0)
+    t032_dome_slit(pb, (0.0, 0.0, 1.05), 0.615, 0.53, 0.66, 0.12, slit_az, slit_width=0.12, rib_width=0.038, rib_proud=0.036, levels=5)
+    # Cross meridian bronze rib across +-X dome flanks
+    arc_band(pb, (0.0, 0.0, 1.05), 0.595, 0.034, 0.038, math.radians(10), math.radians(170), PALETTE["bronze"], n=8, squash=0.655 / 0.595, plane="XZ")
+    # Brass telescope emerging boldly out of the dark viewing slit (r=0.058..0.088, breaks upper-left oblique silhouette, within bounds)
+    ux, uy = math.cos(slit_az), math.sin(slit_az)
+    elev = math.radians(36.0)
+    dx_t, dy_t, dz_t = ux * math.cos(elev), uy * math.cos(elev), math.sin(elev)
+    p0 = (ux * 0.26, uy * 0.26, 1.40)
+    p1 = (p0[0] + dx_t * 0.39, p0[1] + dy_t * 0.39, p0[2] + dz_t * 0.39)
+    p2 = (p0[0] + dx_t * 0.51, p0[1] + dy_t * 0.51, p0[2] + dz_t * 0.51)
+    p3 = (p0[0] + dx_t * 0.53, p0[1] + dy_t * 0.53, p0[2] + dz_t * 0.53)
+    t032_cyl_between(pb, p0, p1, 0.058, 0.074, PALETTE["bronze"], n=8)
+    t032_cyl_between(pb, p1, p2, 0.078, 0.088, PALETTE["bronze_light"], n=8)
+    t032_cyl_between(pb, p2, p3, 0.068, 0.066, PALETTE["star_blue_light"], n=8)
+    # Observatory apex turret & gold spire finial reaching exact top z=1.80
+    cyl(pb, 0.135, 0.10, 0.042, (0.0, 0.0, 1.712), PALETTE["bronze_dark"], n=8)
+    cyl(pb, 0.085, 0.055, 0.030, (0.0, 0.0, 1.742), PALETTE["bronze_light"], n=8)
+    gem(pb, 0.048, 0.092, (0.0, 0.0, 1.754), PALETTE["gold"], n=4)
 
 
 def build_smithy(pb: PartBuilder):
