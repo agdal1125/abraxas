@@ -4,7 +4,7 @@ import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { MokaView, SlotId } from "../core/moka-errand";
 
 type Placement = { id: string; asset: string; x: number; z: number; rot?: number };
-const keys = [...["basket", "display", "bread-round", "bread-long", "bread-flower", "dropoff", "ledger", "plate", "mold"].map(key => `prop-moka-${key}`), "resident-villager-a"];
+const keys = [...["basket", "display", "bread-round", "bread-long", "bread-flower", "dropoff", "ledger", "plate", "mold"].map(key => `prop-moka-${key}`)];
 
 export class MokaProps {
   private group = new THREE.Group();
@@ -15,7 +15,8 @@ export class MokaProps {
   private constructor(scene: THREE.Scene, private player: THREE.Group, private placements: Placement[], private models: Map<string, GLTF>) {
     scene.add(this.group);
     for (const placement of placements) {
-      if (placement.id === "moka-basket-source") continue;
+      // Spirits on the errand (the tired neighbour) are painted cards the village draws and hands over with adopt().
+      if (placement.id === "moka-basket-source" || !models.has(placement.asset)) continue;
       const object = this.make(placement.asset);
       object.position.set(placement.x, 0, placement.z); object.rotation.y = placement.rot ?? 0;
       this.group.add(object); this.objects.set(placement.id, object);
@@ -31,6 +32,9 @@ export class MokaProps {
     const models = new Map(await Promise.all(keys.map(async key => [key, await load(key)] as const)));
     return new MokaProps(scene, player, placements, models);
   }
+
+  /** Puts an object the village drew into the errand group, so it shows and hides with the errand. */
+  adopt(id: string, object: THREE.Object3D): void { this.group.add(object); this.objects.set(id, object); }
 
   private make(key: string): THREE.Object3D {
     const object = clone(this.models.get(key)!.scene);

@@ -321,7 +321,12 @@ export class Village {
       return;
     }
     if (!this.mokaLoading) {
-      this.mokaLoading = MokaProps.load(this.scene, this.player, map.props.filter(prop => prop.id.startsWith("moka-")), key => this.load(key)).then(props => {
+      const placements = map.props.filter(prop => prop.id.startsWith("moka-"));
+      this.mokaLoading = MokaProps.load(this.scene, this.player, placements.filter(prop => !SPRITES[prop.asset]), key => this.load(key)).then(async props => {
+        for (const prop of placements) if (SPRITES[prop.asset]) {
+          const group = new THREE.Group(); group.position.set(prop.x, 0, prop.z); group.rotation.y = prop.rot ?? 0;
+          await this.character(prop.asset, group); props.adopt(prop.id, group);
+        }
         this.mokaProps = props;
         for (const [id, object] of props.objects) this.propObjects.set(id, object);
         this.setMokaView(this.mokaView);
