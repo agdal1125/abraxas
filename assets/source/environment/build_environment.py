@@ -1182,6 +1182,114 @@ def t032_dome_slit(pb: PartBuilder, base, rx, ry, height, crown, azimuth, slit_w
     strip_loft(hw - 0.004, hw + rib_width, 0.022, rib_proud, PALETTE["bronze_light"])
 
 
+def t032_eave_arch(pb: PartBuilder, p0, p1, top_z, drop, thickness, tone, trim_tone=None, segments=6):
+    # Shallow arched spandrel beam curving cleanly down at both column ends under the eaves.
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    span = math.hypot(dx, dy)
+    if span < 1e-4:
+        return
+    nx, ny = -dy / span, dx / span
+    ht = thickness * 0.5
+    crown_h = 0.048
+    rings = []
+    for i in range(segments + 1):
+        s = i / segments
+        cx = p0[0] + dx * s
+        cy = p0[1] + dy * s
+        # Parabolic arch intrados rising to top_z - crown_h at mid-span and dropping by drop at ends
+        u = (s - 0.5) * 2.0
+        z_bot = top_z - crown_h - drop * (u * u)
+        rings.append([
+            (cx - nx * ht, cy - ny * ht, z_bot),
+            (cx + nx * ht, cy + ny * ht, z_bot),
+            (cx + nx * ht, cy + ny * ht, top_z),
+            (cx - nx * ht, cy - ny * ht, top_z),
+        ])
+    pb.add_loft(rings, tone)
+    if trim_tone:
+        trim_rings = []
+        ht_t = ht + 0.008
+        for i in range(segments + 1):
+            s = i / segments
+            cx = p0[0] + dx * s
+            cy = p0[1] + dy * s
+            u = (s - 0.5) * 2.0
+            z_bot = top_z - crown_h - drop * (u * u)
+            trim_rings.append([
+                (cx - nx * ht_t, cy - ny * ht_t, z_bot - 0.018),
+                (cx + nx * ht_t, cy + ny * ht_t, z_bot - 0.018),
+                (cx + nx * ht_t, cy + ny * ht_t, z_bot + 0.010),
+                (cx - nx * ht_t, cy - ny * ht_t, z_bot + 0.010),
+            ])
+        pb.add_loft(trim_rings, trim_tone)
+
+
+def t032_arched_balustrade(pb: PartBuilder, p0, p1, base_z, height, bays, rail_tone, post_tone, arch_tone):
+    # Low balustrade with repeated arched openings visible between sturdy piers.
+    dx, dy = p1[0] - p0[0], p1[1] - p0[1]
+    span = math.hypot(dx, dy)
+    if span < 1e-4:
+        return
+    yaw = math.atan2(dy, dx)
+    mid_x, mid_y = (p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5
+    curb_h = 0.044
+    rail_h = 0.044
+    rail_z = base_z + height - rail_h * 0.5
+    # Bottom curb and top handrail
+    box(pb, (span, 0.068, curb_h), (mid_x, mid_y, base_z + curb_h * 0.5), PALETTE["stone_light"], rot=(0.0, 0.0, yaw))
+    box(pb, (span + 0.02, 0.072, rail_h), (mid_x, mid_y, rail_z), rail_tone, rot=(0.0, 0.0, yaw))
+    # Intermediate piers and miniature arched spandrels over every bay
+    open_z0 = base_z + curb_h
+    open_z1 = base_z + height - rail_h
+    open_h = open_z1 - open_z0
+    for i in range(1, bays):
+        s = i / bays
+        px, py = p0[0] + dx * s, p0[1] + dy * s
+        box(pb, (0.048, 0.052, open_h), (px, py, open_z0 + open_h * 0.5), post_tone, rot=(0.0, 0.0, yaw))
+    for i in range(bays):
+        s0 = (i + 0.04) / bays
+        s1 = (i + 0.96) / bays
+        bp0 = (p0[0] + dx * s0, p0[1] + dy * s0)
+        bp1 = (p0[0] + dx * s1, p0[1] + dy * s1)
+        t032_eave_arch(pb, bp0, bp1, open_z1 + 0.005, open_h * 0.42, 0.044, arch_tone, segments=3)
+
+
+def t032_hanging_lantern(pb: PartBuilder, x, y, top_z, glow_tone):
+    # Moonlight lantern hung under pavilion eaves: bronze cap, glowing core (dia >= 0.088), lower tassel.
+    cyl(pb, 0.012, 0.012, 0.042, (x, y, top_z - 0.020), PALETTE["bronze_dark"], n=6)
+    cyl(pb, 0.062, 0.020, 0.040, (x, y, top_z - 0.056), PALETTE["bronze_dark"], n=6)
+    cyl(pb, 0.046, 0.046, 0.090, (x, y, top_z - 0.118), glow_tone, n=6)
+    cyl(pb, 0.050, 0.036, 0.020, (x, y, top_z - 0.168), PALETTE["bronze_dark"], n=6)
+    box(pb, (0.026, 0.026, 0.042), (x, y, top_z - 0.196), PALETTE["gold"], taper=(0.30, 0.30))
+
+
+def t032_lantern_pillar(pb: PartBuilder, x, y, base_z, top_z):
+    # Festival altar rear pillar with square base, porcelain shaft, open bronze lantern cage, and glowing core.
+    cage_bot = top_z - 0.275
+    shaft_h = cage_bot - (base_z + 0.075)
+    # 2-step square pedestal base
+    box(pb, (0.175, 0.175, 0.042), (x, y, base_z + 0.021), PALETTE["stone_dark"])
+    box(pb, (0.145, 0.145, 0.035), (x, y, base_z + 0.058), PALETTE["stone_light"])
+    # Tapered porcelain shaft + mid band + flared capital tray
+    cyl(pb, 0.058, 0.048, shaft_h - 0.04, (x, y, base_z + 0.075 + (shaft_h - 0.04) * 0.5), PALETTE["cream"], n=6)
+    cyl(pb, 0.060, 0.060, 0.024, (x, y, base_z + 0.075 + shaft_h * 0.45), PALETTE["shell_gold"], n=6)
+    box(pb, (0.145, 0.145, 0.034), (x, y, cage_bot - 0.028), PALETTE["cream_warm"], taper=(1.15, 1.15))
+    box(pb, (0.170, 0.170, 0.024), (x, y, cage_bot), PALETTE["bronze"])
+    # Open bronze-strut lantern cage around bright gold_light core (diameter 0.096 >= 0.08)
+    cage_h = 0.155
+    cage_mid = cage_bot + 0.012 + cage_h * 0.5
+    for dx in (-0.058, 0.058):
+        for dy in (-0.058, 0.058):
+            box(pb, (0.022, 0.022, cage_h), (x + dx, y + dy, cage_mid), PALETTE["bronze_dark"])
+    cyl(pb, 0.048, 0.048, 0.125, (x, y, cage_mid), PALETTE["gold_light"], n=6)
+    cyl(pb, 0.050, 0.042, 0.024, (x, y, cage_bot + 0.024), PALETTE["amber"], n=6)
+    # Flared bronze roof cap + finial reaching exact top_z
+    cap_z = cage_bot + 0.012 + cage_h
+    box(pb, (0.175, 0.175, 0.022), (x, y, cap_z + 0.010), PALETTE["bronze_dark"])
+    box(pb, (0.165, 0.165, 0.048), (x, y, cap_z + 0.044), PALETTE["bronze"], taper=(0.35, 0.35))
+    gem(pb, 0.036, 0.068, (x, y, top_z - 0.034), PALETTE["gold"], n=4)
+
+
 def build_entrance_house(pb: PartBuilder):
     # Waking Shore lantern shrine: stepped slate plinth, buttressed porcelain sanctuary,
     # arched porch canopy, constellation drum, faceted dome, and proud blue crystal spire cluster.
@@ -1751,35 +1859,80 @@ def build_smithy(pb: PartBuilder):
 
 
 def build_lake_pavilion(pb: PartBuilder):
-    # Mirror Lake pavilion: porcelain deck and columns under a teal scale roof.
-    box(pb, (1.52, 1.32, 0.10), (0.0, 0.0, 0.05), PALETTE["stone_dark"])
+    # Mirror Lake pavilion: stepped stone base & porcelain deck with central inlaid mirror pool,
+    # open columns, arched eaves brackets, 3-side arched balustrades, open front with stepping stones,
+    # hanging moonlight lanterns on fascia corners, and signature teal scale roof (bounds: 1.60 x 1.40 x 1.40).
+
+    # 1. Stepped base plinth + porcelain deck + central inlaid mirror + front stepping stones (x +-0.80, y +-0.70)
+    stone_plinth(pb, 1.60, 1.40, 0.075, block=0.32, base_z=0.0)
+    # Gold perimeter deck collar seated just below the pearl plank tops so the alternating pearl deck reads clearly
+    box(pb, (1.48, 1.26, 0.024), (0.0, 0.0, 0.125), PALETTE["shell_gold"])
     for index in range(6):
-        box(pb, (1.46 - (index % 2) * 0.03, 0.215, 0.05), (0.0, -0.55 + index * 0.22, 0.125), PEARL_TONES[(index * 3) % 5])
-    cyl(pb, 0.24, 0.24, 0.014, (0.0, 0.0, 0.156), PALETTE["teal_light"], n=8)
-    pb.add_ring(0.25, 0.04, 0.02, (0.0, 0.0, 0.158), PALETTE["shell_gold"], vertices=8)
-    for sx in (-0.62, 0.62):
-        for sy in (-0.52, 0.52):
-            column(pb, sx, sy, 0.15, 0.76, shaft=PALETTE["cream"], band=PALETTE["teal_muted"])
-    # Low rail; the front stays open as the entrance.
-    box(pb, (1.24, 0.05, 0.05), (0.0, 0.52, 0.40), PALETTE["cream_shadow"])
-    for sx in (-0.62, 0.62):
-        box(pb, (0.05, 1.04, 0.05), (sx, 0.0, 0.40), PALETTE["cream_shadow"])
-        box(pb, (0.36, 0.05, 0.05), (sx * 0.72, -0.52, 0.40), PALETTE["cream_shadow"])
-        for index in range(5):
-            box(pb, (0.03, 0.03, 0.20), (sx, -0.38 + index * 0.19, 0.28), PALETTE["teal_dark"])
-    for index in range(6):
-        box(pb, (0.03, 0.03, 0.20), (-0.50 + index * 0.20, 0.52, 0.28), PALETTE["teal_dark"])
-    box(pb, (1.60, 1.40, 0.07), (0.0, 0.0, 0.945), PALETTE["cream_warm"])
-    box(pb, (1.52, 1.32, 0.03), (0.0, 0.0, 0.995), PALETTE["shell_gold"])
-    # Hipped roof: overlapping scales laid radially over two cones.
-    cyl(pb, 0.96, 0.42, 0.26, (0.0, 0.0, 1.11), PALETTE["teal_dark"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.88))
-    cyl(pb, 0.44, 0.06, 0.20, (0.0, 0.0, 1.31), PALETTE["teal_muted"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.88))
+        box(pb, (1.42 - (index % 2) * 0.025, 0.198, 0.068), (0.0, -0.50 + index * 0.20, 0.118), PEARL_TONES[(index * 3) % 5])
+    # Front (-Y) lakeside stepping stones leading cleanly up onto the open deck (within y >= -0.70)
+    box(pb, (0.56, 0.13, 0.078), (0.0, -0.635, 0.040), PALETTE["stone_light"])
+    box(pb, (0.48, 0.11, 0.074), (0.0, -0.575, 0.114), PALETTE["cream_warm"])
+    # Preserved central inlaid mirror pool on the deck floor
+    cyl(pb, 0.24, 0.24, 0.014, (0.0, -0.02, 0.158), PALETTE["teal_light"], n=8)
+    pb.add_ring(0.25, 0.042, 0.022, (0.0, -0.02, 0.160), PALETTE["shell_gold"], vertices=8)
+
+    # 2. Open pavilion columns (4 corners + rear center, r=0.058 >= 0.055; all 4 sides open)
+    cx, cy = 0.58, 0.48
+    for px, py in ((-cx, -cy), (cx, -cy), (-cx, cy), (cx, cy), (0.0, cy)):
+        t032_temple_column(pb, px, py, 0.15, 0.67, radius=0.058)
+        cyl(pb, 0.065, 0.065, 0.032, (px, py, 0.40), PALETTE["teal_muted"], n=6)
+
+    # 3. Arched eaves brackets under the cornice (thickness 0.056 >= 0.05) + 3-side arched balustrades
+    t032_eave_arch(pb, (-cx, -cy), (cx, -cy), 0.82, 0.14, 0.058, PALETTE["cream_shadow"], trim_tone=PALETTE["teal_muted"], segments=4)
+    t032_eave_arch(pb, (-cx, -cy), (-cx, cy), 0.82, 0.13, 0.058, PALETTE["cream_shadow"], trim_tone=PALETTE["teal_muted"], segments=4)
+    t032_eave_arch(pb, (cx, -cy), (cx, cy), 0.82, 0.13, 0.058, PALETTE["cream_shadow"], trim_tone=PALETTE["teal_muted"], segments=4)
+    t032_eave_arch(pb, (-cx, cy), (0.0, cy), 0.82, 0.10, 0.056, PALETTE["cream_shadow"], trim_tone=PALETTE["teal_muted"], segments=4)
+    t032_eave_arch(pb, (0.0, cy), (cx, cy), 0.82, 0.10, 0.056, PALETTE["cream_shadow"], trim_tone=PALETTE["teal_muted"], segments=4)
+
+    # Arched balustrades on -X, +X, and +Y sides; front (-Y) stays completely open as the lakeside entrance
+    t032_arched_balustrade(pb, (-cx, -cy + 0.05), (-cx, cy - 0.05), 0.15, 0.27, 3, PALETTE["cream_warm"], PALETTE["teal_dark"], PALETTE["cream_shadow"])
+    t032_arched_balustrade(pb, (cx, -cy + 0.05), (cx, cy - 0.05), 0.15, 0.27, 3, PALETTE["cream_warm"], PALETTE["teal_dark"], PALETTE["cream_shadow"])
+    t032_arched_balustrade(pb, (-cx + 0.05, cy), (-0.05, cy), 0.15, 0.27, 1, PALETTE["cream_warm"], PALETTE["teal_dark"], PALETTE["cream_shadow"])
+    t032_arched_balustrade(pb, (0.05, cy), (cx - 0.05, cy), 0.15, 0.27, 1, PALETTE["cream_warm"], PALETTE["teal_dark"], PALETTE["cream_shadow"])
+
+    # 4. Fascia band (vertical side trim only) + sloped teal roof skirt covering the entire eave deck (x +-0.80, y +-0.70)
+    box(pb, (1.44, 1.24, 0.034), (0.0, 0.0, 0.837), PALETTE["cream_shadow"])
+    box(pb, (1.56, 1.36, 0.044), (0.0, 0.0, 0.876), PALETTE["cream_shadow"])
+    box(pb, (1.58, 1.38, 0.018), (0.0, 0.0, 0.904), PALETTE["shell_gold"])
+    # Low four-sided sloped teal skirt (24 deg pitch) rising from fascia edge into the teal scale dome
+    pb.add_loft(
+        [rect_points(0.0, 0.0, 0.902, 0.775, 0.675), rect_points(0.0, 0.0, 1.035, 0.48, 0.42)],
+        PALETTE["teal_dark"],
+    )
+    # Flush corner hip and eave scales bridging the rectangular teal skirt into the circular scale dome
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            hip_ang = math.atan2(sy * 0.675, sx * 0.775)
+            box(pb, (0.28, 0.25, 0.024), (sx * 0.585, sy * 0.505, 0.962), PALETTE["teal_muted"], rot=(0.0, 0.41, hip_ang))
+            t032_hanging_lantern(pb, sx * 0.705, sy * 0.605, 0.855, PALETTE["star_blue_light"])
+            # Golden corner eave ornament perched on the skirt corners (inside +-0.80, +-0.70)
+            gem(pb, 0.034, 0.068, (sx * 0.755, sy * 0.655, 0.938), PALETTE["gold"], n=4)
+    for sx, ang in ((-1, math.pi), (1, 0.0)):
+        box(pb, (0.22, 0.34, 0.024), (sx * 0.635, 0.0, 0.960), PALETTE["teal"], rot=(0.0, 0.42, ang))
+    for sy, ang in ((-1, -math.pi * 0.5), (1, math.pi * 0.5)):
+        box(pb, (0.20, 0.38, 0.024), (0.0, sy * 0.550, 0.960), PALETTE["teal"], rot=(0.0, 0.42, ang))
+
+    # 5. Signature teal scale roof (sized cleanly inside x +-0.79, y +-0.69) + crown finial at z=1.40
+    cyl(pb, 0.72, 0.36, 0.20, (0.0, 0.0, 1.040), PALETTE["teal_dark"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.875))
+    cyl(pb, 0.38, 0.06, 0.17, (0.0, 0.0, 1.220), PALETTE["teal_muted"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.875))
     scales = (PALETTE["teal_dark"], PALETTE["teal_muted"], PALETTE["teal"], PALETTE["teal_muted"], PALETTE["teal_light"])
-    for ring, (radius, z, length, width, count, slope) in enumerate(((0.82, 1.062, 0.31, 0.27, 20, 0.449), (0.56, 1.188, 0.31, 0.26, 14, 0.449), (0.26, 1.318, 0.40, 0.16, 10, 0.484))):
+    for ring, (radius, z, length, width, count, slope) in enumerate((
+        (0.615, 1.005, 0.23, 0.26, 14, 0.48),
+        (0.430, 1.115, 0.24, 0.24, 10, 0.50),
+        (0.215, 1.228, 0.26, 0.17, 7, 0.54),
+    )):
         for index in range(count):
             angle = (index + ring * 0.5) * math.tau / count
-            box(pb, (length, width, 0.024), (math.cos(angle) * radius, math.sin(angle) * radius * 0.88, z), scales[(index * 2 + ring) % 5], rot=(0.0, slope, angle))
-    orb(pb, 0.065, (0.0, 0.0, 1.385), PALETTE["gold_light"])
+            box(pb, (length, width, 0.024), (math.cos(angle) * radius, math.sin(angle) * radius * 0.875, z), scales[(index * 2 + ring) % 5], rot=(0.0, slope, angle))
+    # Finial crown reaching exact top z=1.40
+    cyl(pb, 0.11, 0.075, 0.036, (0.0, 0.0, 1.308), PALETTE["bronze_dark"], n=8)
+    cyl(pb, 0.072, 0.048, 0.026, (0.0, 0.0, 1.335), PALETTE["shell_gold"], n=6)
+    gem(pb, 0.052, 0.092, (0.0, 0.0, 1.354), PALETTE["gold_light"], n=4, phase=math.pi * 0.25)
 
 
 def build_tree_round(pb: PartBuilder):
@@ -1968,31 +2121,77 @@ def build_well(pb: PartBuilder):
 
 
 def build_festival_stage(pb: PartBuilder):
-    # Night of Constellations altar: star-map floor between two pillars of light.
-    box(pb, (1.80, 1.20, 0.08), (0.0, 0.0, 0.04), PALETTE["stone_dark"])
-    box(pb, (1.72, 1.12, 0.10), (0.0, 0.0, 0.13), PALETTE["cream_shadow"])
+    # Night of Constellations altar: 2-tier stepped stage with -Y & -X stairs, flush bold star-map inlay,
+    # open bronze-frame rear lantern pillars, low front corner lantern posts, and thick garland of glowing gems
+    # (bounds: 1.80 x 1.20 x 1.00; stage floor |x|<=0.70, |y|<=0.40 kept low and clear; tri <= 2500).
+
+    # 1. Two-tier stone & porcelain stage plinth (Tier 1: 1.80x1.20, Tier 2 recessed 0.06 -> 1.68x1.08)
+    stone_plinth(pb, 1.80, 1.20, 0.095, block=0.30, base_z=0.0)
+    box(pb, (1.68, 1.08, 0.090), (0.0, 0.0, 0.140), PALETTE["cream_shadow"])
+    box(pb, (1.72, 1.12, 0.022), (0.0, 0.0, 0.104), PALETTE["stone_light"])
+    # Striped night-indigo stage floor planks (z=0.185..0.212)
     for i in range(6):
-        box(pb, (1.64, 0.172, 0.03), (0.0, -0.435 + i * 0.174, 0.195), PALETTE["indigo"] if i % 2 else PALETTE["indigo_light"])
-    for sy in (-1, 1):
-        box(pb, (1.72, 0.035, 0.035), (0.0, sy * 0.5425, 0.1975), PALETTE["shell_gold"])
-    for sx in (-1, 1):
-        box(pb, (0.035, 1.05, 0.035), (sx * 0.8425, 0.0, 0.1975), PALETTE["shell_gold"])
-    cyl(pb, 0.17, 0.17, 0.012, (0.0, -0.02, 0.214), PALETTE["teal"], n=8)
-    stars = [(-0.64, -0.30), (-0.38, 0.02), (-0.58, 0.28), (-0.38, 0.02), (0.0, -0.02), (0.36, -0.26), (0.66, -0.06), (0.40, 0.26), (0.0, -0.02)]
-    inlay(pb, stars, 0.214, PALETTE["gold"])
-    for index, (x, y) in enumerate(stars[:8]):
-        if index != 3:
-            gem(pb, 0.05, 0.04, (x, y, 0.225), PALETTE["gold_light"], phase=index * 0.5)
-    for px in (-0.80, 0.80):
-        column(pb, px, 0.50, 0.21, 0.60, radius=0.055)
-        box(pb, (0.06, 0.06, 0.15), (px, 0.50, 0.885), PALETTE["gold_light"], taper=(0.3, 0.3))
-        gem(pb, 0.04, 0.09, (px, 0.50, 0.955), PALETTE["gold"])
-    # A line of lights sags between the pillar tops.
-    lights = (PALETTE["gold"], PALETTE["violet"], PALETTE["teal"], PALETTE["coral"])
-    line = [(-0.76 + i * 0.19, 0.80 - 0.14 * (1.0 - ((-0.76 + i * 0.19) / 0.76) ** 2)) for i in range(9)]
-    vein(pb, line, 0.50, PALETTE["shell_gold"], thickness=0.014, proud=0.014)
-    for index, (x, z) in enumerate(line[1:-1]):
-        gem(pb, 0.04, 0.09, (x, 0.50, z - 0.05), lights[index % 4])
+        box(pb, (1.58, 0.160, 0.028), (0.0, -0.405 + i * 0.162, 0.198), PALETTE["indigo"] if i % 2 else PALETTE["indigo_light"])
+    # Gold & shell_gold perimeter molding around the upper stage deck, cleanly split at the -Y and -X stair entries
+    # Back (+Y) and Right (+X) continuous edges
+    box(pb, (1.68, 0.044, 0.036), (0.0, 0.522, 0.200), PALETTE["shell_gold"])
+    box(pb, (1.66, 0.022, 0.016), (0.0, 0.532, 0.220), PALETTE["gold"])
+    box(pb, (0.044, 1.00, 0.036), (0.822, 0.0, 0.200), PALETTE["shell_gold"])
+    box(pb, (0.022, 0.98, 0.016), (0.832, 0.0, 0.220), PALETTE["gold"])
+    # Front (-Y) edge split left/right of the front stairs
+    for sx in (-0.56, 0.56):
+        box(pb, (0.56, 0.044, 0.036), (sx, -0.522, 0.200), PALETTE["shell_gold"])
+        box(pb, (0.54, 0.022, 0.016), (sx, -0.532, 0.220), PALETTE["gold"])
+    # Left (-X) edge split front/rear of the -X stairs
+    for sy in (-0.38, 0.38):
+        box(pb, (0.044, 0.28, 0.036), (-0.822, sy, 0.200), PALETTE["shell_gold"])
+        box(pb, (0.022, 0.26, 0.016), (-0.832, sy, 0.220), PALETTE["gold"])
+
+    # Two crisp 2-step ceremonial staircases: front (-Y) and left end (-X, primary game view), within bounds
+    # Front (-Y) stairs: Step 1 proud to y=-0.60, Step 2 stepping cleanly up to the indigo deck
+    box(pb, (0.52, 0.095, 0.104), (0.0, -0.552, 0.052), PALETTE["stone_light"])
+    box(pb, (0.48, 0.095, 0.100), (0.0, -0.515, 0.152), PALETTE["cream_warm"])
+    for sx in (-0.275, 0.275):
+        box(pb, (0.052, 0.155, 0.198), (sx, -0.522, 0.099), PALETTE["stone"])
+        box(pb, (0.062, 0.165, 0.020), (sx, -0.522, 0.206), PALETTE["shell_gold"])
+    # Left (-X) stairs: Step 1 proud to x=-0.90, Step 2 landing cleanly onto the indigo deck
+    box(pb, (0.095, 0.44, 0.104), (-0.852, 0.0, 0.052), PALETTE["stone_light"])
+    box(pb, (0.095, 0.40, 0.100), (-0.815, 0.0, 0.152), PALETTE["cream_warm"])
+    for sy in (-0.235, 0.235):
+        box(pb, (0.155, 0.052, 0.198), (-0.822, sy, 0.099), PALETTE["stone"])
+        box(pb, (0.165, 0.062, 0.020), (-0.822, sy, 0.206), PALETTE["shell_gold"])
+
+    # Flush bold constellation inlay on the indigo stage floor (thickness 0.030, stars ~0.045, flat & walkable)
+    cyl(pb, 0.165, 0.165, 0.012, (0.0, 0.0, 0.214), PALETTE["teal"], n=8)
+    pb.add_ring(0.175, 0.030, 0.014, (0.0, 0.0, 0.215), PALETTE["shell_gold"], vertices=8)
+    star_nodes = ((-0.58, -0.24), (-0.34, 0.06), (-0.54, 0.28), (0.36, -0.24), (0.58, 0.04), (0.34, 0.28))
+    constellation_paths = (
+        [star_nodes[0], star_nodes[1], star_nodes[2]],
+        [star_nodes[1], (0.0, 0.0), star_nodes[3], star_nodes[4], star_nodes[5], (0.0, 0.0)],
+    )
+    for path in constellation_paths:
+        inlay(pb, path, 0.214, PALETTE["gold"], thickness=0.030, proud=0.014)
+    for index, (sx, sy) in enumerate(star_nodes):
+        gem(pb, 0.046 if index % 2 == 0 else 0.042, 0.026, (sx, sy, 0.218), PALETTE["gold_light"], n=4, phase=index * 0.4)
+
+    # 2. Rear bronze-cage lantern pillars (z=0.20..1.00) + low front corner lantern posts (z=0.20..0.55)
+    for px in (-0.78, 0.78):
+        t032_lantern_pillar(pb, px, 0.475, 0.205, 1.00)
+        # Low front (-Y) corner lantern post (outside |x|<=0.70, |y|<=0.40)
+        box(pb, (0.115, 0.115, 0.036), (px, -0.475, 0.222), PALETTE["stone_dark"])
+        box(pb, (0.072, 0.072, 0.185), (px, -0.475, 0.330), PALETTE["stone"], taper=(0.86, 0.86))
+        box(pb, (0.105, 0.105, 0.022), (px, -0.475, 0.428), PALETTE["bronze"])
+        cyl(pb, 0.042, 0.042, 0.076, (px, -0.475, 0.475), PALETTE["gold_light"], n=6)
+        box(pb, (0.115, 0.115, 0.036), (px, -0.475, 0.530), PALETTE["bronze_dark"], taper=(0.35, 0.35))
+
+    # Bold sagging festival garland cord (thickness 0.024 >= 0.02) + 5 chunky hanging light gems
+    lights = (PALETTE["gold"], PALETTE["violet"], PALETTE["teal"], PALETTE["coral"], PALETTE["gold_light"])
+    cord = [(-0.74 + i * (1.48 / 6.0), 0.475, 0.725 - 0.155 * (1.0 - ((-0.74 + i * (1.48 / 6.0)) / 0.74) ** 2)) for i in range(7)]
+    for p0, p1 in zip(cord, cord[1:]):
+        t032_bar_between(pb, p0, p1, 0.024, PALETTE["shell_gold"])
+    for index, (gx, gy, gz) in enumerate(cord[1:-1]):
+        box(pb, (0.036, 0.036, 0.022), (gx, gy, gz - 0.015), PALETTE["bronze_dark"])
+        gem(pb, 0.048, 0.105, (gx, gy, gz - 0.068), lights[index % 5], n=4, phase=math.pi * 0.25)
 
 
 def build_memory_gate(pb: PartBuilder):
