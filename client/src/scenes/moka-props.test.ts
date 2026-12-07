@@ -14,7 +14,7 @@ describe("moka props", () => {
       { id: "moka-workshop-dropoff", asset: "prop-moka-dropoff", x: 4, z: 4 },
     ];
     const props = await MokaProps.load(scene, player, placements, async () => ({ scene: new THREE.Group() }) as GLTF);
-    const view: MokaView = { phase: "deliver", basket: "player", placements: { "walnut-left": "walnut-1" }, objectiveKey: "", activeTargetIds: [], resumePointId: null, route: "gentle", display: "high" };
+    const view: MokaView = { phase: "deliver", basket: "player", placements: { "walnut-left": "walnut-1" }, objectiveKey: "", activeTargetIds: [], resumePointId: null, route: "gentle", display: "high", branched: true };
     const basket = props.objects.get("moka-basket-source")!;
     props.setView(view);
     expect(basket.parent).toBe(player);

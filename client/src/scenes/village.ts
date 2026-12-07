@@ -123,6 +123,8 @@ export class Village {
   private stride = 0;
   private destinationAlpha = 0;
   private footingMap?: FootingMap;
+  /** True while any errand phase sends the player to a place chosen by an earlier answer; footsteps then keep one voice (G1). */
+  private answerRoute(): boolean { return !!(this.mokaView?.branched || this.lumiView?.branched || this.echoView?.branched || this.orView?.branched); }
   /** Ground lookup for footsteps, built on first use. */
   private footing(): FootingMap {
     return this.footingMap ??= { pathDistance: (x, z) => this.nature.pathDistance(x, z), bridges: map.bounds.bridges.map(bridge => bridge.points), yards: STONE_YARD_ZONES.flatMap(id => map.zones[id] ? [map.zones[id]!] : []) };
@@ -773,7 +775,7 @@ export class Village {
     }
     this.animate(this.playerCharacter, moving ? "walk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
-    if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing())); } } else this.stride = STRIDE * .7;
+    if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute()); } } else this.stride = STRIDE * .7;
     setAmbience(true);
     this.demi.update(this.player.position, dt);
     this.updateDemiPlay(dt, moving);

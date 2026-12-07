@@ -86,9 +86,11 @@ let stepSide: 0 | 1 = 0;
 const RIBBON_NOTES = [523.25, 587.33, 659.25, 783.99]; // C5 D5 E5 G5: any order sounds pleasant.
 export const sfx = {
   /** One soft footfall. The two feet differ slightly so a walk does not sound like a metronome. */
-  step: (ground: Ground = "moss") => {
+  // `fixed` holds the one quiet voice while an errand phase sends the player somewhere chosen by an earlier answer,
+  // so the ground under an answer-chosen route never sounds different from the other answer's route.
+  step: (ground: Ground = "moss", fixed = false) => {
     stepSide = stepSide ? 0 : 1;
-    const voice = stepVoice(ground, stepSide, measureQuiet());
+    const voice = stepVoice(ground, stepSide, fixed || measureQuiet());
     noise(voice.center, { length: voice.length, gain: voice.gain, q: voice.q });
     if (voice.tick) tone(voice.tick.frequency, { length: .05, type: "sine", gain: voice.tick.gain });
   },

@@ -6,7 +6,8 @@ export type BasketLocation = "source" | "player" | "moka-rest" | "delivered";
 export type BreadId = keyof typeof content.bread;
 export type SlotId = keyof typeof content.slots;
 export type MokaState = { phase: MokaPhase; basket: BasketLocation; placements: Partial<Record<SlotId, BreadId>>; completedAt: string | null };
-export type MokaView = { phase: MokaPhase; basket: BasketLocation; placements: MokaState["placements"]; objectiveKey: string; activeTargetIds: string[]; resumePointId: string | null; route: "shortcut" | "gentle" | null; display: "low" | "high" | null };
+/** `branched`: where this phase sends the player depends on an earlier answer (a target by pick, or the delivery route). */
+export type MokaView = { phase: MokaPhase; basket: BasketLocation; placements: MokaState["placements"]; objectiveKey: string; activeTargetIds: string[]; resumePointId: string | null; route: "shortcut" | "gentle" | null; display: "low" | "high" | null; branched: boolean };
 
 export function mokaView(snapshot: PlaySnapshot): MokaView {
   const { phase, basket, placements } = snapshot.moka;
@@ -21,5 +22,5 @@ export function mokaView(snapshot: PlaySnapshot): MokaView {
   if (phase === "deliver" && basket === "moka-rest") activeTargetIds = ["moka-rest"];
   const routePick = pick("moka_01");
   const displayPick = pick("moka_03");
-  return { phase, basket, placements: { ...placements }, objectiveKey: phase === "deliver" && basket === "moka-rest" ? "moka.objective.pick_up_rest" : phaseData.objectiveKey, activeTargetIds, resumePointId: phaseData.resumePointId, route: routePick ? content.routes[routePick].name as MokaView["route"] : null, display: displayPick ? content.displays[displayPick] as MokaView["display"] : null };
+  return { phase, basket, placements: { ...placements }, objectiveKey: phase === "deliver" && basket === "moka-rest" ? "moka.objective.pick_up_rest" : phaseData.objectiveKey, activeTargetIds, resumePointId: phaseData.resumePointId, route: routePick ? content.routes[routePick].name as MokaView["route"] : null, display: displayPick ? content.displays[displayPick] as MokaView["display"] : null, branched: "targetsByPick" in phaseData || phase === "deliver" };
 }

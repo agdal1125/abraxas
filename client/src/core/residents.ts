@@ -51,6 +51,8 @@ export function residentView<N extends Resident>(snapshot: PlaySnapshot, npc: N)
   return {
     phase: state.phase, objectiveKey: held?.[1] === rest ? content.restObjectiveKey : content.objectiveKeys[state.phase]!, activeTargetIds: targets, resumePointId,
     carriedObjectId: held?.[1] === "player" ? held[0] : null, objects: { ...state.objects }, placements: { ...state.placements }, choices: content.items.map(choice),
+    /** Where this phase sends the player depends on an earlier answer. */
+    branched: !!branch,
   };
 }
 export type ResidentView<N extends Resident> = ReturnType<typeof residentView<N>>;

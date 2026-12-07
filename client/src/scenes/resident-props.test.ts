@@ -10,7 +10,7 @@ import { type ResidentView } from "../core/residents";
 
 const view = (patch: Partial<ResidentView<"lumi">> = {}): ResidentView<"lumi"> => ({
   phase: "choose_03", objectiveKey: "", activeTargetIds: ["A"], resumePointId: "A", carriedObjectId: null,
-  objects: { notice: "source", material: "source", score: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "a"], ...patch
+  objects: { notice: "source", material: "source", score: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "a"], branched: false, ...patch
 });
 const model = async (key: string): Promise<GLTF> => { const scene = new THREE.Group(); scene.name = key; return { scene } as GLTF; };
 
@@ -85,7 +85,7 @@ it("keeps a completed Lumi board when another resident updates", async () => {
   const lumi = await ResidentProps.load("lumi", scene, player, map.props, model);
   const or = await ResidentProps.load("or", scene, player, map.props, model);
   lumi.setView(view({ phase: "completed", activeTargetIds: [], objects: { notice: "delivered", material: "delivered", score: "delivered" }, placements: { "circle-1": "circle-1", "circle-2": "circle-2" } }));
-  or.setView({ phase: "find_sand", objectiveKey: "", activeTargetIds: ["or-map"], resumePointId: "or-map", carriedObjectId: "bucket", objects: { bucket: "player", bell: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "b"] });
+  or.setView({ phase: "find_sand", objectiveKey: "", activeTargetIds: ["or-map"], resumePointId: "or-map", carriedObjectId: "bucket", objects: { bucket: "player", bell: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "b"], branched: true });
   expect(lumi.objects.get("lumi-decoration-board")?.visible).toBe(true);
   expect(lumi.objects.get("lumi-decoration-board")?.getObjectByName("piece:circle-2")?.visible).toBe(true);
   lumi.setView(null);
