@@ -28,8 +28,12 @@ DEFAULT_PREVIEW = os.path.join(HERE, "_check")
 TARGET_PX_PER_UNIT = 420.0
 # Slight uniform calibration so player standing + walk sole matches v2's ~0.742 upright box height (preserving village.ts auto-zoom).
 WORLD_HEIGHT_SCALE = 1.04
-# Per-character world height adjustment when a 3D guide silhouette overshoots canon relative scale (demi's curled tail).
-WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84}
+# Per-character world height adjustment when a 3D guide silhouette overshoots canon relative scale (demi's curled tail),
+# or when tall antlers leave the body reading small next to the others (sola).
+WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84, "sola": 1.10}
+# Characters with no natural green: every figure pixel gets green clamped to max(R, B), which clears studio spill on
+# thin parts the 2 px edge despill misses (sola's antler edges and pennant knot).
+FULL_DESPILL: set[str] = {"sola"}
 # Optional frame remapping when a generated 4-frame walk strip has a flawed passing frame (e.g. player side frame 4 turned right).
 WALK_FRAME_ORDER: dict[tuple[str, str], tuple[int, int, int, int]] = {
     ("player", "side"): (0, 1, 2, 1),
@@ -42,6 +46,8 @@ WALK_FRAME_MIRROR: dict[tuple[str, str], tuple[int, ...]] = {
     ("player", "side90"): (1, 3),
 }
 MAX_CELL_H = 384
+# Art bible: all 15 sprite atlases together stay within 1.6 MB.
+SPRITE_BUDGET_BYTES = 1_600_000
 PAD = 3
 MIN_SPECK_AREA = 30
 
@@ -159,6 +165,12 @@ def key_green_screen(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     # while leaving interior green fur/skin untouched.
     rgb[ring2, 1] = np.minimum(rgb[ring2, 1], other[ring2])
     return rgb, alpha
+
+
+def despill_all(rgb: np.ndarray) -> np.ndarray:
+    out = rgb.copy()
+    out[..., 1] = np.minimum(out[..., 1], np.maximum(out[..., 0], out[..., 2]))
+    return out
 
 
 def box_distance_sq(cx: float, cy: float, box: tuple[int, int, int, int]) -> float:
@@ -318,7 +330,7 @@ def mirror_in_column(rgb: np.ndarray, alpha: np.ndarray, mask: np.ndarray, box: 
     return rgb, alpha, mask
 
 
-def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float, frame_order: tuple[int, int, int, int] = (0, 1, 2, 3), mirror: tuple[int, ...] = (), match_idle: bool = False) -> list[dict]:
+def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float, frame_order: tuple[int, int, int, int] = (0, 1, 2, 3), mirror: tuple[int, ...] = (), match_idle: bool = False, full_despill: bool = False) -> list[dict]:
     """Keys and normalizes a 4-frame walk strip to match the standing `idle` cell's scale and white balance.
 
     `match_idle` sizes the frames from the standing cell's pixel height and the guide's walk/stand ratio instead of the
@@ -326,9 +338,10 @@ def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idl
     """
     raw = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
     rgb, alpha = key_green_screen(raw)
-
     gain = np.clip(bright(idle["rgb"], idle["alpha"]) / bright(rgb, alpha), 0.85, 1.15)
     rgb = np.clip(rgb * gain, 0.0, 255.0)
+    if full_despill:
+        rgb = despill_all(rgb)
 
     sources = []
     for i, (mask, box) in enumerate(split_figures(alpha, 4)):
@@ -381,7 +394,7 @@ def walk_rows(char_dir: str, char_id: str, idle_cells: list[dict], guides: dict,
             g_idle_h = guide_views[guide_view]["height_px"]
             order = WALK_FRAME_ORDER.get((char_id, walk_name), (0, 1, 2, 3))
             mirror = WALK_FRAME_MIRROR.get((char_id, walk_name), ())
-            columns.append(process_walk_strip(paths[walk_name], idle_cells[idx], guide_walks.get(walk_name), g_idle_h, target_scale_from_guide, order, mirror, walk_name in ("side90", "back34")))
+            columns.append(process_walk_strip(paths[walk_name], idle_cells[idx], guide_walks.get(walk_name), g_idle_h, target_scale_from_guide, order, mirror, walk_name in ("side90", "back34"), char_id in FULL_DESPILL))
         elif walk_name == "back":
             columns.append([step_back(idle_cells[idx], 0), idle_cells[idx], step_back(idle_cells[idx], 1), idle_cells[idx]])
         else:
@@ -447,6 +460,8 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
 
     raw = np.asarray(Image.open(sheet_path).convert("RGB")).astype(np.float32)
     rgb, alpha = key_green_screen(raw)
+    if char_id in FULL_DESPILL:
+        rgb = despill_all(rgb)
     figures = split_figures(alpha, 3)
 
     guide_heights = [char_guide["views"][v]["height_px"] for v in GUIDE_VIEWS]
@@ -486,6 +501,8 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
                 1.15,
             )
             rgb_ex_matched = np.clip(rgb_ex * gain_ex, 0.0, 255.0)
+            if char_id in FULL_DESPILL:
+                rgb_ex_matched = despill_all(rgb_ex_matched)
             cap_ratio = factor / scale
             extra_idle = []
             for (mask, box), ex_scale in zip(figures_ex, extra_scales):
@@ -582,6 +599,12 @@ def main() -> None:
         make_contact_sheet(previews).save(os.path.join(preview_dir, "contact-blue.png"), "PNG")
 
     print("\n".join(ts_rows))
+
+    atlases = [os.path.join(args.out_dir, f"{cid}.webp") for cid in guides["characters"]]
+    total = sum(os.path.getsize(p) for p in atlases if os.path.exists(p))
+    print(f"sprite atlases total {total} B (budget {SPRITE_BUDGET_BYTES} B)", file=sys.stderr)
+    if total > SPRITE_BUDGET_BYTES:
+        raise SystemExit(f"Sprite budget exceeded: {total} B > {SPRITE_BUDGET_BYTES} B in {args.out_dir}")
 
 
 if __name__ == "__main__":
