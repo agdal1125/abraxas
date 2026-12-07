@@ -32,8 +32,8 @@ WORLD_HEIGHT_SCALE = 1.04
 # or when tall antlers leave the body reading small next to the others (sola).
 WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84, "sola": 1.10}
 # Characters with no natural green: every figure pixel gets green clamped to max(R, B), which clears studio spill on
-# thin parts the 2 px edge despill misses (sola's antler edges and pennant knot).
-FULL_DESPILL: set[str] = {"sola"}
+# thin parts the 2 px edge despill misses (sola's antler edges and pennant knot, selen's monocle wire).
+FULL_DESPILL: set[str] = {"sola", "selen"}
 # Optional frame remapping when a generated 4-frame walk strip has a flawed passing frame (e.g. player side frame 4 turned right).
 WALK_FRAME_ORDER: dict[tuple[str, str], tuple[int, int, int, int]] = {
     ("player", "side"): (0, 1, 2, 1),
