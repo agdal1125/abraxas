@@ -777,7 +777,8 @@ export class Village {
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
     if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute()); } } else this.stride = STRIDE * .7;
     setAmbience(true);
-    this.demi.update(this.player.position, dt);
+    // Demi is smaller than the player, so its flank step checks a narrower clearance.
+    this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b));
     this.updateDemiPlay(dt, moving);
     if (this.demiPath && Math.hypot(this.player.position.x - this.demi.object.position.x, this.player.position.z - this.demi.object.position.z) < 1.5) {
       const result = followPath({ position: this.demi.object.position, ...this.demiPath, status: "walking" }, this.demiPath.target, this.colliders, map.bounds, dt);

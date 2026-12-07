@@ -1,9 +1,11 @@
 """Builds camera-matched character sprite atlases from green-screen v3 turnaround sheets.
 
 Reads `guides/guides.json` for `sprite_key`, `pixels_per_unit`, and per-view guide heights so every
-character renders at the exact same world scale. Outputs `<out_dir>/<id>.webp` (3 columns: front,
-three-quarter facing image-left, back; 1 standing row or 5 rows when `walk-{front,side,back}` exist),
-prints `SPRITES` rows for `client/src/scenes/sprite-figure.ts`, and writes medium-blue `#2855A8`
+character renders at the exact same world scale. Outputs `<out_dir>/<id>.webp`:
+- 3 columns (`front`, `three-quarter`, `back`) when only `<id>.{jpg,png}` exists
+- 5 columns (`front`, `front34`, `side90`, `back34`, `back`) when `<id>-extra.{jpg,png}` also exists
+1 standing row, or 5 rows when any walk strip (`walk-{front,side,side90,back34,back}`) exists.
+Prints `SPRITES` rows for `client/src/scenes/sprite-figure.ts`, and writes medium-blue `#2855A8`
 cutout QA sheets to `characters-v3/_check/`.
 
 Usage: python build_cards.py [--out-dir DIR] [--preview DIR] [--no-preview] [id ...]
@@ -26,18 +28,45 @@ DEFAULT_PREVIEW = os.path.join(HERE, "_check")
 TARGET_PX_PER_UNIT = 420.0
 # Slight uniform calibration so player standing + walk sole matches v2's ~0.742 upright box height (preserving village.ts auto-zoom).
 WORLD_HEIGHT_SCALE = 1.04
-# Per-character world height adjustment when a 3D guide silhouette overshoots canon relative scale (demi's curled tail).
-WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84}
+# Per-character world height adjustment when a 3D guide silhouette overshoots canon relative scale (demi's curled tail),
+# or when tall antlers leave the body reading small next to the others (sola).
+WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84, "sola": 1.10}
+# Characters with no natural green: every figure pixel gets green clamped to max(R, B), which clears studio spill on
+# thin parts the 2 px edge despill misses (sola's antler edges and pennant knot, selen's monocle wire).
+FULL_DESPILL: set[str] = {"sola", "selen"}
 # Optional frame remapping when a generated 4-frame walk strip has a flawed passing frame (e.g. player side frame 4 turned right).
 WALK_FRAME_ORDER: dict[tuple[str, str], tuple[int, int, int, int]] = {
     ("player", "side"): (0, 1, 2, 1),
+    # side90 frame 3 has the face to image-left but the chest nebula on the trailing side; reuse frame 1.
+    ("player", "side90"): (0, 1, 0, 3),
 }
+# Source frames (indices before WALK_FRAME_ORDER) generated facing image-right on a left-right symmetric character;
+# each is mirrored inside its own column so every walk cell faces image-left like the standing cell.
+WALK_FRAME_MIRROR: dict[tuple[str, str], tuple[int, ...]] = {
+    ("player", "side90"): (1, 3),
+}
+# Extra sheets generated with both figures facing image-right on a near-symmetric character; each figure is mirrored
+# inside its own band so side90/back34 face image-left like the other columns (the runtime mirrors the other half).
+EXTRA_MIRROR: set[str] = {"tors"}
 MAX_CELL_H = 384
+# Art bible: all 15 sprite atlases together stay within 1.6 MB.
+SPRITE_BUDGET_BYTES = 1_600_000
 PAD = 3
 MIN_SPECK_AREA = 30
 
 GUIDE_VIEWS = ("front", "three_quarter", "back")
-WALK_VIEWS = ("front", "side", "back")
+WALK_SPEC_3 = (
+    ("front", "front"),
+    ("side", "three_quarter"),
+    ("back", "back"),
+)
+WALK_SPEC_5 = (
+    ("front", "front"),
+    ("side", "three_quarter"),
+    ("side90", "side90"),
+    ("back34", "back34"),
+    ("back", "back"),
+)
 BLUE_BG = (40, 85, 168)       # #2855A8 medium blue QA backdrop
 BASELINE_RGB = (255, 64, 64)  # thin red baseline line
 GRID_RGB = (74, 122, 204)     # subtle cell grid lines
@@ -139,6 +168,12 @@ def key_green_screen(rgb: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     # while leaving interior green fur/skin untouched.
     rgb[ring2, 1] = np.minimum(rgb[ring2, 1], other[ring2])
     return rgb, alpha
+
+
+def despill_all(rgb: np.ndarray) -> np.ndarray:
+    out = rgb.copy()
+    out[..., 1] = np.minimum(out[..., 1], np.maximum(out[..., 0], out[..., 2]))
+    return out
 
 
 def box_distance_sq(cx: float, cy: float, box: tuple[int, int, int, int]) -> float:
@@ -286,29 +321,58 @@ def step_back(idle: dict, side: int) -> dict:
     return dict(idle, rgb=rgb, alpha=alpha)
 
 
-def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float, frame_order: tuple[int, int, int, int] = (0, 1, 2, 3)) -> list[dict]:
-    """Keys and normalizes a 4-frame walk strip to match the standing `idle` cell's scale and white balance."""
+def mirror_in_column(rgb: np.ndarray, alpha: np.ndarray, mask: np.ndarray, box: tuple[int, int, int, int]) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Mirrors one figure left-right inside a band centred on its box, so the box itself stays where it was."""
+    x0, _, x1, _ = box
+    pad = min(8, x0, rgb.shape[1] - 1 - x1)
+    a, b = x0 - pad, x1 + pad + 1
+    rgb, alpha, mask = rgb.copy(), alpha.copy(), mask.copy()
+    rgb[:, a:b] = rgb[:, a:b][:, ::-1]
+    alpha[:, a:b] = alpha[:, a:b][:, ::-1]
+    mask[:, a:b] = mask[:, a:b][:, ::-1]
+    return rgb, alpha, mask
+
+
+def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idle_h: float, target_scale_from_guide: float, frame_order: tuple[int, int, int, int] = (0, 1, 2, 3), mirror: tuple[int, ...] = (), match_idle: bool = False, full_despill: bool = False) -> list[dict]:
+    """Keys and normalizes a 4-frame walk strip to match the standing `idle` cell's scale and white balance.
+
+    `match_idle` sizes the frames from the standing cell's pixel height and the guide's walk/stand ratio instead of the
+    raw guide density; the side90/back34 standing cells are height-clamped, so raw guide density would overshoot them.
+    """
     raw = np.asarray(Image.open(path).convert("RGB")).astype(np.float32)
     rgb, alpha = key_green_screen(raw)
-    figures = [split_figures(alpha, 4)[i] for i in frame_order]
-
     gain = np.clip(bright(idle["rgb"], idle["alpha"]) / bright(rgb, alpha), 0.85, 1.15)
     rgb = np.clip(rgb * gain, 0.0, 255.0)
+    if full_despill:
+        rgb = despill_all(rgb)
 
-    if guide_walk and len(guide_walk.get("frames", [])) == 4:
+    sources = []
+    for i, (mask, box) in enumerate(split_figures(alpha, 4)):
+        if i in mirror:
+            sources.append((*mirror_in_column(rgb, alpha, mask, box), box))
+        else:
+            sources.append((rgb, alpha, mask, box))
+    figures = [sources[i] for i in frame_order]
+
+    if guide_walk and len(guide_walk.get("frames", [])) == 4 and match_idle:
         g_heights = [f["height_px"] for f in guide_walk["frames"]]
-        s_heights = [box[3] - box[1] + 1 for _, box in figures]
+        s_heights = [box[3] - box[1] + 1 for *_, box in figures]
+        idle_px = idle["bottom"] - idle["top"] + 1
+        scale = idle_px * (sum(g_heights) / len(g_heights) / guide_idle_h) / (sum(s_heights) / len(s_heights))
+    elif guide_walk and len(guide_walk.get("frames", [])) == 4:
+        g_heights = [f["height_px"] for f in guide_walk["frames"]]
+        s_heights = [box[3] - box[1] + 1 for *_, box in figures]
         scale = (sum(g_heights) / sum(s_heights)) * target_scale_from_guide
     else:
         idle_h = idle["bottom"] - idle["top"] + 1
-        stand_h = min(box[3] - box[1] + 1 for _, box in figures)
+        stand_h = min(box[3] - box[1] + 1 for *_, box in figures)
         scale = idle_h / stand_h
 
     idle_h = idle["bottom"] - idle["top"] + 1
     offset = head_centre(idle["alpha"], idle["top"], idle["bottom"]) - idle["anchor"]
     cells = []
-    for mask, box in figures:
-        s_rgb, s_alpha = resize_figure(rgb, alpha, mask, box, scale)
+    for f_rgb, f_alpha, mask, box in figures:
+        s_rgb, s_alpha = resize_figure(f_rgb, f_alpha, mask, box, scale)
         ys, _ = np.nonzero(s_alpha > 0.4)
         top = int(ys.min())
         ground = top + idle_h - 1
@@ -318,29 +382,30 @@ def process_walk_strip(path: str, idle: dict, guide_walk: dict | None, guide_idl
 
 
 def walk_rows(char_dir: str, char_id: str, idle_cells: list[dict], guides: dict, target_scale_from_guide: float) -> list[list[dict]]:
-    """Returns 4 walk rows if any `walk-{front,side,back}` strip exists, otherwise empty."""
-    paths = {v: find_asset(char_dir, f"walk-{v}") for v in WALK_VIEWS}
+    """Returns 4 walk rows if any `walk-*` strip exists, otherwise empty."""
+    spec = WALK_SPEC_5 if len(idle_cells) == 5 else WALK_SPEC_3
+    paths = {walk_name: find_asset(char_dir, f"walk-{walk_name}") for walk_name, _ in spec}
     if not any(paths.values()):
         return []
 
     guide_walks = guides.get("walks", {}).get(char_id, {})
     guide_views = guides["characters"][char_id]["views"]
-    guide_view_names = ("front", "three_quarter", "back")
 
     columns = []
-    for idx, view in enumerate(WALK_VIEWS):
-        if paths[view]:
-            g_idle_h = guide_views[guide_view_names[idx]]["height_px"]
-            order = WALK_FRAME_ORDER.get((char_id, view), (0, 1, 2, 3))
-            columns.append(process_walk_strip(paths[view], idle_cells[idx], guide_walks.get(view), g_idle_h, target_scale_from_guide, order))
-        elif view == "back":
+    for idx, (walk_name, guide_view) in enumerate(spec):
+        if paths[walk_name]:
+            g_idle_h = guide_views[guide_view]["height_px"]
+            order = WALK_FRAME_ORDER.get((char_id, walk_name), (0, 1, 2, 3))
+            mirror = WALK_FRAME_MIRROR.get((char_id, walk_name), ())
+            columns.append(process_walk_strip(paths[walk_name], idle_cells[idx], guide_walks.get(walk_name), g_idle_h, target_scale_from_guide, order, mirror, walk_name in ("side90", "back34"), char_id in FULL_DESPILL))
+        elif walk_name == "back":
             columns.append([step_back(idle_cells[idx], 0), idle_cells[idx], step_back(idle_cells[idx], 1), idle_cells[idx]])
         else:
             columns.append([idle_cells[idx]] * 4)
     return [list(row) for row in zip(*columns)]
 
 
-def render_blue_preview(atlas_u8: np.ndarray, rows_count: int, cell_w: int, cell_h: int, baseline_offset_y: int) -> Image.Image:
+def render_blue_preview(atlas_u8: np.ndarray, cols_count: int, rows_count: int, cell_w: int, cell_h: int, baseline_offset_y: int) -> Image.Image:
     """Composites atlas onto #2855A8 blue with a thin red baseline line, cell grid, and anchor center lines."""
     h, w, _ = atlas_u8.shape
     bg = np.zeros((h, w, 3), dtype=np.float32)
@@ -351,10 +416,10 @@ def render_blue_preview(atlas_u8: np.ndarray, rows_count: int, cell_w: int, cell
     img = Image.fromarray(np.clip(comp + 0.5, 0, 255).astype(np.uint8), "RGB")
     draw = ImageDraw.Draw(img)
 
-    for c in range(1, 3):
+    for c in range(1, cols_count):
         x = c * cell_w
         draw.line([(x, 0), (x, h - 1)], fill=GRID_RGB, width=1)
-    for c in range(3):
+    for c in range(cols_count):
         cx = c * cell_w + cell_w // 2
         draw.line([(cx, 0), (cx, h - 1)], fill=ANCHOR_RGB, width=1)
     for r in range(rows_count):
@@ -398,6 +463,8 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
 
     raw = np.asarray(Image.open(sheet_path).convert("RGB")).astype(np.float32)
     rgb, alpha = key_green_screen(raw)
+    if char_id in FULL_DESPILL:
+        rgb = despill_all(rgb)
     figures = split_figures(alpha, 3)
 
     guide_heights = [char_guide["views"][v]["height_px"] for v in GUIDE_VIEWS]
@@ -405,11 +472,56 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
     sheet_to_guide = sum(guide_heights) / sum(sheet_heights)
     scale = sheet_to_guide * target_scale_from_guide
 
+    extra_path = find_asset(char_dir, f"{char_id}-extra")
+    cols = 5 if extra_path else 3
+    rgb_ex = alpha_ex = None
+    figures_ex: list[tuple[np.ndarray, tuple[int, int, int, int]]] = []
+    extra_scales: list[float] = []
+    if extra_path:
+        raw_ex = np.asarray(Image.open(extra_path).convert("RGB")).astype(np.float32)
+        rgb_ex, alpha_ex = key_green_screen(raw_ex)
+        figures_ex = split_figures(alpha_ex, 2)
+        if char_id in EXTRA_MIRROR:
+            mirrored = []
+            for mask, box in figures_ex:
+                rgb_ex, alpha_ex, mask = mirror_in_column(rgb_ex, alpha_ex, mask, box)
+                mirrored.append((mask, box))
+            figures_ex = mirrored
+        base_gh_mean = sum(guide_heights) / len(guide_heights)
+        base_target_mean = (sum(sheet_heights) / len(sheet_heights)) * scale
+        extra_scales = []
+        for vname, (_, box) in zip(("side90", "back34"), figures_ex):
+            rel = char_guide["views"][vname]["height_px"] / base_gh_mean
+            # Clamp extra-view height ratio against base views so 3D ear/foot/tail depth foreshortening
+            # in side90/back34 guides never inflates the character's head/body scale or camera auto-zoom.
+            target_h = base_target_mean * float(np.clip(rel, 0.88, 1.02))
+            extra_scales.append(target_h / (box[3] - box[1] + 1))
+
     def scale_standing(factor: float) -> tuple[list[list[dict]], int, int, int, int]:
-        idle = []
+        base_idle = []
         for mask, box in figures:
             s_rgb, s_alpha = resize_figure(rgb, alpha, mask, box, factor)
-            idle.append(measure_cell(s_rgb, s_alpha))
+            base_idle.append(measure_cell(s_rgb, s_alpha))
+
+        if extra_path and rgb_ex is not None and alpha_ex is not None:
+            gain_ex = np.clip(
+                bright(base_idle[0]["rgb"], base_idle[0]["alpha"]) / np.maximum(bright(rgb_ex, alpha_ex), 1.0),
+                0.85,
+                1.15,
+            )
+            rgb_ex_matched = np.clip(rgb_ex * gain_ex, 0.0, 255.0)
+            if char_id in FULL_DESPILL:
+                rgb_ex_matched = despill_all(rgb_ex_matched)
+            cap_ratio = factor / scale
+            extra_idle = []
+            for (mask, box), ex_scale in zip(figures_ex, extra_scales):
+                s_rgb, s_alpha = resize_figure(rgb_ex_matched, alpha_ex, mask, box, ex_scale * cap_ratio)
+                extra_idle.append(measure_cell(s_rgb, s_alpha))
+            # Col order: front, front34, side90, back34, back
+            idle = [base_idle[0], base_idle[1], extra_idle[0], extra_idle[1], base_idle[2]]
+        else:
+            idle = base_idle
+
         rows = [idle] + walk_rows(char_dir, char_id, idle, guides, target_scale_from_guide * (factor / scale))
         every = [c for row in rows for c in row]
         half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in every)
@@ -426,7 +538,7 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
         effective_ppu = TARGET_PX_PER_UNIT * cap
         rows, cell_w, cell_h, above, below = scale_standing(scale * cap)
 
-    atlas = np.zeros((cell_h * len(rows), cell_w * 3, 4), np.float32)
+    atlas = np.zeros((cell_h * len(rows), cell_w * cols, 4), np.float32)
     for r, row in enumerate(rows):
         for i, c in enumerate(row):
             hgt = c["bottom"] - c["top"] + 1
@@ -447,18 +559,19 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
     preview_img = None
     if preview_dir:
         os.makedirs(preview_dir, exist_ok=True)
-        preview_img = render_blue_preview(atlas_u8, len(rows), cell_w, cell_h, PAD + above - 1)
+        preview_img = render_blue_preview(atlas_u8, cols, len(rows), cell_w, cell_h, PAD + above - 1)
         preview_img.save(os.path.join(preview_dir, f"{char_id}-blue.png"), "PNG")
 
     sprite_key = char_guide["sprite_key"]
     key_ts = sprite_key if sprite_key.isidentifier() else f'"{sprite_key}"'
     world_h = (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE * WORLD_SCALE_ADJ.get(char_id, 1.0)
     aspect = cell_w / cell_h
+    cols_ts = f", cols: {cols}" if cols != 3 else ""
     walk_ts = f", walk: {{ sole: {number(below / cell_h, 4)} }}" if len(rows) > 1 else ""
-    ts_row = f'  {key_ts}: {{ file: "{char_id}", height: {number(world_h, 3)}, aspect: {number(aspect, 4)}{walk_ts} }},'
+    ts_row = f'  {key_ts}: {{ file: "{char_id}", height: {number(world_h, 3)}, aspect: {number(aspect, 4)}{cols_ts}{walk_ts} }},'
 
     print(
-        f"{char_id}: scale {scale:.4f} (sheet/guide {sheet_to_guide:.3f}) "
+        f"{char_id}: cols {cols} scale {scale:.4f} (sheet/guide {sheet_to_guide:.3f}) "
         f"cell {cell_w}x{cell_h} rows {len(rows)} atlas {atlas_u8.shape[1]}x{atlas_u8.shape[0]} "
         f"webp {webp_bytes} B -> {webp_path}",
         file=sys.stderr,
@@ -495,6 +608,12 @@ def main() -> None:
         make_contact_sheet(previews).save(os.path.join(preview_dir, "contact-blue.png"), "PNG")
 
     print("\n".join(ts_rows))
+
+    atlases = [os.path.join(args.out_dir, f"{cid}.webp") for cid in guides["characters"]]
+    total = sum(os.path.getsize(p) for p in atlases if os.path.exists(p))
+    print(f"sprite atlases total {total} B (budget {SPRITE_BUDGET_BYTES} B)", file=sys.stderr)
+    if total > SPRITE_BUDGET_BYTES:
+        raise SystemExit(f"Sprite budget exceeded: {total} B > {SPRITE_BUDGET_BYTES} B in {args.out_dir}")
 
 
 if __name__ == "__main__":

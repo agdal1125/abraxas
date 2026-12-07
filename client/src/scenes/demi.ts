@@ -1,11 +1,20 @@
 import * as THREE from "three";
-import { loadSpriteTexture, SpriteFigure } from "./sprite-figure";
+import { loadSpriteTexture, screenSide, SpriteFigure } from "./sprite-figure";
 import type { DemiGesture } from "../core/world/demi-play";
 import type { Vec2 } from "../core/world/types";
 
 export type DemiMode = "hidden" | "follow" | "lead" | "sit" | "gate" | "ending";
 
 const SPARK_LIFE = 1.1;
+// Once caught up and rested, Demi steps to the player's screen side and a little behind, so the white card
+// never stands between the camera (+x+z diagonal) and the player's chest.
+const FLANK_SIDE = .42, FLANK_BACK = .14, REST_BEFORE_FLANK = .35, FLANK_SPEED = .9;
+
+/** Where Demi rests beside a standing player: `side` 1 is screen-right (+x, -z), -1 screen-left. */
+export function flankSpot(player: Vec2, side: 1 | -1): Vec2 {
+  const across = side * FLANK_SIDE * Math.SQRT1_2, back = FLANK_BACK * Math.SQRT1_2;
+  return { x: player.x + across - back, z: player.z - across - back };
+}
 // Faces the fixed village camera, which sits on the +x+z diagonal.
 const CAMERA_YAW = Math.PI / 4;
 
@@ -40,6 +49,9 @@ export class Demi {
   private sparkAge = SPARK_LIFE;
   private seen: Vec2 = { x: 0, z: 0 };
   private following = false;
+  /** Seconds the player has stood still with Demi caught up. */
+  private rest = 0;
+  private flank: Vec2 | null = null;
 
   constructor(position: Vec2) {
     this.object.add(this.figure.object, this.spark);
@@ -50,6 +62,7 @@ export class Demi {
 
   reset(position: Vec2): void {
     this.object.position.set(position.x, 0, position.z); this.last = { ...position }; this.trail = []; this.seen = { ...position }; this.following = false;
+    this.rest = 0; this.flank = null;
   }
 
   // While held the village moves Demi directly, so the follow trail stays out of the way.
@@ -59,7 +72,7 @@ export class Demi {
   }
 
   release(position: Vec2): void {
-    this.held = false; this.gesture = null; this.trail = []; this.last = { ...position }; this.following = false;
+    this.held = false; this.gesture = null; this.trail = []; this.last = { ...position }; this.following = false; this.rest = 0; this.flank = null;
     // End the petting mote at once so it cannot linger over a measurement choice.
     this.sparkAge = SPARK_LIFE; this.spark.visible = false;
   }
@@ -77,13 +90,14 @@ export class Demi {
   setMode(mode: DemiMode, position: Vec2): void {
     if (mode === this.mode) return;
     this.mode = mode; this.object.visible = mode !== "hidden";
-    this.trail = []; this.last = { ...position }; this.following = false;
+    this.trail = []; this.last = { ...position }; this.following = false; this.rest = 0; this.flank = null;
   }
 
-  update(position: Vec2, dt: number): void {
+  /** `clear` says whether Demi can walk straight between two points; without it any flank spot is taken. */
+  update(position: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean): void {
     this.time += dt;
     this.updateSpark(dt);
-    this.step(position, dt);
+    this.step(position, dt, clear);
     // Walks whenever it moved since the last frame, whoever moved it (following here, or the village leading it).
     const at = this.object.position, moved = Math.hypot(at.x - this.seen.x, at.z - this.seen.z) > 1e-4;
     this.seen = { x: at.x, z: at.z };
@@ -91,19 +105,28 @@ export class Demi {
     if (this.mode !== "hidden") this.figure.update(dt);
   }
 
-  private step(position: Vec2, dt: number): void {
+  private step(position: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean): void {
     if (this.gesture) { this.perform(this.gesture, dt); return; }
     this.settle(dt);
-    if (this.mode !== "follow" || this.held) { this.following = false; return; }
+    if (this.mode !== "follow" || this.held) { this.following = false; this.rest = 0; this.flank = null; return; }
     const distance = Math.hypot(position.x - this.last.x, position.z - this.last.z);
     if (distance > 2) { this.reset(position); return; }
-    if (distance > .025) { this.trail.push({ ...position }); this.last = { ...position }; }
+    const walking = distance > .025;
+    if (walking) { this.trail.push({ ...position }); this.last = { ...position }; this.rest = 0; this.flank = null; }
+    if (this.chase(position, dt)) { this.rest = 0; return; }
+    if (walking) return;
+    this.rest += dt;
+    if (this.rest >= REST_BEFORE_FLANK) this.stepAside(position, dt, clear);
+  }
+
+  /** Follows the recorded trail with hysteresis (starts beyond 0.50, stops within 0.36); true while moving. */
+  private chase(position: Vec2, dt: number): boolean {
     const dist = Math.hypot(position.x - this.object.position.x, position.z - this.object.position.z);
-    if (this.trail.length < 2) { this.following = false; return; }
+    if (this.trail.length < 2) { this.following = false; return false; }
     if (this.following) {
-      if (dist <= .36) { this.following = false; return; }
+      if (dist <= .36) { this.following = false; return false; }
     } else {
-      if (dist < .50) return;
+      if (dist < .50) return false;
       this.following = true;
     }
     let remaining = dt * 1.4;
@@ -117,6 +140,27 @@ export class Demi {
       remaining -= step;
       if (step === length) this.trail.shift();
     }
+    return true;
+  }
+
+  /**
+   * Walks to the flank spot on the side of the screen Demi is already on, or the other side when that one is
+   * blocked, then turns to the player. With neither side clear it stays where it is.
+   */
+  private stepAside(player: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean): void {
+    const at = this.object.position;
+    if (!this.flank) {
+      const side: 1 | -1 = screenSide(at.x - player.x, at.z - player.z) < 0 ? -1 : 1;
+      const here = { x: at.x, z: at.z };
+      this.flank = [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)].find(spot => !clear || clear(here, spot)) ?? here;
+      // The old trail leads back to where Demi caught up; a new walk starts from the player's next steps.
+      this.trail = [];
+    }
+    const dx = this.flank.x - at.x, dz = this.flank.z - at.z, length = Math.hypot(dx, dz);
+    if (length < .01) { this.face(player); return; }
+    const step = Math.min(length, dt * FLANK_SPEED);
+    at.x += dx / length * step; at.z += dz / length * step;
+    this.object.rotation.y = Math.atan2(dx, dz);
   }
 
   // Gestures ease back out once they end.
