@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 42363,
-    "totalBytes": 512952,
-    "totalKiB": 500.93
+    "totalTriangles": 42351,
+    "totalBytes": 509452,
+    "totalKiB": 497.51
   },
   "assets": {
     "entrance-house": {
@@ -282,8 +282,8 @@
           "halfZ": 0.7
         }
       ],
-      "triangles": 2668,
-      "bytes": 25380,
+      "triangles": 2664,
+      "bytes": 25500,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -844,7 +844,7 @@
         }
       ],
       "triangles": 2780,
-      "bytes": 27156,
+      "bytes": 27204,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -1494,8 +1494,8 @@
           "halfZ": 0.65
         }
       ],
-      "triangles": 2732,
-      "bytes": 28176,
+      "triangles": 2724,
+      "bytes": 24508,
       "maxTriangles": 4000,
       "maxBytes": 184320,
       "bounds": {

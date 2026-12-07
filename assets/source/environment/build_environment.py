@@ -1072,7 +1072,7 @@ def t032_temple_column(pb: PartBuilder, x, y, base_z, height, radius=0.066):
 
 
 def t032_pediment(pb: PartBuilder, y_front, width, depth, base_z, peak_h, recess=0.052):
-    # Triangular temple pediment facing -Y with recessed indigo tympanum and celestial ring relief.
+    # Triangular temple pediment facing -Y with recessed indigo tympanum and oversized celestial ring relief.
     hw = width * 0.5
     peak_z = base_z + peak_h
     y_tymp = y_front + recess
@@ -1095,16 +1095,15 @@ def t032_pediment(pb: PartBuilder, y_front, width, depth, base_z, peak_h, recess
         cz = base_z + peak_h * 0.5 + 0.012
         box(pb, (slope_len, depth + 0.02, 0.044), (cx, m_y - 0.008, cz), PALETTE["cream"], rot=(0.0, sx * slope_ang, 0.0))
         box(pb, (slope_len + 0.02, depth + 0.03, 0.020), (cx, m_y - 0.012, cz + 0.028), PALETTE["shell_gold"], rot=(0.0, sx * slope_ang, 0.0))
-    # Apex finial stud on pediment peak
-    gem(pb, 0.038, 0.075, (0.0, y_front + 0.02, peak_z + 0.046), PALETTE["gold"], n=4)
-    # Celestial ring relief set inside the recessed tympanum
-    cz = base_z + peak_h * 0.42
-    ry_relief = y_tymp - 0.016
-    pb.add_ring(0.088, 0.024, 0.024, (0.0, ry_relief, cz), PALETTE["shell_gold"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.0))
-    pb.add_ring(0.056, 0.018, 0.022, (0.0, ry_relief - 0.004, cz), PALETTE["gold"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.35))
-    orb(pb, 0.030, (0.0, ry_relief - 0.004, cz), PALETTE["gold_light"])
+    # Bold oversized celestial ring emblem (outer radius 0.152 >= 0.14, bar thickness 0.036 >= 0.03)
+    # seated proudly across the recessed indigo tympanum and crowning the pediment apex
+    cz = base_z + peak_h * 0.58
+    ry_relief = y_front + 0.018
+    pb.add_ring(0.134, 0.036, 0.036, (0.0, ry_relief, cz), PALETTE["gold_light"], vertices=10, rot_euler=(math.pi * 0.5, 0.0, 0.0))
+    pb.add_ring(0.082, 0.032, 0.032, (0.0, ry_relief - 0.004, cz), PALETTE["gold"], vertices=8, rot_euler=(math.pi * 0.5, 0.0, 0.42))
+    orb(pb, 0.040, (0.0, ry_relief - 0.006, cz), PALETTE["gold_light"])
     for sx in (-1, 1):
-        box(pb, (0.24, 0.022, 0.024), (sx * 0.215, ry_relief, cz - 0.012), PALETTE["gold"])
+        box(pb, (0.24, 0.028, 0.030), (sx * 0.275, y_tymp - 0.018, base_z + peak_h * 0.36), PALETTE["gold"])
 
 
 def t032_crescent_window(pb: PartBuilder, center, yaw, radius, depth, frame_tone, back_tone, pane_tone, crescent_tone, mullion_tone, sill_tone=None):
@@ -1141,8 +1140,8 @@ def t032_crescent_window(pb: PartBuilder, center, yaw, radius, depth, frame_tone
         box(pb, (depth * 1.05, radius * 2.35, 0.034), (cx + nx * (depth * 0.48), cy + ny * (depth * 0.48), cz - radius - 0.024), sill_tone, rot=(0.0, 0.0, yaw))
 
 
-def t032_dome_slit(pb: PartBuilder, base, rx, ry, height, crown, azimuth, slit_width=0.12, rib_width=0.038, rib_proud=0.036, levels=6):
-    # Flush observatory slit (ink) flanked by proud bronze_light shutter ribs hugging the dome ellipsoid.
+def t032_dome_slit(pb: PartBuilder, base, rx, ry, height, crown, azimuth, slit_width=0.175, rib_width=0.048, rib_proud=0.048, levels=6):
+    # Flush wide observatory slit (ink) flanked by bright, proud gold shutter ribs hugging the dome ellipsoid.
     bx, by, bz = base
     limit = math.acos(crown)
     ux, uy = math.cos(azimuth), math.sin(azimuth)
@@ -1165,8 +1164,8 @@ def t032_dome_slit(pb: PartBuilder, base, rx, ry, height, crown, azimuth, slit_w
             nr_z = sa / max(0.15, height)
             n_len = math.sqrt(nr_x * nr_x + nr_y * nr_y + nr_z * nr_z)
             nx_s, ny_s, nz_s = nr_x / n_len, nr_y / n_len, nr_z / n_len
-            # Scale lateral width gently near apex so strips meet cleanly at the crown cap
-            w_scale = max(0.45, min(1.0, ca / 0.35))
+            # Keep slit and ribs wide and bold up toward the crown so they read clearly at 740x360
+            w_scale = max(0.62, min(1.0, ca / 0.30))
             ls0, ls1 = s0 * w_scale, s1 * w_scale
             rings.append([
                 (px + tx * ls0 - nx_s * embed_in, py + ty * ls0 - ny_s * embed_in, pz - nz_s * embed_in),
@@ -1177,9 +1176,9 @@ def t032_dome_slit(pb: PartBuilder, base, rx, ry, height, crown, azimuth, slit_w
         pb.add_loft(rings, tone)
 
     hw = slit_width * 0.5
-    strip_loft(-hw, hw, 0.025, 0.014, PALETTE["ink"])
-    strip_loft(-hw - rib_width, -hw + 0.004, 0.022, rib_proud, PALETTE["bronze_light"])
-    strip_loft(hw - 0.004, hw + rib_width, 0.022, rib_proud, PALETTE["bronze_light"])
+    strip_loft(-hw, hw, 0.025, 0.012, PALETTE["ink"])
+    strip_loft(-hw - rib_width, -hw + 0.004, 0.024, rib_proud, PALETTE["gold"])
+    strip_loft(hw - 0.004, hw + rib_width, 0.024, rib_proud, PALETTE["gold"])
 
 
 def t032_eave_arch(pb: PartBuilder, p0, p1, top_z, drop, thickness, tone, trim_tone=None, segments=6):
@@ -1451,7 +1450,7 @@ def build_plaza_hall(pb: PartBuilder):
     box(pb, (1.68, 1.38, 0.048), (0.0, -0.01, 0.818), PALETTE["cream_warm"])
     box(pb, (1.76, 1.46, 0.040), (0.0, -0.01, 0.862), PALETTE["cream_shadow"])
     box(pb, (1.72, 1.42, 0.022), (0.0, -0.01, 0.892), PALETTE["shell_gold"])
-    t032_pediment(pb, -0.71, 1.64, 0.20, 0.898, 0.210, recess=0.054)
+    t032_pediment(pb, -0.71, 1.64, 0.20, 0.892, 0.270, recess=0.054)
 
     # 5. Signature indigo constellation disc roof & bold inlaid gold constellation (preserved identity)
     disc_y = 0.05
@@ -1784,9 +1783,9 @@ def build_library(pb: PartBuilder):
     pb.add_ring(0.645, 0.032, 0.024, (0.0, 0.0, 0.925), PALETTE["bronze_light"], vertices=10, scale_xy=(1.0, 0.86))
     pb.add_ring(0.635, 0.032, 0.024, (0.0, 0.0, 1.045), PALETTE["bronze_light"], vertices=10, scale_xy=(1.0, 0.86))
     dome(pb, (0.0, 0.0, 1.05), 0.615, 0.53, 0.66, (PALETTE["ink"], PALETTE["indigo"], PALETTE["indigo"], PALETTE["indigo_light"]), n=10, levels=4, crown=0.12)
-    # Flush viewing slit (width 0.12) descending straight down the front (-Y) face so telescope breaks the 45-deg silhouette
+    # Wide flush viewing slit (width 0.175 ink) flanked by bright 0.048-proud gold shutter ribs
     slit_az = math.radians(-90.0)
-    t032_dome_slit(pb, (0.0, 0.0, 1.05), 0.615, 0.53, 0.66, 0.12, slit_az, slit_width=0.12, rib_width=0.038, rib_proud=0.036, levels=5)
+    t032_dome_slit(pb, (0.0, 0.0, 1.05), 0.615, 0.53, 0.66, 0.12, slit_az, slit_width=0.175, rib_width=0.048, rib_proud=0.048, levels=5)
     # Cross meridian bronze rib across +-X dome flanks
     arc_band(pb, (0.0, 0.0, 1.05), 0.595, 0.034, 0.038, math.radians(10), math.radians(170), PALETTE["bronze"], n=8, squash=0.655 / 0.595, plane="XZ")
     # Brass telescope emerging boldly out of the dark viewing slit (r=0.058..0.088, breaks upper-left oblique silhouette, within bounds)
@@ -1895,40 +1894,59 @@ def build_lake_pavilion(pb: PartBuilder):
     t032_arched_balustrade(pb, (-cx + 0.05, cy), (-0.05, cy), 0.15, 0.27, 1, PALETTE["cream_warm"], PALETTE["teal_dark"], PALETTE["cream_shadow"])
     t032_arched_balustrade(pb, (0.05, cy), (cx - 0.05, cy), 0.15, 0.27, 1, PALETTE["cream_warm"], PALETTE["teal_dark"], PALETTE["cream_shadow"])
 
-    # 4. Fascia band (vertical side trim only) + sloped teal roof skirt covering the entire eave deck (x +-0.80, y +-0.70)
+    # 4. Fascia band (vertical side trim only) + unified 4-tier overlapping hipped teal scale roof (x +-0.80, y +-0.70)
     box(pb, (1.44, 1.24, 0.034), (0.0, 0.0, 0.837), PALETTE["cream_shadow"])
     box(pb, (1.56, 1.36, 0.044), (0.0, 0.0, 0.876), PALETTE["cream_shadow"])
     box(pb, (1.58, 1.38, 0.018), (0.0, 0.0, 0.904), PALETTE["shell_gold"])
-    # Low four-sided sloped teal skirt (24 deg pitch) rising from fascia edge into the teal scale dome
-    pb.add_loft(
-        [rect_points(0.0, 0.0, 0.902, 0.775, 0.675), rect_points(0.0, 0.0, 1.035, 0.48, 0.42)],
-        PALETTE["teal_dark"],
-    )
-    # Flush corner hip and eave scales bridging the rectangular teal skirt into the circular scale dome
     for sx in (-1, 1):
         for sy in (-1, 1):
-            hip_ang = math.atan2(sy * 0.675, sx * 0.775)
-            box(pb, (0.28, 0.25, 0.024), (sx * 0.585, sy * 0.505, 0.962), PALETTE["teal_muted"], rot=(0.0, 0.41, hip_ang))
             t032_hanging_lantern(pb, sx * 0.705, sy * 0.605, 0.855, PALETTE["star_blue_light"])
             # Golden corner eave ornament perched on the skirt corners (inside +-0.80, +-0.70)
             gem(pb, 0.034, 0.068, (sx * 0.755, sy * 0.655, 0.938), PALETTE["gold"], n=4)
-    for sx, ang in ((-1, math.pi), (1, 0.0)):
-        box(pb, (0.22, 0.34, 0.024), (sx * 0.635, 0.0, 0.960), PALETTE["teal"], rot=(0.0, 0.42, ang))
-    for sy, ang in ((-1, -math.pi * 0.5), (1, math.pi * 0.5)):
-        box(pb, (0.20, 0.38, 0.024), (0.0, sy * 0.550, 0.960), PALETTE["teal"], rot=(0.0, 0.42, ang))
 
-    # 5. Signature teal scale roof (sized cleanly inside x +-0.79, y +-0.69) + crown finial at z=1.40
-    cyl(pb, 0.72, 0.36, 0.20, (0.0, 0.0, 1.040), PALETTE["teal_dark"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.875))
-    cyl(pb, 0.38, 0.06, 0.17, (0.0, 0.0, 1.220), PALETTE["teal_muted"], n=8, rot=(0.0, 0.0, math.pi * 0.125), sxy=(1.0, 0.875))
-    scales = (PALETTE["teal_dark"], PALETTE["teal_muted"], PALETTE["teal"], PALETTE["teal_muted"], PALETTE["teal_light"])
-    for ring, (radius, z, length, width, count, slope) in enumerate((
-        (0.615, 1.005, 0.23, 0.26, 14, 0.48),
-        (0.430, 1.115, 0.24, 0.24, 10, 0.50),
-        (0.215, 1.228, 0.26, 0.17, 7, 0.54),
-    )):
-        for index in range(count):
-            angle = (index + ring * 0.5) * math.tau / count
-            box(pb, (length, width, 0.024), (math.cos(angle) * radius, math.sin(angle) * radius * 0.875, z), scales[(index * 2 + ring) % 5], rot=(0.0, slope, angle))
+    # 5. Unified 4-tier overlapping hipped teal scale roof: 1 pure color per tier (teal_dark -> teal_muted -> teal -> teal_light),
+    #    uniform slope and uniform spacing per tier, each upper tier overlapping slightly over the tier below (top z=1.40)
+    roof_tiers = (
+        # (z_bot, z_top, hx_bot, hx_top, count_x, count_y, tone)
+        (0.902, 1.018, 0.775, 0.585, 4, 3, PALETTE["teal_dark"]),
+        (0.996, 1.116, 0.618, 0.425, 3, 2, PALETTE["teal_muted"]),
+        (1.094, 1.214, 0.455, 0.262, 2, 2, PALETTE["teal"]),
+        (1.192, 1.308, 0.292, 0.088, 1, 1, PALETTE["teal_light"]),
+    )
+    aspect_y = 0.675 / 0.775
+    for z0, z1, hx0, hx1, nx_tiles, ny_tiles, tone in roof_tiers:
+        hy0, hy1 = hx0 * aspect_y, hx1 * aspect_y
+        # Solid hipped tier backing (each upper tier starts 0.022 below previous top and overhangs cleanly)
+        pb.add_loft([rect_points(0.0, 0.0, z0, hx0, hy0), rect_points(0.0, 0.0, z1, hx1, hy1)], tone)
+        # Uniform-slope, uniformly spaced overlapping scale tiles arrayed on all 4 sloped faces
+        dz = z1 - z0
+        run_x = hx0 - hx1
+        run_y = hy0 - hy1
+        slope_x = math.atan2(dz, run_x)
+        slope_y = math.atan2(dz, run_y)
+        len_x = math.hypot(run_x, dz) * 0.96
+        len_y = math.hypot(run_y, dz) * 0.96
+        z_mid = (z0 + z1) * 0.5 + 0.010
+        x_mid = (hx0 + hx1) * 0.5
+        y_mid = (hy0 + hy1) * 0.5
+        # Front (-Y) and Back (+Y) faces
+        span_x = (hx0 + hx1) * 0.88
+        tile_w_x = (span_x / nx_tiles) * 0.90
+        for sy in (-1, 1):
+            for i in range(nx_tiles):
+                tx = -span_x * 0.5 + (i + 0.5) * (span_x / nx_tiles)
+                box(pb, (tile_w_x, len_y, 0.024), (tx, sy * y_mid, z_mid), tone, rot=(-sy * slope_y, 0.0, 0.0))
+        # Left (-X) and Right (+X) faces
+        span_y = (hy0 + hy1) * 0.88
+        tile_w_y = (span_y / ny_tiles) * 0.90
+        for sx in (-1, 1):
+            for i in range(ny_tiles):
+                ty = -span_y * 0.5 + (i + 0.5) * (span_y / ny_tiles)
+                box(pb, (len_x, tile_w_y, 0.024), (sx * x_mid, ty, z_mid), tone, rot=(0.0, sx * slope_x, 0.0))
+    # 4 crisp corner hip ridges tying all 4 tiers into one cohesive pavilion roof
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            t032_bar_between(pb, (sx * 0.745, sy * 0.648, 0.916), (sx * 0.095, sy * 0.083, 1.305), 0.036, PALETTE["teal_dark"])
     # Finial crown reaching exact top z=1.40
     cyl(pb, 0.11, 0.075, 0.036, (0.0, 0.0, 1.308), PALETTE["bronze_dark"], n=8)
     cyl(pb, 0.072, 0.048, 0.026, (0.0, 0.0, 1.335), PALETTE["shell_gold"], n=6)
