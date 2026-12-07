@@ -420,92 +420,333 @@ class PartBuilder:
         return obj
 
 
+# --- T031 flower helpers ---
+
+def t031_add_loft(pb: PartBuilder, rings, color_hex: str, cap_bottom: bool = True, cap_top: bool = True, shade_gradient: float = 0.08):
+    """Creates a flat-shaded solid loft from rings of equal vertex count."""
+    bm = bmesh.new()
+    bm_rings = [[bm.verts.new(p) for p in ring] for ring in rings]
+    n = len(bm_rings[0])
+    for r_idx in range(len(bm_rings) - 1):
+        r0 = bm_rings[r_idx]
+        r1 = bm_rings[r_idx + 1]
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
+    if cap_bottom and n >= 3:
+        bm.faces.new(list(reversed(bm_rings[0])))
+    if cap_top and n >= 3:
+        bm.faces.new(bm_rings[-1])
+    pb._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=shade_gradient)
+
+
+def t031_add_curved_stem(pb: PartBuilder, base_xy, top_xy, height: float, r_bot: float, r_top: float, color_hex: str, bow: float = 0.014, segments: int = 2):
+    """
+    Builds a 4-sided tapered stem rising from z=0 to z=height with a gentle outward arch.
+    Bottom ring sits flush on z=0. Returns the mid-stem (x, y, z) point.
+    """
+    bx, by = base_xy
+    tx, ty = top_xy
+    dx = tx - bx
+    dy = ty - by
+    horiz = math.hypot(dx, dy)
+    ux, uy = (dx / horiz, dy / horiz) if horiz > 1e-5 else (1.0, 0.0)
+    azim = math.atan2(uy, ux)
+
+    rings = []
+    mid_pt = ((bx + tx) * 0.5, (by + ty) * 0.5, height * 0.5)
+    for s in range(segments + 1):
+        t = s / float(segments)
+        # Smooth outward arch (stronger bow near mid-stem)
+        arc = math.sin(math.pi * t) * bow
+        cx = bx + dx * t + ux * arc
+        cy = by + dy * t + uy * arc
+        cz = height * t
+        rad = r_bot + (r_top - r_bot) * t
+        if s == 1 and segments == 2:
+            mid_pt = (cx, cy, cz)
+
+        ring = []
+        for k in range(4):
+            ang = azim + math.pi * 0.25 + k * (math.pi * 0.5)
+            ring.append((cx + math.cos(ang) * rad, cy + math.sin(ang) * rad, cz))
+        rings.append(ring)
+
+    t031_add_loft(pb, rings, color_hex, cap_bottom=True, cap_top=True, shade_gradient=0.08)
+    return mid_pt
+
+
+def t031_add_cupped_petal(pb: PartBuilder, length: float, width: float, cup_height: float, thickness: float, origin: Vector, rot_mat, color_hex: str):
+    """
+    Builds a solid 8-triangle spoon-cupped star petal curving upward from base to tip.
+    Concave inner trough (4 tris) contrasts clearly against keeled outer cup wall (4 tris).
+    """
+    bm = bmesh.new()
+    v_base = bm.verts.new((0.0, 0.0, 0.0))
+    v_l = bm.verts.new((length * 0.48, -width * 0.50, cup_height * 0.44))
+    v_r = bm.verts.new((length * 0.48, width * 0.50, cup_height * 0.44))
+    v_mid_in = bm.verts.new((length * 0.48, 0.0, cup_height * 0.28))
+    v_keel = bm.verts.new((length * 0.48, 0.0, cup_height * 0.28 - thickness))
+    v_tip = bm.verts.new((length * 0.90, 0.0, cup_height))
+
+    # Inner cupped surface (4 tris)
+    bm.faces.new((v_base, v_mid_in, v_l))
+    bm.faces.new((v_base, v_r, v_mid_in))
+    bm.faces.new((v_l, v_mid_in, v_tip))
+    bm.faces.new((v_mid_in, v_r, v_tip))
+    # Outer keeled cup wall (4 tris)
+    bm.faces.new((v_base, v_l, v_keel))
+    bm.faces.new((v_base, v_keel, v_r))
+    bm.faces.new((v_l, v_tip, v_keel))
+    bm.faces.new((v_keel, v_tip, v_r))
+
+    for v in bm.verts:
+        v.co = origin + (rot_mat @ v.co)
+
+    pb._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=0.06)
+
+
+def t031_add_cupped_flower_head(pb: PartBuilder, center, radius: float, tilt_rad: float, tilt_azim: float, yaw_offset: float, petal_color: str, center_color: str):
+    """
+    Builds a 5-petal cupped star blossom tilted toward tilt_azim by tilt_rad,
+    with a 5-sided center nestled inside the cup bowl (5*8 + 16 = 56 tris).
+    """
+    head_origin = Vector(center)
+    head_euler = Euler((0.0, tilt_rad, tilt_azim), 'XYZ')
+    rot_head = head_euler.to_matrix()
+
+    petal_len = radius * 0.96
+    petal_w = radius * 0.88
+    cup_h = radius * 0.60
+    petal_thick = radius * 0.23
+
+    for i in range(5):
+        angle = yaw_offset + (2.0 * math.pi * i) / 5.0
+        rot_petal = rot_head @ Euler((0.0, 0.0, angle), 'XYZ').to_matrix()
+        local_offset = rot_head @ Vector((math.cos(angle) * radius * 0.04, math.sin(angle) * radius * 0.04, 0.0))
+        t031_add_cupped_petal(
+            pb,
+            length=petal_len,
+            width=petal_w,
+            cup_height=cup_h,
+            thickness=petal_thick,
+            origin=head_origin + local_offset,
+            rot_mat=rot_petal,
+            color_hex=petal_color,
+        )
+
+    # Golden center nestled inside the petal cup
+    btn_offset = rot_head @ Vector((0.0, 0.0, radius * 0.21))
+    pb.add_cylinder(
+        radius_bottom=radius * 0.30,
+        radius_top=radius * 0.24,
+        depth=radius * 0.28,
+        center=head_origin + btn_offset,
+        color_hex=center_color,
+        vertices=5,
+        rot_euler=head_euler,
+        bevel=0.0,
+        segments=0,
+        smooth=False,
+    )
+
+
+def t031_add_flower_bud(pb: PartBuilder, base_pos, length: float, radius: float, tilt_rad: float, tilt_azim: float, petal_color: str):
+    """Builds a 5-sided closed teardrop star-flower bud (18 tris)."""
+    origin = Vector(base_pos)
+    rot_mat = Euler((0.0, tilt_rad, tilt_azim), 'XYZ').to_matrix()
+
+    bm = bmesh.new()
+    base_ring = []
+    belly_ring = []
+    for i in range(5):
+        a0 = (2.0 * math.pi * i) / 5.0
+        a1 = a0 + 0.14
+        base_ring.append(bm.verts.new((math.cos(a0) * radius * 0.44, math.sin(a0) * radius * 0.44, 0.0)))
+        belly_ring.append(bm.verts.new((math.cos(a1) * radius, math.sin(a1) * radius, length * 0.44)))
+    v_tip = bm.verts.new((0.0, 0.0, length))
+
+    bm.faces.new(list(reversed(base_ring)))
+    for i in range(5):
+        j = (i + 1) % 5
+        bm.faces.new((base_ring[i], base_ring[j], belly_ring[j], belly_ring[i]))
+        bm.faces.new((belly_ring[i], belly_ring[j], v_tip))
+
+    for v in bm.verts:
+        v.co = origin + (rot_mat @ v.co)
+
+    pb._finalize_part_mesh(bm, petal_color, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=0.08)
+
+
+def t031_add_rising_leaf(pb: PartBuilder, origin, azim: float, rise_angle: float, length: float, width: float, thickness: float, color_hex: str, arch_drop: float = 0.26):
+    """
+    Builds a solid 6-triangle arching lanceolate leaf rising at rise_angle (30-55 deg)
+    from origin along azim, curving gently outward toward the tip.
+    """
+    orig = Vector(origin)
+    rot_z = Euler((0.0, 0.0, azim), 'XYZ').to_matrix()
+
+    # Midpoint rises steeply at rise_angle; tip arches slightly more outward
+    mid_len = length * 0.48
+    tip_angle = max(0.28, rise_angle - arch_drop)
+    mid_x = mid_len * math.cos(rise_angle)
+    mid_z = mid_len * math.sin(rise_angle)
+    tip_x = mid_x + (length - mid_len) * math.cos(tip_angle)
+    tip_z = mid_z + (length - mid_len) * math.sin(tip_angle)
+
+    bm = bmesh.new()
+    v_base = bm.verts.new((0.0, 0.0, 0.0))
+    v_l = bm.verts.new((mid_x, -width * 0.50, mid_z))
+    v_r = bm.verts.new((mid_x, width * 0.50, mid_z))
+    v_bot = bm.verts.new((mid_x + thickness * 0.25, 0.0, max(0.004, mid_z - thickness)))
+    v_tip = bm.verts.new((tip_x, 0.0, tip_z))
+
+    bm.faces.new((v_base, v_r, v_l))
+    bm.faces.new((v_l, v_r, v_tip))
+    bm.faces.new((v_base, v_l, v_bot))
+    bm.faces.new((v_base, v_bot, v_r))
+    bm.faces.new((v_l, v_tip, v_bot))
+    bm.faces.new((v_bot, v_tip, v_r))
+
+    for v in bm.verts:
+        v.co = orig + (rot_z @ v.co)
+
+    pb._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=0.08)
+
+
 def build_wildflower_cluster(pb: PartBuilder, spec: dict):
     """
-    Builds a wildflower cluster without any dirt mound or planter box:
-    - 4 stems rising directly from the ground plane (z=0)
-    - 3 five-petal blossoms + 1 plump flower bud
-    - 4 small basal leaves radiating near z=0
-    Total triangles: 4*16 (stems) + 3*56 (5-petal blossoms) + 16 (bud) + 4*8 (leaves) = 280 tris (<= 300).
+    Builds a tiered astral star-flower cluster without dirt mound or planter box:
+    - 3 curved stems with cupped 5-petal star blossoms at ~100% / 75% / 55% height,
+      each tilted 18-34 deg in distinct outward directions
+    - 1 short curved stem with a closed teardrop flower bud at ~40% height
+    - 3 uneven rising basal leaves (35-52 deg) + 1 mid-stem leaf
+    Total triangles: 3*56 (blossoms) + 18 (bud) + 3*20 + 12 (stems) + 4*6 (leaves) = 282 tris (<= 300).
     """
     seed = spec["seed"]
     petal_col = spec["petal_color"]
     center_col = spec["center_color"]
-    rot_z = (seed - 1) * 0.55
+    tw, td, th = spec["dims"]
 
-    def rot_xy(x, y, ang):
+    rot_z = (seed - 1) * 0.68
+    s_var = ((seed * 37) % 11 - 5) / 5.0  # -1.0 .. +1.0 deterministic per-key variation
+
+    def rot_xy(x: float, y: float, ang: float):
         c, s = math.cos(ang), math.sin(ang)
         return (x * c - y * s, x * s + y * c)
 
-    # 3 full 5-petal blossoms + 1 plump bud stem
-    stem_configs = [
-        (-0.015, -0.010, -0.046, -0.035, 0.145, 0.066, 5, 0.22, -0.18),
-        (0.018, -0.012, 0.056, -0.025, 0.132, 0.060, 5, 0.18, 0.24),
-        (-0.010, 0.018, -0.018, 0.056, 0.124, 0.058, 5, -0.24, -0.12),
-        (0.014, 0.014, 0.042, 0.042, 0.102, 0.030, 0, -0.18, 0.20),
+    # Height tiers relative to target height th (approx 100%, 77%, 57%, bud 43%)
+    mid_ratio = 0.77 + 0.025 * s_var
+    low_ratio = 0.57 - 0.020 * s_var
+    bud_ratio = 0.43 + 0.020 * s_var
+
+    r_hero = 0.063
+    r_mid = 0.057
+    r_low = 0.052
+    bud_len = 0.050
+    bud_rad = 0.024
+
+    # (base_xy, top_xy, head_z, radius, tilt_rad, is_bud)
+    # Cohesive bouquet cluster balanced in X/Y around origin; leaves anchor 0.28x0.28 outer footprint
+    stems = [
+        # 0: Hero tall blossom (100% height, gentle 19 deg tilt)
+        ((-0.006, 0.005), (-0.024, 0.018), th - r_hero * 0.72, r_hero, 0.33 + 0.03 * s_var, False),
+        # 1: Mid blossom (~77% height, 27 deg outward tilt)
+        ((0.008, -0.004), (0.058, -0.032), th * mid_ratio - r_mid * 0.68, r_mid, 0.47 - 0.03 * s_var, False),
+        # 2: Low blossom (~57% height, 32 deg outward tilt)
+        ((-0.006, -0.008), (-0.056, -0.044), max(0.042, th * low_ratio - r_low * 0.66), r_low, 0.56 + 0.03 * s_var, False),
+        # 3: Closed bud (~43% height, 30 deg outward tilt in open sightline)
+        ((0.006, 0.008), (0.046, 0.052), max(0.024, th * bud_ratio - bud_len * 0.84), bud_rad, 0.52 - 0.03 * s_var, True),
     ]
 
-    for idx, (bx, by, tx, ty, h, frad, pcount, tiltx, tilty) in enumerate(stem_configs):
-        rbx, rby = rot_xy(bx, by, rot_z)
-        rtx, rty = rot_xy(tx, ty, rot_z)
-        mid_x = (rbx + rtx) * 0.5
-        mid_y = (rby + rty) * 0.5
-        dx = rtx - rbx
-        dy = rty - rby
-        stem_len = math.sqrt(dx * dx + dy * dy + h * h)
-        pitch_x = -dy / max(0.05, h) * 0.75
-        pitch_y = dx / max(0.05, h) * 0.75
+    tall_mid_pt = None
+    tall_azim = 0.0
 
-        pb.add_cylinder(
-            radius_bottom=0.012,
-            radius_top=0.009,
-            depth=stem_len,
-            center=(mid_x, mid_y, h * 0.5),
+    for idx, (bxy, txy, hz, rad, tilt_rad, is_bud) in enumerate(stems):
+        # Slight per-seed angular jitter per stem so keys don't look like rigid rotations
+        stem_ang_jitter = ((seed + idx * 3) % 5 - 2) * 0.045
+        ang_use = rot_z + stem_ang_jitter
+        rbx, rby = rot_xy(bxy[0], bxy[1], ang_use)
+        rtx, rty = rot_xy(txy[0], txy[1], ang_use)
+
+        out_azim = math.atan2(rty - rby, rtx - rbx)
+        stem_segs = 1 if is_bud else 2
+        stem_bow = 0.0 if is_bud else (0.011 if idx == 0 else 0.014)
+
+        mid_pt = t031_add_curved_stem(
+            pb,
+            base_xy=(rbx, rby),
+            top_xy=(rtx, rty),
+            height=hz,
+            r_bot=0.011 if not is_bud else 0.009,
+            r_top=0.008 if not is_bud else 0.007,
             color_hex=PALETTE["nature_leaf_dark"],
-            vertices=5,
-            rot_euler=(pitch_x, pitch_y, 0.0),
-            bevel=0.0,
-            segments=0,
-            smooth=False,
+            bow=stem_bow,
+            segments=stem_segs,
         )
 
-        if pcount > 0:
-            pb.add_flower_head(
-                center=(rtx, rty, h),
-                radius=frad,
-                petal_count=pcount,
-                tilt_euler=(tiltx, tilty, 0.0),
-                yaw_offset=rot_z + idx * 0.85,
+        if idx == 0:
+            tall_mid_pt = mid_pt
+            tall_azim = out_azim
+
+        if not is_bud:
+            t031_add_cupped_flower_head(
+                pb,
+                center=(rtx, rty, hz),
+                radius=rad,
+                tilt_rad=tilt_rad,
+                tilt_azim=out_azim + (0.14 if idx % 2 == 0 else -0.14),
+                yaw_offset=rot_z + idx * 0.92 + seed * 0.25,
                 petal_color=petal_col,
                 center_color=center_col,
             )
         else:
-            pb.add_cylinder(
-                radius_bottom=frad * 0.75,
-                radius_top=frad * 0.45,
-                depth=frad * 1.25,
-                center=(rtx, rty, h + frad * 0.35),
-                color_hex=petal_col,
-                vertices=5,
-                rot_euler=(tiltx, tilty, 0.0),
-                bevel=0.0,
-                segments=0,
-                smooth=False,
+            t031_add_flower_bud(
+                pb,
+                base_pos=(rtx, rty, hz - 0.003),
+                length=bud_len,
+                radius=rad,
+                tilt_rad=tilt_rad,
+                tilt_azim=out_azim,
+                petal_color=petal_col,
             )
 
-    # 4 basal leaves directly at ground level (no dirt box)
-    leaf_angles = [rot_z + i * (math.pi * 0.5) + 0.35 for i in range(4)]
-    for i, lang in enumerate(leaf_angles):
-        l_col = PALETTE["nature_leaf"] if i % 2 == 0 else PALETTE["nature_leaf_light"]
-        lx = math.cos(lang) * 0.018
-        ly = math.sin(lang) * 0.018
-        pb.add_plump_petal(
-            length=0.088 if i % 2 == 0 else 0.076,
-            width=0.048,
-            thickness=0.022,
-            center=(lx, ly, 0.008),
-            rot_euler=(0.0, -0.32, lang),
-            color_hex=l_col,
+    # 3 rising basal leaves at uneven angles (approx 114 / 131 / 115 deg apart, never 90 deg)
+    basal_leaves = [
+        # (rel_azim, rise_rad, length, width, thickness, color_key)
+        (1.68 + 0.08 * s_var, 0.70, 0.148, 0.040, 0.014, "nature_leaf"),
+        (-1.45 - 0.07 * s_var, 0.84, 0.136, 0.035, 0.013, "nature_leaf_light"),
+        (0.20 + 0.06 * s_var, 0.64, 0.144, 0.038, 0.014, "nature_leaf"),
+    ]
+    for rel_az, rise_rad, llen, lw, lth, col_key in basal_leaves:
+        laz = rot_z + rel_az
+        ox = math.cos(laz) * 0.011
+        oy = math.sin(laz) * 0.011
+        t031_add_rising_leaf(
+            pb,
+            origin=(ox, oy, 0.0),
+            azim=laz,
+            rise_angle=rise_rad,
+            length=llen,
+            width=lw,
+            thickness=lth,
+            color_hex=PALETTE[col_key],
+            arch_drop=0.27,
+        )
+
+    # 1 mid-stem leaf sprouting from the middle of the tallest stem
+    if tall_mid_pt is not None:
+        mid_leaf_az = tall_azim + 0.62 + 0.10 * s_var
+        t031_add_rising_leaf(
+            pb,
+            origin=tall_mid_pt,
+            azim=mid_leaf_az,
+            rise_angle=0.66,
+            length=0.104,
+            width=0.030,
+            thickness=0.011,
+            color_hex=PALETTE["nature_leaf_light"],
+            arch_drop=0.26,
         )
 
 
