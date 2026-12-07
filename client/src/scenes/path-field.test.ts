@@ -54,3 +54,27 @@ it("fills 3-way junction triangles cleanly and matches village.json path centres
   expect(field.normDistance(-1, 0)).toBeLessThan(0.12);
   expect(field.normDistance(-1, 0.45)).toBeCloseTo(1.0, 1);
 });
+
+it("lays a landing at a hall door, runs a nearby dead end into it, and thins out a dead end in open moss", () => {
+  const outer = [{ x: -6, z: -6 }, { x: 6, z: -6 }, { x: 6, z: 6 }, { x: -6, z: 6 }];
+  // A path from the west stops short of a bakery door (bakery at the origin facing +z, front face at z = 0.7).
+  const toDoor = { width: 0.9, points: [{ x: -4, z: 1.5 }, { x: -0.8, z: 1.5 }] };
+  // One path ends in open moss far from anything, another where someone stands.
+  const stray = { width: 0.9, points: [{ x: 2, z: -4 }, { x: 4, z: -4 }] };
+  const toSpot = { width: 0.9, points: [{ x: -4, z: -3 }, { x: -2, z: -3 }] };
+  const plain = new PathField([toDoor, stray, toSpot], outer);
+  const field = new PathField([toDoor, stray, toSpot], outer, undefined, { props: [{ asset: "bakery", x: 0, z: 0, rot: 0 }], spots: [{ x: -2, z: -3 }] });
+
+  // A landing just outside the door, which is open moss without the site.
+  expect(plain.normDistance(0, 0.9)).toBeGreaterThan(1.5);
+  expect(field.normDistance(0, 0.9)).toBeLessThan(1);
+  // The gap between the dead end and the door is now path.
+  expect(plain.normDistance(-0.4, 1.2)).toBeGreaterThan(1);
+  expect(field.normDistance(-0.4, 1.2)).toBeLessThan(1);
+  // The stray path narrows near its tip but keeps its width in the middle.
+  expect(plain.normDistance(3.9, -3.75)).toBeLessThan(1);
+  expect(field.normDistance(3.9, -3.75)).toBeGreaterThan(1);
+  expect(field.normDistance(3, -3.75)).toBeLessThan(1);
+  // The end where someone stands keeps its round cap.
+  expect(field.normDistance(-1.8, -3)).toBeCloseTo(plain.normDistance(-1.8, -3), 1);
+});

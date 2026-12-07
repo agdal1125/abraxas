@@ -7,6 +7,9 @@ export function seeded(seed: number): () => number {
   return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
 
+/** Moss base in linear RGB, the same one `paintGround` lays under paths. */
+const MOSS = new THREE.Color("#557082");
+
 /** Top-down raster of the terrain mesh: where is walkable grass, how high is it, what color. Replaces per-point raycasts. */
 export class GroundSampler {
   private readonly minX: number;
@@ -63,9 +66,12 @@ export class GroundSampler {
         if (w0 < -1e-6 || w1 < -1e-6 || w2 < -1e-6) continue;
         const y = w0 * a.y + w1 * b.y + w2 * d.y, cell = iz * this.cols + ix;
         if (y <= this.top[cell]!) continue;
-        const r = w0 * c[0]![0]! + w1 * c[1]![0]! + w2 * c[2]![0]!, g = w0 * c[0]![1]! + w1 * c[1]![1]! + w2 * c[2]![1]!, bl = w0 * c[0]![2]! + w1 * c[1]![2]! + w2 * c[2]![2]!;
+        let r = w0 * c[0]![0]! + w1 * c[1]![0]! + w2 * c[2]![0]!, g = w0 * c[0]![1]! + w1 * c[1]![1]! + w2 * c[2]![1]!, bl = w0 * c[0]![2]! + w1 * c[1]![2]! + w2 * c[2]![2]!;
         this.top[cell] = y;
         const onPath = this.pathField ? this.pathField.normDistance(x, z) <= 1.04 : false;
+        // Road sand baked into the terrain just outside the field (where a stray dead end now thins out) is moss, as the
+        // ground shader paints it, so grass grows over it instead of leaving a bare ghost of the old round end.
+        if (this.pathField && !onPath && y > -.012 && !groundCover(r, g, bl) && this.pathField.edgeDistance(x, z) < .6) ({ r, g, b: bl } = MOSS);
         this.kind[cell] = y <= -.012 ? 3 : (!onPath && groundCover(r, g, bl)) ? 1 : 2;
         this.rgb[cell * 3] = Math.min(255, r * 255); this.rgb[cell * 3 + 1] = Math.min(255, g * 255); this.rgb[cell * 3 + 2] = Math.min(255, bl * 255);
       }
