@@ -1293,6 +1293,94 @@ def t031_bush_cushion(pb: PartBuilder, center_xy, rx, ry, height, tones, n=7, ph
         pb.add_loft(rings[idx:idx + 2], tones[idx])
 
 
+def t031_cleaved_rock(
+    pb: PartBuilder,
+    center_xy,
+    rx,
+    ry,
+    height,
+    profile_pts,
+    tones,
+    lean_xy=(0.0, 0.0),
+    top_tilt_xy=(0.0, 0.0),
+    hip_mods=None,
+    chamfer_mods=None,
+    top_scale=0.58,
+    ring_twist_deg=15.0,
+    skirt_ratio=0.13,
+    skirt_flare=1.07,
+):
+    # Low broad-based faceted boulder: flared dark grounding skirt at z=0, all side walls sloping inward
+    # 15-30 deg with slight angular twist across rings, chamfered upper shoulder, and a wide tilted top plane.
+    cx, cy = center_xy
+    lx, ly = lean_xy
+    sx_slope = math.tan(top_tilt_xy[0])
+    sy_slope = math.tan(top_tilt_xy[1])
+    n = len(profile_pts)
+    h_mods = hip_mods if hip_mods is not None else (1.0,) * n
+    c_mods = chamfer_mods if chamfer_mods is not None else (1.0,) * n
+
+    def make_ring(scale, z_base, shift_frac, tilt_frac=0.0, mods=None, twist_frac=0.0, clamp_max_z=None):
+        ox = cx + lx * shift_frac
+        oy = cy + ly * shift_frac
+        twist_rad = math.radians(ring_twist_deg * twist_frac)
+        raw = []
+        for idx, (ang_deg, rad_scale) in enumerate(profile_pts):
+            a = math.radians(ang_deg) + twist_rad
+            m = mods[idx] if mods is not None else 1.0
+            px = math.cos(a) * rad_scale * rx * scale * m
+            py = math.sin(a) * rad_scale * ry * scale * m
+            dz = (sx_slope * px + sy_slope * py) * tilt_frac
+            raw.append((ox + px, oy + py, z_base + dz))
+        if clamp_max_z is not None:
+            peak = max(p[2] for p in raw)
+            shift_z = clamp_max_z - peak
+            raw = [(x, y, z + shift_z) for x, y, z in raw]
+        return raw
+
+    skirt_h = height * skirt_ratio
+    skirt_bot = make_ring(skirt_flare, 0.0, 0.0, twist_frac=0.0)
+    skirt_top = make_ring(0.99, skirt_h, skirt_ratio, twist_frac=0.10)
+    pb.add_loft([skirt_bot, skirt_top], tones[0])
+
+    b0 = make_ring(1.00, skirt_h * 0.65, skirt_ratio * 0.65, twist_frac=0.0)
+    b1 = make_ring(0.87, height * 0.42, 0.44, tilt_frac=0.22, mods=h_mods, twist_frac=0.45)
+    t_top = make_ring(top_scale, height, 1.00, tilt_frac=1.00, twist_frac=1.00, clamp_max_z=height)
+    top_center_z = sum(p[2] for p in t_top) / n
+    b2 = make_ring(top_scale + 0.19, max(height * 0.66, top_center_z - height * 0.16), 0.78, tilt_frac=0.62, mods=c_mods, twist_frac=0.76)
+    pb.add_loft([b0, b1, b2], tones[1])
+    pb.add_loft([b2, t_top], tones[2])
+
+
+def t031_pebble(pb: PartBuilder, center_xy, rx, ry, height, profile_pts, tone, top_tilt_xy=(0.0, 0.0), lean_xy=(0.0, 0.0)):
+    # Low flat-faceted convex pebble sitting flush on z=0 with a crisp tilted cleavage top plane.
+    cx, cy = center_xy
+    lx, ly = lean_xy
+    sx_slope = math.tan(top_tilt_xy[0])
+    sy_slope = math.tan(top_tilt_xy[1])
+    base_pts = [(math.cos(math.radians(a)) * r * rx, math.sin(math.radians(a)) * r * ry) for a, r in profile_pts]
+
+    def make_ring(scale, z_base, shift_frac, tilt_frac=0.0, clamp_max_z=None):
+        ox = cx + lx * shift_frac
+        oy = cy + ly * shift_frac
+        raw = []
+        for dx, dy in base_pts:
+            px = dx * scale
+            py = dy * scale
+            dz = (sx_slope * px + sy_slope * py) * tilt_frac
+            raw.append((ox + px, oy + py, z_base + dz))
+        if clamp_max_z is not None:
+            peak = max(p[2] for p in raw)
+            shift_z = clamp_max_z - peak
+            raw = [(x, y, z + shift_z) for x, y, z in raw]
+        return raw
+
+    r0 = make_ring(1.00, 0.0, 0.0)
+    r1 = make_ring(0.93, height * 0.44, 0.45, tilt_frac=0.25)
+    r2 = make_ring(0.62, height, 1.00, tilt_frac=1.00, clamp_max_z=height)
+    pb.add_loft([r0, r1, r2], tone)
+
+
 def build_tree_round(pb: PartBuilder):
     # Teal nebula cushion tree: stocky curved moonstone trunk under one unified rounded mass of 5 interlocking cushion lobes.
     spine = (
@@ -1509,15 +1597,62 @@ def build_mushroom(pb: PartBuilder):
 
 
 def build_pebbles(pb: PartBuilder):
-    # Three slate stones and one pearl shell chip.
-    stones = (
-        ((-0.04, -0.02, 0.024), 0.058, 0.042, PALETTE["nature_stone"], (1.0, 0.85)),
-        ((0.06, 0.03, 0.020), 0.044, 0.036, PALETTE["cream"], (0.95, 0.82)),
-        ((-0.03, 0.06, 0.018), 0.034, 0.030, PALETTE["nature_stone_dark"], (0.90, 0.80)),
-        ((0.05, -0.05, 0.016), 0.032, 0.028, PALETTE["nature_stone_light"], (1.0, 0.88)),
+    # Four flat cleaved slate pebbles of distinct sizes plus one angular pearl chip, within 0.26 x 0.24 x 0.06.
+    t031_pebble(
+        pb,
+        (-0.058, -0.028),
+        0.072,
+        0.052,
+        0.060,
+        ((8, 0.96), (76, 1.02), (156, 1.00), (228, 0.92), (298, 0.98)),
+        PALETTE["nature_stone"],
+        top_tilt_xy=(math.radians(-15), math.radians(10)),
+        lean_xy=(-0.005, 0.003),
     )
-    for position, radius, height, tone, sxy in stones:
-        pb.add_rock_poly(radius, position, tone, scale=(sxy[0], sxy[1], height / radius), seed=int(radius * 1000), bevel=0.0)
+    t031_pebble(
+        pb,
+        (0.075, 0.022),
+        0.055,
+        0.042,
+        0.044,
+        ((0, 1.00), (62, 0.90), (144, 0.98), (218, 0.92), (296, 0.94)),
+        PALETTE["cream"],
+        top_tilt_xy=(math.radians(16), math.radians(-10)),
+        lean_xy=(0.004, -0.003),
+    )
+    t031_pebble(
+        pb,
+        (-0.012, 0.074),
+        0.048,
+        0.046,
+        0.042,
+        ((18, 0.94), (92, 1.00), (168, 0.96), (242, 0.92), (312, 0.98)),
+        PALETTE["nature_stone_dark"],
+        top_tilt_xy=(math.radians(12), math.radians(14)),
+        lean_xy=(0.003, 0.004),
+    )
+    t031_pebble(
+        pb,
+        (0.048, -0.076),
+        0.048,
+        0.044,
+        0.036,
+        ((24, 0.96), (102, 0.92), (176, 1.00), (266, 1.00), (326, 0.94)),
+        PALETTE["nature_stone_light"],
+        top_tilt_xy=(math.radians(-14), math.radians(-14)),
+        lean_xy=(-0.003, -0.004),
+    )
+    t031_pebble(
+        pb,
+        (-0.084, 0.068),
+        0.034,
+        0.028,
+        0.028,
+        ((15, 1.00), (105, 0.94), (198, 0.98), (288, 0.92)),
+        PALETTE["nature_stone_dark"],
+        top_tilt_xy=(math.radians(15), math.radians(-12)),
+        lean_xy=(0.002, 0.002),
+    )
 
 
 def build_fence(pb: PartBuilder):
@@ -1537,13 +1672,75 @@ def build_fence(pb: PartBuilder):
 
 
 def build_rock_small(pb: PartBuilder):
-    pb.add_rock_poly(0.20, (0.0, 0.0, 0.13), PALETTE["nature_stone"], scale=(1.0, 0.90, 0.75), seed=3, bevel=0.0)
+    # Single low broad-based 6-sided nebula-stone boulder: all walls leaning inward 16-28 deg, steeper upper chamfer
+    # bevel on high sides, 15-deg slanted top plane (~58% base width), dark grounding skirt, and 2 upper-rim crystals.
+    stone_tones = (PALETTE["nature_stone_dark"], PALETTE["nature_stone"], PALETTE["nature_stone_light"])
+    profile = ((6, 1.01), (56, 0.88), (98, 1.02), (182, 1.01), (264, 1.02), (318, 0.86))
+    t031_cleaved_rock(
+        pb,
+        (0.0, 0.0),
+        0.186,
+        0.168,
+        0.28,
+        profile,
+        stone_tones,
+        lean_xy=(0.0, 0.0),
+        top_tilt_xy=(math.radians(-15), math.radians(8)),
+        hip_mods=(0.98, 0.95, 1.02, 0.97, 1.02, 0.94),
+        chamfer_mods=(0.98, 0.96, 0.86, 0.82, 0.88, 0.98),
+        top_scale=0.58,
+        ring_twist_deg=16.0,
+        skirt_ratio=0.14,
+        skirt_flare=1.07,
+    )
+    shard(pb, (0.082, -0.058, 0.182), 0.025, 0.088, PALETTE["violet"], tip=PALETTE["star_blue_light"], lean=(0.24, 0.22), n=4, phase=0.45, sink=0.02)
+    shard(pb, (0.104, -0.016, 0.172), 0.019, 0.068, PALETTE["lavender_leaf_light"], tip=PALETTE["star_blue_light"], lean=(-0.10, 0.34), n=4, phase=1.10, sink=0.02)
 
 
 def build_rock_large(pb: PartBuilder):
-    pb.add_rock_poly(0.36, (-0.04, 0.0, 0.24), PALETTE["nature_stone"], scale=(1.05, 0.92, 0.76), seed=7, bevel=0.0)
-    pb.add_rock_poly(0.22, (0.16, -0.08, 0.14), PALETTE["nature_stone_dark"], scale=(0.95, 0.85, 0.68), seed=11, bevel=0.0)
-    gem(pb, 0.06, 0.30, (0.20, -0.16, 0.26), PALETTE["violet"], n=5)
+    # One broad boulder split by a narrow upper joint: two inward-sloping masses deeply fused across their bases
+    # and lower halves (~25% width overlap) parting only in the upper 45% (0.03-0.05 u crack mouth), with chamfered
+    # upper shoulders and crystals perched at the crack mouth and outer upper ridge so they read from every angle.
+    stone_tones = (PALETTE["nature_stone_dark"], PALETTE["nature_stone"], PALETTE["nature_stone_light"])
+    profile_a = ((10, 0.86), (62, 0.98), (118, 1.03), (176, 1.00), (226, 0.90), (272, 1.02), (322, 0.88))
+    profile_b = ((4, 1.01), (78, 1.02), (144, 0.90), (206, 0.88), (266, 0.96), (318, 0.94))
+    t031_cleaved_rock(
+        pb,
+        (-0.105, -0.050),
+        0.280,
+        0.290,
+        0.52,
+        profile_a,
+        stone_tones,
+        lean_xy=(0.010, 0.005),
+        top_tilt_xy=(math.radians(-14), math.radians(8)),
+        hip_mods=(0.94, 1.01, 0.98, 1.02, 0.95, 1.00, 0.96),
+        chamfer_mods=(0.94, 0.96, 0.86, 0.82, 0.88, 0.96, 0.96),
+        top_scale=0.56,
+        ring_twist_deg=14.0,
+        skirt_ratio=0.13,
+        skirt_flare=1.06,
+    )
+    t031_cleaved_rock(
+        pb,
+        (0.168, 0.098),
+        0.215,
+        0.242,
+        0.36,
+        profile_b,
+        stone_tones,
+        lean_xy=(-0.005, -0.003),
+        top_tilt_xy=(math.radians(13), math.radians(9)),
+        hip_mods=(1.02, 0.96, 0.94, 0.95, 1.01, 0.98),
+        chamfer_mods=(0.84, 0.86, 0.96, 0.96, 0.94, 0.90),
+        top_scale=0.58,
+        ring_twist_deg=-14.0,
+        skirt_ratio=0.14,
+        skirt_flare=1.06,
+    )
+    shard(pb, (0.048, 0.018, 0.305), 0.036, 0.140, PALETTE["violet"], tip=PALETTE["star_blue_light"], lean=(0.12, 0.18), n=5, phase=0.35, sink=0.03)
+    shard(pb, (0.085, -0.025, 0.275), 0.028, 0.110, PALETTE["lavender_leaf_light"], tip=PALETTE["star_blue_light"], lean=(0.28, 0.22), n=4, phase=0.80, sink=0.02)
+    shard(pb, (-0.235, -0.175, 0.355), 0.028, 0.105, PALETTE["violet"], tip=PALETTE["star_blue_light"], lean=(0.28, -0.28), n=4, phase=1.20, sink=0.03)
 
 
 def build_streetlight(pb: PartBuilder):

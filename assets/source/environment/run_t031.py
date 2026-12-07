@@ -3,5 +3,5 @@
 import os
 import runpy
 
-os.environ["ABRAXAS_ENV_TARGETS"] = "tree-layered,tree-slender,tree-young,bush"
+os.environ["ABRAXAS_ENV_TARGETS"] = "tree-round,tree-layered,tree-slender,tree-young,bush,rock-large,rock-small,pebbles"
 runpy.run_path(os.path.join(os.path.dirname(os.path.abspath(__file__)), "build_environment.py"), run_name="__main__")
