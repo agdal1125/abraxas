@@ -43,7 +43,7 @@ function birdGeometry(): THREE.BufferGeometry {
 }
 
 function butterflyGeometry(): THREE.BufferGeometry {
-  const m = new Mesher(), body: Vertex = [.12, .1, .1];
+  const m = new Mesher(), body = linear("#2B2448"); // indigo ink, so the body reads as a dark stroke against the night meadow
   m.tri([0, .007, .045], [0, .007, -.04], [-.007, 0, -.035], body).tri([0, .007, .045], [0, .007, -.04], [.007, 0, -.035], body);
   for (const s of [-1, 1]) {
     m.tri([s * .008, 0, .02], [s * .09, 0, .045], [s * .075, 0, -.01], [1, 1, 1], [1, 1, 1]).tri([s * .008, 0, .02], [s * .075, 0, -.01], [s * .008, 0, -.01], [.8, .8, .8], [1, 1, 1]);
@@ -225,7 +225,8 @@ export class Butterflies {
     for (const f of flowers.map(f => ({ f, k: random() })).sort((a, b) => a.k - b.k).map(entry => entry.f)) {
       if (spots.length < 9 && !avoid(f.x, f.z) && spots.every(s => Math.hypot(s.x - f.x, s.z - f.z) > 3.2)) spots.push(f);
     }
-    const palette = ["#ffd6e8", "#fff2a8", "#ffffff", "#bfe3ff", "#ffc48a"].map(hex => new THREE.Color(hex));
+    // Night sanctum wings: lavender, star blue, pale gold, star coral and pearl. No pure white, which glares at night.
+    const palette = ["#C9B8F5", "#DCEEFF", "#F6E7BE", "#F7B3BF", "#E9E3F1"].map(hex => new THREE.Color(hex));
     this.mesh = flyerMesh(scene, "butterfly", Math.max(1, spots.length), "butterflies");
     spots.forEach((s, i) => {
       this.flutters.push({ cx: s.x, cy: .3 + random() * .25, cz: s.z, rx: .5 + random() * .55, rz: .4 + random() * .5, wx: .35 + random() * .3, wz: .3 + random() * .3, px: random() * 6.28, pz: random() * 6.28, rate: 13 + random() * 5, phase: random() * 6 });

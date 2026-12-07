@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import * as THREE from "three";
 import { GroundSampler, Obstacles, blocked } from "./nature-grass";
 import { BiomeMap, type Biome } from "./nature-biome";
+import { clumpLayers } from "./nature-flora";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -37,4 +38,18 @@ it("blends zone biomes by distance, and fades the color shift far from every zon
   const lakeTall = biomes.at(0, 0, here).tall;
   expect(lakeTall).toBeGreaterThan(biomes.at(30, 0, here).tall);
   expect(Math.abs(biomes.at(500, 500, here).tint[1]!)).toBeLessThan(1e-6);
+});
+
+it("layers a clump without ever adding plants: tall plants gather inward, low cover outward", () => {
+  let last = clumpLayers(-1);
+  for (let depth = -1; depth <= 1.0001; depth += .05) {
+    const here = clumpLayers(depth);
+    for (const weight of [here.heart, here.bloom, here.rim]) { expect(weight).toBeGreaterThan(0); expect(weight).toBeLessThanOrEqual(1); }
+    expect(here.heart).toBeGreaterThanOrEqual(last.heart);
+    expect(here.bloom).toBeGreaterThanOrEqual(last.bloom);
+    expect(here.rim).toBeLessThanOrEqual(last.rim);
+    last = here;
+  }
+  expect(clumpLayers(.5).heart).toBeGreaterThan(clumpLayers(0).heart * 3);
+  expect(clumpLayers(0).rim).toBeGreaterThan(clumpLayers(.5).rim * 1.5);
 });
