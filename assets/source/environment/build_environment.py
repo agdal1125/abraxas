@@ -3903,6 +3903,7 @@ def build_terrain_from_v2_map():
 REVISION_AUTHOR = "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)"
 REVISED_KEYS = {
     "tree-layered", "tree-slender", "tree-young", "bush", "rock-large", "rock-small", "pebbles",
+    "flower-bed", "water-flower", "water-reed",
     "entrance-house", "bakery", "plaza-hall", "library", "lake-pavilion", "festival-stage", "memory-gate", "bridge",
 }
 
