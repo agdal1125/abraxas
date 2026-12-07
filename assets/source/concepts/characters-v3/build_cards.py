@@ -48,6 +48,9 @@ WALK_FRAME_MIRROR: dict[tuple[str, str], tuple[int, ...]] = {
 # Extra sheets generated with both figures facing image-right on a near-symmetric character; each figure is mirrored
 # inside its own band so side90/back34 face image-left like the other columns (the runtime mirrors the other half).
 EXTRA_MIRROR: set[str] = {"tors"}
+# Foot-anchor override for an extra view whose lowest silhouette rows are not the feet (a big tail resting on the
+# ground off to one side): anchor x as a fraction of the figure's width, read from the visible foot in the source.
+EXTRA_ANCHOR_FRAC: dict[tuple[str, str], float] = {("archive", "back34"): 0.40}
 MAX_CELL_H = 384
 # Art bible: all 15 sprite atlases together stay within 1.6 MB.
 SPRITE_BUDGET_BYTES = 1_600_000
@@ -514,9 +517,13 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
                 rgb_ex_matched = despill_all(rgb_ex_matched)
             cap_ratio = factor / scale
             extra_idle = []
-            for (mask, box), ex_scale in zip(figures_ex, extra_scales):
+            for vname, (mask, box), ex_scale in zip(("side90", "back34"), figures_ex, extra_scales):
                 s_rgb, s_alpha = resize_figure(rgb_ex_matched, alpha_ex, mask, box, ex_scale * cap_ratio)
-                extra_idle.append(measure_cell(s_rgb, s_alpha))
+                cell = measure_cell(s_rgb, s_alpha)
+                frac = EXTRA_ANCHOR_FRAC.get((char_id, vname))
+                if frac is not None:
+                    cell = measure_cell(s_rgb, s_alpha, anchor=cell["left"] + frac * (cell["right"] - cell["left"]))
+                extra_idle.append(cell)
             # Col order: front, front34, side90, back34, back
             idle = [base_idle[0], base_idle[1], extra_idle[0], extra_idle[1], base_idle[2]]
         else:
