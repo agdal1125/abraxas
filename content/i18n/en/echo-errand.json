@@ -1,8 +1,8 @@
 {
   "objective": {
     "locked": "Talk to Selen",
-    "choose_01": "Choose a note to send with the dream stone",
-    "enclose": "Enclose the note",
+    "choose_01": "Choose what to send with the dream stone",
+    "enclose": "Enclose what you chose",
     "book_delivery": "Return the dream stone to its borrower",
     "choose_02": "Choose where to look for the tablet",
     "search": "Search the shelf or attic",
