@@ -38,6 +38,9 @@ export class Nature {
     if (map.paths?.length && map.outer?.length) this.pathField = new PathField(map.paths, map.outer);
   }
 
+  /** Normalised distance to the nearest star-sand path centreline (1 at its edge); Infinity when the map has no paths. */
+  pathDistance(x: number, z: number): number { return this.pathField ? this.pathField.normDistance(x, z) : Infinity; }
+
   /** Called for every placed prop: gives plants their sway and hands lake plants to the water. */
   dress(object: THREE.Object3D, asset: string): void {
     if (asset === "water-flower" || asset === "water-reed") this.lake?.adopt(object, asset);

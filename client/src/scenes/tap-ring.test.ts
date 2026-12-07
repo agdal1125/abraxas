@@ -18,3 +18,12 @@ it("shows one still frame briefly when motion is reduced", () => {
   expect(tapRingAt(.1, true)).toEqual({ expand: 1, erode: 0, star: 1, opacity: .85, visible: true });
   expect(tapRingAt(.25, true).visible).toBe(false);
 });
+
+it("eases the destination ring out instead of cutting it, and brings it back at once", async () => {
+  const { destinationFade } = await import("./tap-ring");
+  expect(destinationFade(0, true, .016)).toBe(1);
+  const mid = destinationFade(1, false, .09);
+  expect(mid).toBeGreaterThan(0); expect(mid).toBeLessThan(1);
+  expect(destinationFade(mid, false, .2)).toBe(0);
+  expect(destinationFade(1, false, .016, true)).toBe(0);
+});

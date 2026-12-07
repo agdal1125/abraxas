@@ -102,3 +102,16 @@ it("clears held movement on rotation and waits for fresh input after returning",
   key("KeyW"); expect(village.setMoveInput).toHaveBeenLastCalledWith(0, 1);
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it("hands a tap walk over to the joystick and takes the next tap right after release", () => {
+  const { pointer, village } = setup();
+  pointer("pointerdown", 700, 200, 0); pointer("pointerup", 700, 200, 80);
+  expect(village.interactTarget).toHaveBeenCalledTimes(1);
+  // The pad takes over while the tap walk would still be running: the first drag past the dead zone sends a direction.
+  pointer("pointerdown", 200, 400, 200); pointer("pointermove", 240, 400, 220);
+  expect(village.setMoveInput).toHaveBeenLastCalledWith(1, 0);
+  pointer("pointerup", 240, 400, 400);
+  expect(village.setMoveInput).toHaveBeenLastCalledWith(0, 0);
+  pointer("pointerdown", 700, 200, 500); pointer("pointerup", 700, 200, 560);
+  expect(village.interactTarget).toHaveBeenCalledTimes(2);
+});
