@@ -4,12 +4,12 @@
   "paletteVersion": "astral-sanctum-v1",
   "colorSpaceNote": "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
   "phase1Only": false,
-  "buildTerrain": false,
+  "buildTerrain": true,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 41644,
-    "totalBytes": 496200,
-    "totalKiB": 484.57
+    "totalTriangles": 41683,
+    "totalBytes": 496436,
+    "totalKiB": 484.8
   },
   "assets": {
     "entrance-house": {
@@ -5528,8 +5528,8 @@
       "scale": 1,
       "coast": "organic-v3",
       "collision": [],
-      "triangles": 12948,
-      "bytes": 88980,
+      "triangles": 12987,
+      "bytes": 89216,
       "maxTriangles": 30000,
       "maxBytes": 1048576,
       "bounds": {
