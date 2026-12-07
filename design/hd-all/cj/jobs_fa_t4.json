@@ -1,0 +1,50 @@
+[
+ {
+  "id": "anvil_f1_talk",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "archive_f1_talk",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f0_talk",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "drifter_f1_talk",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

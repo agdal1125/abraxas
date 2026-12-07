@@ -1,0 +1,14 @@
+[
+ {
+  "id": "drifter_f1_fareye",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The far eye is small, round and glossy with a dark red iris, fully inside the face with smooth pink skin around it; the cheek outline to its left is one smooth clean curve against the plain background.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_fareye_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\drifter_f1_fareye_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

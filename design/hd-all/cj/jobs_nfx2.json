@@ -1,0 +1,15 @@
+[
+ {
+  "id": "archive_f1_far",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The far cheek is a soft rounded furry outline that fully contains the far eye; the eye sits inside the face, nothing sticks out past the cheek. No whiskers on this side.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_far_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_far_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "id": "tqside",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Close view of her face in three-quarter view, head turned to the viewer's left. Her rounded forehead and the bridge of her muzzle form one smooth curved outline against the plain background; her far eye peeks just past the bridge of the muzzle. No straight edges, no monocle.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\r4\\tqside_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\r4\\tqside_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   13
+  ]
+ },
+ {
+  "id": "bhand",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Close view from behind: her left arm hangs down with a small soft furry violet paw, empty, holding nothing. Plain light grey background.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\r4\\bhand_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\r4\\bhand_mask.png",
+  "denoise": 0.72,
+  "seeds": [
+   5,
+   13
+  ]
+ }
+]

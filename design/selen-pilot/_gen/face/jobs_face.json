@@ -1,0 +1,26 @@
+[
+ {
+  "id": "f0face",
+  "prompt": "Selen, a slender violet fox god with deep night-violet fur, big round glossy violet eyes with soft full upper eyelids, lavender eye patches, a silver crescent moon mark on the forehead. Polished stylized 3D animated-film look, velvety matte fur. No hair, no bangs, no eyelashes, no text. Front view of her head, fluffy cheeks, plain light background.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\face\\f0face_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\face\\f0face_mask.png",
+  "denoise": 0.55,
+  "seeds": [
+   3,
+   11,
+   29
+  ]
+ },
+ {
+  "id": "f1face",
+  "prompt": "Selen, a slender violet fox god with deep night-violet fur, big round glossy violet eyes with soft full upper eyelids, lavender eye patches, a silver crescent moon mark on the forehead. Polished stylized 3D animated-film look, velvety matte fur. No hair, no bangs, no eyelashes, no text. Three-quarter view, her head turned to the left, one big round glossy violet eye with a soft full upper eyelid, gentle confident look.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\face\\f1face_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\face\\f1face_mask.png",
+  "denoise": 0.72,
+  "seeds": [
+   3,
+   11,
+   29
+  ]
+ }
+]

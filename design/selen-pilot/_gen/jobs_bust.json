@@ -1,0 +1,13 @@
+[
+ {
+  "id": "bust",
+  "prompt": "Dialogue portrait for a dreamy cosmic fairytale mobile game visual novel: head and chest bust of a single character, facing the viewer in a slight three-quarter angle, centered, the whole head and both long ears fully inside the frame with space above them. Calm neutral expression with a gentle hint of a smile, eyes open looking at the viewer, mouth closed. Art style: polished stylized 3D animated-film look, soft rounded chibi proportions, velvety matte fur and porcelain materials with gentle subsurface glow, tiny gold star and constellation-line accents (#FFE082), soft twilight rim light in lavender and coral. Clean plain background, smooth vertical gradient from deep nebula indigo (#1E1B38) to dusk lavender (#4B3F72). Non-human animal creature, no gender cues, no clothing, no text, no letters, no labels, no hair, no bangs, no eyelashes. Character: Selen, the astronomer fox god. A slender, calm young fox, fur in deep night violet (#3D3278) fading to soft violet (#8E6BFF) on the chest, very long elegant pointed ears with starry tips, a pale silver crescent-moon marking across the forehead and around the eyes like a mask, wise violet eyes, a small round floating brass orrery lens hovering in front of one eye like a monocle, one large fluffy tail that looks like a starry night sky.",
+  "seeds": [
+   11,
+   29,
+   47
+  ],
+  "w": 1024,
+  "h": 1024
+ }
+]

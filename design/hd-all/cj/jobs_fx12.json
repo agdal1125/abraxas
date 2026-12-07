@@ -1,0 +1,28 @@
+[
+ {
+  "id": "tors_f0_gear",
+  "prompt": "Character art of Tors, the clockwork-time tortoise god. A sturdy, stocky little tortoise standing on four thick legs, skin in muted stone grey-blue (#7A8B99), carrying a large faceted shell of teal crystal (#14B8A6) and aged bronze plates, the shell engraved with constellation lines and slowly turning brass clockwork gear rings and a tiny bronze bell hanging from its rim, two small blunt rock horns on the head, calm narrow steady eyes, holding a small bronze forging hammer. Stoic, patient, reliable craftsman mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. On the side of the shell, a polished brass gear ring seen edge-on: one smooth curved gold band with a few neat gear teeth along its outer edge, clean smooth outline, warm metallic highlights.",
+  "neg": "blurry, smudge, text, watermark, extra limbs, face, eyes",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f0_gear_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f0_gear_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ },
+ {
+  "id": "tors_f1_dome",
+  "prompt": "Character art of Tors, the clockwork-time tortoise god. A sturdy, stocky little tortoise standing on four thick legs, skin in muted stone grey-blue (#7A8B99), carrying a large faceted shell of teal crystal (#14B8A6) and aged bronze plates, the shell engraved with constellation lines and slowly turning brass clockwork gear rings and a tiny bronze bell hanging from its rim, two small blunt rock horns on the head, calm narrow steady eyes, holding a small bronze forging hammer. Stoic, patient, reliable craftsman mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The top of the shell is a smooth rounded dome: a clean bronze rim along the front edge and glossy faceted teal crystal on top, with one continuous smooth curved outline against the plain background.",
+  "neg": "blurry, smudge, text, watermark, extra limbs, face, eyes",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f1_dome_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\tors_f1_dome_mask.png",
+  "denoise": 0.68,
+  "seeds": [
+   5,
+   23,
+   41
+  ]
+ }
+]

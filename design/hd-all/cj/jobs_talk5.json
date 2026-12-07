@@ -1,0 +1,50 @@
+[
+ {
+  "id": "sola_f0_talk",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "sola_f1_talk",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\sola_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "shore_f0_talk",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "shore_f1_talk",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\shore_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

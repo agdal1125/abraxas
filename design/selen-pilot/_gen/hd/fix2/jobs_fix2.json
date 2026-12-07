@@ -1,0 +1,35 @@
+[
+ {
+  "id": "fix2_front",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Front view, facing the viewer, symmetrical face. Both big round eyes look straight at the viewer with centered irises and soft full upper eyelids with silver sparkle. A round brass monocle rim encircles her whole right eye, clear glass lens with a faint engraved orrery, a tiny brass T-shaped charm hanging below it.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix2\\front_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix2\\front_mask.png",
+  "denoise": 0.7,
+  "seeds": [
+   11,
+   29
+  ]
+ },
+ {
+  "id": "fix2_tq",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Three-quarter view, head turned to the viewer's left. The round brass monocle sits over her far eye, partly hidden behind the bridge of her muzzle, clear glass. No eyebrows, no dotted lines around the eyes. A big fluffy furry tail with a starry night pattern in the fur. Small soft furry paws.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix2\\tq_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix2\\tq_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   11,
+   29
+  ]
+ },
+ {
+  "id": "fix2_back",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Back view, seen from behind, face not visible. Small soft furry paws, nothing held in her paws. Soft fluffy fur on the outer edges of the ears. A big fluffy furry tail with a starry night pattern in the fur.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix2\\back_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix2\\back_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   11,
+   29
+  ]
+ }
+]

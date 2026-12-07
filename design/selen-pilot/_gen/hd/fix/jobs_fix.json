@@ -1,0 +1,22 @@
+[
+ {
+  "id": "back1_fix",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, a small brass celestial monocle with a tiny hanging charm over her right eye, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Back view, seen from behind, the tail hanging to the right, face not visible. The back of the head and cheek fur continue smoothly, rounded fluffy cheek ruff seen from behind.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix\\back1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix\\back_fix_mask.png",
+  "denoise": 0.92,
+  "seeds": [
+   5
+  ]
+ },
+ {
+  "id": "back2_fix",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, a small brass celestial monocle with a tiny hanging charm over her right eye, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations, holding a small dark stone tablet. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Back view, seen from behind, the tail hanging to the right, face not visible. The back of the head and cheek fur continue smoothly, rounded fluffy cheek ruff seen from behind.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix\\back2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\fix\\back_fix_mask.png",
+  "denoise": 0.92,
+  "seeds": [
+   5
+  ]
+ }
+]

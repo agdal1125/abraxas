@@ -1,0 +1,26 @@
+[
+ {
+  "id": "hearth_f0_bowl",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. The glowing dream-seed snack held in its stubby wings: a small round shallow gold bowl with a clearly raised shiny gold rim and a visible hollow inside, filled with faceted pink-violet crystal seeds, each seed edged with a thin gold rim; crisp sharp detail as sharp as the face, soft warm glow.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f0_bowl_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f0_bowl_mask.png",
+  "denoise": 0.5,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "hearth_f1_bowl",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The glowing dream-seed snack held in its stubby wings: a small round shallow gold bowl with a clearly raised shiny gold rim and a visible hollow inside, filled with faceted pink-violet crystal seeds, each seed edged with a thin gold rim; crisp sharp detail as sharp as the face, soft warm glow.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f1_bowl_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\hearth_f1_bowl_mask.png",
+  "denoise": 0.5,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

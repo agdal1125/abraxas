@@ -1,0 +1,38 @@
+[
+ {
+  "id": "anvil_f1_fareye",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. The far eye is small and sits fully inside the smooth rounded curve of the cheek; the cheek contour is one clean curve against the background.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_fareye_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_fareye_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "anvil_f0_tail",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Between its feet the tip of its scaly tail shows: overlapping charcoal ore scales with thin glowing orange ember cracks, and a small gold five-pointed star on the very tip.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_tail_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_tail_mask.png",
+  "denoise": 0.72,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "demi_f1_tail",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Its fluffy white plume tail curls up over its back and ends in a soft rounded fluffy tip, fully visible, not cut off.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_tail_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_tail_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

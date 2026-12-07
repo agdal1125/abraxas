@@ -5,12 +5,6 @@ import type { Vec2 } from "../core/world/types";
 
 export type DemiMode = "hidden" | "follow" | "lead" | "sit" | "gate" | "ending";
 
-// Preserves the Egg-borne Hatchling Spirit's cosmic vertex palette (pearl shell, night-sky face,
-// warm starlight eyes, kintsugi gold rim, and nebula core) without flattening colors to grey-white.
-export function whitenPlayer(_object: THREE.Object3D): void {
-  // Intentional identity: player.glb now carries its final cosmic COLOR_0 palette directly.
-}
-
 const SPARK_LIFE = 1.1;
 // Faces the fixed village camera, which sits on the +x+z diagonal.
 const CAMERA_YAW = Math.PI / 4;

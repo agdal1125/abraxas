@@ -1,0 +1,412 @@
+[
+ {
+  "id": "anvil_f1",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\anvil\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\anvil\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "anvil_f2",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\anvil\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\anvil\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "archive_f0",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\archive\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\archive\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "archive_f1",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\archive\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\archive\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "archive_f2",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\archive\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\archive\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "demi_f0",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\demi\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\demi\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "demi_f1",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\demi\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\demi\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "demi_f2",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\demi\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\demi\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "drifter_f0",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\drifter\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\drifter\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "drifter_f1",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\drifter\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\drifter\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "drifter_f2",
+  "prompt": "Character art of the Drifter Sprite, a small wandering snail spirit with soft wine-plum skin (#8E4A64), carrying a large spiral shell that doubles as a travel bundle, with tiny star lanterns, little trinkets and a rolled map tied onto the shell, two long eye stalks with gentle curious eyes. Wistful, free-spirited traveler mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\drifter\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\drifter\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "garland_f0",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\garland\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\garland\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "garland_f1",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\garland\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\garland\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "garland_f2",
+  "prompt": "Character art of the Garland Sprite, a tiny moss mouse spirit. Soft fuzzy moss-green fur (#6DAA4B), two large ears shaped like fresh leaves, a tiny sprout on its head, carrying a small wooden ladder on its back and a string of glowing star-flower garland lights draped over its shoulders. Busy, neat, earnest expression. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\garland\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\garland\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "hearth_f0",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\hearth\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\hearth\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "hearth_f1",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\hearth\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\hearth\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "hearth_f2",
+  "prompt": "Character art of the Hearth Sprite, a tiny round chick spirit wrapped in fluffy peach-pink cloud down (#E889A8), a small warm ember flame flickering on top of its head like a crest, little stubby wings holding out a warm glowing dream-seed snack to share, rosy cheeks, bright welcoming eyes. Friendly, generous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\hearth\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\hearth\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "little-a_f0",
+  "prompt": "Character art of a Little Sprite, a tiny round dormouse spirit curled like a seed, soft sage-green fur (#8FA89B), a little sprout with two leaves growing from the top of its head, tiny paws, sleepy content eyes. Simple, small, background villager. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-a\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-a\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "little-a_f1",
+  "prompt": "Character art of a Little Sprite, a tiny round dormouse spirit curled like a seed, soft sage-green fur (#8FA89B), a little sprout with two leaves growing from the top of its head, tiny paws, sleepy content eyes. Simple, small, background villager. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-a\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-a\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "little-a_f2",
+  "prompt": "Character art of a Little Sprite, a tiny round dormouse spirit curled like a seed, soft sage-green fur (#8FA89B), a little sprout with two leaves growing from the top of its head, tiny paws, sleepy content eyes. Simple, small, background villager. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-a\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-a\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "little-b_f0",
+  "prompt": "Character art of a Little Sprite, a tiny floating jellyfish spirit shaped like a mist-blue water droplet (#7FA0C2), translucent soft body with two little ear-like frills on top, short wavy tentacles below, a simple cute face with dot eyes. Simple, small, background villager, hovering. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-b\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-b\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "little-b_f1",
+  "prompt": "Character art of a Little Sprite, a tiny floating jellyfish spirit shaped like a mist-blue water droplet (#7FA0C2), translucent soft body with two little ear-like frills on top, short wavy tentacles below, a simple cute face with dot eyes. Simple, small, background villager, hovering. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-b\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-b\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "little-b_f2",
+  "prompt": "Character art of a Little Sprite, a tiny floating jellyfish spirit shaped like a mist-blue water droplet (#7FA0C2), translucent soft body with two little ear-like frills on top, short wavy tentacles below, a simple cute face with dot eyes. Simple, small, background villager, hovering. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-b\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\little-b\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "player_f0",
+  "prompt": "Character art of the Star-Child, a small creature that just hatched from a cosmic egg. Its whole body is wrapped in a smooth pearl-white porcelain eggshell hood and short cape (#FAF5EE) with glowing gold crack lines along the rim (#F3D9A4), the hood has two small rounded bumps like soft animal ears. Inside the hood there is no skin: the face is a deep night sky (#241E38) full of tiny stars, with two big warm glowing starlight eyes (#FFF6D6), a soft lavender nebula core glowing in the middle of the chest (#C9B8F5), short stubby arms hidden under the cape, chubby little round feet. Curious, innocent, wonder-filled mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\player\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\player\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "player_f1",
+  "prompt": "Character art of the Star-Child, a small creature that just hatched from a cosmic egg. Its whole body is wrapped in a smooth pearl-white porcelain eggshell hood and short cape (#FAF5EE) with glowing gold crack lines along the rim (#F3D9A4), the hood has two small rounded bumps like soft animal ears. Inside the hood there is no skin: the face is a deep night sky (#241E38) full of tiny stars, with two big warm glowing starlight eyes (#FFF6D6), a soft lavender nebula core glowing in the middle of the chest (#C9B8F5), short stubby arms hidden under the cape, chubby little round feet. Curious, innocent, wonder-filled mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\player\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\player\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "player_f2",
+  "prompt": "Character art of the Star-Child, a small creature that just hatched from a cosmic egg. Its whole body is wrapped in a smooth pearl-white porcelain eggshell hood and short cape (#FAF5EE) with glowing gold crack lines along the rim (#F3D9A4), the hood has two small rounded bumps like soft animal ears. Inside the hood there is no skin: the face is a deep night sky (#241E38) full of tiny stars, with two big warm glowing starlight eyes (#FFF6D6), a soft lavender nebula core glowing in the middle of the chest (#C9B8F5), short stubby arms hidden under the cape, chubby little round feet. Curious, innocent, wonder-filled mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\player\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\player\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "pomu_f0",
+  "prompt": "Character art of Pomu, the cloud-hearth sheep god. A plump, round little sheep sitting upright, its fleece made of soft billowing cream cloud puffs (#FFF4E0) with a warm amber glow (#FFB020) shining from inside the fleece like a hearth, two curled amber horns shaped like crescent moons, a small sweet face with gentle sleepy kind eyes and rosy cheeks, tiny hooves, cradling one glowing warm golden dream-seed like an ember in its front hooves against its chest. Cozy, caring, comforting mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\pomu\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\pomu\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "pomu_f1",
+  "prompt": "Character art of Pomu, the cloud-hearth sheep god. A plump, round little sheep sitting upright, its fleece made of soft billowing cream cloud puffs (#FFF4E0) with a warm amber glow (#FFB020) shining from inside the fleece like a hearth, two curled amber horns shaped like crescent moons, a small sweet face with gentle sleepy kind eyes and rosy cheeks, tiny hooves, cradling one glowing warm golden dream-seed like an ember in its front hooves against its chest. Cozy, caring, comforting mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\pomu\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\pomu\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "pomu_f2",
+  "prompt": "Character art of Pomu, the cloud-hearth sheep god. A plump, round little sheep sitting upright, its fleece made of soft billowing cream cloud puffs (#FFF4E0) with a warm amber glow (#FFB020) shining from inside the fleece like a hearth, two curled amber horns shaped like crescent moons, a small sweet face with gentle sleepy kind eyes and rosy cheeks, tiny hooves, cradling one glowing warm golden dream-seed like an ember in its front hooves against its chest. Cozy, caring, comforting mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\pomu\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\pomu\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "shore_f0",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\shore\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\shore\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "shore_f1",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\shore\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\shore\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "shore_f2",
+  "prompt": "Character art of the Shore Sprite, a small water-droplet frog spirit with smooth glossy mossy-green skin (#6D8C62) and a translucent droplet-shaped belly, wearing a lotus leaf on its head like a wide hat, carrying a cream and light wood rod with a water droplet hanging from it resting low across its shoulder. Relaxed, dreamy mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\shore\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\shore\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "sola_f0",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\sola\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\sola\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "sola_f1",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\sola\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\sola\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "sola_f2",
+  "prompt": "Character art of Sola, the dawn-flame deer god. A lively baby fawn standing on four slender legs with an energetic bouncy stance and a big open smile, smooth short warm coral fur (#FF7A59) on the head with no hair, no bangs, no fringe, no hairstyle, no eyelashes, a clean deer head like a real fawn, glowing star-shaped fawn spots on the back, large round antlers shaped like branching starlight with tiny glowing dawn sparks at the tips, a short fluffy ruff around the neck and shoulders made of meteor streaks that fade from coral to apricot gold (#FFB86B), big round amber eyes with star highlights, a small swallowtail pennant woven from constellation light tied to one antler and fluttering. Cheerful, sociable, adventurous mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\sola\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\sola\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "tors_f0",
+  "prompt": "Character art of Tors, the clockwork-time tortoise god. A sturdy, stocky little tortoise standing on four thick legs, skin in muted stone grey-blue (#7A8B99), carrying a large faceted shell of teal crystal (#14B8A6) and aged bronze plates, the shell engraved with constellation lines and slowly turning brass clockwork gear rings and a tiny bronze bell hanging from its rim, two small blunt rock horns on the head, calm narrow steady eyes, holding a small bronze forging hammer. Stoic, patient, reliable craftsman mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\tors\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\tors\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "tors_f1",
+  "prompt": "Character art of Tors, the clockwork-time tortoise god. A sturdy, stocky little tortoise standing on four thick legs, skin in muted stone grey-blue (#7A8B99), carrying a large faceted shell of teal crystal (#14B8A6) and aged bronze plates, the shell engraved with constellation lines and slowly turning brass clockwork gear rings and a tiny bronze bell hanging from its rim, two small blunt rock horns on the head, calm narrow steady eyes, holding a small bronze forging hammer. Stoic, patient, reliable craftsman mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\tors\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\tors\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "tors_f2",
+  "prompt": "Character art of Tors, the clockwork-time tortoise god. A sturdy, stocky little tortoise standing on four thick legs, skin in muted stone grey-blue (#7A8B99), carrying a large faceted shell of teal crystal (#14B8A6) and aged bronze plates, the shell engraved with constellation lines and slowly turning brass clockwork gear rings and a tiny bronze bell hanging from its rim, two small blunt rock horns on the head, calm narrow steady eyes, holding a small bronze forging hammer. Stoic, patient, reliable craftsman mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\tors\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\tors\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "wisp_f0",
+  "prompt": "Character art of the Threshold Wisp, a guardian spirit. A small floating stone statue shaped like a round owl that is also a bell, periwinkle blue stone (#6E8EF5) with pale moon-white patterns (#E8EEFF), a warm lantern light glowing inside its hollow belly, a small bell clapper dangling beneath it, little folded stone wings, big round friendly eyes, a playful mischievous grin. Hovering above the ground. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\wisp\\hd_f0_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\wisp\\hd_f0_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "wisp_f1",
+  "prompt": "Character art of the Threshold Wisp, a guardian spirit. A small floating stone statue shaped like a round owl that is also a bell, periwinkle blue stone (#6E8EF5) with pale moon-white patterns (#E8EEFF), a warm lantern light glowing inside its hollow belly, a small bell clapper dangling beneath it, little folded stone wings, big round friendly eyes, a playful mischievous grin. Hovering above the ground. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\wisp\\hd_f1_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\wisp\\hd_f1_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ },
+ {
+  "id": "wisp_f2",
+  "prompt": "Character art of the Threshold Wisp, a guardian spirit. A small floating stone statue shaped like a round owl that is also a bell, periwinkle blue stone (#6E8EF5) with pale moon-white patterns (#E8EEFF), a warm lantern light glowing inside its hollow belly, a small bell clapper dangling beneath it, little folded stone wings, big round friendly eyes, a playful mischievous grin. Hovering above the ground. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\wisp\\hd_f2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\wisp\\hd_f2_mask.png",
+  "denoise": 0.42,
+  "seeds": [
+   3
+  ]
+ }
+]

@@ -1,0 +1,26 @@
+[
+ {
+  "id": "tq3_face",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Three-quarter view, head turned to the viewer's left. Clean smooth outline of her far cheek and the bridge of her muzzle; her far eye peeks just past the bridge of the muzzle. Big round glossy violet eyes with large round irises and soft full upper eyelids with a silver sparkle, lavender eye patches, no eyebrows, no lines or dots around the eyes. A silver crescent moon on the forehead. Her near paw has short furry fingers and rests against her thigh. No monocle, no glasses.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\tq3\\tq_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\tq3\\face_mask.png",
+  "denoise": 0.6,
+  "seeds": [
+   3,
+   17
+  ]
+ },
+ {
+  "id": "tq3_tail",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, big round glossy violet eyes with soft full upper eyelids and lavender eye patches, a gentle closed-mouth smile, small black nose, a silver crescent moon mark on the forehead, golden constellation dots on the chest and shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Three-quarter view. Her huge tail is fluffy fur all over: soft long fur with a fluffy outline and a soft fur tip, the starry night-sky galaxy colours and gold constellation dots showing through the fur like a pattern. Not smooth, not glossy, not a balloon.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\tq3\\tq_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\tq3\\tail_mask.png",
+  "denoise": 0.78,
+  "seeds": [
+   3,
+   17
+  ]
+ }
+]

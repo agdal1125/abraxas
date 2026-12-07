@@ -1,0 +1,74 @@
+[
+ {
+  "id": "demi_f0_talk",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "demi_f1_talk",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "anvil_f0_talk",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "anvil_f1_talk",
+  "prompt": "Character art of the Anvil Sprite, a tiny pangolin spirit with overlapping charcoal ore scales (#5D6270) that have faint warm orange ember cracks glowing between them, two small round stone ears, holding a pair of plain wooden tongs, short and sturdy, small serious focused eyes. Precise, quiet, diligent mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\anvil_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "archive_f0_talk",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "archive_f1_talk",
+  "prompt": "Character art of the Archive Sprite, a tiny flying squirrel spirit with deep navy fur (#43568C) sprinkled with glittering stardust, two small twig antlers on its head, soft gliding membranes like a little cape, big quiet eyes, hugging a small glowing memory stone engraved with star symbols. Calm, tidy, thoughtful mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\archive_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

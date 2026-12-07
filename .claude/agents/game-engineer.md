@@ -1,6 +1,6 @@
 ---
 name: game-engineer
-description: Abraxas의 Three.js 클라이언트, Go 서버, 스크립트를 구현한다. 에셋 통합, 모바일 성능, 공유·초대권 같은 서버 판정 기능, 버그 수정에 쓴다.
+description: Abraxas의 Three.js 클라이언트, Go 서버, 스크립트를 구현한다. 에셋 통합, 모바일 성능, 결과 저장·공유 같은 서버 판정 기능, 버그 수정에 쓴다.
 model: sonnet
 isolation: worktree
 skills:
@@ -20,7 +20,7 @@ skills:
 ## 지키는 것
 
 - `.agents/rules/game-design-policy.md`, `frontend-phaser.md`(이름만 옛것이고 내용은 Three.js), `backend-go.md`, `security.md`를 작업 범위에 맞게 읽는다.
-- 선택은 저장 확정 뒤에 반응한다. 초대권과 결과는 서버만 판정한다. 클라이언트 값을 믿지 않는다.
+- 선택은 저장 확정 뒤에 반응한다. 결과는 서버만 판정한다. 클라이언트 값을 믿지 않는다.
 - 성향 수치는 `content/scoring/rules.json`에서 읽는다. 수치 변경은 `scoring-change` 스킬과 사람 승인을 거친다.
 - 비밀값을 코드와 로그에 쓰지 않는다. 운영 배포, Firestore 규칙, 외부 서비스 연결은 사람 승인 사항이다.
 - 새 의존성은 이유를 PR에 쓴다. Go는 표준 라이브러리를 먼저 본다.

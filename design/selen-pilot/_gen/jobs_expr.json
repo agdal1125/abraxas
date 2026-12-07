@@ -1,0 +1,68 @@
+[
+ {
+  "id": "joy",
+  "prompt": "Close-up head and chest portrait of Selen, a violet fox. Expression: overjoyed, eyes happily closed into upward curved arcs, wide open smiling mouth showing a little pink tongue, cheeks lifted. Same character, same art style: polished stylized 3D animated-film look, velvety matte violet fur, silver crescent-moon mask marking, violet eyes, no hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\selen_bust_base.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_face.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "surprise",
+  "prompt": "Close-up head and chest portrait of Selen, a violet fox. Expression: surprised, eyes wide open and round with small pupils, eyebrows raised high, small round open mouth. Same character, same art style: polished stylized 3D animated-film look, velvety matte violet fur, silver crescent-moon mask marking, violet eyes, no hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\selen_bust_base.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_face.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "sad",
+  "prompt": "Close-up head and chest portrait of Selen, a violet fox. Expression: sad, eyes glossy with a small tear, inner brows raised and tilted, looking slightly down, mouth corners turned down. Same character, same art style: polished stylized 3D animated-film look, velvety matte violet fur, silver crescent-moon mask marking, violet eyes, no hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\selen_bust_base.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_face.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "shy",
+  "prompt": "Close-up head and chest portrait of Selen, a violet fox. Expression: shy and flustered, soft pink blush on the cheeks, eyes glancing sideways away from the viewer, small embarrassed smile. Same character, same art style: polished stylized 3D animated-film look, velvety matte violet fur, silver crescent-moon mask marking, violet eyes, no hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\selen_bust_base.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_face.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "think",
+  "prompt": "Close-up head and chest portrait of Selen, a violet fox. Expression: thoughtful, eyes looking up and to the side as if pondering, one brow slightly raised, mouth small and pursed. Same character, same art style: polished stylized 3D animated-film look, velvety matte violet fur, silver crescent-moon mask marking, violet eyes, no hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\selen_bust_base.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_face.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "talk",
+  "prompt": "Close-up head and chest portrait of Selen, a violet fox. Expression: calm and friendly, eyes open looking at the viewer, mouth open mid-sentence as if speaking softly. Same character, same art style: polished stylized 3D animated-film look, velvety matte violet fur, silver crescent-moon mask marking, violet eyes, no hair, no bangs, no eyelashes, no text.",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\selen_bust_base.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\mask_face.png",
+  "denoise": 0.78,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

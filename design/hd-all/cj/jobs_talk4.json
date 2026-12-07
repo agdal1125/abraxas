@@ -1,0 +1,26 @@
+[
+ {
+  "id": "pomu_f0_talk",
+  "prompt": "Character art of Pomu, the cloud-hearth sheep god. A plump, round little sheep sitting upright, its fleece made of soft billowing cream cloud puffs (#FFF4E0) with a warm amber glow (#FFB020) shining from inside the fleece like a hearth, two curled amber horns shaped like crescent moons, a small sweet face with gentle sleepy kind eyes and rosy cheeks, tiny hooves, cradling one glowing warm golden dream-seed like an ember in its front hooves against its chest. Cozy, caring, comforting mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\pomu_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\pomu_f0_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "pomu_f1_talk",
+  "prompt": "Character art of Pomu, the cloud-hearth sheep god. A plump, round little sheep sitting upright, its fleece made of soft billowing cream cloud puffs (#FFF4E0) with a warm amber glow (#FFB020) shining from inside the fleece like a hearth, two curled amber horns shaped like crescent moons, a small sweet face with gentle sleepy kind eyes and rosy cheeks, tiny hooves, cradling one glowing warm golden dream-seed like an ember in its front hooves against its chest. Cozy, caring, comforting mood. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking mid-word: the mouth is slightly open in a small relaxed rounded opening, a hint of pink tongue inside, no teeth showing, the same expression as before, the nose unchanged.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\pomu_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\pomu_f1_talk_mask.png",
+  "denoise": 0.75,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

@@ -1,0 +1,38 @@
+[
+ {
+  "id": "f2_legs2",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, lavender eye patches, small black nose, a silver crescent moon mark on the forehead, small gold star dots on the shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Back view, seen from behind, face not visible. Her arms, legs and feet have the same deep night-violet fur as her body. Her paws are empty: small soft furry violet paws with rounded fingers, no outline. The tips of both tall ears end in soft fluffy points. The back of her head and neck is soft continuous fur. Her huge fluffy tail ends in a soft pointed fur tip that curls up. Her slender legs and arms are covered in soft matte deep night-violet fur with fine visible fur strands, the same violet as her back, no shine, no boots, no socks. Her empty paw is a small soft furry violet paw with short rounded fingers.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f2_legs2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f2_legs2_mask.png",
+  "denoise": 0.5,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "f0_hand2",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright, big round glossy violet eyes with large round blue-violet irises and soft full upper eyelids, a gentle closed-mouth smile. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, lavender eye patches, small black nose, a silver crescent moon mark on the forehead, small gold star dots on the shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Front view, facing the viewer. Plain soft lilac chest fur with no constellation and no marks on the chest. In her right paw she holds a dark charcoal six-sided hexagonal stone tablet with crisp bevelled edges and a thin gold constellation engraving; her short furry violet fingers curl over its front edge. Her other paw hangs empty at her side: a slender furry violet paw with short soft rounded fingers. No monocle, no glasses.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f0_hand2_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f0_hand2_mask.png",
+  "denoise": 0.52,
+  "seeds": [
+   41,
+   77
+  ]
+ },
+ {
+  "id": "f0_tabhand",
+  "prompt": "Character art of Selen, a slender elegant violet fox god standing upright, big round glossy violet eyes with large round blue-violet irises and soft full upper eyelids, a gentle closed-mouth smile. Deep night-violet velvety fur, soft lilac chest and muzzle, very long tall ears with pink inner ears and tiny star sparkles, lavender eye patches, small black nose, a silver crescent moon mark on the forehead, small gold star dots on the shoulders, a huge fluffy starry night-sky tail with galaxies and gold constellations. Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain light grey background. No hair, no bangs, no eyelashes, no clothes, no text. Front view, facing the viewer. Plain soft lilac chest fur with no constellation and no marks on the chest. In her right paw she holds a dark charcoal six-sided hexagonal stone tablet with crisp bevelled edges and a thin gold constellation engraving; three short furry violet fingertips curl over the top front edge of the tablet. Her other paw hangs empty at her side: a slender furry violet paw with short soft rounded fingers. No monocle, no glasses.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f0_tabhand_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\selen-pilot\\_gen\\hd\\cj\\f0_tabhand_mask.png",
+  "denoise": 0.55,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]

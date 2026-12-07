@@ -1,0 +1,16 @@
+[
+ {
+  "id": "demi",
+  "prompt": "Character turnaround concept art sheet for a dreamy cosmic fairytale mobile game. The same single character is shown three times side by side at the same size: front view, three-quarter view, and back view, full body, each standing on a faint glowing circle. Art style: polished stylized 3D animated-film look, soft rounded chibi proportions, velvety matte fur and porcelain materials with gentle subsurface glow, tiny gold star and constellation-line accents (#FFE082), soft twilight rim light in lavender and coral. Clean plain background, smooth vertical gradient from deep nebula indigo (#1E1B38) to dusk lavender (#4B3F72). Non-human animal creature, no gender cues, no clothing, no text, no letters, no labels. Character: Demi, a small pure white Maltese and Shih Tzu mix puppy. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a plume tail curled up over the back. No collar, no leash, no accessories. Innocent, gentle, curious expression. Pure white fur (#FFF8F2) lit with a soft warm glow.",
+  "seeds": [
+   11
+  ]
+ },
+ {
+  "id": "selen",
+  "prompt": "Character turnaround concept art sheet for a dreamy cosmic fairytale mobile game. The same single character is shown three times side by side at the same size: front view, three-quarter view, and back view, full body, each standing on a faint glowing circle. Art style: polished stylized 3D animated-film look, soft rounded chibi proportions, velvety matte fur and porcelain materials with gentle subsurface glow, tiny gold star and constellation-line accents (#FFE082), soft twilight rim light in lavender and coral. Clean plain background, smooth vertical gradient from deep nebula indigo (#1E1B38) to dusk lavender (#4B3F72). Non-human animal creature, no gender cues, no clothing, no text, no letters, no labels. Character: Selen, the astronomer fox god. A slender, calm baby fox standing on four legs, fur in deep night violet (#3D3278) fading to soft violet (#8E6BFF) on the chest, very long elegant pointed ears with starry tips, a pale silver crescent-moon marking across the forehead and around the eyes like a mask, half-closed wise violet eyes, a small round floating brass orrery lens hovering in front of one eye like a monocle, one large fluffy tail that looks like a starry night sky with tiny constellations and a nebula glow at the tip, carrying a small closed dark stone tablet etched with constellations under one paw. Quiet, observant, gentle mood.",
+  "seeds": [
+   11
+  ]
+ }
+]

@@ -1,0 +1,50 @@
+[
+ {
+  "id": "demi_f0_blink",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_blink_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "demi_f0_talk",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Front view, facing the viewer, symmetrical face. Front view, facing the viewer. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f0_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "demi_f1_blink",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Both eyes are gently closed in a calm blink: soft closed upper eyelids meet the lower lids in one thin dark curved line that follows the round shape of the eyes, no eyeball and no iris visible.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_blink_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_blink_mask.png",
+  "denoise": 0.62,
+  "seeds": [
+   5,
+   23
+  ]
+ },
+ {
+  "id": "demi_f1_talk",
+  "prompt": "Character art of Demi, a small pure white Maltese and Shih Tzu mix puppy, an ordinary real-looking puppy with no magical markings. Very fluffy soft white fur all over, an oversized round fluffy head with puffy volume on top, long floppy ears covered in fur hanging down to the jaw, small round glossy black dot eyes set wide apart, a small black button nose, a short muzzle, a tiny pink tongue tip peeking out, short sturdy legs, a fluffy plume tail curled up over the back. No collar, no leash, no accessories, no stars or patterns on the fur. Innocent, gentle, curious expression. Pure white fur (#FFF8F2). Polished stylized 3D animated feature film look, crisp clean details, soft studio lighting, plain dark navy background. No hair, no bangs, no eyelashes, no text. No clothes. Three-quarter view, body and head turned to the viewer's left. Three-quarter view, head turned to the viewer's left. Talking: the mouth is open in a cheerful smile, the lower jaw drops a little so a small rounded chin shows below the open mouth, a little pink tongue inside.",
+  "neg": "",
+  "image": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_talk_src.png",
+  "mask": "C:\\Users\\jake1\\Desktop\\abraxas\\design\\hd-all\\cj\\demi_f1_talk_mask.png",
+  "denoise": 0.8,
+  "seeds": [
+   5,
+   23
+  ]
+ }
+]
