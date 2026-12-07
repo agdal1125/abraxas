@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 40,
-    "totalTriangles": 38080,
-    "totalBytes": 437804,
-    "totalKiB": 427.54
+    "totalTriangles": 39812,
+    "totalBytes": 459228,
+    "totalKiB": 448.46
   },
   "assets": {
     "entrance-house": {
@@ -3791,8 +3791,8 @@
           "halfZ": 0.25
         }
       ],
-      "triangles": 920,
-      "bytes": 16440,
+      "triangles": 1812,
+      "bytes": 31692,
       "maxTriangles": 2500,
       "maxBytes": 102400,
       "bounds": {
@@ -3808,7 +3808,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/memory-gate.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "stone_dark": {
           "paletteHex": "#423E63",
@@ -3837,6 +3837,51 @@
             0.1022,
             0.0762,
             0.3325
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
@@ -3921,8 +3966,8 @@
           "halfZ": 1.0
         }
       ],
-      "triangles": 548,
-      "bytes": 6092,
+      "triangles": 1388,
+      "bytes": 12264,
       "maxTriangles": 1800,
       "maxBytes": 81920,
       "bounds": {
@@ -3938,8 +3983,23 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/landmarks-props.png",
       "preview": "assets/source/previews/environment/bridge.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
         "stone": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
@@ -3952,6 +4012,21 @@
             0.1746,
             0.1559,
             0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
           ],
           "maxDiff255": 0.0
         },
@@ -4012,6 +4087,36 @@
             0.8148,
             0.7682,
             0.8796
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }

@@ -2195,35 +2195,89 @@ def build_festival_stage(pb: PartBuilder):
 
 
 def build_memory_gate(pb: PartBuilder):
-    # Gate of Memory: two halves of one cracked pearl eggshell face each other. Belly at the ground,
-    # crown broken open in interlocking teeth; night-indigo lining inside, gold in every crack.
+    # Gate of Memory: two facing halves of one cracked pearl eggshell with layered cut thickness
+    # (cream outer / cream_warm cross-section / indigo_light interior), flush bold gold kintsugi cracks,
+    # interlocking broken teeth, 2-tier slate plinths, and an inlaid stone threshold slab.
+    # lock_x_bounds=True: raw X strictly in [-0.70, +0.70] centered at 0; passage |x|<=0.40 clear below z=1.20.
     def outline(a):
         return 0.70 * math.cos(a) ** 0.62, 1.52 * math.sin(a) ** 0.92
 
+    # 1. Threshold stone slab across the passage floor (|x|<=0.40, |y|<=0.22, height 0.026 <= 0.03)
+    box(pb, (0.80, 0.44, 0.020), (0.0, 0.0, 0.010), PALETTE["stone"])
+    box(pb, (0.74, 0.36, 0.026), (0.0, 0.0, 0.013), PALETTE["stone_light"])
+    inlay(pb, [(-0.31, 0.0), (0.31, 0.0)], 0.026, PALETTE["gold"], thickness=0.028, proud=0.008)
+    gem(pb, 0.056, 0.016, (0.0, 0.0, 0.026), PALETTE["gold_light"], n=4)
+
     for side, end, reach_outer, reach_inner in ((-1, math.radians(80.0), 0.21, 0.10), (1, math.radians(72.0), 0.09, 0.19)):
-        box(pb, (0.30, 0.50, 0.10), (side * 0.55, 0.0, 0.05), PALETTE["stone_dark"])
-        steps = 9
-        shell, lining = [], []
+        # 2. Two-tier base plinth under each shell foot (strictly x in [+-0.40, +-0.70], y in [-0.25, +0.25], z>=0)
+        box(pb, (0.30, 0.50, 0.064), (side * 0.55, 0.0, 0.032), PALETTE["stone_dark"])
+        for fy in (-0.235, 0.235):
+            box(pb, (0.28, 0.030, 0.056), (side * 0.55, fy, 0.028), PALETTE["stone"])
+        box(pb, (0.26, 0.44, 0.048), (side * 0.55, 0.0, 0.088), PALETTE["stone"])
+        box(pb, (0.245, 0.42, 0.016), (side * 0.55, 0.0, 0.118), PALETTE["shell_gold"])
+
+        # 3. Layered cracked eggshell arch: outer pearl mantle (cream), exposed cut thickness (cream_warm),
+        #    and inner night-sky lining (indigo_light) — smooth 14-step curve, clean 3-tone sectional step
+        steps = 14
+        outer_shell, cut_layer, lining = [], [], []
         for i in range(steps + 1):
             a = end * i / steps
             c, s = math.cos(a), math.sin(a)
             xo, zo = outline(a)
             thick, half = 0.27 - 0.13 * s, 0.25 - 0.08 * s
-            xm, zm = xo - (thick - 0.07) * c, zo - (thick - 0.07) * s
+            # Split thickness cleanly: outer pearl crust (0.075) -> exposed cut cross-section -> indigo interior (0.070)
+            xc, zc = xo - 0.075 * c, zo - 0.075 * s
+            xm, zm = xo - (thick - 0.070) * c, zo - (thick - 0.070) * s
             xi, zi = xo - thick * c, zo - thick * s
-            bulge = 0.06 * s * s  # squared so the belly never widens past the 1.40 m footprint
-            shell.append([(side * xo, -half, zo), (side * (xo + bulge * c), 0.0, zo + bulge * s), (side * xo, half, zo), (side * xm, half, zm), (side * xm, -half, zm)])
-            lining.append([(side * xm, -half + 0.03, zm), (side * xm, half - 0.03, zm), (side * xi, half - 0.03, zi), (side * xi, -half + 0.03, zi)])
-        pb.add_loft(shell, PALETTE["cream"])
+            bulge = 0.055 * s * s  # squared so outer belly never exceeds x = +-0.70
+            outer_shell.append([
+                (side * xo, -half, zo),
+                (side * (xo + bulge * c), 0.0, zo + bulge * s),
+                (side * xo, half, zo),
+                (side * xc, half, zc),
+                (side * xc, -half, zc),
+            ])
+            h_cut = half - 0.010
+            cut_layer.append([
+                (side * xc, -h_cut, zc),
+                (side * xc, h_cut, zc),
+                (side * xm, h_cut, zm),
+                (side * xm, -h_cut, zm),
+            ])
+            h_in = half - 0.026
+            lining.append([
+                (side * xm, -h_in, zm),
+                (side * xm, h_in, zm),
+                (side * xi, h_in, zi),
+                (side * xi, -h_in, zi),
+            ])
+        pb.add_loft(outer_shell, PALETTE["cream"])
+        pb.add_loft(cut_layer, PALETTE["cream_warm"])
         pb.add_loft(lining, PALETTE["indigo_light"])
 
-        # Broken rim: a gold seam, then two teeth. The halves trade long and short so the crack interlocks.
+        # Flush celestial constellation dots inlaid on the inner indigo vault wall (outside |x|<=0.40 passage)
+        vault_pts = []
+        for deg, vy in ((20.0, -0.07), (35.0, 0.06), (50.0, -0.04)):
+            a = math.radians(deg)
+            c, s = math.cos(a), math.sin(a)
+            xo, zo = outline(a)
+            thick = 0.27 - 0.13 * s
+            xi_v, zi_v = xo - thick * c, zo - thick * s
+            vx = side * max(0.422, xi_v + 0.004)
+            vault_pts.append((vx, vy, zi_v))
+            gem(pb, 0.022, 0.040, (vx, vy, zi_v), PALETTE["gold_light"], n=4)
+        for p0, p1 in zip(vault_pts, vault_pts[1:]):
+            t032_bar_between(pb, p0, p1, 0.016, PALETTE["gold"])
+
+        # 4. Broken crown rim with layered thickness & interlocking teeth
         (x0, z0), (x1, z1) = outline(end), outline(end + 0.02)
         length = math.hypot(x1 - x0, z1 - z0)
         tx, tz = side * (x1 - x0) / length, (z1 - z0) / length
-        outer, inner = (shell[-1][0][0], shell[-1][0][2]), (lining[-1][3][0], lining[-1][3][2])
-        middle = ((outer[0] + inner[0]) * 0.5, (outer[1] + inner[1]) * 0.5)
-        half = 0.25 - 0.08 * math.sin(end)
+        outer_pt = (outer_shell[-1][0][0], outer_shell[-1][0][2])
+        cut_pt = (cut_layer[-1][0][0], cut_layer[-1][0][2])
+        inner_pt = (lining[-1][3][0], lining[-1][3][2])
+        middle = ((outer_pt[0] + inner_pt[0]) * 0.5, (outer_pt[1] + inner_pt[1]) * 0.5)
+        half_end = 0.25 - 0.08 * math.sin(end)
 
         def prism(points, tone, depth):
             pb.add_loft([[(x, -depth, z) for x, z in points], [(x, depth, z) for x, z in points]], tone)
@@ -2231,49 +2285,113 @@ def build_memory_gate(pb: PartBuilder):
         def onward(point, distance):
             return point[0] + tx * distance, point[1] + tz * distance
 
-        prism([outer, inner, onward(inner, 0.02), onward(outer, 0.02)], PALETTE["gold"], half)
-        for start, stop, reach, tone in ((outer, middle, reach_outer, PALETTE["cream"]), (middle, inner, reach_inner, PALETTE["cream_warm"])):
-            apex = onward((start[0] * 0.6 + stop[0] * 0.4, start[1] * 0.6 + stop[1] * 0.4), 0.02 + reach)
-            prism([onward(start, 0.02), onward(stop, 0.02), apex], tone, half - 0.012)
+        # Gold fractured rim seam + layered outer pearl & inner cut-thickness interlocking teeth
+        prism([outer_pt, inner_pt, onward(inner_pt, 0.026), onward(outer_pt, 0.026)], PALETTE["gold"], half_end - 0.002)
+        for start, stop, reach, tone, inset_d in (
+            (outer_pt, middle, reach_outer, PALETTE["cream"], 0.008),
+            (cut_pt, middle, reach_outer * 0.88, PALETTE["cream_warm"], 0.002),
+            (middle, inner_pt, reach_inner, PALETTE["cream_warm"], 0.014),
+        ):
+            apex = onward((start[0] * 0.6 + stop[0] * 0.4, start[1] * 0.6 + stop[1] * 0.4), 0.026 + reach)
+            prism([onward(start, 0.026), onward(stop, 0.026), apex], tone, half_end - inset_d)
 
-        # Gold cracks zigzag up both faces of the shell, with short branches to the rim.
-        def on_shell(degrees, inset):
+        # 5. Flush bold gold kintsugi cracks (thickness 0.030) hugging front, back, and outer curved flank
+        def on_face(degrees, inset, face_sign):
             a = math.radians(degrees)
             xo, zo = outline(a)
-            run = inset * (0.20 - 0.13 * math.sin(a))
-            return side * (xo - run * math.cos(a)), zo - run * math.sin(a), 0.25 - 0.08 * math.sin(a)
+            s = math.sin(a)
+            run = inset * (0.20 - 0.13 * s)
+            h_surf = (0.25 - 0.08 * s) - 0.006
+            return (side * min(0.678, xo - run * math.cos(a)), face_sign * h_surf, zo - run * s)
 
-        last = math.degrees(end) - 4.0
-        cracks = (
-            [on_shell(5.0, 0.75), on_shell(15.0, 0.20), on_shell(26.0, 0.80), on_shell(37.0, 0.22), on_shell(49.0, 0.78), on_shell(60.0, 0.25), on_shell(last, 0.70)],
-            [on_shell(26.0, 0.80), on_shell(31.0, 1.0)],
-            [on_shell(49.0, 0.78), on_shell(54.0, 0.0)],
+        last_deg = math.degrees(end) - 4.0
+        crack_defs = (
+            ((6.0, 0.72), (17.0, 0.20), (28.0, 0.78), (39.0, 0.22), (51.0, 0.76), (62.0, 0.25), (last_deg, 0.68)),
+            ((28.0, 0.78), (33.0, 0.96)),
+            ((51.0, 0.76), (56.0, 0.08)),
         )
-        for crack in cracks:
-            for (xa, za, ya), (xb, zb, yb) in zip(crack, crack[1:]):
-                for face in (-1, 1):
-                    # The face narrows toward the crown, so the inlay is deep enough to stay flush at both ends.
-                    vein(pb, [(xa, za), (xb, zb)], face * ((ya + yb) * 0.5 + 0.002), PALETTE["gold"], thickness=0.028, proud=0.034)
+        for face in (-1, 1):
+            for seq in crack_defs:
+                pts3 = [on_face(deg, ins, face) for deg, ins in seq]
+                for p0, p1 in zip(pts3, pts3[1:]):
+                    t032_bar_between(pb, p0, p1, 0.030, PALETTE["gold"])
+        # Flush gold crack tracing up the outer curved shell flank (strictly |x| + half_t <= 0.695 < 0.700)
+        flank_pts = []
+        for deg, y_off in ((14.0, -0.05), (26.0, 0.06), (38.0, -0.04), (50.0, 0.05), (62.0, -0.02)):
+            a = math.radians(deg)
+            xo, zo = outline(a)
+            c, s = math.cos(a), math.sin(a)
+            bulge = 0.055 * s * s
+            fx = side * min(0.676, xo + bulge * c * 0.65 - 0.006)
+            flank_pts.append((fx, y_off, zo + bulge * s * 0.65))
+        for p0, p1 in zip(flank_pts, flank_pts[1:]):
+            t032_bar_between(pb, p0, p1, 0.028, PALETTE["gold"])
 
-    # A star hangs in the open crown among loose shell chips; smaller stars drift under the arch.
-    gem(pb, 0.065, 0.16, (0.04, 0.0, 1.47), PALETTE["gold_light"])
-    gem(pb, 0.04, 0.09, (-0.07, 0.05, 1.33), PALETTE["cream"], n=5)
-    gem(pb, 0.03, 0.07, (0.15, -0.04, 1.30), PALETTE["cream_warm"], n=5)
-    for x, z in ((-0.20, 1.10), (0.22, 1.04)):
-        gem(pb, 0.032, 0.07, (x, 0.0, z), PALETTE["gold"])
+        # 6. Grounded fallen eggshell shards visibly resting on the front/rear plinth ledges (strictly outside |x|<=0.40)
+        box(pb, (0.064, 0.050, 0.044), (side * 0.448, -0.212, 0.084), PALETTE["cream"], rot=(0.20, side * 0.32, 0.35), taper=(0.50, 0.60))
+        box(pb, (0.054, 0.044, 0.036), (side * 0.455, 0.212, 0.080), PALETTE["cream_warm"], rot=(-0.22, -side * 0.28, -0.30), taper=(0.50, 0.60))
+
+    # 7. Crown star & drifting shell fragments strictly above z=1.20 (top tip reaches exact z=1.60)
+    gem(pb, 0.068, 0.16, (0.03, 0.0, 1.52), PALETTE["gold_light"], n=4)
+    gem(pb, 0.042, 0.09, (-0.08, 0.04, 1.38), PALETTE["cream"], n=5)
+    gem(pb, 0.032, 0.07, (0.14, -0.04, 1.34), PALETTE["cream_warm"], n=5)
+    for x, z in ((-0.20, 1.26), (0.21, 1.23)):
+        gem(pb, 0.034, 0.07, (x, 0.0, z), PALETTE["gold"], n=4)
 
 
 def build_bridge(pb: PartBuilder):
-    # Star-sand bridge: pearl treads between slate posts and moonstone rails.
+    # Star-sand bridge: pearl treads with shore end slabs, 2-tier corner shore abutments,
+    # 5 railing posts per side with bases, crescent corner finials, arched bay brackets,
+    # moonstone top rails & shell_gold lower bands.
+    # lock_x_bounds=True: raw X strictly [-0.50, +0.50], Y [-1.00, +1.00], Z [0.00, 0.35] (exact height 0.35).
+    # Walkway |x|<=0.42 kept completely clear above the flat floor deck.
+
+    # 1. Shore end transition slabs (|y| in [0.90, 1.00], |x|<=0.42, top z=0.048, bottom z=0.000)
+    for sy in (-1, 1):
+        box(pb, (0.84, 0.10, 0.048), (0.0, sy * 0.95, 0.024), PALETTE["stone_light"])
+    # 9 pearl treads across y in [-0.89, +0.89] with gentle crown arch matching end slab top at ends
     for i in range(9):
-        py = -0.88 + i * 0.22
-        arch_z = 0.02 * math.cos((py / 1.0) * math.pi * 0.5)
-        box(pb, (0.92, 0.19, 0.05), (0.0, py, arch_z), PALETTE["cream_warm"] if i % 2 == 0 else PALETTE["cream_shadow"])
-    for sx in (-0.46, 0.46):
-        for py in (-0.92, 0.0, 0.92):
-            pb.add_box((0.08, 0.08, 0.32), (sx, py, 0.16), PALETTE["stone"], bevel=0.008)
-        pb.add_box((0.07, 1.98, 0.06), (sx, 0.0, 0.30), PALETTE["wood_light"], bevel=0.008)
-        pb.add_box((0.07, 1.98, 0.05), (sx, 0.0, 0.16), PALETTE["shell_gold"], bevel=0.006)
+        py = -0.80 + i * 0.20
+        camber = 0.014 * math.cos((py / 0.90) * math.pi * 0.5)
+        box(pb, (0.84, 0.178, 0.048), (0.0, py, 0.024 + camber), PALETTE["cream_warm"] if i % 2 == 0 else PALETTE["cream_shadow"])
+    # Subtle side stringer curbs beneath the railings (|x| in [0.424, 0.488])
+    for sx in (-1, 1):
+        box(pb, (0.064, 1.80, 0.052), (sx * 0.456, 0.0, 0.026), PALETTE["stone_dark"])
+
+    # 2. Four 2-tier shore abutments at corners (|x| in [0.42, 0.50], |y| in [0.84, 1.00], height 0.168)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            box(pb, (0.080, 0.160, 0.085), (sx * 0.460, sy * 0.920, 0.0425), PALETTE["stone_dark"])
+            box(pb, (0.076, 0.140, 0.070), (sx * 0.460, sy * 0.920, 0.120), PALETTE["stone"])
+            box(pb, (0.078, 0.146, 0.016), (sx * 0.460, sy * 0.920, 0.162), PALETTE["stone_light"])
+
+    # 3. Railing posts (5 per side at x=+-0.460, cross-section 0.072>=0.07, strictly in |x| [0.421, 0.499])
+    #    plus wood_light moonstone top rails, shell_gold lower bands, arched bay spandrels, and crescent finials (max z=0.350)
+    post_ys = (-0.91, -0.455, 0.0, 0.455, 0.91)
+    for sx in (-1, 1):
+        px = sx * 0.460
+        for idx, py in enumerate(post_ys):
+            is_end = (idx == 0 or idx == 4)
+            if is_end:
+                # End post stands atop the 2-tier shore abutment (z=0.168..0.286) + capital + golden crescent finial to z=0.350
+                box(pb, (0.072, 0.072, 0.118), (px, py, 0.227), PALETTE["stone"])
+                box(pb, (0.078, 0.078, 0.018), (px, py, 0.295), PALETTE["shell_gold"])
+                arc_band(pb, (px, py, 0.332), 0.025, 0.014, 0.022, math.radians(150), math.radians(390), PALETTE["gold"], n=6, taper=True, plane="YZ")
+                gem(pb, 0.013, 0.028, (px, py, 0.334), PALETTE["gold_light"], n=4)
+            else:
+                # Mid post rises from base pedestal on side stringer (z=0.05..0.286) + capital + golden finial
+                box(pb, (0.078, 0.084, 0.036), (px, py, 0.068), PALETTE["stone_light"])
+                box(pb, (0.072, 0.072, 0.200), (px, py, 0.186), PALETTE["stone"])
+                box(pb, (0.078, 0.078, 0.016), (px, py, 0.294), PALETTE["shell_gold"])
+                orb(pb, 0.024, (px, py, 0.320), PALETTE["gold"])
+        # Continuous moonstone top rail (wood_light) and shell_gold lower band
+        box(pb, (0.056, 1.88, 0.042), (px, 0.0, 0.264), PALETTE["wood_light"])
+        box(pb, (0.050, 1.88, 0.032), (px, 0.0, 0.162), PALETTE["shell_gold"])
+        # Centered bay balusters + shallow arched under-rail brackets linking the bridge to lake-pavilion
+        for y0, y1 in zip(post_ys, post_ys[1:]):
+            by = (y0 + y1) * 0.5
+            box(pb, (0.034, 0.034, 0.200), (px, by, 0.152), PALETTE["stone_light"])
+            t032_eave_arch(pb, (px, y0 + 0.034), (px, y1 - 0.034), 0.252, 0.046, 0.036, PALETTE["cream_shadow"], segments=3)
 
 
 def build_water_reed(pb: PartBuilder):
