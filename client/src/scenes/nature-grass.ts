@@ -69,9 +69,10 @@ export class GroundSampler {
         let r = w0 * c[0]![0]! + w1 * c[1]![0]! + w2 * c[2]![0]!, g = w0 * c[0]![1]! + w1 * c[1]![1]! + w2 * c[2]![1]!, bl = w0 * c[0]![2]! + w1 * c[1]![2]! + w2 * c[2]![2]!;
         this.top[cell] = y;
         const onPath = this.pathField ? this.pathField.normDistance(x, z) <= 1.04 : false;
-        // Road sand baked into the terrain just outside the field (where a stray dead end now thins out) is moss, as the
-        // ground shader paints it, so grass grows over it instead of leaving a bare ghost of the old round end.
-        if (this.pathField && !onPath && y > -.012 && !groundCover(r, g, bl) && this.pathField.edgeDistance(x, z) < .6) ({ r, g, b: bl } = MOSS);
+        // Road sand baked into the terrain outside the field (a dead end that now thins out, or a stretch the map no longer
+        // has) is moss wherever the ground shader paints it so (its sandMix passes one half), and grass grows over it
+        // instead of leaving a bare ghost of the old road.
+        if (this.pathField && !onPath && y > -.012 && !groundCover(r, g, bl) && (r + g + bl) / 3 > .4) ({ r, g, b: bl } = MOSS);
         this.kind[cell] = y <= -.012 ? 3 : (!onPath && groundCover(r, g, bl)) ? 1 : 2;
         this.rgb[cell * 3] = Math.min(255, r * 255); this.rgb[cell * 3 + 1] = Math.min(255, g * 255); this.rgb[cell * 3 + 2] = Math.min(255, bl * 255);
       }

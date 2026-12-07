@@ -4,12 +4,12 @@ import type { Vec2 } from "../core/world/types";
 export type PathSpec = { width: number; points: Vec2[] };
 
 /**
- * What stands around the paths. With it the field also lays a worn landing at every hall door, runs a path that stops
- * just short of a door on into that landing, and thins out a path that ends in open moss instead of capping it round.
+ * What stands around the paths. With it the field also runs a path that stops just short of a hall door on into a worn
+ * landing at that door, and thins out a path that ends in open moss instead of capping it round.
  * It only paints the ground and keeps grass off; walking, collision, and route finding never read it.
  */
 export type PathSite = {
-  /** Placed props; halls listed in FRONTS get a landing, gates in TERMINALS may end a path. */
+  /** Placed props; a hall listed in FRONTS gets a landing when a path reaches its door, gates in TERMINALS may end a path. */
   props?: { asset: string; x: number; z: number; rot?: number; scale?: number }[];
   /** Spots where someone stands: a path ending there keeps its round end. */
   spots?: Vec2[];
@@ -37,10 +37,10 @@ const FRONTS: Record<string, Front> = {
 const TERMINALS = new Set(["memory-gate", "festival-stage", "well"]);
 
 /**
- * How far a landing reaches out from the plinth face: a forecourt where a path runs in, a modest doorstep where none
- * does (most halls are scenery, and a big pale pad would read as somewhere to go). Its spine sits under the plinth lip.
+ * How far a landing reaches out from the plinth face; its spine sits under the plinth lip. Only a door a path runs into
+ * gets one: a pale pad before a door with no path read as a patch of light, and the hall's own steps already meet the moss.
  */
-const LANDING_REACH = .42, DOORSTEP_REACH = .28, DOORSTEP_HALF = .7, LANDING_INSET = .06;
+const LANDING_REACH = .42, LANDING_INSET = .06;
 /** A dead end this close to a door runs on into its landing. */
 const DOOR_REACH = 1.6;
 /** A dead end this close to someone's spot, a bridge deck, or a gate keeps its round end. */
@@ -85,7 +85,7 @@ function distPointToPolygon(px: number, pz: number, polygon: Vec2[]): number {
   return inside ? 0 : best;
 }
 
-type Door = { at: Vec2; fx: number; fz: number; landing: (fed: boolean) => Segment };
+type Door = { at: Vec2; fx: number; fz: number; landing: Segment };
 
 /** Each hall's door in world space, and the landing spine along its front face, tucked just under the plinth lip. */
 function doorsOf(site: PathSite): Door[] {
@@ -96,12 +96,8 @@ function doorsOf(site: PathSite): Door[] {
     // Object3D.rotation.y = rot maps local (x, z) to (x c + z s, -x s + z c).
     const world = (lx: number, lz: number): Vec2 => ({ x: prop.x + (lx * c + lz * s) * k, z: prop.z + (-lx * s + lz * c) * k });
     const spine = front.depth - LANDING_INSET, mid = front.offset ?? 0;
-    const landing = (fed: boolean): Segment => {
-      const half = fed ? front.half : front.half * DOORSTEP_HALF;
-      const a = world(mid - half, spine), b = world(mid + half, spine);
-      return { ax: a.x, az: a.z, bx: b.x, bz: b.z, hw: (fed ? LANDING_REACH : DOORSTEP_REACH) * k };
-    };
-    return [{ at: world(mid, spine), fx: s, fz: c, landing }];
+    const a = world(mid - front.half, spine), b = world(mid + front.half, spine);
+    return [{ at: world(mid, spine), fx: s, fz: c, landing: { ax: a.x, az: a.z, bx: b.x, bz: b.z, hw: LANDING_REACH * k } }];
   });
 }
 
@@ -163,8 +159,8 @@ function extractPrimitives(paths: PathSpec[]): { segments: Segment[]; triangles:
 }
 
 /**
- * Dresses the dead ends and doors: a dead end near a hall door runs on into that door's landing, one at a spot, bridge, or
- * gate stays as it is, and any other thins out. Then every hall gets its landing. Mutates and extends `segments`.
+ * Dresses the dead ends: one near a hall door runs on into a landing at that door, one at a spot, bridge, or gate stays as
+ * it is, and any other thins out. Mutates and extends `segments`.
  */
 function dressSite(segments: Segment[], ends: DeadEnd[], site: PathSite): void {
   const doors = doorsOf(site);
@@ -193,7 +189,7 @@ function dressSite(segments: Segment[], ends: DeadEnd[], site: PathSite): void {
     const tip = Math.min(TAPER, length * .85);
     if (Math.hypot(s.bx - end.at.x, s.bz - end.at.z) < 1e-6) s.tipB = tip; else s.tipA = tip;
   }
-  for (const door of doors) segments.push(door.landing(fed.has(door)));
+  for (const door of fed) segments.push(door.landing);
 }
 
 /**
