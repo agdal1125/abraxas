@@ -16,7 +16,7 @@ import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
 import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
-import { setSound, soundOn } from "./sfx";
+import { setSound, sfx, soundOn } from "./sfx";
 import { shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
@@ -197,7 +197,8 @@ export class Game {
     const count = this.fragmentTotal(), seen = this.fragmentSeen;
     if (!announce && seen?.playId === this.state.playId) return;
     this.fragmentSeen = { playId: this.state.playId, count };
-    if (announce && seen?.playId === this.state.playId && count > seen.count) this.flashNotice(this.fragmentText("fragmentFound", count), 2000);
+    // The chime is the same for every fragment, whichever answers earned it.
+    if (announce && seen?.playId === this.state.playId && count > seen.count) { this.flashNotice(this.fragmentText("fragmentFound", count), 2000); sfx.fragment(); }
   }
   private flashNotice(text: string, ms: number): void { this.notice.textContent = text; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, ms); }
   private fragmentsReveal(): Promise<void> {
