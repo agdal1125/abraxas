@@ -134,18 +134,19 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
           .replace("#include <common>", `#include <common>\n${GLSL}`)
           .replace("#include <color_fragment>", `#include <color_fragment>
             float onTop = step(-.012, vFieldPos.y);
-            float sandy = smoothstep(.58, .63, (vColor.r + vColor.g + vColor.b) / 3.) * onTop;
             vec2 pathUv = clamp((vFieldPos.xz - uPathOrigin) / uPathSize, 0., 1.);
             float pathD = texture2D(uPathField, pathUv).r * uPathRange;
             // Feather ~0.09 world units across the path edge (halfWidth=0.45 -> 0.20*0.45 = 0.09u).
             float pathMask = (1. - smoothstep(.84, 1.04, pathD)) * onTop;
-            // Small aprons outside path segments (bakery/smithy) stay smooth instead of triangle mosaic.
-            float apronMask = sandy * (1. - pathMask) * smoothstep(1.12, 1.28, pathD);
             {
               float grassy = smoothstep(1.08, 1.22, max(vColor.g, vColor.b) / max(vColor.r, .01)) * (1. - smoothstep(.38, .46, max(vColor.r, max(vColor.g, vColor.b)))) * onTop;
-              float mossArea = max(grassy, step(pathD, 1.35) * onTop);
-              // Replace sandy vertex colour inside road polygons with moss base so the path border feathers cleanly into moss.
-              vec3 mossInput = mix(diffuseColor.rgb, uMossBase, sandy * (1. - apronMask));
+              // The field alone draws paths, door landings, and thinning ends; sand baked into the terrain vertices anywhere
+              // outside it (old road polygons, the old bakery apron) turns to moss so it never ghosts past a landing or a tip.
+              // sandMix is roughly how much road sand a fragment's vertex colour carries (moss averages ~.17, sand ~.64), so
+              // the half-sand fringe where a baked road meets moss turns fully to moss too instead of leaving a pale halo.
+              float sandMix = smoothstep(.2, .6, (vColor.r + vColor.g + vColor.b) / 3.) * onTop;
+              float mossArea = max(grassy, max(step(pathD, 1.35), sandMix) * onTop);
+              vec3 mossInput = mix(diffuseColor.rgb, uMossBase, sandMix);
               vec2 p = vFieldPos.xz;
               float broad = sin(p.x * .21 + sin(p.y * .17) * 1.7) * sin(p.y * .19 - p.x * .08 + 1.3);
               float mid = sin(p.x * .62 + sin(p.y * .5) * 1.7) * sin(p.y * .58 - p.x * .24 + 2.1);
@@ -167,16 +168,14 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
               vec3 pathCol = mix(uPathEdge, uPathCenter, 1. - smoothstep(.35, 1., pathD));
               pathCol = mix(pathCol, uPathBase, .2 * (.5 + .5 * sin(p.x * .35 - p.y * .29)));
               pathCol *= 1. + pathWave * .035;
-              vec3 apronCol = mix(uPathEdge, uPathBase, .5) * (1. + pathWave * .03);
 
-              groundRgb = mix(groundRgb, pathCol, pathMask);
-              diffuseColor.rgb = mix(groundRgb, apronCol, apronMask);
+              diffuseColor.rgb = mix(groundRgb, pathCol, pathMask);
             }`)
           .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
             {
               // Star sand: a few grains of the pale paths catch the light and twinkle. Each 11 cm cell may hold one grain at
               // a fixed spot with its own rhythm; the time comes from the wind clock, so it stands still with reduced motion.
-              float pathGlow = clamp(pathMask + apronMask, 0., 1.);
+              float pathGlow = pathMask;
               vec2 cell = floor(vFieldPos.xz * 9.);
               float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
               vec2 at = vec2(fract(h * 17.3), fract(h * 31.7)) * .5 + .25;

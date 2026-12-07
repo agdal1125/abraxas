@@ -10,7 +10,7 @@ import { SceneryField } from "./nature-scenery";
 import { applyWind, windDepthMaterial, wind } from "./nature-wind";
 import { PathField, type PathSpec } from "./path-field";
 
-type Spot = Vec2 & { asset: string; id?: string };
+type Spot = Vec2 & { asset: string; id?: string; rot?: number; scale?: number };
 export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec2[]; actors?: Vec2[]; outer?: Vec2[]; bridges?: Vec2[][]; paths?: PathSpec[] };
 
 // Sway amplitude in world units at the very top of each asset. Roots stay planted because the weight grows with height squared.
@@ -35,7 +35,8 @@ export class Nature {
   constructor(private readonly scene: THREE.Scene, private readonly map: NatureMap) {
     const shore = map.lake, center = map.zones.lake;
     if (shore && center) this.lake = new LakeWater(scene, shore, center);
-    if (map.paths?.length && map.outer?.length) this.pathField = new PathField(map.paths, map.outer);
+    // Hall doors get worn landings and stray dead ends thin out; only the painted ground and grass placement read this.
+    if (map.paths?.length && map.outer?.length) this.pathField = new PathField(map.paths, map.outer, undefined, { props: map.props, spots: map.actors, decks: map.bridges });
   }
 
   /** Normalised distance to the nearest star-sand path centreline (1 at its edge); Infinity when the map has no paths. */

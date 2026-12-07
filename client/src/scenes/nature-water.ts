@@ -4,6 +4,8 @@ import { seeded } from "./nature-grass";
 
 const WATER_Y = -.072; // the baked lake surface is at -0.08; this film sits a hair above it
 const MAX_RINGS = 8;
+/** The shore field stores distance in from the shore up to this many units, at SHORE_TEXEL units per texel. */
+const SHORE_RANGE = 1.2, SHORE_TEXEL = .08;
 
 const vertexShader = /* glsl */`
 varying vec2 vXZ;
@@ -14,7 +16,8 @@ void main() {
 }`;
 
 // A mirror at night: faint ripple lines, small diamond glints that come and go like reflected stars, a slow pale veil
-// for the nebula overhead, a deep swell, and rings spreading from the lily pads and reeds.
+// for the nebula overhead, a deep swell, and rings spreading from the lily pads and reeds. At the shore the water turns
+// shallow and pale and a thin line laps at the stone, then deepens toward the middle. Tone-mapped like the lit scene.
 const fragmentShader = /* glsl */`
 precision highp float;
 varying vec2 vXZ;
@@ -22,9 +25,16 @@ uniform float uTime;
 uniform vec3 uRings[${MAX_RINGS}];
 uniform vec3 uLight;
 uniform vec3 uDark;
+uniform sampler2D uShore;
+uniform vec2 uShoreOrigin;
+uniform vec2 uShoreSize;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   vec2 p = vXZ;
+  float inland = texture2D(uShore, (p - uShoreOrigin) / uShoreSize).r * ${SHORE_RANGE.toFixed(2)};
+  float shallow = 1. - smoothstep(.04, .6, inland);
+  float lap = smoothstep(.035, .0, abs(inland - .07 - .025 * sin(uTime * .8 + p.x * 1.3 + p.y * .9)));
+  float deep = smoothstep(.5, 1.2, inland);
   float swell = (sin(p.x * 2.3 + p.y * 1.7 + uTime * .7) + sin(p.x * -1.9 + p.y * 3.1 - uTime * .9) + sin((p.x + p.y) * 4.1 + uTime * 1.3)) / 3.;
   float lines = sin(p.y * 11. + sin(p.x * 1.7 + uTime * .5) * 1.5 + uTime * .9) * (.5 + .5 * sin(p.x * 2.3 + sin(p.y * 1.3) * 2. + uTime * .35));
   float line = smoothstep(.78, .95, lines);
@@ -42,12 +52,30 @@ void main() {
     float d = length(p - r.xy);
     ring += smoothstep(.04, .0, abs(d - age * .6)) * (1. - age) * (1. - age);
   }
-  float lightA = clamp(line * .3 + glint * 1.1 + ring * .7 + max(swell, 0.) * .08 + veil * .1, 0., .95);
-  float darkA = max(-swell, 0.) * .34;
+  float lightA = clamp(line * .3 + glint * 1.1 + ring * .7 + max(swell, 0.) * .08 + veil * .1 + shallow * .16 + lap * .42, 0., .95);
+  float darkA = max(-swell, 0.) * .34 + deep * .12;
   float a = lightA + darkA;
   gl_FragColor = vec4((uLight * lightA + uDark * darkA) / max(a, 1e-3), min(a, .95));
+  #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
+
+/** Distance in from the shore (0 at the shore, 1 at SHORE_RANGE or more) over the lake's box, for the shallows and lapping line. */
+function shoreField(shore: Vec2[]): { texture: THREE.DataTexture; origin: THREE.Vector2; size: THREE.Vector2 } {
+  const xs = shore.map(point => point.x), zs = shore.map(point => point.z);
+  const minX = Math.min(...xs) - SHORE_TEXEL, minZ = Math.min(...zs) - SHORE_TEXEL;
+  const cols = Math.ceil((Math.max(...xs) + SHORE_TEXEL - minX) / SHORE_TEXEL), rows = Math.ceil((Math.max(...zs) + SHORE_TEXEL - minZ) / SHORE_TEXEL);
+  const data = new Uint8Array(cols * rows);
+  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
+    const x = minX + (i + .5) * SHORE_TEXEL, z = minZ + (j + .5) * SHORE_TEXEL;
+    if (pointInside(shore, x, z)) data[j * cols + i] = Math.round(Math.min(1, distanceToEdge(shore, x, z) / SHORE_RANGE) * 255);
+  }
+  const texture = new THREE.DataTexture(data, cols, rows, THREE.RedFormat, THREE.UnsignedByteType);
+  texture.minFilter = texture.magFilter = THREE.LinearFilter;
+  texture.unpackAlignment = 1;
+  texture.needsUpdate = true;
+  return { texture, origin: new THREE.Vector2(minX, minZ), size: new THREE.Vector2(cols * SHORE_TEXEL, rows * SHORE_TEXEL) };
+}
 
 function padGeometry(): THREE.BufferGeometry {
   // A flat 7-sided lily pad with a notch cut out: teal wedges in two shades around a lavender heart.
@@ -79,8 +107,10 @@ export class LakeWater {
 
   constructor(scene: THREE.Scene, shore: Vec2[], center: Vec2) {
     const shape = new THREE.Shape(shore.map(point => new THREE.Vector2(point.x, -point.z)));
+    const field = shoreField(shore);
     const film = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.ShaderMaterial({
-      uniforms: this.uniforms, vertexShader, fragmentShader, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: { ...this.uniforms, uShore: { value: field.texture }, uShoreOrigin: { value: field.origin }, uShoreSize: { value: field.size } },
+      vertexShader, fragmentShader, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }));
     film.rotation.x = -Math.PI / 2; film.position.y = WATER_Y; film.renderOrder = 1; film.name = "lake-film";
     scene.add(film);

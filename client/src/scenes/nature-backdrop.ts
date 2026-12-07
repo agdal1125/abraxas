@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
-import { flatIcosahedron, seeded } from "./nature-grass";
+import { seeded } from "./nature-grass";
 import { liteMaterial, wind } from "./nature-wind";
 
 type V3 = [number, number, number];
@@ -64,18 +64,19 @@ function shardFacets(shard: Shard, random: () => number): { points: [V3, V3, V3]
 }
 
 /**
- * The sky beyond the island's rim: huge floating pieces of a broken pearl eggshell with gold along the cracks, and
- * low violet and teal nebula banks, so the edge of the map opens onto a larger world instead of a bare gradient. One
- * static mesh; the clouds drift in the vertex shader from the shared wind clock. It is only drawn while the player is
- * within a few steps of the rim, since nothing else ever shows it.
+ * The sky beyond the island's rim: huge floating pieces of a broken pearl eggshell with gold along the cracks, standing
+ * in layered violet and teal mist, so the edge of the map opens onto a larger world instead of a bare gradient. One
+ * static mesh for the shell and one translucent mesh for the mist, which drifts in the vertex shader from the shared wind
+ * clock. Both are only drawn while the player is within a few steps of the rim, since nothing else ever shows them.
  */
 export class Backdrop {
   readonly mesh: THREE.Mesh;
+  readonly mist: THREE.Mesh;
 
   constructor(scene: THREE.Scene, outer: Vec2[], private readonly nearRim: (x: number, z: number) => number) {
-    const random = seeded(4242), position: number[] = [], color: number[] = [], drift: number[] = [];
+    const random = seeded(4242), position: number[] = [], color: number[] = [];
     const center = outer.reduce((c, p) => ({ x: c.x + p.x / outer.length, z: c.z + p.z / outer.length }), { x: 0, z: 0 });
-    const tri = (a: V3, b: V3, c: V3, shade: V3, moves = 0, shadeB = shade, shadeC = shade) => { position.push(...a, ...b, ...c); color.push(...shade, ...shadeB, ...shadeC); drift.push(moves, moves, moves); };
+    const tri = (a: V3, b: V3, c: V3, shade: V3) => { position.push(...a, ...b, ...c); color.push(...shade, ...shade, ...shade); };
     const spot = (angle: number, out: number): Vec2 => { const d = reach(outer, center, angle) + out; return { x: center.x + Math.cos(angle) * d, z: center.z + Math.sin(angle) * d }; };
 
     // Eggshell ruins. The two shapes that say "broken egg" at a glance are the pointed cap and the open bowl, each with
@@ -108,37 +109,55 @@ export class Backdrop {
       }
     }
 
-    // Nebula banks: a few flattened lumps each in violet or teal, low around the island and drifting slowly with the wind.
-    const lumps = flatIcosahedron(), p = lumps.getAttribute("position");
-    const BANKS: [V3, V3][] = [[linear("#C3B0EC"), linear("#5B4A94")], [linear("#8FD0CE"), linear("#3E6C8C")]];
-    for (let k = 0; k < 18; k++) {
-      const at = spot(random() * Math.PI * 2, 2.5 + random() ** 2 * 18), y = -4.5 + random() * 5.5, parts = 2 + Math.floor(random() * 2.2);
-      const [TOP, UNDER] = BANKS[random() < .62 ? 0 : 1]!;
-      for (let part = 0; part < parts; part++) {
-        const ox = at.x + (part - parts / 2) * (1.3 + random() * .8), oz = at.z + (random() - .5) * 1.1, s = .5 + random() * .7;
-        const point = (i: number): V3 => [ox + p.getX(i) * s * 2.4, y + p.getY(i) * s * .36, oz + p.getZ(i) * s * 1.2];
-        for (let i = 0; i < p.count; i += 3) { const a = point(i), b = point(i + 1), c = point(i + 2); tri(a, b, c, a[1] > y ? TOP : UNDER, 1, b[1] > y ? TOP : UNDER, c[1] > y ? TOP : UNDER); }
-      }
-    }
-
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
-    geometry.setAttribute("drift", new THREE.Float32BufferAttribute(drift, 1));
     geometry.computeVertexNormals();
-    const material = liteMaterial({ flat: true });
-    material.customProgramCacheKey = () => "nature-backdrop";
-    material.onBeforeCompile = shader => {
-      shader.uniforms.uTime = wind.uTime; shader.uniforms.uStrength = wind.uStrength;
-      shader.vertexShader = shader.vertexShader
-        .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uStrength;\nattribute float drift;")
-        // Clouds rock slowly back and forth along the wind; islets stay put.
-        .replace("#include <begin_vertex>", "#include <begin_vertex>\ntransformed.x += drift * sin(uTime * .05 + position.z * .08) * 1.6 * uStrength;\ntransformed.y += drift * sin(uTime * .11 + position.x * .2) * .12 * uStrength;");
-    };
-    this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh = new THREE.Mesh(geometry, liteMaterial({ flat: true }));
     this.mesh.name = "backdrop"; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
     scene.add(this.mesh);
+
+    // Mist below the rim in three layers, deeper and wider the farther out: flat sheets whose alpha falls off smoothly to
+    // a wavy edge (worked out per pixel, so no facet shows), so the ruins stand in banks of fog. Lit lumps here read as
+    // solid crystal blocks hovering over the rim.
+    const mist: number[] = [], tint: number[] = [], sheet: number[] = [];
+    const MIST: V3[] = [linear("#8C78C8"), linear("#5A97A8")], PAD = 1.3;
+    const LAYERS = [
+      { count: 7, y: -1.1, near: 1.2, far: 5, size: 1.6, grow: 1.2, alpha: .3 },
+      { count: 8, y: -2.4, near: 2.5, far: 11, size: 2.4, grow: 1.8, alpha: .38 },
+      { count: 7, y: -3.9, near: 5, far: 22, size: 3.4, grow: 2.6, alpha: .46 },
+    ];
+    for (const layer of LAYERS) for (let k = 0; k < layer.count; k++) {
+      const at = spot(random() * Math.PI * 2, layer.near + random() * (layer.far - layer.near)), y = layer.y + (random() - .5) * .5;
+      const rx = layer.size + random() * layer.grow, rz = rx * (.45 + random() * .2), spin = random() * Math.PI, tone = MIST[random() < .62 ? 0 : 1]!, phase = random() * 6.28;
+      // One quad over the sheet's box; `sheet` carries the position inside the ellipse (edge at length 1), opacity, and phase.
+      const corner = (u: number, v: number) => {
+        const x = u * rx * PAD, z = v * rz * PAD;
+        mist.push(at.x + x * Math.cos(spin) - z * Math.sin(spin), y, at.z + x * Math.sin(spin) + z * Math.cos(spin));
+        tint.push(...tone); sheet.push(u * PAD, v * PAD, layer.alpha, phase);
+      };
+      for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]] as const) corner(u, v);
+    }
+    const sheets = new THREE.BufferGeometry();
+    sheets.setAttribute("position", new THREE.Float32BufferAttribute(mist, 3));
+    sheets.setAttribute("color", new THREE.Float32BufferAttribute(tint, 3));
+    sheets.setAttribute("sheet", new THREE.Float32BufferAttribute(sheet, 4));
+    const veil = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    veil.customProgramCacheKey = () => "nature-backdrop-mist";
+    veil.onBeforeCompile = shader => {
+      shader.uniforms.uTime = wind.uTime; shader.uniforms.uStrength = wind.uStrength;
+      shader.vertexShader = shader.vertexShader
+        .replace("#include <common>", "#include <common>\nuniform float uTime;\nuniform float uStrength;\nattribute vec4 sheet;\nvarying vec4 vSheet;")
+        // The mist rocks slowly back and forth along the wind; the shell pieces stay put.
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvSheet = sheet;\ntransformed.x += sin(uTime * .05 + position.z * .08) * 1.6 * uStrength;\ntransformed.y += sin(uTime * .11 + position.x * .2) * .12 * uStrength;");
+      shader.fragmentShader = shader.fragmentShader
+        .replace("#include <common>", "#include <common>\nvarying vec4 vSheet;")
+        .replace("#include <color_fragment>", "#include <color_fragment>\nfloat around = atan(vSheet.y, vSheet.x);\nfloat rim = 1. + .16 * sin(around * 3. + vSheet.w) + .09 * sin(around * 5. - vSheet.w * 1.7);\ndiffuseColor.a *= vSheet.z * (1. - smoothstep(.2 * rim, rim, length(vSheet.xy)));");
+    };
+    this.mist = new THREE.Mesh(sheets, veil);
+    this.mist.name = "backdrop-mist"; this.mist.frustumCulled = false; this.mist.castShadow = false; this.mist.receiveShadow = false;
+    scene.add(this.mist);
   }
 
-  update(player: THREE.Vector3): void { this.mesh.visible = this.nearRim(player.x, player.z) < 9; }
+  update(player: THREE.Vector3): void { this.mesh.visible = this.mist.visible = this.nearRim(player.x, player.z) < 9; }
 }
