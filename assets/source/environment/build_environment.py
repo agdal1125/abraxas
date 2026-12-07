@@ -926,33 +926,233 @@ def column(pb: PartBuilder, x, y, base_z, height, radius=0.07, shaft=None, band=
     box(pb, (radius * 2.5, radius * 2.5, 0.04), (x, y, base_z + height - 0.02), PALETTE["shell_gold"])
 
 
+# --- T032 architecture helpers ---
+def t032_bar_between(pb: PartBuilder, p0, p1, thickness, tone):
+    # Faceted strut connecting two 3D points (used for curved constellation inlays and braces).
+    dx, dy, dz = p1[0] - p0[0], p1[1] - p0[1], p1[2] - p0[2]
+    length = math.sqrt(dx * dx + dy * dy + dz * dz)
+    if length < 1e-4:
+        return
+    horiz = math.hypot(dx, dy)
+    yaw = math.atan2(dy, dx)
+    pitch = -math.atan2(dz, horiz)
+    mid = ((p0[0] + p1[0]) * 0.5, (p0[1] + p1[1]) * 0.5, (p0[2] + p1[2]) * 0.5)
+    box(pb, (length + thickness * 0.5, thickness, thickness), mid, tone, rot=(0.0, pitch, yaw))
+
+
+def t032_stepped_buttress(pb: PartBuilder, cx, cy, base_z, height, sx, sy):
+    # Three-tier corner buttress stepping inward toward the wall as it rises, capped in shell gold.
+    h1 = height * 0.30
+    h2 = height * 0.38
+    h3 = height - h1 - h2 - 0.032
+    box(pb, (0.15, 0.15, h1), (cx + sx * 0.006, cy + sy * 0.006, base_z + h1 * 0.5), PALETTE["stone_dark"], taper=(0.92, 0.92))
+    box(pb, (0.124, 0.124, h2), (cx - sx * 0.005, cy - sy * 0.005, base_z + h1 + h2 * 0.5), PALETTE["stone"], taper=(0.90, 0.90))
+    box(pb, (0.10, 0.10, h3), (cx - sx * 0.015, cy - sy * 0.015, base_z + h1 + h2 + h3 * 0.5), PALETTE["stone_light"])
+    box(pb, (0.132, 0.132, 0.032), (cx - sx * 0.01, cy - sy * 0.01, base_z + height - 0.016), PALETTE["shell_gold"])
+
+
+def t032_voussoir_arch(pb: PartBuilder, center_x, y, spring_z, radius, radial_h, depth, count, tones, keystone_tone=None):
+    # Radial wedge blocks forming a proud arch ring in the XZ plane.
+    arc_step = math.pi / count
+    for index in range(count):
+        angle = (index + 0.5) * arc_step
+        is_key = (count % 2 == 1) and (index == count // 2)
+        rh = radial_h * (1.28 if is_key else 1.0)
+        d = depth * (1.18 if is_key else 1.0)
+        bw = (radius * arc_step) * (1.06 if is_key else 0.96)
+        r_mid = radius + (rh - radial_h) * 0.35
+        x = center_x + math.cos(angle) * r_mid
+        z = spring_z + math.sin(angle) * r_mid
+        tone = keystone_tone if (is_key and keystone_tone) else tones[index % len(tones)]
+        box(pb, (bw, d, rh), (x, y, z), tone, rot=(0.0, math.pi * 0.5 - angle, 0.0), taper=(1.16, 1.0))
+
+
+def t032_recessed_rose_window(pb: PartBuilder, center, yaw, radius, depth, frame_tone, back_tone, pane_tone, mullion_tone, sill_tone=None):
+    # Deep octagonal window recessed inside a proud stone/bronze frame ring with crossed mullions.
+    nx, ny = math.cos(yaw), math.sin(yaw)
+    cx, cy, cz = center
+    rot_axis = (0.0, math.pi * 0.5, yaw)
+    cyl(pb, radius * 0.90, radius * 0.90, 0.02, (cx + nx * 0.008, cy + ny * 0.008, cz), back_tone, n=8, rot=rot_axis)
+    cyl(pb, radius * 0.72, radius * 0.72, 0.02, (cx + nx * 0.018, cy + ny * 0.018, cz), pane_tone, n=8, rot=rot_axis)
+    m_off = 0.032
+    box(pb, (0.018, radius * 1.48, 0.022), (cx + nx * m_off, cy + ny * m_off, cz), mullion_tone, rot=(0.0, 0.0, yaw))
+    box(pb, (0.018, 0.022, radius * 1.48), (cx + nx * m_off, cy + ny * m_off, cz), mullion_tone, rot=(0.0, 0.0, yaw))
+    pb.add_ring(radius, radius * 0.36, depth, (cx + nx * (depth * 0.45), cy + ny * (depth * 0.45), cz), frame_tone, vertices=8, rot_euler=rot_axis)
+    if sill_tone:
+        box(pb, (depth * 1.05, radius * 2.35, 0.036), (cx + nx * (depth * 0.48), cy + ny * (depth * 0.48), cz - radius - 0.025), sill_tone, rot=(0.0, 0.0, yaw))
+
+
+def t032_cloud_band(pb: PartBuilder, cx, cy, levels, lobes, phase, segments, tone):
+    # Continuous billowy cloud loft using rectified sine arches (plump convex puffs, crisp creases).
+    rings = []
+    for z, rx, ry, amp, zw in levels:
+        ring = []
+        for i in range(segments):
+            theta = i * math.tau / segments
+            puff = abs(math.sin(lobes * theta * 0.5 + phase))
+            r_mult = 1.0 + amp * (puff - 0.5) * 2.0
+            ring.append((cx + math.cos(theta) * rx * r_mult, cy + math.sin(theta) * ry * r_mult, z + zw * puff))
+        rings.append(ring)
+    pb.add_loft(rings, tone)
+
+
+def t032_constellation_drum(pb: PartBuilder, base_z, height, rx, ry, segments=10):
+    # Indigo drum with stepped gold moldings and flush, bold constellation lines + star gems.
+    turn = math.pi / segments
+    step = math.tau / segments
+    pb.add_loft(
+        [ring_points(0.0, 0.0, base_z, rx + 0.038, ry + 0.038, segments, turn), ring_points(0.0, 0.0, base_z + 0.022, rx + 0.018, ry + 0.018, segments, turn)],
+        PALETTE["shell_gold"],
+    )
+    drum_z0 = base_z + 0.018
+    drum_z1 = base_z + height - 0.020
+    pb.add_loft(
+        [ring_points(0.0, 0.0, drum_z0, rx, ry, segments, turn), ring_points(0.0, 0.0, drum_z1, rx * 0.985, ry * 0.985, segments, turn)],
+        PALETTE["indigo"],
+    )
+    pb.add_loft(
+        [ring_points(0.0, 0.0, drum_z1, rx + 0.024, ry + 0.024, segments, turn), ring_points(0.0, 0.0, base_z + height, rx + 0.008, ry + 0.008, segments, turn)],
+        PALETTE["cream_warm"],
+    )
+    pb.add_ring(rx - 0.006, 0.044, 0.020, (0.0, 0.0, base_z + height - 0.002), PALETTE["gold"], vertices=segments, rot_euler=(0.0, 0.0, turn), scale_xy=(1.0, (ry - 0.006) / (rx - 0.006)))
+
+    z_mid = (drum_z0 + drum_z1) * 0.5
+    z_span = (drum_z1 - drum_z0) * 0.42
+
+    def on_drum(angle, z_val, inset=0.0):
+        local_a = ((angle - turn) % step) - step * 0.5
+        poly_r = (math.cos(step * 0.5) / math.cos(local_a)) * 0.992
+        return (
+            math.cos(angle) * (rx * poly_r - inset),
+            math.sin(angle) * (ry * poly_r - inset),
+            z_val,
+        )
+
+    # 3 bold stars per visible face (front -Y, sides +/-X), embedded flush into the drum facets
+    arcs = (
+        (-math.pi * 0.5, ((-0.44, -0.45), (0.0, 0.45), (0.44, -0.45))),
+        (0.0, ((-0.30, 0.42), (0.0, -0.42), (0.30, 0.42))),
+        (math.pi, ((-0.30, -0.42), (0.0, 0.42), (0.30, -0.42))),
+    )
+    for center_angle, pattern in arcs:
+        bar_pts = []
+        for idx, (da, z_rel) in enumerate(pattern):
+            a = center_angle + da
+            pz = z_mid + z_rel * z_span
+            bar_pts.append(on_drum(a, pz, inset=0.002))
+            star_pos = on_drum(a, pz, inset=0.008)
+            star_r = 0.045 if idx == 1 else 0.042
+            gem(pb, star_r, star_r * 1.55, star_pos, PALETTE["gold_light"], n=4, phase=a)
+        for p0, p1 in zip(bar_pts, bar_pts[1:]):
+            t032_bar_between(pb, p0, p1, 0.030, PALETTE["gold"])
+
+
 def build_entrance_house(pb: PartBuilder):
-    # Waking Shore lantern shrine: porcelain vault under a blue star lamp.
-    stone_plinth(pb, 1.40, 1.20, 0.12)
-    box(pb, (1.22, 1.02, 0.06), (0.0, 0.0, 0.15), PALETTE["stone_light"])
-    box(pb, (1.04, 0.84, 0.58), (0.0, 0.0, 0.47), PALETTE["cream"])
-    for sx in (-0.50, 0.50):
-        for sy in (-0.40, 0.40):
-            box(pb, (0.10, 0.10, 0.60), (sx, sy, 0.48), PALETTE["stone"])
-            box(pb, (0.13, 0.13, 0.03), (sx, sy, 0.775), PALETTE["shell_gold"])
-    box(pb, (1.20, 1.00, 0.07), (0.0, 0.0, 0.815), PALETTE["cream_shadow"])
-    box(pb, (1.13, 0.93, 0.03), (0.0, 0.0, 0.865), PALETTE["shell_gold"])
-    dome(pb, (0.0, 0.0, 0.88), 0.57, 0.47, 0.36, (PALETTE["cream_shadow"], PALETTE["cream_warm"], PALETTE["cream"], PALETTE["cream"]), crown=0.24)
-    cyl(pb, 0.16, 0.13, 0.04, (0.0, 0.0, 1.255), PALETTE["bronze"], n=8)
-    gem(pb, 0.115, 0.24, (0.0, 0.0, 1.39), PALETTE["star_blue"], phase=math.pi * 0.25)
-    gem(pb, 0.05, 0.10, (0.0, 0.0, 1.39), PALETTE["star_blue_light"])
-    pb.add_ring(0.125, 0.022, 0.022, (0.0, 0.0, 1.39), PALETTE["gold"], vertices=8)
-    # Arched threshold with a star lamp glowing inside.
-    portal(pb, (0.0, -0.42, 0.18), 0.36, 0.50, PALETTE["stone"], PALETTE["ink"])
-    gem(pb, 0.05, 0.11, (0.0, -0.455, 0.46), PALETTE["star_blue_light"])
-    vein(pb, [(0.28, 0.26), (0.35, 0.38), (0.30, 0.50), (0.38, 0.62)], -0.422, PALETTE["gold"])
-    for sx in (-0.33, 0.33):
-        cyl(pb, 0.03, 0.024, 0.30, (sx, -0.54, 0.33), PALETTE["stone_dark"])
-        gem(pb, 0.05, 0.11, (sx, -0.54, 0.54), PALETTE["star_blue"])
-        box(pb, (0.07, 0.07, 0.016), (sx, -0.54, 0.482), PALETTE["shell_gold"])
+    # Waking Shore lantern shrine: stepped slate plinth, buttressed porcelain sanctuary,
+    # arched porch canopy, constellation drum, faceted dome, and proud blue crystal spire cluster.
+
+    # 1. Multi-tiered stone plinth with recessed front steps (bounds: x +-0.70, y +-0.60)
+    stone_plinth(pb, 1.40, 1.20, 0.07, block=0.28, base_z=0.0)
+    # Tier 2 (z=0.07..0.135): recessed by 0.06 per side, notched open at front middle for steps
+    box(pb, (1.28, 0.90, 0.065), (0.0, 0.09, 0.1025), PALETTE["stone_light"])
     for sx in (-1, 1):
-        cyl(pb, 0.12, 0.12, 0.04, (sx * 0.52, 0.0, 0.50), PALETTE["stone"], n=8, rot=(0.0, math.pi * 0.5, 0.0))
-        cyl(pb, 0.085, 0.085, 0.04, (sx * 0.535, 0.0, 0.50), PALETTE["star_blue_light"], n=8, rot=(0.0, math.pi * 0.5, 0.0))
+        box(pb, (0.42, 0.18, 0.065), (sx * 0.43, -0.45, 0.1025), PALETTE["stone_light"])
+    # Tier 3 (z=0.135..0.18): upper sanctuary stylobate + gold trim
+    box(pb, (1.16, 0.96, 0.045), (0.0, 0.01, 0.1575), PALETTE["cream_shadow"])
+    box(pb, (1.12, 0.92, 0.016), (0.0, 0.01, 0.184), PALETTE["shell_gold"])
+    # 3 carved stone steps + cheek walls leading from y=-0.60 up to doorway threshold y=-0.43
+    box(pb, (0.44, 0.11, 0.062), (0.0, -0.545, 0.036), PALETTE["stone_light"])
+    box(pb, (0.42, 0.10, 0.062), (0.0, -0.495, 0.098), PALETTE["cream_shadow"])
+    box(pb, (0.40, 0.09, 0.052), (0.0, -0.445, 0.158), PALETTE["cream_warm"])
+    for sx in (-0.235, 0.235):
+        box(pb, (0.065, 0.17, 0.145), (sx, -0.515, 0.108), PALETTE["stone"])
+        box(pb, (0.078, 0.185, 0.022), (sx, -0.515, 0.188), PALETTE["shell_gold"])
+
+    # 2. Sanctuary porcelain body with flush-aligned recessed front doorway bay (z=0.18..0.69)
+    # Main rear/core mass spans x +-0.51, y [-0.34..+0.43]; front piers match x +-0.51 exactly (zero seam)
+    box(pb, (1.02, 0.77, 0.11), (0.0, 0.045, 0.235), PALETTE["cream_shadow"])
+    box(pb, (1.02, 0.77, 0.40), (0.0, 0.045, 0.49), PALETTE["cream"])
+    for sx in (-0.34, 0.34):
+        box(pb, (0.34, 0.11, 0.11), (sx, -0.375, 0.235), PALETTE["cream_shadow"])
+        box(pb, (0.34, 0.11, 0.40), (sx, -0.375, 0.49), PALETTE["cream"])
+    box(pb, (0.38, 0.11, 0.16), (0.0, -0.375, 0.61), PALETTE["cream_warm"])
+    # Dado belt wrapping the rear/sides and front piers without crossing the recessed doorway
+    box(pb, (1.045, 0.78, 0.024), (0.0, 0.05, 0.292), PALETTE["cream_warm"])
+    for sx in (-0.34, 0.34):
+        box(pb, (0.355, 0.12, 0.024), (sx, -0.378, 0.292), PALETTE["cream_warm"])
+    box(pb, (1.045, 0.885, 0.048), (0.0, 0.0, 0.666), PALETTE["cream_warm"])
+
+    # 3. Four stepped corner buttresses (z=0.18..0.69, protruding ~0.06 beyond wall)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            t032_stepped_buttress(pb, sx * 0.51, sy * 0.425, 0.18, 0.51, sx, sy)
+
+    # 4. Deep recessed arched portal + arched porch canopy + star lanterns
+    # Recessed dark door leaf at y=-0.345 (0.085 behind front wall y=-0.43, 0.125 behind jambs)
+    box(pb, (0.34, 0.03, 0.36), (0.0, -0.345, 0.37), PALETTE["ink"])
+    box(pb, (0.016, 0.018, 0.31), (0.0, -0.362, 0.345), PALETTE["bronze_dark"])
+    gem(pb, 0.048, 0.10, (0.0, -0.368, 0.385), PALETTE["star_blue_light"])
+    # Reveal walls + proud stone jambs + radial voussoir arch
+    for sx in (-0.175, 0.175):
+        box(pb, (0.045, 0.12, 0.29), (sx, -0.405, 0.325), PALETTE["stone_dark"])
+        box(pb, (0.065, 0.06, 0.29), (sx * 1.10, -0.455, 0.325), PALETTE["stone_light"])
+        box(pb, (0.08, 0.075, 0.026), (sx * 1.10, -0.455, 0.478), PALETTE["shell_gold"])
+    t032_voussoir_arch(pb, 0.0, -0.458, 0.468, 0.18, 0.060, 0.066, 7, (PALETTE["stone_light"], PALETTE["cream_warm"]), keystone_tone=PALETTE["shell_gold"])
+
+    # Arched porch canopy projecting from y=-0.41 to y=-0.575, held by two columns on the cheek walls
+    for sx in (-0.235, 0.235):
+        cyl(pb, 0.036, 0.032, 0.31, (sx, -0.535, 0.35), PALETTE["cream_warm"], n=6)
+        cyl(pb, 0.044, 0.044, 0.026, (sx, -0.535, 0.35), PALETTE["bronze"], n=6)
+        box(pb, (0.075, 0.075, 0.028), (sx, -0.535, 0.515), PALETTE["shell_gold"])
+        box(pb, (0.055, 0.14, 0.040), (sx, -0.475, 0.525), PALETTE["stone_light"])
+    arc_band(pb, (0.0, -0.492, 0.52), 0.265, 0.062, 0.172, math.radians(0), math.radians(180), PALETTE["cream_shadow"], n=6, squash=0.72)
+    arc_band(pb, (0.0, -0.572, 0.52), 0.268, 0.032, 0.024, math.radians(0), math.radians(180), PALETTE["shell_gold"], n=6, squash=0.72)
+    gem(pb, 0.036, 0.072, (0.0, -0.572, 0.735), PALETTE["gold_light"], phase=math.pi * 0.25)
+
+    # Flanking star lanterns beside the steps on Tier 2 plinth
+    for sx in (-0.40, 0.40):
+        box(pb, (0.072, 0.072, 0.042), (sx, -0.505, 0.155), PALETTE["stone_dark"])
+        cyl(pb, 0.027, 0.022, 0.20, (sx, -0.505, 0.272), PALETTE["stone"], n=6)
+        box(pb, (0.065, 0.065, 0.02), (sx, -0.505, 0.38), PALETTE["shell_gold"])
+        gem(pb, 0.048, 0.105, (sx, -0.505, 0.442), PALETTE["star_blue"])
+
+    # 5. Recessed rose windows on +/-X side walls and narrow arched window on +Y rear wall
+    for sx, yaw in ((-1, math.pi), (1, 0.0)):
+        t032_recessed_rose_window(
+            pb, (sx * 0.51, 0.04, 0.465), yaw, 0.115, 0.060,
+            PALETTE["stone_light"], PALETTE["ink"], PALETTE["star_blue_light"], PALETTE["bronze"], sill_tone=PALETTE["stone"],
+        )
+    portal(pb, (0.0, 0.43, 0.33), 0.22, 0.30, PALETTE["stone_light"], PALETTE["star_blue_light"], facing=(0, 1), border=0.04, depth=0.055)
+    box(pb, (0.26, 0.07, 0.032), (0.0, 0.45, 0.32), PALETTE["stone"])
+
+    # 6. Stepped cornice + constellation drum under the dome (z=0.69..0.885)
+    box(pb, (1.16, 0.96, 0.032), (0.0, 0.0, 0.706), PALETTE["stone_light"])
+    box(pb, (1.24, 1.04, 0.044), (0.0, 0.0, 0.742), PALETTE["cream_shadow"])
+    box(pb, (1.18, 0.98, 0.022), (0.0, 0.0, 0.774), PALETTE["shell_gold"])
+    t032_constellation_drum(pb, 0.778, 0.128, 0.525, 0.435, segments=10)
+
+    # 7. Faceted porcelain dome with flush gold ribs + bronze collar + bold blue crystal spire (top z=1.40)
+    dome(pb, (0.0, 0.0, 0.904), 0.515, 0.428, 0.205, (PALETTE["cream_shadow"], PALETTE["cream_warm"], PALETTE["cream"], PALETTE["cream_warm"]), n=10, levels=4, crown=0.26)
+    rib_rx = 0.515 * math.cos(math.pi / 10) + 0.004
+    rib_ry = 0.428 * math.cos(math.pi / 10) + 0.004
+    arc_band(pb, (0.0, 0.0, 0.902), rib_rx, 0.024, 0.024, math.radians(10), math.radians(170), PALETTE["shell_gold"], n=8, squash=0.208 / rib_rx, plane="XZ")
+    arc_band(pb, (0.0, 0.0, 0.902), rib_ry, 0.024, 0.024, math.radians(10), math.radians(170), PALETTE["shell_gold"], n=8, squash=0.208 / rib_ry, plane="YZ")
+
+    # Bronze finial collar seated firmly on dome crown (z=1.09..1.15)
+    cyl(pb, 0.175, 0.145, 0.038, (0.0, 0.0, 1.112), PALETTE["bronze_dark"], n=8)
+    cyl(pb, 0.142, 0.115, 0.034, (0.0, 0.0, 1.142), PALETTE["bronze"], n=8)
+    pb.add_ring(0.132, 0.026, 0.022, (0.0, 0.0, 1.156), PALETTE["gold"], vertices=8)
+
+    # Tall proud crystal spire cluster: central crystal (r=0.076, height=0.285 -> top z=1.40) + 3 canted shards
+    shard(pb, (0.0, 0.0, 1.115), 0.076, 0.285, PALETTE["star_blue"], tip=PALETTE["star_blue_light"], n=5, phase=0.2, sink=0.02)
+    for index in range(3):
+        angle = index * math.tau / 3 + math.radians(28)
+        sx, sy = math.cos(angle), math.sin(angle)
+        shard(
+            pb, (sx * 0.072, sy * 0.072, 1.135), 0.048, 0.175 if index != 1 else 0.155,
+            PALETTE["star_blue"], tip=PALETTE["star_blue_light"],
+            lean=(-sy * 0.38, sx * 0.38), n=4, phase=angle, sink=0.02,
+        )
 
 
 def build_plaza_hall(pb: PartBuilder):
@@ -989,31 +1189,196 @@ def build_plaza_hall(pb: PartBuilder):
 
 
 def build_bakery(pb: PartBuilder):
-    # Hearth of Warmth pavilion: an amber cloud-hearth dome under a crescent holding a dream seed.
-    stone_plinth(pb, 1.60, 1.40, 0.12)
+    # Hearth of Warmth pavilion: stepped octagonal hearth-hall with deep amber hearth arch,
+    # continuous flowing sculpted cloud eaves, rear chimney stack, craft display shelf,
+    # amber-striped dome, and crescent finial cradling a dream seed (bounds: 1.60 x 1.40 x 1.50).
     turn = math.pi / 8
-    pb.add_loft([ring_points(0.0, 0.0, 0.12, 0.66, 0.57, 8, turn), ring_points(0.0, 0.0, 0.68, 0.62, 0.535, 8, turn)], PALETTE["amber_cloud"])
-    pb.add_loft([ring_points(0.0, 0.0, 0.12, 0.68, 0.59, 8, turn), ring_points(0.0, 0.0, 0.20, 0.68, 0.59, 8, turn)], PALETTE["bronze"])
-    # Hearth mouth with flames, flanked by seed bowls.
-    portal(pb, (0.0, -0.525, 0.14), 0.42, 0.46, PALETTE["bronze_dark"], PALETTE["amber_dark"])
-    for x, height, tone in ((-0.085, 0.13, PALETTE["amber"]), (0.0, 0.20, PALETTE["amber_light"]), (0.085, 0.11, PALETTE["amber"]), (0.0, 0.10, PALETTE["gold_light"])):
-        box(pb, (0.085, 0.04, height), (x, -0.575 if height != 0.10 else -0.59, 0.16 + height * 0.5), tone, taper=(0.25, 1.0))
-    for sx in (-0.37, 0.37):
-        cyl(pb, 0.065, 0.085, 0.06, (sx, -0.585, 0.15), PALETTE["cream_shadow"])
-        orb(pb, 0.055, (sx, -0.585, 0.225), PALETTE["amber"], scale=(1.0, 1.0, 1.3))
-    # Warm round windows on the two front diagonal walls.
+
+    # 1. Two-tier plinth + octagonal hearth body with tonal banding and corner pilasters
+    stone_plinth(pb, 1.60, 1.40, 0.10, block=0.28, base_z=0.0)
+    pb.add_loft(
+        [ring_points(0.0, 0.0, 0.10, 0.72, 0.63, 8, turn), ring_points(0.0, 0.0, 0.16, 0.70, 0.61, 8, turn)],
+        PALETTE["stone_light"],
+    )
+    # Bronze lower wall skirt + cream_shadow dado + cream_warm upper body
+    pb.add_loft(
+        [ring_points(0.0, 0.0, 0.16, 0.67, 0.585, 8, turn), ring_points(0.0, 0.0, 0.23, 0.66, 0.575, 8, turn)],
+        PALETTE["bronze"],
+    )
+    pb.add_loft(
+        [ring_points(0.0, 0.0, 0.23, 0.648, 0.565, 8, turn), ring_points(0.0, 0.0, 0.32, 0.642, 0.56, 8, turn)],
+        PALETTE["cream_shadow"],
+    )
+    pb.add_loft(
+        [ring_points(0.0, 0.0, 0.32, 0.636, 0.554, 8, turn), ring_points(0.0, 0.0, 0.66, 0.616, 0.536, 8, turn)],
+        PALETTE["cream_warm"],
+    )
+    # Stepped bronze eaves cornice supporting the cloud bank
+    pb.add_loft(
+        [ring_points(0.0, 0.0, 0.645, 0.655, 0.57, 8, turn), ring_points(0.0, 0.0, 0.695, 0.685, 0.596, 8, turn)],
+        PALETTE["bronze_light"],
+    )
+    # 8 corner pilasters along octagon vertices
+    for i in range(8):
+        angle = turn + i * math.tau / 8
+        px, py = math.cos(angle) * 0.625, math.sin(angle) * 0.545
+        box(pb, (0.068, 0.068, 0.45), (px, py, 0.435), PALETTE["cream_shadow"], rot=(0.0, 0.0, angle))
+        box(pb, (0.082, 0.082, 0.042), (px, py, 0.21), PALETTE["bronze_dark"], rot=(0.0, 0.0, angle))
+        box(pb, (0.082, 0.082, 0.032), (px, py, 0.652), PALETTE["bronze"], rot=(0.0, 0.0, angle))
+
+    # 2. Deep recessed amber hearth arch on front (-Y) face (outer bay to y=-0.61, fireback at y=-0.515 -> 0.095 depth)
+    # Hearthstone apron step on plinth
+    box(pb, (0.56, 0.16, 0.055), (0.0, -0.585, 0.135), PALETTE["stone_light"])
+    box(pb, (0.52, 0.13, 0.032), (0.0, -0.58, 0.178), PALETTE["bronze_dark"])
+    # Protruding side cheeks & spandrel with dark bronze_dark inner reveal lining for deep shadow contrast
     for sx in (-1, 1):
-        cyl(pb, 0.115, 0.115, 0.04, (sx * 0.425, -0.37, 0.44), PALETTE["bronze"], n=8, rot=(math.pi * 0.5, 0.0, sx * math.pi * 0.25))
-        cyl(pb, 0.08, 0.08, 0.04, (sx * 0.437, -0.382, 0.44), PALETTE["amber_light"], n=8, rot=(math.pi * 0.5, 0.0, sx * math.pi * 0.25))
-    # Cloud bank the dome rises out of.
-    pb.add_loft([ring_points(0.0, 0.0, 0.68, 0.70, 0.60, 8, turn), ring_points(0.0, 0.0, 0.74, 0.72, 0.62, 8, turn)], PALETTE["bronze_light"])
-    for index in range(8):
-        angle = index * math.tau / 8 + 0.2
-        pb.add_foliage(0.16 + 0.025 * (index % 2), (math.cos(angle) * 0.60, math.sin(angle) * 0.51, 0.80), PALETTE["amber_cloud"] if index % 2 else PALETTE["cream"], scale=(1.0, 1.0, 0.66), seed=index + 1)
-    dome(pb, (0.0, 0.0, 0.78), 0.54, 0.47, 0.44, AMBER_TONES, crown=0.16)
-    cyl(pb, 0.085, 0.06, 0.07, (0.0, 0.0, 1.25), PALETTE["bronze"])
-    arc_band(pb, (0.0, 0.0, 1.38), 0.12, 0.075, 0.06, math.radians(150), math.radians(390), PALETTE["gold"], n=8, taper=True)
-    orb(pb, 0.05, (0.0, 0.0, 1.40), PALETTE["amber"], scale=(1.0, 1.0, 1.4))
+        box(pb, (0.055, 0.11, 0.42), (sx * 0.232, -0.555, 0.38), PALETTE["stone"])
+        box(pb, (0.072, 0.115, 0.30), (sx * 0.194, -0.568, 0.325), PALETTE["bronze_dark"])
+        box(pb, (0.095, 0.072, 0.028), (sx * 0.212, -0.60, 0.45), PALETTE["bronze_light"])
+    box(pb, (0.50, 0.105, 0.11), (0.0, -0.555, 0.595), PALETTE["cream_shadow"])
+    # Dark bronze inner arch intrados lining the recessed upper curve
+    arc_band(pb, (0.0, -0.562, 0.435), 0.172, 0.036, 0.092, math.radians(4), math.radians(176), PALETTE["bronze_dark"], n=6)
+    # Rich amber_dark & amber firebox backdrop (keeps deep warm orange under AgX instead of washing to cream)
+    for w, h, y_pos, tone in (
+        (0.34, 0.39, -0.520, PALETTE["amber_dark"]),
+        (0.24, 0.25, -0.538, PALETTE["amber"]),
+    ):
+        straight = h - w * 0.5
+        box(pb, (w, 0.022, straight), (0.0, y_pos, 0.185 + straight * 0.5), tone)
+        cyl(pb, w * 0.5, w * 0.5, 0.022, (0.0, y_pos, 0.185 + straight), tone, n=6, rot=(math.pi * 0.5, 0.0, 0.0))
+    # Compact glowing flame core in the lower hearth (< 1/4 of opening area) behind bronze grate bar
+    box(pb, (0.34, 0.04, 0.032), (0.0, -0.580, 0.205), PALETTE["bronze_dark"])
+    for fx, fy, fw, fh, tone in (
+        (-0.075, -0.560, 0.068, 0.125, PALETTE["amber"]),
+        (0.075, -0.560, 0.064, 0.115, PALETTE["amber"]),
+        (0.0, -0.565, 0.074, 0.155, PALETTE["amber_light"]),
+        (0.0, -0.576, 0.046, 0.092, PALETTE["gold_light"]),
+    ):
+        box(pb, (fw, 0.038, fh), (fx, fy, 0.195 + fh * 0.5), tone, taper=(0.22, 0.55))
+    # Proud bronze voussoir arch ring framing the hearth mouth
+    t032_voussoir_arch(pb, 0.0, -0.605, 0.435, 0.205, 0.068, 0.065, 7, (PALETTE["bronze"], PALETTE["bronze_dark"]), keystone_tone=PALETTE["bronze_light"])
+
+    # 3. Front craft display shelf on the front-right diagonal wall (faces the 35-deg game camera)
+    # Front-right diagonal face midpoint ~(0.415, -0.362), outward normal yaw = atan2(-0.636, 0.554) ~ -0.854 rad
+    yaw_fr = -0.854
+    nx_fr, ny_fr = math.cos(yaw_fr), math.sin(yaw_fr)
+    tx_fr, ty_fr = -ny_fr, nx_fr  # tangent along the wall face
+    shelf_cx, shelf_cy = 0.405 + nx_fr * 0.088, -0.352 + ny_fr * 0.088
+    # Moonstone shelf plank + front bronze edge rail + two grounded bronze bracket supports
+    box(pb, (0.155, 0.42, 0.038), (shelf_cx, shelf_cy, 0.305), PALETTE["wood_light"], rot=(0.0, 0.0, yaw_fr))
+    box(pb, (0.14, 0.40, 0.025), (shelf_cx - nx_fr * 0.008, shelf_cy - ny_fr * 0.008, 0.278), PALETTE["wood"], rot=(0.0, 0.0, yaw_fr))
+    box(pb, (0.022, 0.42, 0.022), (shelf_cx + nx_fr * 0.074, shelf_cy + ny_fr * 0.074, 0.332), PALETTE["bronze"], rot=(0.0, 0.0, yaw_fr))
+    for offset in (-0.155, 0.155):
+        bx = shelf_cx + tx_fr * offset
+        by = shelf_cy + ty_fr * offset
+        box(pb, (0.125, 0.044, 0.135), (bx, by, 0.215), PALETTE["bronze_dark"], rot=(0.0, 0.0, yaw_fr))
+        box(pb, (0.045, 0.056, 0.035), (bx + nx_fr * 0.048, by + ny_fr * 0.048, 0.165), PALETTE["bronze"], rot=(0.0, 0.0, yaw_fr))
+    # 4 chunky faceted loaves & dream-seed jars resting on the shelf (no tiny spheres)
+    # Loaf 1 (warm amber hearth loaf)
+    lx1, ly1 = shelf_cx + tx_fr * (-0.125), shelf_cy + ty_fr * (-0.125)
+    box(pb, (0.095, 0.115, 0.055), (lx1, ly1, 0.35), PALETTE["amber_dark"], rot=(0.0, 0.0, yaw_fr), taper=(0.82, 0.85))
+    box(pb, (0.075, 0.095, 0.026), (lx1, ly1, 0.386), PALETTE["amber"], rot=(0.0, 0.0, yaw_fr), taper=(0.65, 0.72))
+    # Loaf 2 (smaller golden-dusted boule)
+    lx2, ly2 = shelf_cx + tx_fr * (-0.01), shelf_cy + ty_fr * (-0.01)
+    cyl(pb, 0.048, 0.036, 0.056, (lx2, ly2, 0.352), PALETTE["amber"], n=6)
+    cyl(pb, 0.034, 0.018, 0.022, (lx2, ly2, 0.388), PALETTE["cream_shadow"], n=6)
+    # Seed jar 1 (tall faceted ceramic vessel holding glowing seed gem)
+    jx1, jy1 = shelf_cx + tx_fr * 0.095, shelf_cy + ty_fr * 0.095
+    cyl(pb, 0.044, 0.036, 0.082, (jx1, jy1, 0.365), PALETTE["cream_shadow"], n=6)
+    cyl(pb, 0.042, 0.042, 0.018, (jx1, jy1, 0.408), PALETTE["bronze"], n=6)
+    gem(pb, 0.032, 0.062, (jx1, jy1, 0.432), PALETTE["amber_light"], n=5)
+    # Seed jar 2 (compact moonstone spice pot)
+    jx2, jy2 = shelf_cx + tx_fr * 0.17, shelf_cy + ty_fr * 0.17
+    cyl(pb, 0.036, 0.030, 0.060, (jx2, jy2, 0.354), PALETTE["stone_light"], n=6)
+    cyl(pb, 0.032, 0.018, 0.018, (jx2, jy2, 0.390), PALETTE["gold"], n=6)
+
+    # Matching open-legged seed-vessel stand on the front-left diagonal wall
+    yaw_fl = -(math.pi - abs(yaw_fr))
+    nx_fl, ny_fl = math.cos(yaw_fl), math.sin(yaw_fl)
+    tx_fl, ty_fl = -ny_fl, nx_fl
+    fl_cx, fl_cy = -0.405 + nx_fl * 0.08, -0.352 + ny_fl * 0.08
+    box(pb, (0.14, 0.25, 0.034), (fl_cx, fl_cy, 0.298), PALETTE["wood_light"], rot=(0.0, 0.0, yaw_fl))
+    for offset in (-0.09, 0.09):
+        box(pb, (0.11, 0.04, 0.13), (fl_cx + tx_fl * offset, fl_cy + ty_fl * offset, 0.215), PALETTE["bronze_dark"], rot=(0.0, 0.0, yaw_fl))
+    cyl(pb, 0.056, 0.064, 0.065, (fl_cx, fl_cy, 0.345), PALETTE["cream_shadow"], n=6)
+    gem(pb, 0.046, 0.095, (fl_cx, fl_cy, 0.406), PALETTE["amber"], n=5)
+
+    # 4. Recessed warm octagonal windows on front-left, front-right, and +X side walls
+    t032_recessed_rose_window(
+        pb, (0.41, -0.358, 0.515), yaw_fr, 0.105, 0.052,
+        PALETTE["bronze"], PALETTE["amber_dark"], PALETTE["amber_light"], PALETTE["bronze_dark"],
+    )
+    t032_recessed_rose_window(
+        pb, (-0.41, -0.358, 0.505), yaw_fl, 0.105, 0.052,
+        PALETTE["bronze"], PALETTE["amber_dark"], PALETTE["amber_light"], PALETTE["bronze_dark"],
+    )
+    t032_recessed_rose_window(
+        pb, (0.58, 0.0, 0.475), 0.0, 0.11, 0.054,
+        PALETTE["bronze"], PALETTE["amber_dark"], PALETTE["amber_light"], PALETTE["bronze_dark"], sill_tone=PALETTE["bronze_dark"],
+    )
+
+    # 5. Continuous flowing 3-tier sculpted cloud eaves (6 lush plump billows per tier, phase-nested; inside +-0.80, +-0.70)
+    # Lower shaded cloud roll (cream_shadow)
+    t032_cloud_band(
+        pb, 0.0, 0.0,
+        (
+            (0.655, 0.61, 0.53, 0.03, 0.0),
+            (0.702, 0.705, 0.61, 0.065, 0.012),
+            (0.752, 0.715, 0.62, 0.072, 0.020),
+        ),
+        lobes=6, phase=0.0, segments=24, tone=PALETTE["cream_shadow"],
+    )
+    # Middle bright billowy cloud roll (cream, 4 rings for plump rounded vertical cross-section)
+    t032_cloud_band(
+        pb, 0.0, 0.0,
+        (
+            (0.732, 0.71, 0.615, 0.068, 0.016),
+            (0.775, 0.72, 0.625, 0.075, 0.026),
+            (0.818, 0.67, 0.58, 0.062, 0.028),
+            (0.846, 0.565, 0.49, 0.032, 0.012),
+        ),
+        lobes=6, phase=0.0, segments=24, tone=PALETTE["cream"],
+    )
+    # Upper hearth-lit cloud crest (amber_cloud), phase-shifted half a puff to nestle softly over lower creases
+    t032_cloud_band(
+        pb, 0.0, 0.0,
+        (
+            (0.805, 0.61, 0.53, 0.052, 0.014),
+            (0.855, 0.59, 0.51, 0.060, 0.028),
+            (0.892, 0.49, 0.425, 0.024, 0.010),
+        ),
+        lobes=6, phase=math.pi * 0.5, segments=24, tone=PALETTE["amber_cloud"],
+    )
+
+    # 6. Rear-right hearth chimney (+X, +Y so it separates cleanly from the crescent in front, side, and 45-deg oblique silhouettes)
+    # Strictly inside collision (|x|<=0.75, |y|<=0.65) and lower than the crescent finial (top z=1.34 < 1.50)
+    ch_x, ch_y = 0.36, 0.42
+    # Lower integrated stone flue anchored to plinth
+    box(pb, (0.24, 0.24, 0.56), (ch_x, ch_y, 0.44), PALETTE["stone_dark"])
+    # Tapered masonry chimney stack rising cleanly above the cloud eaves
+    for w, z_bot, h, tone in (
+        (0.22, 0.72, 0.18, PALETTE["stone"]),
+        (0.20, 0.90, 0.17, PALETTE["stone_light"]),
+        (0.18, 1.07, 0.15, PALETTE["stone"]),
+    ):
+        box(pb, (w, w, h), (ch_x, ch_y, z_bot + h * 0.5), tone)
+    # Bronze band + broad flared chimney hood + glowing amber mouth
+    box(pb, (0.215, 0.215, 0.036), (ch_x, ch_y, 1.065), PALETTE["bronze"])
+    box(pb, (0.235, 0.235, 0.044), (ch_x, ch_y, 1.242), PALETTE["bronze_dark"], taper=(1.15, 1.15))
+    box(pb, (0.28, 0.28, 0.036), (ch_x, ch_y, 1.282), PALETTE["bronze"])
+    box(pb, (0.20, 0.20, 0.024), (ch_x, ch_y, 1.306), PALETTE["bronze_dark"])
+    box(pb, (0.165, 0.165, 0.030), (ch_x, ch_y, 1.320), PALETTE["amber_light"])
+    box(pb, (0.10, 0.10, 0.020), (ch_x, ch_y, 1.340), PALETTE["gold_light"])
+
+    # 7. Amber-striped dome + crescent and dream-seed finial (highest point z=1.50)
+    dome(pb, (0.0, 0.0, 0.855), 0.515, 0.445, 0.395, AMBER_TONES, n=8, levels=4, crown=0.16)
+    # Subtle bronze finial pedestal on dome crown
+    cyl(pb, 0.115, 0.082, 0.052, (0.0, 0.0, 1.266), PALETTE["bronze"], n=8)
+    cyl(pb, 0.078, 0.056, 0.042, (0.0, 0.0, 1.312), PALETTE["bronze_dark"], n=8)
+    # Golden crescent cradling a faceted amber dream seed (top tip reaches z=1.50)
+    arc_band(pb, (0.0, 0.0, 1.402), 0.12, 0.072, 0.056, math.radians(145), math.radians(395), PALETTE["gold"], n=10, taper=True)
+    gem(pb, 0.054, 0.16, (0.0, 0.0, 1.42), PALETTE["amber"], n=6)
+    gem(pb, 0.028, 0.085, (0.0, 0.0, 1.43), PALETTE["amber_light"], n=6)
 
 
 def build_library(pb: PartBuilder):
