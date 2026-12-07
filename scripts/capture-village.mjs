@@ -2,7 +2,7 @@
 // Captures the village at fixed spots and phone-landscape sizes for before/after art reviews (G2).
 // Needs a dev server already running, e.g. `node scripts/dev-play.mjs 5174 8082`.
 // Usage: node scripts/capture-village.mjs --url http://127.0.0.1:5174 --out <dir> [--sizes 740x360,844x390]
-//        [--shots <file.json>] [--only name,name] [--show-ui] [--wait 2500]
+//        [--shots <file.json>] [--only name,name] [--show-ui] [--wait 2500] [--format webp|png]
 // A shots file is an array of { "name", "x", "z", "mood"?: "waking"|"sanctum"|"festival"|"gate" }.
 // Without one, the player stands beside the first placement of each landmark in content/world/village.json.
 import { spawn, execFileSync } from "node:child_process";
@@ -15,11 +15,11 @@ const root = resolve(fileURLToPath(import.meta.url), "../..");
 const LANDMARKS = ["entrance-house", "plaza-hall", "bakery", "library", "smithy", "lake-pavilion", "festival-stage", "memory-gate", "bridge", "tree-round", "tree-layered", "tree-slender", "tree-young", "flower-bed", "rock-large", "bush", "water-reed"];
 
 function parse(argv) {
-  const options = { url: "", out: "", sizes: "740x360,844x390", shots: "", only: "", showUi: false, wait: 2500 };
+  const options = { url: "", out: "", sizes: "740x360,844x390", shots: "", only: "", showUi: false, wait: 2500, format: "webp" };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--show-ui") { options.showUi = true; continue; }
-    const key = { "--url": "url", "--out": "out", "--sizes": "sizes", "--shots": "shots", "--only": "only", "--wait": "wait" }[arg];
+    const key = { "--url": "url", "--out": "out", "--sizes": "sizes", "--shots": "shots", "--only": "only", "--wait": "wait", "--format": "format" }[arg];
     if (!key || i + 1 >= argv.length) throw new Error(`Unknown or incomplete option: ${arg}`);
     options[key] = key === "wait" ? Number(argv[++i]) : argv[++i];
   }
@@ -27,6 +27,7 @@ function parse(argv) {
   if (!options.out) throw new Error("--out is required");
   const sizes = options.sizes.split(",").map(size => { const m = /^(\d+)x(\d+)$/.exec(size); if (!m) throw new Error(`Bad size: ${size}`); return { width: Number(m[1]), height: Number(m[2]) }; });
   if (!Number.isFinite(options.wait) || options.wait < 0) throw new Error("--wait must be milliseconds");
+  if (!["webp", "png"].includes(options.format)) throw new Error("--format must be webp or png");
   return { ...options, sizes };
 }
 
@@ -98,8 +99,9 @@ try {
     for (const shot of shots) {
       await evaluate(`(() => { const v = window.__abraxas.village; v.teleport(${shot.x}, ${shot.z}); ${shot.mood ? `v.lights.setMood(${JSON.stringify(shot.mood)});` : ""} return true; })()`);
       await delay(options.wait);
-      const { data } = await send("Page.captureScreenshot", { format: "png" });
-      const file = join(resolve(options.out), `${shot.name}-${size.width}x${size.height}.png`);
+      // WebP keeps review folders small enough to commit; PNG stays available for pixel comparisons.
+      const { data } = await send("Page.captureScreenshot", options.format === "webp" ? { format: "webp", quality: 85 } : { format: "png" });
+      const file = join(resolve(options.out), `${shot.name}-${size.width}x${size.height}.${options.format}`);
       writeFileSync(file, Buffer.from(data, "base64"));
       console.log(file);
     }
