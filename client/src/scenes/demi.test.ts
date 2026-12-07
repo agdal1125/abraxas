@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { Demi } from "./demi";
+import { Demi, flankSpot } from "./demi";
 
 it("keeps a stationary pose during sit and gate modes", () => {
   const demi = new Demi({ x: 0, z: 0 });
@@ -74,8 +74,9 @@ it("uses follow hysteresis (0.50 start / 0.36 stop) without flickering walk/idle
   expect(afterStart).toBeGreaterThan(0);
 
   // Walk steadily until Demi closes within 0.36, checking it never alternates stop/go mid-approach.
+  // Eight frames stay short of the 0.35 s rest after which Demi steps aside (tested below).
   let stoppedAt = -1;
-  for (let i = 0; i < 15; i++) {
+  for (let i = 0; i < 8; i++) {
     const before = demi.object.position.x;
     demi.update({ x: .52, z: 0 }, .05);
     const moved = demi.object.position.x - before > 1e-4;
@@ -88,4 +89,43 @@ it("uses follow hysteresis (0.50 start / 0.36 stop) without flickering walk/idle
   const headingBefore = demi.object.rotation.y;
   demi.walkTo({ x: demi.object.position.x, z: demi.object.position.z + .002 });
   expect(demi.object.rotation.y).toBe(headingBefore);
+});
+
+// Camera depth: larger means nearer the camera on the +x+z diagonal.
+const depth = (p: { x: number; z: number }) => (p.x + p.z) * Math.SQRT1_2;
+const across = (p: { x: number; z: number }) => (p.x - p.z) * Math.SQRT1_2;
+
+it("steps to the player's screen side, a little behind, once the player has stood still", () => {
+  const demi = new Demi({ x: 0, z: 0 });
+  demi.setMode("follow", { x: 0, z: 0 });
+  // Walk away from the camera, then stop: following alone leaves Demi between the camera and the player.
+  for (let i = 1; i <= 20; i++) demi.update({ x: -i * .05, z: -i * .05 }, .05);
+  const player = { x: -1, z: -1 };
+  expect(depth({ x: demi.object.position.x, z: demi.object.position.z })).toBeGreaterThan(depth(player));
+  for (let i = 0; i < 60; i++) demi.update(player, .05);
+  const at = { x: demi.object.position.x, z: demi.object.position.z };
+  expect(Math.abs(across(at) - across(player))).toBeCloseTo(.42, 2);
+  expect(depth(at)).toBeLessThan(depth(player));
+  // Arrived and still: it no longer walks.
+  const before = { ...at };
+  demi.update(player, .05);
+  expect(demi.object.position.x).toBeCloseTo(before.x, 6);
+  expect(demi.object.position.z).toBeCloseTo(before.z, 6);
+});
+
+it("keeps the side it is on and takes the other side only when its own is blocked", () => {
+  const player = { x: 0, z: 0 };
+  const settle = (start: { x: number; z: number }, clear?: (a: { x: number; z: number }, b: { x: number; z: number }) => boolean) => {
+    const demi = new Demi(start);
+    demi.setMode("follow", player);
+    for (let i = 0; i < 60; i++) demi.update(player, .05, clear);
+    return { x: demi.object.position.x, z: demi.object.position.z };
+  };
+  const left = flankSpot(player, -1), right = flankSpot(player, 1);
+  const fromLeft = settle({ x: -.2, z: .2 });
+  expect(fromLeft.x).toBeCloseTo(left.x, 2); expect(fromLeft.z).toBeCloseTo(left.z, 2);
+  const blockedLeft = settle({ x: -.2, z: .2 }, (_a, b) => Math.hypot(b.x - left.x, b.z - left.z) > .01);
+  expect(blockedLeft.x).toBeCloseTo(right.x, 2); expect(blockedLeft.z).toBeCloseTo(right.z, 2);
+  const nowhere = settle({ x: -.2, z: .2 }, () => false);
+  expect(nowhere.x).toBeCloseTo(-.2, 6); expect(nowhere.z).toBeCloseTo(.2, 6);
 });
