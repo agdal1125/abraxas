@@ -21,7 +21,7 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
   "char-d": { file: "tors", height: .785, aspect: .7823, cols: 5 },
   "resident-postman": { file: "wisp", height: .570, aspect: .8783, cols: 5 },
   "resident-stage": { file: "garland", height: .686, aspect: .8231, cols: 5 },
-  "resident-tasting": { file: "hearth", height: .636, aspect: .7704, cols: 5 },
+  "resident-tasting": { file: "hearth", height: .636, aspect: .8016, cols: 5 },
   "resident-books": { file: "archive", height: .723, aspect: .8699, cols: 5 },
   "resident-workshop": { file: "anvil", height: .686, aspect: .9314, cols: 5 },
   "resident-fisher": { file: "shore", height: .718, aspect: .9172, cols: 5 },
