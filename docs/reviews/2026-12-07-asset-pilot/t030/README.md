@@ -26,7 +26,7 @@ player, demi, sola, pomu, selen, tors, wisp, garland.
   - 스프라이트 1,277,006 / 1,600,000 B, `check-abraxas-assets` 오류 0
   - typecheck 통과, vitest 270개 통과
 - **남은 문제**:
-  - garland: 재생성(r2)에서 측면은 고쳐졌지만 후면 3/4가 여전히 정후면과 거의 같아 기존 시트를 유지했다.
+  - garland: 재생성(r2)에서 측면은 고쳐졌지만 후면 3/4가 여전히 정후면과 거의 같아 기존 시트를 유지했다. 2026-12-08 사람 결정으로 기존 시트 유지가 확정됐다.
   - hearth: 측면이 약 65~70°로 덜 돌았다.
   - shore 정면, garland 후면: 발 기준이 소품과 꼬리 쪽으로 몇 px 끌린다.
   - 이 문제들은 `docs/memory/status.md`의 사람 결정 대기 목록에 있다.
