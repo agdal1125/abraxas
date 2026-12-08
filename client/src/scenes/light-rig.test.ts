@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
 import * as THREE from "three";
-import { LightRig, type LightMood } from "./light-rig";
+import { LightRig, SHADOW_ONLY_LAYER, type LightMood } from "./light-rig";
 import { FIGURE_LIGHT } from "./figure-light";
 
 afterEach(() => { vi.unstubAllGlobals(); });
@@ -73,6 +73,7 @@ it("gives each chapter mood its own light, applies the same mood twice without d
   expect(lightsIn(scene)).toBe(lights);
   expect(scene.children.length).toBe(children);
   expect(rig.sun.castShadow).toBe(true);
+  expect(rig.sun.shadow.camera.layers.isEnabled(SHADOW_ONLY_LAYER)).toBe(true);
 });
 
 it("lights the painted cards by chapter alone: the card look differs per mood and ignores everything but setMood", () => {

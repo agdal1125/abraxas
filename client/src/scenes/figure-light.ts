@@ -48,11 +48,14 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial): void {
     Object.assign(shader.uniforms, { uTint: FIGURE_LIGHT.tint, uRim: FIGURE_LIGHT.rim, uRimStrength: FIGURE_LIGHT.rimStrength, uBounce: FIGURE_LIGHT.bounce, uRimDir: FIGURE_LIGHT.rimDirection });
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir;")
+      // An atlas cell is about four times the card's height on screen, and default mip selection then blurs the painting
+      // well below the crisp mesh edges around it; sampling one level finer keeps the face and markings as sharp as the set.
+      .replace("#include <map_fragment>", "#ifdef USE_MAP\n  diffuseColor *= texture2D( map, vMapUv, -.75 );\n#endif")
       .replace("#include <alphatest_fragment>", `#include <alphatest_fragment>
         #ifdef USE_MAP
         {
           vec2 toLight = uRimDir.x * dFdx( vMapUv ) + uRimDir.y * dFdy( vMapUv );
-          float beyond = texture2D( map, vMapUv + toLight * 3.2 ).a;
+          float beyond = texture2D( map, vMapUv + toLight * 1.4 ).a;
           float edge = 1. - smoothstep( .25, .6, beyond );
           // vMapUv.y runs 0 at the card's foot to 1 at its top, because the frames only split the width.
           float foot = 1. - smoothstep( 0., .24, vMapUv.y );

@@ -5,7 +5,9 @@ type Focus = { x: number; z: number };
 
 // Points from the scene toward the sun. The camera looks along (-1, -, -1), so this puts the sun to screen-left:
 // shadows fall sideways across the ground and the two visible wall faces get different brightness.
-const SUN_DIRECTION = new THREE.Vector3(-3.2, 5.6, 5.3).normalize();
+export const SUN_DIRECTION = new THREE.Vector3(-3.2, 5.6, 5.3).normalize();
+/** Layer for shadow-only casters: the sun's shadow camera draws it and the view camera does not. */
+export const SHADOW_ONLY_LAYER = 1;
 const SUN_DISTANCE = 14;
 // The village camera looks down at 35 degrees, so on the ground screen right runs along (1, 0, -1) and screen up
 // along (-1, 0, -1).
@@ -52,13 +54,13 @@ type MoodLook = {
 // of every building stay apart; the sky term is strong enough that cast shadows still read on the dark moss.
 const MOODS: Record<LightMood, MoodLook> = {
   waking: { sun: "#FFE2CF", sunIntensity: 3.15, sky: "#D2CBF4", ground: "#524A78", skyIntensity: .92, shade: [.87, .87, .96],
-    figure: { tint: "#F2DFD2", rim: "#FFC9A8", rimStrength: .6, bounce: "#FFC9A8" } },
+    figure: { tint: "#F2DFD2", rim: "#FFC9A8", rimStrength: .35, bounce: "#FFC9A8" } },
   sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: .85, shade: [.84, .83, .95],
-    figure: { tint: "#EAE2F2", rim: "#D9CBFF", rimStrength: .6, bounce: "#C9B8F5" } },
+    figure: { tint: "#EAE2F2", rim: "#D9CBFF", rimStrength: .35, bounce: "#C9B8F5" } },
   festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#3A3260", skyIntensity: .80, shade: [.8, .8, .94],
-    figure: { tint: "#F0D5BC", rim: "#FFD08A", rimStrength: .7, bounce: "#FFC46B" } },
+    figure: { tint: "#F0D5BC", rim: "#FFD08A", rimStrength: .4, bounce: "#FFC46B" } },
   gate: { sun: "#F3E6FF", sunIntensity: 3.25, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: .90, shade: [.85, .86, .97],
-    figure: { tint: "#DBD9F0", rim: "#CFE0FF", rimStrength: .7, bounce: "#B9C6F2" } },
+    figure: { tint: "#DBD9F0", rim: "#CFE0FF", rimStrength: .4, bounce: "#B9C6F2" } },
 };
 
 export class LightRig {
@@ -81,6 +83,7 @@ export class LightRig {
     this.setMood(this.current);
     this.up.crossVectors(SUN_DIRECTION, this.right);
     this.sun.castShadow = true;
+    this.sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     Object.assign(this.sun.shadow.camera, { near: .5, far: 30 });
     this.sun.shadow.bias = -.0002; this.sun.shadow.normalBias = .025; this.sun.shadow.radius = 2.2;
     // Drawn over the finished opaque scene without a depth test, so drifting cloud shade tints trees and
