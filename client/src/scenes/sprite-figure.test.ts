@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { CARD_NARROW, leanTilt, pickView, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
+import { SUN_DIRECTION } from "./light-rig";
 
 afterEach(() => { vi.unstubAllGlobals(); });
 
@@ -182,5 +183,21 @@ it("draws every card at the proportions of its painted atlas", () => {
     const rows = sprite.walk ? 5 : 1;
     expect([width % cols, height % rows], sprite.file).toEqual([0, 0]);
     expect(Math.abs(width / cols / (height / rows) - sprite.aspect), sprite.file).toBeLessThan(.002);
+  }
+});
+
+it("casts the figure's silhouette toward the sun from a twin the view camera never draws", () => {
+  const { owner, figure } = figureFacing(CAMERA_YAW, false), view = new THREE.OrthographicCamera();
+  const sun = new THREE.Vector2(SUN_DIRECTION.x, SUN_DIRECTION.z).normalize();
+  expect(figure.mesh.castShadow).toBe(false);
+  expect(figure.shadow.castShadow).toBe(true);
+  expect(figure.shadow.layers.test(view.layers)).toBe(false);
+  figure.play("walk");
+  for (const yaw of [0, 1.3, Math.PI, -2]) {
+    owner.rotation.y = yaw; figure.update(1 / 60); owner.updateMatrixWorld(true);
+    const facing = figure.shadow.getWorldDirection(new THREE.Vector3());
+    expect(Math.abs(new THREE.Vector2(facing.x, facing.z).normalize().dot(sun)), `yaw ${yaw}`).toBeGreaterThan(.99);
+    // Same geometry, so the shadow shows the painted view, mirroring and walk frame the camera sees.
+    expect(figure.shadow.geometry).toBe(figure.mesh.geometry);
   }
 });

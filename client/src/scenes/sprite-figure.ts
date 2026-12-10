@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { assetUrl } from "../asset-url";
 import { lightFigureMaterial } from "./figure-light";
+import { SHADOW_ONLY_LAYER, SUN_DIRECTION } from "./light-rig";
 
 /**
  * Camera-matched (35 deg) painted character cutouts (assets/source/concepts/characters-v3) drawn as camera-facing cards.
@@ -32,6 +33,9 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
 
 // The fixed village camera sits on the +x+z diagonal.
 const CAMERA_YAW = Math.PI / 4;
+// A card faces the camera, so the sun sees it nearly edge-on and its own shadow is a sliver. A twin turned to the sun
+// casts the figure's silhouette instead, like the buildings beside it.
+const SUN_YAW = Math.atan2(SUN_DIRECTION.x, SUN_DIRECTION.z);
 // The camera looks down 35°, so an upright card shows only cos(35°) of its height. Narrowing the card by the
 // same factor keeps the painted proportions on screen (and the on-screen height the layout expects).
 export const CARD_NARROW = Math.cos(THREE.MathUtils.degToRad(35));
@@ -95,6 +99,8 @@ export function screenSide(dx: number, dz: number): number { return THREE.MathUt
 export class SpriteFigure {
   readonly object = new THREE.Group();
   readonly mesh: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
+  /** Draws nothing on screen: the same card turned to the sun, seen only by the sun's shadow camera. */
+  readonly shadow: THREE.Mesh<THREE.PlaneGeometry, THREE.MeshBasicMaterial>;
   /** Extra screen tilt (radians) and hop (world units) a caller can add, such as Demi's gestures. */
   tilt = 0;
   hop = 0;
@@ -123,17 +129,26 @@ export class SpriteFigure {
     const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
     // Painted colors are final: no scene lighting or tone mapping on top, and alpha-tested edges so cards sort like solid meshes.
     // The chapter tint, rim and foot bounce come from the shared figure light (see figure-light.ts), not from scene lights.
-    const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, toneMapped: false, side: THREE.DoubleSide });
+    // Alpha to coverage gives the cut-out edge the same multisample anti-aliasing as the meshes around it.
+    const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, alphaToCoverage: true, toneMapped: false, side: THREE.DoubleSide });
     lightFigureMaterial(material);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.name = `sprite-${key}`;
     // A card without its painting yet stays hidden instead of drawing a blank square.
     this.mesh.visible = !!texture.image;
     this.object.add(this.mesh);
+    // It shares the card's geometry, so it follows the shown view, mirroring, walk frame, hop and tilt.
+    this.shadow = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, side: THREE.DoubleSide }));
+    this.shadow.name = `sprite-shadow-${key}`; this.shadow.castShadow = true; this.shadow.layers.set(SHADOW_ONLY_LAYER);
+    this.shadow.rotation.y = SUN_YAW - CAMERA_YAW;
+    this.mesh.add(this.shadow);
     this.setFrame(FRONT, false, STAND);
   }
 
-  set texture(texture: THREE.Texture) { this.mesh.material.map = texture; this.mesh.material.needsUpdate = true; this.mesh.visible = !!texture.image; }
+  set texture(texture: THREE.Texture) {
+    for (const material of [this.mesh.material, this.shadow.material]) { material.map = texture; material.needsUpdate = true; }
+    this.mesh.visible = !!texture.image;
+  }
 
   play(state: FigureState): void { this.state = state; }
 
