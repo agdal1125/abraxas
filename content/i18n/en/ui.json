@@ -40,7 +40,9 @@
     "postman": "Threshold Wisp",
     "dogUnknown": "???",
     "demi": "Demi",
-    "village": "Astral Sanctum"
+    "village": "Astral Sanctum",
+    "shoreSprite": "Shore Sprite",
+    "littleSprite": "Little Sprite"
   },
   "nameInput": {
     "prompt": "What name should I call you by?",

@@ -1,0 +1,128 @@
+"""Builds square dialogue portraits (head and shoulders) from the front figure of each v3 turnaround sheet.
+
+Uses the same green-screen key and figure split as `build_cards.py`, so a portrait is the exact painting the player
+sees walking in the sanctum, only closer. No new art is generated. Writes `<out_dir>/<sprite>.webp` (RGBA, SIZE px
+square) and a QA sheet `_check/portraits.png` (night-slate tiles at the in-game 64 px and 2x sizes).
+
+Usage: python build_portraits.py [--out-dir DIR] [--no-preview] [id ...]
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+
+import numpy as np
+from PIL import Image
+
+from build_cards import FULL_DESPILL, HERE, bleed, despill_all, find_asset, head_centre, key_green_screen, split_figures
+
+DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "../../../../client/public/assets/abraxas/portraits"))
+# Shown at 64 CSS px on phones and 88 px on larger screens; 192 px covers both at the common 2x-3x pixel ratios.
+SIZE = 192
+QUALITY = 86
+# All portraits together; check-abraxas-assets.mjs asserts the same number.
+PORTRAIT_BUDGET_BYTES = 200_000
+
+# Speakers in the dialogue. The player has no portrait: the window shows who you are talking to.
+SPEAKERS = ("sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a")
+
+# Framing per figure, as fractions of the front figure's height: `side` is the square's side, `top` how far above the
+# figure's top the square starts (negative = below, cropping antlers or a hat so the face fills the frame), `dx` a
+# sideways nudge in units of `side`. Tuned by eye on `_check/portraits.png` so faces sit at a similar size and height.
+DEFAULT_FRAME = {"side": 0.62, "top": 0.03, "dx": 0.0}
+FRAME: dict[str, dict[str, float]] = {
+    "sola": {"side": 0.6, "top": -0.1},
+    "pomu": {"side": 0.6, "top": -0.12},
+    "selen": {"top": -0.06},
+    "demi": {"side": 0.8, "top": -0.12},
+    "shore": {"top": -0.14},
+    "little-a": {"side": 0.92, "top": 0.02},
+}
+
+
+def front_figure(char_id: str, cache: str | None) -> tuple[np.ndarray, np.ndarray, tuple[int, int, int, int]]:
+    """Keyed front figure (colour, alpha, box). Keying takes a while, so `cache` keeps it between framing passes."""
+    cached = os.path.join(cache, f"{char_id}.npz") if cache else None
+    if cached and os.path.exists(cached):
+        data = np.load(cached)
+        return data["rgb"], data["alpha"], tuple(int(v) for v in data["box"])  # type: ignore[return-value]
+    sheet = find_asset(os.path.join(HERE, char_id), char_id)
+    if not sheet:
+        raise FileNotFoundError(f"Missing turnaround sheet for '{char_id}'")
+    raw = np.asarray(Image.open(sheet).convert("RGB")).astype(np.float32)
+    rgb, alpha = key_green_screen(raw)
+    if char_id in FULL_DESPILL:
+        rgb = despill_all(rgb)
+    mask, box = split_figures(alpha, 3)[0]  # leftmost figure is the front view
+    alpha = np.where(mask, alpha, 0.0)
+    rgb = bleed(rgb, alpha > 0.75, passes=6)
+    if cached:
+        os.makedirs(cache, exist_ok=True)
+        np.savez_compressed(cached, rgb=rgb.astype(np.float32), alpha=alpha.astype(np.float32), box=np.array(box))
+    return rgb, alpha, box
+
+
+def build_portrait(char_id: str, cache: str | None = None) -> Image.Image:
+    rgb, alpha, (x0, y0, x1, y1) = front_figure(char_id, cache)
+    frame = {**DEFAULT_FRAME, **FRAME.get(char_id, {})}
+    height = y1 - y0 + 1
+    side = round(height * frame["side"])
+    cx = head_centre(alpha, y0, y1) + frame["dx"] * side
+    left, top = round(cx - side / 2), round(y0 - frame["top"] * height)
+
+    # Paste into a transparent square so a frame that reaches past the sheet edge stays empty, not stretched.
+    canvas_rgb = np.zeros((side, side, 3), np.float32)
+    canvas_a = np.zeros((side, side), np.float32)
+    sx0, sy0 = max(left, 0), max(top, 0)
+    sx1, sy1 = min(left + side, rgb.shape[1]), min(top + side, rgb.shape[0])
+    canvas_rgb[sy0 - top:sy1 - top, sx0 - left:sx1 - left] = rgb[sy0:sy1, sx0:sx1]
+    canvas_a[sy0 - top:sy1 - top, sx0 - left:sx1 - left] = alpha[sy0:sy1, sx0:sx1]
+
+    rgb_img = Image.fromarray(np.clip(canvas_rgb + 0.5, 0, 255).astype(np.uint8), "RGB").resize((SIZE, SIZE), Image.LANCZOS)
+    a_img = Image.fromarray(np.clip(canvas_a * 255 + 0.5, 0, 255).astype(np.uint8), "L").resize((SIZE, SIZE), Image.LANCZOS)
+    out = rgb_img.convert("RGBA")
+    out.putalpha(a_img)
+    return out
+
+
+def preview(portraits: list[tuple[str, Image.Image]]) -> Image.Image:
+    """Night-slate tiles like the game frame, at 64 px (phone) and 128 px, so framing is judged at real size."""
+    night = (44, 35, 82, 255)
+    pad, small, big = 8, 64, 128
+    sheet = Image.new("RGBA", (pad + len(portraits) * (big + pad), pad * 3 + small + big), (23, 20, 43, 255))
+    for i, (_, img) in enumerate(portraits):
+        x = pad + i * (big + pad)
+        for size, y in ((small, pad), (big, pad * 2 + small)):
+            tile = Image.new("RGBA", (size, size), night)
+            tile.alpha_composite(img.resize((size, size), Image.LANCZOS))
+            sheet.alpha_composite(tile, (x, y))
+    return sheet
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build dialogue portraits from v3 turnaround sheets.")
+    parser.add_argument("ids", nargs="*", help=f"Speakers to build (default: {' '.join(SPEAKERS)}).")
+    parser.add_argument("--out-dir", default=DEFAULT_OUT)
+    parser.add_argument("--no-preview", action="store_true")
+    parser.add_argument("--cache", help="Folder to keep keyed figures in between runs (framing passes take seconds, not minutes).")
+    args = parser.parse_args()
+
+    os.makedirs(args.out_dir, exist_ok=True)
+    built = []
+    for char_id in args.ids or SPEAKERS:
+        img = build_portrait(char_id, args.cache)
+        img.save(os.path.join(args.out_dir, f"{char_id}.webp"), "WEBP", quality=QUALITY, method=6, exact=False)
+        built.append((char_id, img))
+    if not args.no_preview:
+        os.makedirs(os.path.join(HERE, "_check"), exist_ok=True)
+        preview(built).save(os.path.join(HERE, "_check", "portraits.png"), "PNG")
+
+    total = sum(os.path.getsize(os.path.join(args.out_dir, f"{cid}.webp")) for cid in SPEAKERS if os.path.exists(os.path.join(args.out_dir, f"{cid}.webp")))
+    print(f"portraits total {total} B (budget {PORTRAIT_BUDGET_BYTES} B)", file=sys.stderr)
+    if total > PORTRAIT_BUDGET_BYTES:
+        raise SystemExit(f"Portrait budget exceeded: {total} B > {PORTRAIT_BUDGET_BYTES} B")
+
+
+if __name__ == "__main__":
+    main()

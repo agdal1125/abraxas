@@ -40,7 +40,9 @@
     "postman": "문지기령",
     "dogUnknown": "???",
     "demi": "데미",
-    "village": "경계의 성소"
+    "village": "경계의 성소",
+    "shoreSprite": "물가 정령",
+    "littleSprite": "작은 정령"
   },
   "nameInput": {
     "prompt": "부를 이름이 있을까?",

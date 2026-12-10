@@ -84,5 +84,17 @@ draco.destroy(decoder);
 const sprites = fs.readdirSync(spriteDir).filter(name => name.endsWith(".webp")).reduce((sum, name) => sum + fs.statSync(path.join(spriteDir, name)).size, 0);
 console.log(`sprites: ${sprites} / ${SPRITE_BUDGET} bytes`);
 if (sprites > SPRITE_BUDGET) { failures++; console.error(`sprites: ${sprites} bytes exceed ${SPRITE_BUDGET}`); }
+// Dialogue portraits (assets/source/concepts/characters-v3/build_portraits.py): one per name in PORTRAIT_FILES, nothing else.
+const portraitDir = path.join(client, "public", "assets", "abraxas", "portraits");
+const PORTRAIT_BUDGET = 200_000;
+const portraitList = fs.readFileSync(path.join(client, "src", "ui", "speaker-portrait.ts"), "utf8").match(/PORTRAIT_FILES = \[([^\]]*)\]/)?.[1];
+const wanted = [...(portraitList ?? "").matchAll(/"([\w-]+)"/g)].map(match => `${match[1]}.webp`);
+const present = fs.existsSync(portraitDir) ? fs.readdirSync(portraitDir) : [];
+if (!wanted.length) { failures++; console.error("portraits: PORTRAIT_FILES not found in speaker-portrait.ts"); }
+for (const name of wanted) if (!present.includes(name) || fs.statSync(path.join(portraitDir, name)).size === 0) { failures++; console.error(`portraits: missing ${name}`); }
+for (const name of present) if (!wanted.includes(name)) { failures++; console.error(`portraits: ${name} is not in PORTRAIT_FILES`); }
+const portraits = present.reduce((sum, name) => sum + fs.statSync(path.join(portraitDir, name)).size, 0);
+console.log(`portraits: ${present.length} files, ${portraits} / ${PORTRAIT_BUDGET} bytes`);
+if (portraits > PORTRAIT_BUDGET) { failures++; console.error(`portraits: ${portraits} bytes exceed ${PORTRAIT_BUDGET}`); }
 console.log(`total: ${total} bytes; errors: ${failures}`);
 if (failures) process.exitCode = 1;
