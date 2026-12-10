@@ -22,6 +22,18 @@ export function portraitFor(name: string, ui: SpeakerNames): PortraitFile | null
   return Object.hasOwn(byName, name) ? byName[name]! : null;
 }
 
+// The guardian of each episode and the spirit whose errand runs in it.
+const EPISODE_PORTRAITS: Record<string, readonly PortraitFile[]> = { lumi: ["sola", "garland"], moka: ["pomu", "hearth"], echo: ["selen", "archive"], or: ["tors", "anvil"] };
+
+/**
+ * The portrait to keep beside a measured choice. A face is shown only when the item belongs to that speaker's episode
+ * (`item.npc`, or its errand spirit). Items with no npc (prologue, interludes, festival, gate) are meant to have no
+ * one expecting an answer, so a guardian's face beside them could hint at one: those choices show none (G1, 2026-12-11).
+ */
+export function measuredPortrait(speaker: PortraitFile | null, itemNpc: string | null | undefined): PortraitFile | null {
+  return speaker && itemNpc && EPISODE_PORTRAITS[itemNpc]?.includes(speaker) ? speaker : null;
+}
+
 /**
  * The tag already names the speaker, so the picture is hidden from screen readers.
  * `fresh` plays the 200 ms entrance only when the speaker changes, never while choices are showing.

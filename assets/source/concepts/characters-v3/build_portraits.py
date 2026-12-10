@@ -36,7 +36,8 @@ FRAME: dict[str, dict[str, float]] = {
     "pomu": {"side": 0.6, "top": -0.12},
     "selen": {"top": -0.06},
     "demi": {"side": 0.8, "top": -0.12},
-    "shore": {"top": -0.14},
+    "shore": {"top": -0.24},
+    "tors": {"side": 0.76, "top": 0.0},
     "little-a": {"side": 0.92, "top": 0.02},
 }
 

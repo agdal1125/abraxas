@@ -3,13 +3,15 @@
 // 740x360, 844x390 and desktop, plus large text with reduced motion. Each "after" shot has a "before" twin with the
 // portrait removed, and measure.json records whether the dialogue, choices and line count stay identical.
 // Needs a running dev server (node scripts/dev-play.mjs <vitePort> <apiPort>); uses the dev hook window.__abraxas.
-// Usage: node scripts/capture-dialogue-portraits.mjs <origin> <output-directory> [repo-root]
+// Usage: node scripts/capture-dialogue-portraits.mjs <origin> <output-directory> [repo-root] [scene,scene,...]
+//   With a scene list only those scenes are captured, at 740x360 and 844x390, into measure-<scenes>.json.
 import { spawn, execSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
-const [origin = "http://127.0.0.1:5182", outArg = "out", repo = "."] = process.argv.slice(2);
+const [origin = "http://127.0.0.1:5182", outArg = "out", repo = ".", only = ""] = process.argv.slice(2);
+const picked = only ? only.split(",") : null;
 const out = resolve(outArg); mkdirSync(out, { recursive: true });
 const ink = (lang, file, n) => readFileSync(join(repo, `content/ink/${lang}/${file}`), "utf8").split(/\r?\n/)[n - 1].trim();
 const choiceText = line => line.replace(/^\*\s*\[/, "").replace(/\s*#.*$/, "").replace(/\]$/, "").trim();
@@ -32,7 +34,10 @@ const scenes = lang => ({
   // Demi has no tagged line in the ink yet; this fixture line only exercises the "데미/Demi" speaker path.
   demi: { text: lang === "ko" ? "데미: 멍!" : "Demi: Woof!", demi: true },
   narration: { text: ink(lang, "interlude_1.ink", 18) },
-  choice: { text: ink(lang, "ep_lumi.ink", 46), choices: [choiceText(ink(lang, "ep_lumi.ink", 47)), choiceText(ink(lang, "ep_lumi.ink", 49))] },
+  choice: { text: ink(lang, "ep_lumi.ink", 46), item: "lumi_06", choices: [choiceText(ink(lang, "ep_lumi.ink", 47)), choiceText(ink(lang, "ep_lumi.ink", 49))] },
+  // A festival item has no npc: the asking guardian's face is hidden while its choices show (G1, 2026-12-11).
+  "festival-choice": { text: ink(lang, "festival.ink", 22), item: "festival_02", choices: [choiceText(ink(lang, "festival.ink", 23)), choiceText(ink(lang, "festival.ink", 25))] },
+  "tors-choice": { text: ink(lang, "ep_or.ink", 8), item: "or_01", choices: [choiceText(ink(lang, "ep_or.ink", 9)), choiceText(ink(lang, "ep_or.ink", 11))] },
 });
 
 const measure = `(() => {
@@ -58,7 +63,7 @@ try {
   const shot = async name => { const { data } = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(out, `${name}.png`), Buffer.from(data, "base64")); };
   await send("Page.enable");
   const report = [];
-  for (const [width, height, label] of viewports) for (const lang of ["ko", "en"]) for (const large of [false, true]) {
+  for (const [width, height, label] of picked ? viewports.slice(0, 2) : viewports) for (const lang of ["ko", "en"]) for (const large of picked ? [false] : [false, true]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: label !== "desktop", screenOrientation: { type: "landscapePrimary", angle: label !== "desktop" ? 90 : 0 } });
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: large ? "reduce" : "no-preference" }] });
     await send("Page.navigate", { url: `${origin}/` });
@@ -67,8 +72,8 @@ try {
     await evaluate(`(() => { const { game, village } = window.__abraxas; game.state.lang = ${JSON.stringify(lang)}; document.documentElement.style.setProperty('--body-size', '${large ? 20 : 17}px'); village.setStoryScene?.('interlude'); })()`);
     await sleep(1500);
     for (const [name, scene] of Object.entries(scenes(lang))) {
-      if (large && !["choice", "guardian"].includes(name)) continue;
-      const buttons = scene.choices ? scene.choices.map(t => `[${JSON.stringify(t)}, () => {}, "lumi_06"]`).join(",") : `[game.ui.next, () => {}]`;
+      if (picked ? !picked.includes(name) : name.endsWith("-choice") || (large && !["choice", "guardian"].includes(name))) continue;
+      const buttons = scene.choices ? scene.choices.map(t => `[${JSON.stringify(t)}, () => {}, ${JSON.stringify(scene.item)}]`).join(",") : `[game.ui.next, () => {}]`;
       await evaluate(`(() => { const { game } = window.__abraxas; game.demiRevealed = ${scene.demi ? "true" : "false"}; game.lastPortrait = null; game.panel(${JSON.stringify(scene.text)}, [${buttons}]); })()`);
       await sleep(900);
       const tag = `${label}-${lang}${large ? "-large-reduced" : ""}-${name}`;
@@ -88,7 +93,7 @@ try {
       console.log(tag, same ? "same layout" : "LAYOUT CHANGED", JSON.stringify(after));
     }
   }
-  writeFileSync(join(out, "measure.json"), JSON.stringify(report, null, 2));
+  writeFileSync(join(out, picked ? `measure-${picked.join("-")}.json` : "measure.json"), JSON.stringify(report, null, 2));
   socket.close();
 } finally {
   // Headless Chrome leaves helper processes on Windows unless the whole tree is ended.
