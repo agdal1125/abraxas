@@ -6673,6 +6673,3302 @@
       "z": 6.86,
       "rot": 4.067,
       "scale": 0.95
+    },
+    {
+      "id": "nature-grove-1",
+      "asset": "grass-tuft",
+      "x": -6.2,
+      "z": 13.51,
+      "rot": 1.599,
+      "scale": 0.89
+    },
+    {
+      "id": "nature-grove-2",
+      "asset": "water-reed",
+      "x": -5.395,
+      "z": 14.662,
+      "rot": 3.783,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-3",
+      "asset": "grass-tuft",
+      "x": -4,
+      "z": 15.867,
+      "rot": 1.201,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-4",
+      "asset": "water-reed",
+      "x": -3.584,
+      "z": 15.407,
+      "rot": 2.164,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-5",
+      "asset": "water-reed",
+      "x": -2.865,
+      "z": 14.992,
+      "rot": 3.17,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-6",
+      "asset": "water-reed",
+      "x": -2.449,
+      "z": 14.271,
+      "rot": 0.27,
+      "scale": 1.04
+    },
+    {
+      "id": "nature-grove-7",
+      "asset": "water-reed",
+      "x": -2.303,
+      "z": 13.585,
+      "rot": 1.611,
+      "scale": 1.08
+    },
+    {
+      "id": "nature-grove-8",
+      "asset": "water-reed",
+      "x": -1.416,
+      "z": 13.675,
+      "rot": 5.076,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-9",
+      "asset": "water-reed",
+      "x": -1,
+      "z": 14.135,
+      "rot": 1.182,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-10",
+      "asset": "water-reed",
+      "x": -0.584,
+      "z": 13.675,
+      "rot": 5.702,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-11",
+      "asset": "water-reed",
+      "x": 0.412,
+      "z": 13.549,
+      "rot": 1.349,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-12",
+      "asset": "grass-tuft",
+      "x": 0.551,
+      "z": 12.539,
+      "rot": 0.094,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-13",
+      "asset": "grass-tuft",
+      "x": 1,
+      "z": 12.124,
+      "rot": 2.073,
+      "scale": 1.06
+    },
+    {
+      "id": "nature-grove-14",
+      "asset": "water-reed",
+      "x": 0.551,
+      "z": 11.71,
+      "rot": 0.123,
+      "scale": 0.88
+    },
+    {
+      "id": "nature-grove-15",
+      "asset": "grass-tuft",
+      "x": 0.741,
+      "z": 11.119,
+      "rot": 0.804,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-16",
+      "asset": "grass-tuft",
+      "x": 0.135,
+      "z": 10.988,
+      "rot": 3.418,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-17",
+      "asset": "water-reed",
+      "x": -0.584,
+      "z": 10.574,
+      "rot": 1.581,
+      "scale": 0.86
+    },
+    {
+      "id": "nature-grove-18",
+      "asset": "water-reed",
+      "x": -8.551,
+      "z": 11.71,
+      "rot": 1.528,
+      "scale": 0.89
+    },
+    {
+      "id": "nature-grove-19",
+      "asset": "water-reed",
+      "x": -8.395,
+      "z": 12.93,
+      "rot": 1.776,
+      "scale": 0.86
+    },
+    {
+      "id": "nature-grove-20",
+      "asset": "water-reed",
+      "x": -8.412,
+      "z": 13.549,
+      "rot": 4.309,
+      "scale": 0.85
+    },
+    {
+      "id": "nature-grove-21",
+      "asset": "water-reed",
+      "x": -7,
+      "z": 13.735,
+      "rot": 4.895,
+      "scale": 0.94
+    },
+    {
+      "id": "nature-grove-22",
+      "asset": "tree-young",
+      "x": -0.545,
+      "z": -11.895,
+      "rot": 0.854,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-23",
+      "asset": "tree-young",
+      "x": -0.969,
+      "z": -10.778,
+      "rot": 4.991,
+      "scale": 0.89
+    },
+    {
+      "id": "nature-grove-24",
+      "asset": "tree-young",
+      "x": -1.459,
+      "z": -11.397,
+      "rot": 1.706,
+      "scale": 1.06
+    },
+    {
+      "id": "nature-grove-25",
+      "asset": "bush",
+      "x": 0.938,
+      "z": -11.973,
+      "rot": 6.168,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-26",
+      "asset": "flower-cluster-white",
+      "x": 1.411,
+      "z": -11.89,
+      "rot": 4.854,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-27",
+      "asset": "flower-cluster-white",
+      "x": 0.471,
+      "z": -12.134,
+      "rot": 4.755,
+      "scale": 1.11
+    },
+    {
+      "id": "nature-grove-28",
+      "asset": "bush",
+      "x": -3.204,
+      "z": -11.457,
+      "rot": 5.641,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-29",
+      "asset": "flower-cluster-white",
+      "x": -3.098,
+      "z": -10.991,
+      "rot": 3.223,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-30",
+      "asset": "flower-cluster-purple",
+      "x": -2.534,
+      "z": -11.296,
+      "rot": 3.002,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-31",
+      "asset": "bush",
+      "x": -0.928,
+      "z": -14.33,
+      "rot": 5.699,
+      "scale": 0.95
+    },
+    {
+      "id": "nature-grove-32",
+      "asset": "flower-cluster-purple",
+      "x": -1.348,
+      "z": -14.661,
+      "rot": 4.59,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-33",
+      "asset": "flower-cluster-white",
+      "x": -1.436,
+      "z": -13.917,
+      "rot": 4.792,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-34",
+      "asset": "bush",
+      "x": -2.924,
+      "z": -10.532,
+      "rot": 6.053,
+      "scale": 1.11
+    },
+    {
+      "id": "nature-grove-35",
+      "asset": "flower-cluster-white",
+      "x": -3.574,
+      "z": -10.541,
+      "rot": 4.425,
+      "scale": 0.94
+    },
+    {
+      "id": "nature-grove-36",
+      "asset": "flower-cluster-white",
+      "x": -2.34,
+      "z": -10.594,
+      "rot": 4.37,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-37",
+      "asset": "tree-young",
+      "x": 9.748,
+      "z": -9.162,
+      "rot": 5.409,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-38",
+      "asset": "tree-young",
+      "x": 8.777,
+      "z": -8.995,
+      "rot": 2.543,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-39",
+      "asset": "tree-round",
+      "x": 11.164,
+      "z": -8.045,
+      "rot": 4.72,
+      "scale": 0.93
+    },
+    {
+      "id": "nature-grove-40",
+      "asset": "bush",
+      "x": 10.719,
+      "z": -7.423,
+      "rot": 1.317,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-41",
+      "asset": "flower-cluster-red",
+      "x": 10.378,
+      "z": -7.085,
+      "rot": 6.17,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-42",
+      "asset": "bush",
+      "x": 7.909,
+      "z": -7.934,
+      "rot": 5.8,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-43",
+      "asset": "flower-cluster-yellow",
+      "x": 7.256,
+      "z": -7.989,
+      "rot": 3.136,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-44",
+      "asset": "bush",
+      "x": 8.362,
+      "z": -10.832,
+      "rot": 1.944,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-45",
+      "asset": "flower-cluster-pink",
+      "x": 8.62,
+      "z": -10.435,
+      "rot": 3.377,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-46",
+      "asset": "flower-cluster-red",
+      "x": 8.839,
+      "z": -11.09,
+      "rot": 2.866,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-47",
+      "asset": "bush",
+      "x": 8.471,
+      "z": -7.472,
+      "rot": 1.56,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-48",
+      "asset": "flower-cluster-red",
+      "x": 8.494,
+      "z": -8.045,
+      "rot": 3.99,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-49",
+      "asset": "tree-round",
+      "x": 2.01,
+      "z": 16.999,
+      "rot": 3.911,
+      "scale": 0.86
+    },
+    {
+      "id": "nature-grove-50",
+      "asset": "tree-round",
+      "x": 3.154,
+      "z": 16.03,
+      "rot": 6.032,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-51",
+      "asset": "tree-round",
+      "x": 1.275,
+      "z": 17.873,
+      "rot": 0.111,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-52",
+      "asset": "bush",
+      "x": -0.725,
+      "z": 17.181,
+      "rot": 5.424,
+      "scale": 0.81
+    },
+    {
+      "id": "nature-grove-53",
+      "asset": "flower-cluster-yellow",
+      "x": -0.773,
+      "z": 16.657,
+      "rot": 2.303,
+      "scale": 1.25
+    },
+    {
+      "id": "nature-grove-54",
+      "asset": "flower-cluster-yellow",
+      "x": -0.457,
+      "z": 17.838,
+      "rot": 1.941,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-55",
+      "asset": "bush",
+      "x": 3.349,
+      "z": 16.753,
+      "rot": 3.355,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-56",
+      "asset": "flower-cluster-yellow",
+      "x": 3.897,
+      "z": 16.425,
+      "rot": 4.924,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-57",
+      "asset": "bush",
+      "x": -0.28,
+      "z": 15.956,
+      "rot": 0.142,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-58",
+      "asset": "flower-cluster-white",
+      "x": -0.683,
+      "z": 16.382,
+      "rot": 1.648,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-59",
+      "asset": "flower-cluster-yellow",
+      "x": 0.147,
+      "z": 15.797,
+      "rot": 1.818,
+      "scale": 1.23
+    },
+    {
+      "id": "nature-grove-60",
+      "asset": "bush",
+      "x": 2.205,
+      "z": 14.669,
+      "rot": 0.89,
+      "scale": 0.87
+    },
+    {
+      "id": "nature-grove-61",
+      "asset": "flower-cluster-white",
+      "x": 2.546,
+      "z": 15.162,
+      "rot": 3.116,
+      "scale": 1.06
+    },
+    {
+      "id": "nature-grove-62",
+      "asset": "flower-cluster-white",
+      "x": 2.876,
+      "z": 14.885,
+      "rot": 0.123,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-63",
+      "asset": "tree-young",
+      "x": 5.159,
+      "z": -13.241,
+      "rot": 0.473,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-64",
+      "asset": "tree-round",
+      "x": 5.722,
+      "z": -12.149,
+      "rot": 0.92,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-65",
+      "asset": "tree-young",
+      "x": 5.688,
+      "z": -14.44,
+      "rot": 1.928,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-66",
+      "asset": "bush",
+      "x": 7.476,
+      "z": -12.549,
+      "rot": 1.825,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-67",
+      "asset": "flower-cluster-pink",
+      "x": 7.826,
+      "z": -12.138,
+      "rot": 4.469,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-68",
+      "asset": "flower-cluster-yellow",
+      "x": 6.94,
+      "z": -12.747,
+      "rot": 3.28,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-69",
+      "asset": "bush",
+      "x": 4.321,
+      "z": -14.645,
+      "rot": 4.901,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-70",
+      "asset": "flower-cluster-red",
+      "x": 3.819,
+      "z": -15.05,
+      "rot": 3.497,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-71",
+      "asset": "flower-cluster-pink",
+      "x": 4.075,
+      "z": -15.154,
+      "rot": 0.169,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-72",
+      "asset": "bush",
+      "x": 5.44,
+      "z": -11.001,
+      "rot": 3.349,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-73",
+      "asset": "flower-cluster-red",
+      "x": 5.415,
+      "z": -10.562,
+      "rot": 0.592,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-74",
+      "asset": "flower-cluster-red",
+      "x": 5.903,
+      "z": -11.329,
+      "rot": 5.75,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-75",
+      "asset": "bush",
+      "x": 7.16,
+      "z": -13.472,
+      "rot": 4.68,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-76",
+      "asset": "flower-cluster-pink",
+      "x": 7.521,
+      "z": -13.872,
+      "rot": 5.506,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-77",
+      "asset": "flower-cluster-yellow",
+      "x": 6.648,
+      "z": -13.423,
+      "rot": 3.955,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-78",
+      "asset": "tree-round",
+      "x": -11.342,
+      "z": 7.073,
+      "rot": 6.273,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-79",
+      "asset": "tree-round",
+      "x": -11.568,
+      "z": 8.151,
+      "rot": 3.506,
+      "scale": 0.87
+    },
+    {
+      "id": "nature-grove-80",
+      "asset": "tree-young",
+      "x": -9.4,
+      "z": 7.033,
+      "rot": 2.643,
+      "scale": 1.11
+    },
+    {
+      "id": "nature-grove-81",
+      "asset": "bush",
+      "x": -11.28,
+      "z": 5.65,
+      "rot": 4.025,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-82",
+      "asset": "flower-cluster-white",
+      "x": -11.909,
+      "z": 5.783,
+      "rot": 5.052,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-83",
+      "asset": "flower-cluster-purple",
+      "x": -11.68,
+      "z": 6.228,
+      "rot": 0.332,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-84",
+      "asset": "bush",
+      "x": -12.01,
+      "z": 6.621,
+      "rot": 5.709,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-85",
+      "asset": "bush",
+      "x": -12.688,
+      "z": 7.746,
+      "rot": 1.588,
+      "scale": 0.81
+    },
+    {
+      "id": "nature-grove-86",
+      "asset": "flower-cluster-purple",
+      "x": -12.157,
+      "z": 7.627,
+      "rot": 4.449,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-87",
+      "asset": "flower-cluster-white",
+      "x": -12.293,
+      "z": 7.967,
+      "rot": 1.041,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-88",
+      "asset": "bush",
+      "x": -13.218,
+      "z": 7.126,
+      "rot": 6.027,
+      "scale": 0.8
+    },
+    {
+      "id": "nature-grove-89",
+      "asset": "flower-cluster-white",
+      "x": -12.909,
+      "z": 6.501,
+      "rot": 2.97,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-90",
+      "asset": "tree-layered",
+      "x": -14.246,
+      "z": -9.319,
+      "rot": 1.457,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-91",
+      "asset": "tree-layered",
+      "x": -14.873,
+      "z": -8.274,
+      "rot": 0.23,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-92",
+      "asset": "bush",
+      "x": -13.104,
+      "z": -7.906,
+      "rot": 5.941,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-93",
+      "asset": "flower-cluster-white",
+      "x": -12.943,
+      "z": -8.38,
+      "rot": 0.828,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-94",
+      "asset": "flower-cluster-white",
+      "x": -12.761,
+      "z": -7.293,
+      "rot": 1.946,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-95",
+      "asset": "bush",
+      "x": -12.27,
+      "z": -8.492,
+      "rot": 6.264,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-96",
+      "asset": "flower-cluster-purple",
+      "x": -11.704,
+      "z": -8.306,
+      "rot": 3.285,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-97",
+      "asset": "bush",
+      "x": -13.773,
+      "z": -10.847,
+      "rot": 5.383,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-98",
+      "asset": "flower-cluster-purple",
+      "x": -13.626,
+      "z": -11.466,
+      "rot": 1.942,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-99",
+      "asset": "flower-cluster-purple",
+      "x": -13.861,
+      "z": -10.17,
+      "rot": 4.803,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-100",
+      "asset": "tree-layered",
+      "x": -15.887,
+      "z": -5.863,
+      "rot": 1.006,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-101",
+      "asset": "tree-slender",
+      "x": -17.026,
+      "z": -5.158,
+      "rot": 4.424,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-102",
+      "asset": "bush",
+      "x": -16.523,
+      "z": -4.641,
+      "rot": 3.87,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-103",
+      "asset": "flower-cluster-purple",
+      "x": -15.963,
+      "z": -4.73,
+      "rot": 4.762,
+      "scale": 1.26
+    },
+    {
+      "id": "nature-grove-104",
+      "asset": "bush",
+      "x": -17.002,
+      "z": -3.838,
+      "rot": 2.595,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-105",
+      "asset": "flower-cluster-white",
+      "x": -16.456,
+      "z": -3.848,
+      "rot": 2.193,
+      "scale": 1.25
+    },
+    {
+      "id": "nature-grove-106",
+      "asset": "bush",
+      "x": -17.422,
+      "z": -4.278,
+      "rot": 4.888,
+      "scale": 0.88
+    },
+    {
+      "id": "nature-grove-107",
+      "asset": "flower-cluster-white",
+      "x": -16.819,
+      "z": -4.349,
+      "rot": 3.209,
+      "scale": 1.08
+    },
+    {
+      "id": "nature-grove-108",
+      "asset": "tree-layered",
+      "x": 0.982,
+      "z": -17.374,
+      "rot": 4.173,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-109",
+      "asset": "tree-slender",
+      "x": 0.288,
+      "z": -15.74,
+      "rot": 3.601,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-110",
+      "asset": "bush",
+      "x": -0.445,
+      "z": -17.77,
+      "rot": 2,
+      "scale": 0.81
+    },
+    {
+      "id": "nature-grove-111",
+      "asset": "bush",
+      "x": -1.457,
+      "z": -17.762,
+      "rot": 1.689,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-112",
+      "asset": "flower-cluster-white",
+      "x": -1.5,
+      "z": -17.315,
+      "rot": 3.599,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-113",
+      "asset": "bush",
+      "x": 2.141,
+      "z": -17.772,
+      "rot": 4.673,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-114",
+      "asset": "flower-cluster-white",
+      "x": 1.743,
+      "z": -17.549,
+      "rot": 3.183,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-115",
+      "asset": "tree-young",
+      "x": 17.32,
+      "z": -3.802,
+      "rot": 1.145,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-116",
+      "asset": "tree-young",
+      "x": 17.552,
+      "z": -2.876,
+      "rot": 6.153,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-117",
+      "asset": "bush",
+      "x": 16.99,
+      "z": -2.567,
+      "rot": 5.712,
+      "scale": 1.15
+    },
+    {
+      "id": "nature-grove-118",
+      "asset": "flower-cluster-yellow",
+      "x": 16.988,
+      "z": -3.173,
+      "rot": 5.547,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-119",
+      "asset": "bush",
+      "x": 16.533,
+      "z": -5.382,
+      "rot": 4.525,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-120",
+      "asset": "flower-cluster-pink",
+      "x": 16.957,
+      "z": -5.095,
+      "rot": 3.569,
+      "scale": 0.95
+    },
+    {
+      "id": "nature-grove-121",
+      "asset": "flower-cluster-pink",
+      "x": 15.921,
+      "z": -5.528,
+      "rot": 0.064,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-122",
+      "asset": "bush",
+      "x": 15.93,
+      "z": -4.783,
+      "rot": 1.181,
+      "scale": 0.88
+    },
+    {
+      "id": "nature-grove-123",
+      "asset": "flower-cluster-pink",
+      "x": 15.994,
+      "z": -4.227,
+      "rot": 4.017,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-124",
+      "asset": "flower-cluster-yellow",
+      "x": 16.245,
+      "z": -4.436,
+      "rot": 5.152,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-125",
+      "asset": "tree-young",
+      "x": 15.156,
+      "z": -7.464,
+      "rot": 4.371,
+      "scale": 0.93
+    },
+    {
+      "id": "nature-grove-126",
+      "asset": "tree-young",
+      "x": 14.626,
+      "z": -6.887,
+      "rot": 5.768,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-127",
+      "asset": "bush",
+      "x": 13.951,
+      "z": -7.52,
+      "rot": 3.463,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-128",
+      "asset": "flower-cluster-yellow",
+      "x": 13.612,
+      "z": -8.012,
+      "rot": 0.218,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-129",
+      "asset": "flower-cluster-yellow",
+      "x": 14.043,
+      "z": -8.061,
+      "rot": 1.589,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-130",
+      "asset": "bush",
+      "x": 14.681,
+      "z": -5.861,
+      "rot": 5.07,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-131",
+      "asset": "flower-cluster-red",
+      "x": 14.528,
+      "z": -6.335,
+      "rot": 1.7,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-132",
+      "asset": "flower-cluster-red",
+      "x": 14.429,
+      "z": -5.34,
+      "rot": 5.766,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-133",
+      "asset": "bush",
+      "x": 16.166,
+      "z": -5.939,
+      "rot": 4.295,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-134",
+      "asset": "flower-cluster-red",
+      "x": 16.721,
+      "z": -6.081,
+      "rot": 3.101,
+      "scale": 0.95
+    },
+    {
+      "id": "nature-grove-135",
+      "asset": "tree-layered",
+      "x": 5.082,
+      "z": -17.039,
+      "rot": 6.222,
+      "scale": 0.88
+    },
+    {
+      "id": "nature-grove-136",
+      "asset": "tree-layered",
+      "x": 5.688,
+      "z": -16.05,
+      "rot": 3.351,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-137",
+      "asset": "bush",
+      "x": 4.394,
+      "z": -15.839,
+      "rot": 5.617,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-138",
+      "asset": "flower-cluster-white",
+      "x": 4.775,
+      "z": -15.438,
+      "rot": 4.998,
+      "scale": 1.15
+    },
+    {
+      "id": "nature-grove-139",
+      "asset": "bush",
+      "x": 3.858,
+      "z": -16.706,
+      "rot": 4.336,
+      "scale": 0.82
+    },
+    {
+      "id": "nature-grove-140",
+      "asset": "flower-cluster-white",
+      "x": 4.065,
+      "z": -16.121,
+      "rot": 1.696,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-141",
+      "asset": "flower-cluster-purple",
+      "x": 3.482,
+      "z": -16.975,
+      "rot": 4.648,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-142",
+      "asset": "bush",
+      "x": 3.043,
+      "z": -16.615,
+      "rot": 3.654,
+      "scale": 0.87
+    },
+    {
+      "id": "nature-grove-143",
+      "asset": "tree-round",
+      "x": 7.482,
+      "z": 15.974,
+      "rot": 0.58,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-144",
+      "asset": "tree-round",
+      "x": 6.462,
+      "z": 16.914,
+      "rot": 0.352,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-145",
+      "asset": "bush",
+      "x": 5.82,
+      "z": 14.654,
+      "rot": 1.136,
+      "scale": 0.87
+    },
+    {
+      "id": "nature-grove-146",
+      "asset": "flower-cluster-white",
+      "x": 5.408,
+      "z": 14.184,
+      "rot": 0.605,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-147",
+      "asset": "flower-cluster-white",
+      "x": 5.637,
+      "z": 15.317,
+      "rot": 4.129,
+      "scale": 1.06
+    },
+    {
+      "id": "nature-grove-148",
+      "asset": "bush",
+      "x": 5.079,
+      "z": 17.045,
+      "rot": 4.864,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-149",
+      "asset": "flower-cluster-white",
+      "x": 5.302,
+      "z": 16.549,
+      "rot": 5.383,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-150",
+      "asset": "bush",
+      "x": 6.992,
+      "z": 14.782,
+      "rot": 2.312,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-151",
+      "asset": "flower-cluster-white",
+      "x": 7.553,
+      "z": 14.592,
+      "rot": 4.189,
+      "scale": 1.15
+    },
+    {
+      "id": "nature-grove-152",
+      "asset": "flower-cluster-white",
+      "x": 6.512,
+      "z": 14.677,
+      "rot": 4.161,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-153",
+      "asset": "tree-layered",
+      "x": -3.513,
+      "z": -14.249,
+      "rot": 6.065,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-154",
+      "asset": "tree-young",
+      "x": -2.592,
+      "z": -15.334,
+      "rot": 5.717,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-155",
+      "asset": "bush",
+      "x": -4.894,
+      "z": -14.211,
+      "rot": 3.071,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-156",
+      "asset": "flower-cluster-white",
+      "x": -4.808,
+      "z": -14.649,
+      "rot": 4.617,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-157",
+      "asset": "flower-cluster-purple",
+      "x": -5.263,
+      "z": -14.567,
+      "rot": 5.265,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-158",
+      "asset": "bush",
+      "x": -2.922,
+      "z": -12.659,
+      "rot": 3.962,
+      "scale": 0.84
+    },
+    {
+      "id": "nature-grove-159",
+      "asset": "flower-cluster-white",
+      "x": -2.617,
+      "z": -12.224,
+      "rot": 5.418,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-160",
+      "asset": "flower-cluster-white",
+      "x": -3.405,
+      "z": -12.236,
+      "rot": 5.363,
+      "scale": 0.93
+    },
+    {
+      "id": "nature-grove-161",
+      "asset": "bush",
+      "x": -4.344,
+      "z": -16.234,
+      "rot": 4.32,
+      "scale": 0.87
+    },
+    {
+      "id": "nature-grove-162",
+      "asset": "flower-cluster-purple",
+      "x": -4.5,
+      "z": -15.737,
+      "rot": 2.381,
+      "scale": 1.15
+    },
+    {
+      "id": "nature-grove-163",
+      "asset": "flower-cluster-purple",
+      "x": -4.994,
+      "z": -16.476,
+      "rot": 1.199,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-164",
+      "asset": "bush",
+      "x": 1.057,
+      "z": -13.904,
+      "rot": 0.283,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-165",
+      "asset": "flower-cluster-purple",
+      "x": 0.748,
+      "z": -14.551,
+      "rot": 0.414,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-166",
+      "asset": "flower-cluster-purple",
+      "x": 0.528,
+      "z": -13.832,
+      "rot": 5.278,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-167",
+      "asset": "bush",
+      "x": 1.723,
+      "z": -13.416,
+      "rot": 1.254,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-168",
+      "asset": "flower-cluster-purple",
+      "x": 1.528,
+      "z": -13.028,
+      "rot": 4.573,
+      "scale": 1.11
+    },
+    {
+      "id": "nature-grove-169",
+      "asset": "bush",
+      "x": 1.333,
+      "z": -14.503,
+      "rot": 2.305,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-170",
+      "asset": "flower-cluster-white",
+      "x": 0.871,
+      "z": -14.975,
+      "rot": 3.902,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-171",
+      "asset": "tree-round",
+      "x": -10.673,
+      "z": 11.92,
+      "rot": 4.267,
+      "scale": 0.89
+    },
+    {
+      "id": "nature-grove-172",
+      "asset": "bush",
+      "x": -9.514,
+      "z": 11.298,
+      "rot": 2.215,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-173",
+      "asset": "bush",
+      "x": -10.829,
+      "z": 10.666,
+      "rot": 6.135,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-174",
+      "asset": "flower-cluster-white",
+      "x": -11.371,
+      "z": 10.538,
+      "rot": 1.993,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-175",
+      "asset": "flower-cluster-purple",
+      "x": -11.224,
+      "z": 11.101,
+      "rot": 1.279,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-176",
+      "asset": "bush",
+      "x": -9.488,
+      "z": 13.238,
+      "rot": 2.649,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-177",
+      "asset": "flower-cluster-purple",
+      "x": -8.867,
+      "z": 13.166,
+      "rot": 4.681,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-178",
+      "asset": "flower-cluster-white",
+      "x": -9.552,
+      "z": 12.586,
+      "rot": 1.958,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-179",
+      "asset": "tree-round",
+      "x": -2.595,
+      "z": 17.31,
+      "rot": 4.089,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-180",
+      "asset": "bush",
+      "x": -1.423,
+      "z": 16.419,
+      "rot": 0.079,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-181",
+      "asset": "flower-cluster-white",
+      "x": -1.394,
+      "z": 17.131,
+      "rot": 2.408,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-182",
+      "asset": "flower-cluster-purple",
+      "x": -1,
+      "z": 16.175,
+      "rot": 4.695,
+      "scale": 1.23
+    },
+    {
+      "id": "nature-grove-183",
+      "asset": "bush",
+      "x": -4.682,
+      "z": 16.921,
+      "rot": 6.177,
+      "scale": 0.82
+    },
+    {
+      "id": "nature-grove-184",
+      "asset": "flower-cluster-purple",
+      "x": -4.084,
+      "z": 17.121,
+      "rot": 4.599,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-185",
+      "asset": "flower-cluster-white",
+      "x": -4.39,
+      "z": 16.312,
+      "rot": 4.287,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-186",
+      "asset": "bush",
+      "x": -2.577,
+      "z": 15.869,
+      "rot": 5.436,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-187",
+      "asset": "flower-cluster-white",
+      "x": -2.606,
+      "z": 16.436,
+      "rot": 2.502,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-188",
+      "asset": "flower-cluster-purple",
+      "x": -2.888,
+      "z": 16.268,
+      "rot": 1.518,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-189",
+      "asset": "tree-layered",
+      "x": -15.881,
+      "z": 0.88,
+      "rot": 5.557,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-190",
+      "asset": "bush",
+      "x": -15.91,
+      "z": 1.797,
+      "rot": 2.773,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-191",
+      "asset": "flower-cluster-purple",
+      "x": -15.91,
+      "z": 2.4,
+      "rot": 2.082,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-192",
+      "asset": "bush",
+      "x": -14.994,
+      "z": 0.112,
+      "rot": 4.033,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-193",
+      "asset": "flower-cluster-white",
+      "x": -15.412,
+      "z": -0.314,
+      "rot": 0.904,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-194",
+      "asset": "flower-cluster-white",
+      "x": -14.428,
+      "z": -0.186,
+      "rot": 3.036,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-195",
+      "asset": "bush",
+      "x": -17.369,
+      "z": -1.055,
+      "rot": 3.017,
+      "scale": 0.81
+    },
+    {
+      "id": "nature-grove-196",
+      "asset": "flower-cluster-white",
+      "x": -17.327,
+      "z": -1.589,
+      "rot": 4.655,
+      "scale": 1.25
+    },
+    {
+      "id": "nature-grove-197",
+      "asset": "flower-cluster-white",
+      "x": -17.753,
+      "z": -0.469,
+      "rot": 0.114,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-198",
+      "asset": "tree-round",
+      "x": -7.187,
+      "z": 16.232,
+      "rot": 5.757,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-199",
+      "asset": "bush",
+      "x": -7.704,
+      "z": 14.907,
+      "rot": 0.638,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-200",
+      "asset": "flower-cluster-white",
+      "x": -8.319,
+      "z": 15.136,
+      "rot": 1.355,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-201",
+      "asset": "flower-cluster-white",
+      "x": -8.078,
+      "z": 14.671,
+      "rot": 0.221,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-202",
+      "asset": "bush",
+      "x": -6.089,
+      "z": 15.182,
+      "rot": 0.894,
+      "scale": 0.85
+    },
+    {
+      "id": "nature-grove-203",
+      "asset": "flower-cluster-purple",
+      "x": -6.117,
+      "z": 14.552,
+      "rot": 1.268,
+      "scale": 0.93
+    },
+    {
+      "id": "nature-grove-204",
+      "asset": "flower-cluster-white",
+      "x": -5.63,
+      "z": 14.928,
+      "rot": 2.525,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-205",
+      "asset": "bush",
+      "x": -8.265,
+      "z": 15.558,
+      "rot": 4.797,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-206",
+      "asset": "flower-cluster-purple",
+      "x": -7.575,
+      "z": 15.719,
+      "rot": 0.657,
+      "scale": 1.15
+    },
+    {
+      "id": "nature-grove-207",
+      "asset": "tree-layered",
+      "x": -14.636,
+      "z": 4.392,
+      "rot": 6.041,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-208",
+      "asset": "bush",
+      "x": -15.804,
+      "z": 4.489,
+      "rot": 4.957,
+      "scale": 0.87
+    },
+    {
+      "id": "nature-grove-209",
+      "asset": "flower-cluster-purple",
+      "x": -15.57,
+      "z": 5.021,
+      "rot": 5.048,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-210",
+      "asset": "bush",
+      "x": -15.138,
+      "z": 6.219,
+      "rot": 2.828,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-211",
+      "asset": "flower-cluster-purple",
+      "x": -14.488,
+      "z": 6.502,
+      "rot": 5.068,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-212",
+      "asset": "bush",
+      "x": -13.667,
+      "z": 5.56,
+      "rot": 1.646,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-213",
+      "asset": "flower-cluster-purple",
+      "x": -13.955,
+      "z": 6.045,
+      "rot": 1.807,
+      "scale": 1.08
+    },
+    {
+      "id": "nature-grove-214",
+      "asset": "tree-young",
+      "x": -9.023,
+      "z": 4.556,
+      "rot": 4.566,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-215",
+      "asset": "bush",
+      "x": -8.919,
+      "z": 3.734,
+      "rot": 3.074,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-216",
+      "asset": "flower-cluster-purple",
+      "x": -8.775,
+      "z": 3.336,
+      "rot": 0.176,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-217",
+      "asset": "flower-cluster-purple",
+      "x": -9.211,
+      "z": 3.141,
+      "rot": 5.628,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-218",
+      "asset": "bush",
+      "x": -10.479,
+      "z": 5.544,
+      "rot": 1.553,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-219",
+      "asset": "flower-cluster-white",
+      "x": -9.981,
+      "z": 5.117,
+      "rot": 5.898,
+      "scale": 0.95
+    },
+    {
+      "id": "nature-grove-220",
+      "asset": "bush",
+      "x": -8.398,
+      "z": 5.934,
+      "rot": 5.765,
+      "scale": 0.93
+    },
+    {
+      "id": "nature-grove-221",
+      "asset": "flower-cluster-purple",
+      "x": -8.686,
+      "z": 5.415,
+      "rot": 2.943,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-222",
+      "asset": "flower-cluster-white",
+      "x": -8.066,
+      "z": 5.352,
+      "rot": 0.688,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-223",
+      "asset": "tree-slender",
+      "x": 12.306,
+      "z": 2.1,
+      "rot": 4.96,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-224",
+      "asset": "bush",
+      "x": 12.635,
+      "z": 0.548,
+      "rot": 0.325,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-225",
+      "asset": "flower-cluster-red",
+      "x": 12.718,
+      "z": 1.116,
+      "rot": 5.336,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-226",
+      "asset": "flower-cluster-yellow",
+      "x": 12.425,
+      "z": 1.19,
+      "rot": 4.988,
+      "scale": 1.25
+    },
+    {
+      "id": "nature-grove-227",
+      "asset": "bush",
+      "x": 11.122,
+      "z": 2.531,
+      "rot": 3.975,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-228",
+      "asset": "flower-cluster-yellow",
+      "x": 10.626,
+      "z": 2.957,
+      "rot": 4.877,
+      "scale": 1.11
+    },
+    {
+      "id": "nature-grove-229",
+      "asset": "bush",
+      "x": 11.577,
+      "z": 3.017,
+      "rot": 3.396,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-230",
+      "asset": "flower-cluster-red",
+      "x": 12.005,
+      "z": 3.245,
+      "rot": 1.096,
+      "scale": 1.04
+    },
+    {
+      "id": "nature-grove-231",
+      "asset": "tree-slender",
+      "x": 17.712,
+      "z": 4.314,
+      "rot": 4.048,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-232",
+      "asset": "bush",
+      "x": 17.057,
+      "z": 5.272,
+      "rot": 5.327,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-233",
+      "asset": "flower-cluster-yellow",
+      "x": 16.416,
+      "z": 5.082,
+      "rot": 5.575,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-234",
+      "asset": "bush",
+      "x": 16.508,
+      "z": 4.62,
+      "rot": 4.826,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-235",
+      "asset": "flower-cluster-yellow",
+      "x": 16.161,
+      "z": 4.035,
+      "rot": 1.982,
+      "scale": 1.27
+    },
+    {
+      "id": "nature-grove-236",
+      "asset": "bush",
+      "x": 16.889,
+      "z": 3.626,
+      "rot": 2.157,
+      "scale": 0.82
+    },
+    {
+      "id": "nature-grove-237",
+      "asset": "flower-cluster-red",
+      "x": 16.687,
+      "z": 3.214,
+      "rot": 2.709,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-238",
+      "asset": "bush",
+      "x": -10.7,
+      "z": -4.696,
+      "rot": 1.935,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-239",
+      "asset": "flower-cluster-white",
+      "x": -10.105,
+      "z": -4.526,
+      "rot": 2.383,
+      "scale": 1.27
+    },
+    {
+      "id": "nature-grove-240",
+      "asset": "flower-cluster-purple",
+      "x": -10.979,
+      "z": -5.169,
+      "rot": 2.345,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-241",
+      "asset": "bush",
+      "x": -10.137,
+      "z": -5.885,
+      "rot": 5.815,
+      "scale": 0.84
+    },
+    {
+      "id": "nature-grove-242",
+      "asset": "bush",
+      "x": -9.813,
+      "z": -5.38,
+      "rot": 5.522,
+      "scale": 0.85
+    },
+    {
+      "id": "nature-grove-243",
+      "asset": "flower-cluster-white",
+      "x": -9.239,
+      "z": -5.426,
+      "rot": 3.403,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-244",
+      "asset": "flower-cluster-purple",
+      "x": -9.323,
+      "z": -5.733,
+      "rot": 0.723,
+      "scale": 0.94
+    },
+    {
+      "id": "nature-grove-245",
+      "asset": "bush",
+      "x": 9.131,
+      "z": 14.506,
+      "rot": 4.775,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-246",
+      "asset": "flower-cluster-yellow",
+      "x": 9.078,
+      "z": 15.13,
+      "rot": 6.066,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-247",
+      "asset": "bush",
+      "x": 9.964,
+      "z": 13.525,
+      "rot": 5.028,
+      "scale": 0.86
+    },
+    {
+      "id": "nature-grove-248",
+      "asset": "tree-young",
+      "x": 9.603,
+      "z": -14.429,
+      "rot": 4.068,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-249",
+      "asset": "bush",
+      "x": 9.499,
+      "z": -12.661,
+      "rot": 2.428,
+      "scale": 0.83
+    },
+    {
+      "id": "nature-grove-250",
+      "asset": "flower-cluster-red",
+      "x": 9.667,
+      "z": -12.228,
+      "rot": 2.744,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-251",
+      "asset": "bush",
+      "x": 10.03,
+      "z": -13.007,
+      "rot": 3.072,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-252",
+      "asset": "flower-cluster-yellow",
+      "x": 9.586,
+      "z": -13.448,
+      "rot": 0.096,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-253",
+      "asset": "bush",
+      "x": 8.271,
+      "z": -12.947,
+      "rot": 0.347,
+      "scale": 1.04
+    },
+    {
+      "id": "nature-grove-254",
+      "asset": "flower-cluster-red",
+      "x": 7.645,
+      "z": -12.93,
+      "rot": 3.165,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-255",
+      "asset": "tree-layered",
+      "x": -10.519,
+      "z": -9.669,
+      "rot": 0.274,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-256",
+      "asset": "bush",
+      "x": -9.434,
+      "z": -9.935,
+      "rot": 0.875,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-257",
+      "asset": "flower-cluster-purple",
+      "x": -9.097,
+      "z": -10.276,
+      "rot": 5.258,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-258",
+      "asset": "bush",
+      "x": -11.441,
+      "z": -9.091,
+      "rot": 2.868,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-259",
+      "asset": "flower-cluster-purple",
+      "x": -11.461,
+      "z": -9.775,
+      "rot": 5.733,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-260",
+      "asset": "bush",
+      "x": -9.785,
+      "z": -8.224,
+      "rot": 3.18,
+      "scale": 0.88
+    },
+    {
+      "id": "nature-grove-261",
+      "asset": "flower-cluster-purple",
+      "x": -9.321,
+      "z": -8.457,
+      "rot": 0.369,
+      "scale": 1.26
+    },
+    {
+      "id": "nature-grove-262",
+      "asset": "flower-cluster-purple",
+      "x": -10.337,
+      "z": -8.211,
+      "rot": 1.179,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-263",
+      "asset": "tree-young",
+      "x": 15.191,
+      "z": -2.479,
+      "rot": 3.789,
+      "scale": 0.95
+    },
+    {
+      "id": "nature-grove-264",
+      "asset": "bush",
+      "x": 16.066,
+      "z": -0.816,
+      "rot": 4.354,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-265",
+      "asset": "flower-cluster-pink",
+      "x": 16.382,
+      "z": -0.416,
+      "rot": 4.979,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-266",
+      "asset": "flower-cluster-yellow",
+      "x": 15.599,
+      "z": -0.725,
+      "rot": 0.812,
+      "scale": 1.26
+    },
+    {
+      "id": "nature-grove-267",
+      "asset": "bush",
+      "x": 14.778,
+      "z": -3.246,
+      "rot": 3.311,
+      "scale": 0.81
+    },
+    {
+      "id": "nature-grove-268",
+      "asset": "flower-cluster-red",
+      "x": 15.357,
+      "z": -3.659,
+      "rot": 4.114,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-269",
+      "asset": "flower-cluster-pink",
+      "x": 15.024,
+      "z": -3.882,
+      "rot": 0.865,
+      "scale": 1.26
+    },
+    {
+      "id": "nature-grove-270",
+      "asset": "bush",
+      "x": 14.229,
+      "z": -2.874,
+      "rot": 6.166,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-271",
+      "asset": "flower-cluster-pink",
+      "x": 13.916,
+      "z": -2.239,
+      "rot": 0.862,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-272",
+      "asset": "bush",
+      "x": 4.028,
+      "z": -8.508,
+      "rot": 0.116,
+      "scale": 1.08
+    },
+    {
+      "id": "nature-grove-273",
+      "asset": "flower-cluster-pink",
+      "x": 3.675,
+      "z": -8.759,
+      "rot": 5.914,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-274",
+      "asset": "flower-cluster-yellow",
+      "x": 4.307,
+      "z": -8.867,
+      "rot": 6.104,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-275",
+      "asset": "bush",
+      "x": 4.031,
+      "z": -7.89,
+      "rot": 3.116,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-276",
+      "asset": "flower-cluster-pink",
+      "x": 3.754,
+      "z": -7.566,
+      "rot": 2.754,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-277",
+      "asset": "bush",
+      "x": 2.624,
+      "z": -11.45,
+      "rot": 5.264,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-278",
+      "asset": "flower-cluster-yellow",
+      "x": 2.599,
+      "z": -10.842,
+      "rot": 3.359,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-279",
+      "asset": "flower-cluster-red",
+      "x": 3.203,
+      "z": -11.49,
+      "rot": 3.386,
+      "scale": 1.23
+    },
+    {
+      "id": "nature-grove-280",
+      "asset": "bush",
+      "x": 2.229,
+      "z": -11.899,
+      "rot": 6.208,
+      "scale": 0.85
+    },
+    {
+      "id": "nature-grove-281",
+      "asset": "flower-cluster-pink",
+      "x": 1.942,
+      "z": -12.214,
+      "rot": 4.402,
+      "scale": 1.08
+    },
+    {
+      "id": "nature-grove-282",
+      "asset": "flower-cluster-pink",
+      "x": 2.142,
+      "z": -11.376,
+      "rot": 5.118,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-283",
+      "asset": "bush",
+      "x": -4.582,
+      "z": 5.574,
+      "rot": 4.026,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-284",
+      "asset": "flower-cluster-white",
+      "x": -4.722,
+      "z": 6.146,
+      "rot": 1.816,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-285",
+      "asset": "flower-cluster-white",
+      "x": -4.42,
+      "z": 5.142,
+      "rot": 3.566,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-286",
+      "asset": "bush",
+      "x": -5.298,
+      "z": 4.794,
+      "rot": 3.06,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-287",
+      "asset": "bush",
+      "x": 6.916,
+      "z": 13.281,
+      "rot": 5.402,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-288",
+      "asset": "bush",
+      "x": 7.814,
+      "z": 12.906,
+      "rot": 6.07,
+      "scale": 1.11
+    },
+    {
+      "id": "nature-grove-289",
+      "asset": "flower-cluster-yellow",
+      "x": 7.934,
+      "z": 12.488,
+      "rot": 0.256,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-290",
+      "asset": "tree-layered",
+      "x": -3.443,
+      "z": -17.382,
+      "rot": 1.917,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-291",
+      "asset": "bush",
+      "x": -2.968,
+      "z": -16.575,
+      "rot": 0.542,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-292",
+      "asset": "flower-cluster-white",
+      "x": -2.341,
+      "z": -16.569,
+      "rot": 1.877,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-293",
+      "asset": "flower-cluster-white",
+      "x": -3.225,
+      "z": -16.055,
+      "rot": 2.414,
+      "scale": 1.28
+    },
+    {
+      "id": "nature-grove-294",
+      "asset": "bush",
+      "x": -4.369,
+      "z": -16.824,
+      "rot": 3.701,
+      "scale": 0.81
+    },
+    {
+      "id": "nature-grove-295",
+      "asset": "flower-cluster-white",
+      "x": -4.754,
+      "z": -16.329,
+      "rot": 5.213,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-296",
+      "asset": "bush",
+      "x": -2.231,
+      "z": -17.463,
+      "rot": 3.828,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-297",
+      "asset": "flower-cluster-white",
+      "x": -2.462,
+      "z": -16.99,
+      "rot": 2.192,
+      "scale": 1.27
+    },
+    {
+      "id": "nature-grove-298",
+      "asset": "bush",
+      "x": -13.131,
+      "z": 9.249,
+      "rot": 6.032,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-299",
+      "asset": "flower-cluster-purple",
+      "x": -12.912,
+      "z": 8.78,
+      "rot": 4.461,
+      "scale": 1.06
+    },
+    {
+      "id": "nature-grove-300",
+      "asset": "tree-layered",
+      "x": -12.612,
+      "z": -12.324,
+      "rot": 6.009,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-301",
+      "asset": "bush",
+      "x": -11.675,
+      "z": -11.836,
+      "rot": 0.931,
+      "scale": 1.23
+    },
+    {
+      "id": "nature-grove-302",
+      "asset": "flower-cluster-purple",
+      "x": -11.389,
+      "z": -11.276,
+      "rot": 3.607,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-303",
+      "asset": "flower-cluster-purple",
+      "x": -12.06,
+      "z": -11.606,
+      "rot": 1.389,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-304",
+      "asset": "bush",
+      "x": -13.135,
+      "z": -11.433,
+      "rot": 4.329,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-305",
+      "asset": "flower-cluster-white",
+      "x": -12.673,
+      "z": -11.643,
+      "rot": 6.033,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-306",
+      "asset": "bush",
+      "x": -11.622,
+      "z": -12.659,
+      "rot": 1.61,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-307",
+      "asset": "flower-cluster-purple",
+      "x": -11.124,
+      "z": -12.821,
+      "rot": 5.498,
+      "scale": 1.04
+    },
+    {
+      "id": "nature-grove-308",
+      "asset": "tree-young",
+      "x": 7.461,
+      "z": -9.698,
+      "rot": 0.093,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-309",
+      "asset": "bush",
+      "x": 7.048,
+      "z": -10.921,
+      "rot": 5.559,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-310",
+      "asset": "flower-cluster-yellow",
+      "x": 7.373,
+      "z": -11.274,
+      "rot": 4.848,
+      "scale": 1.25
+    },
+    {
+      "id": "nature-grove-311",
+      "asset": "bush",
+      "x": 8.102,
+      "z": -8.9,
+      "rot": 0.335,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-312",
+      "asset": "flower-cluster-yellow",
+      "x": 7.74,
+      "z": -9.264,
+      "rot": 4.315,
+      "scale": 1.14
+    },
+    {
+      "id": "nature-grove-313",
+      "asset": "bush",
+      "x": 7.421,
+      "z": -8.548,
+      "rot": 3.343,
+      "scale": 0.89
+    },
+    {
+      "id": "nature-grove-314",
+      "asset": "flower-cluster-pink",
+      "x": 7.39,
+      "z": -9,
+      "rot": 6.1,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-315",
+      "asset": "bush",
+      "x": 2.717,
+      "z": -6.486,
+      "rot": 1.516,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-316",
+      "asset": "flower-cluster-red",
+      "x": 3.291,
+      "z": -6.881,
+      "rot": 5.359,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-317",
+      "asset": "flower-cluster-pink",
+      "x": 3.296,
+      "z": -6.346,
+      "rot": 2.533,
+      "scale": 0.92
+    },
+    {
+      "id": "nature-grove-318",
+      "asset": "tree-slender",
+      "x": 18.394,
+      "z": 1.302,
+      "rot": 2.121,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-319",
+      "asset": "bush",
+      "x": 17.272,
+      "z": 0.957,
+      "rot": 2.695,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-320",
+      "asset": "flower-cluster-yellow",
+      "x": 16.771,
+      "z": 1.319,
+      "rot": 4.602,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-321",
+      "asset": "bush",
+      "x": 18.101,
+      "z": 2.675,
+      "rot": 5.558,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-322",
+      "asset": "bush",
+      "x": 17.66,
+      "z": 1.999,
+      "rot": 0.539,
+      "scale": 1.17
+    },
+    {
+      "id": "nature-grove-323",
+      "asset": "flower-cluster-yellow",
+      "x": 17.283,
+      "z": 2.237,
+      "rot": 1.731,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-324",
+      "asset": "tree-young",
+      "x": 12.439,
+      "z": -10.023,
+      "rot": 2.137,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-325",
+      "asset": "bush",
+      "x": 11.865,
+      "z": -8.747,
+      "rot": 4.477,
+      "scale": 1.13
+    },
+    {
+      "id": "nature-grove-326",
+      "asset": "flower-cluster-red",
+      "x": 11.893,
+      "z": -8.181,
+      "rot": 6.016,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-327",
+      "asset": "bush",
+      "x": 11.188,
+      "z": -10.839,
+      "rot": 5.677,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-328",
+      "asset": "flower-cluster-red",
+      "x": 10.954,
+      "z": -10.413,
+      "rot": 1.658,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-329",
+      "asset": "bush",
+      "x": 12.381,
+      "z": -9.15,
+      "rot": 5.662,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-330",
+      "asset": "bush",
+      "x": -1.497,
+      "z": 6.248,
+      "rot": 5.089,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-331",
+      "asset": "flower-cluster-purple",
+      "x": -2.198,
+      "z": 6.154,
+      "rot": 0.468,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-332",
+      "asset": "flower-cluster-white",
+      "x": -1.935,
+      "z": 6.032,
+      "rot": 3.988,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-333",
+      "asset": "bush",
+      "x": -1.779,
+      "z": -9.291,
+      "rot": 3.736,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-334",
+      "asset": "flower-cluster-white",
+      "x": -1.696,
+      "z": -8.806,
+      "rot": 4.301,
+      "scale": 1.26
+    },
+    {
+      "id": "nature-grove-335",
+      "asset": "flower-cluster-white",
+      "x": -1.957,
+      "z": -8.773,
+      "rot": 1.672,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-336",
+      "asset": "bush",
+      "x": 0.632,
+      "z": -10.21,
+      "rot": 2.277,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-337",
+      "asset": "flower-cluster-purple",
+      "x": 0.304,
+      "z": -9.614,
+      "rot": 3.696,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-338",
+      "asset": "flower-cluster-white",
+      "x": 0.549,
+      "z": -9.505,
+      "rot": 6.069,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-339",
+      "asset": "bush",
+      "x": 0.886,
+      "z": -10.794,
+      "rot": 5.438,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-340",
+      "asset": "flower-cluster-purple",
+      "x": 0.531,
+      "z": -11.37,
+      "rot": 1.423,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-341",
+      "asset": "bush",
+      "x": 1.321,
+      "z": 13.125,
+      "rot": 0.783,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-342",
+      "asset": "flower-cluster-yellow",
+      "x": 0.883,
+      "z": 13.498,
+      "rot": 3.158,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-343",
+      "asset": "flower-cluster-white",
+      "x": 1.313,
+      "z": 13.573,
+      "rot": 3.088,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-344",
+      "asset": "bush",
+      "x": 1.966,
+      "z": 12.849,
+      "rot": 5.846,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-345",
+      "asset": "flower-cluster-white",
+      "x": 2.077,
+      "z": 13.373,
+      "rot": 3.785,
+      "scale": 1.15
+    },
+    {
+      "id": "nature-grove-346",
+      "asset": "flower-cluster-yellow",
+      "x": 2.32,
+      "z": 12.562,
+      "rot": 3.81,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-347",
+      "asset": "tree-young",
+      "x": -8.143,
+      "z": -7.481,
+      "rot": 6.096,
+      "scale": 0.93
+    },
+    {
+      "id": "nature-grove-348",
+      "asset": "bush",
+      "x": -7.245,
+      "z": -7.14,
+      "rot": 3.696,
+      "scale": 1.04
+    },
+    {
+      "id": "nature-grove-349",
+      "asset": "flower-cluster-purple",
+      "x": -7.71,
+      "z": -7.556,
+      "rot": 3.045,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-350",
+      "asset": "flower-cluster-white",
+      "x": -7.255,
+      "z": -7.816,
+      "rot": 4.886,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-351",
+      "asset": "bush",
+      "x": -8.234,
+      "z": -6.352,
+      "rot": 3.501,
+      "scale": 1.23
+    },
+    {
+      "id": "nature-grove-352",
+      "asset": "flower-cluster-purple",
+      "x": -7.755,
+      "z": -6.344,
+      "rot": 5.241,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-353",
+      "asset": "bush",
+      "x": -7.614,
+      "z": -8.349,
+      "rot": 1.898,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-354",
+      "asset": "flower-cluster-purple",
+      "x": -8.147,
+      "z": -8.096,
+      "rot": 4.915,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-355",
+      "asset": "bush",
+      "x": 3.993,
+      "z": -4.342,
+      "rot": 6.255,
+      "scale": 0.86
+    },
+    {
+      "id": "nature-grove-356",
+      "asset": "flower-cluster-pink",
+      "x": 3.581,
+      "z": -4.257,
+      "rot": 0.599,
+      "scale": 1
+    },
+    {
+      "id": "nature-grove-357",
+      "asset": "bush",
+      "x": 4.971,
+      "z": -4.364,
+      "rot": 4.62,
+      "scale": 0.97
+    },
+    {
+      "id": "nature-grove-358",
+      "asset": "flower-cluster-pink",
+      "x": 5.323,
+      "z": -3.966,
+      "rot": 0.506,
+      "scale": 0.95
+    },
+    {
+      "id": "nature-grove-359",
+      "asset": "flower-cluster-yellow",
+      "x": 5.495,
+      "z": -4.394,
+      "rot": 0.05,
+      "scale": 1.05
+    },
+    {
+      "id": "nature-grove-360",
+      "asset": "tree-round",
+      "x": -10.311,
+      "z": 8.984,
+      "rot": 5.321,
+      "scale": 0.85
+    },
+    {
+      "id": "nature-grove-361",
+      "asset": "bush",
+      "x": -11.482,
+      "z": 9.275,
+      "rot": 4.921,
+      "scale": 1.09
+    },
+    {
+      "id": "nature-grove-362",
+      "asset": "flower-cluster-purple",
+      "x": -11.286,
+      "z": 9.914,
+      "rot": 1.505,
+      "scale": 1.04
+    },
+    {
+      "id": "nature-grove-363",
+      "asset": "flower-cluster-purple",
+      "x": -12.045,
+      "z": 9.682,
+      "rot": 4.252,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-364",
+      "asset": "bush",
+      "x": -9.61,
+      "z": 9.976,
+      "rot": 6.154,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-365",
+      "asset": "flower-cluster-purple",
+      "x": -9.198,
+      "z": 9.501,
+      "rot": 0.311,
+      "scale": 1.24
+    },
+    {
+      "id": "nature-grove-366",
+      "asset": "bush",
+      "x": -10.516,
+      "z": 7.906,
+      "rot": 6.118,
+      "scale": 0.83
+    },
+    {
+      "id": "nature-grove-367",
+      "asset": "flower-cluster-white",
+      "x": -9.908,
+      "z": 8.19,
+      "rot": 3.413,
+      "scale": 1.16
+    },
+    {
+      "id": "nature-grove-368",
+      "asset": "flower-cluster-purple",
+      "x": -9.981,
+      "z": 7.628,
+      "rot": 1.25,
+      "scale": 1.11
+    },
+    {
+      "id": "nature-grove-369",
+      "asset": "bush",
+      "x": 7.388,
+      "z": -6.946,
+      "rot": 4.558,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-370",
+      "asset": "flower-cluster-pink",
+      "x": 6.118,
+      "z": -8.279,
+      "rot": 2.074,
+      "scale": 1.28
+    },
+    {
+      "id": "nature-grove-371",
+      "asset": "bush",
+      "x": 4.648,
+      "z": -6.873,
+      "rot": 4.077,
+      "scale": 0.75
+    },
+    {
+      "id": "nature-grove-372",
+      "asset": "flower-cluster-pink",
+      "x": 5.68,
+      "z": -7.965,
+      "rot": 4.938,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-373",
+      "asset": "bush",
+      "x": 11.95,
+      "z": -6.057,
+      "rot": 5.374,
+      "scale": 0.96
+    },
+    {
+      "id": "nature-grove-374",
+      "asset": "flower-cluster-red",
+      "x": 10.182,
+      "z": -6.145,
+      "rot": 2.168,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-375",
+      "asset": "bush",
+      "x": 12.226,
+      "z": -5.38,
+      "rot": 5.553,
+      "scale": 0.9
+    },
+    {
+      "id": "nature-grove-376",
+      "asset": "flower-cluster-yellow",
+      "x": 10.819,
+      "z": -6.45,
+      "rot": 0.54,
+      "scale": 1.27
+    },
+    {
+      "id": "nature-grove-377",
+      "asset": "bush",
+      "x": 13.35,
+      "z": -6.498,
+      "rot": 4.786,
+      "scale": 0.91
+    },
+    {
+      "id": "nature-grove-378",
+      "asset": "flower-cluster-red",
+      "x": 14.107,
+      "z": -4.82,
+      "rot": 5.261,
+      "scale": 1.29
+    },
+    {
+      "id": "nature-grove-379",
+      "asset": "bush",
+      "x": 13.844,
+      "z": -6.203,
+      "rot": 3.826,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-380",
+      "asset": "flower-cluster-yellow",
+      "x": 13.908,
+      "z": -4.1,
+      "rot": 0.648,
+      "scale": 1.12
+    },
+    {
+      "id": "nature-grove-381",
+      "asset": "bush",
+      "x": -11.652,
+      "z": -4.813,
+      "rot": 5.051,
+      "scale": 0.78
+    },
+    {
+      "id": "nature-grove-382",
+      "asset": "flower-cluster-purple",
+      "x": -14.497,
+      "z": -4.754,
+      "rot": 1.829,
+      "scale": 1.2
+    },
+    {
+      "id": "nature-grove-383",
+      "asset": "bush",
+      "x": -12.784,
+      "z": -6.456,
+      "rot": 1.852,
+      "scale": 0.78
+    },
+    {
+      "id": "nature-grove-384",
+      "asset": "flower-cluster-white",
+      "x": -13.587,
+      "z": -6.456,
+      "rot": 4.127,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-385",
+      "asset": "bush",
+      "x": 15.643,
+      "z": 3.894,
+      "rot": 2.16,
+      "scale": 0.77
+    },
+    {
+      "id": "nature-grove-386",
+      "asset": "flower-cluster-red",
+      "x": 16.124,
+      "z": 5.641,
+      "rot": 5.893,
+      "scale": 1.28
+    },
+    {
+      "id": "nature-grove-387",
+      "asset": "bush",
+      "x": 15.852,
+      "z": 6.169,
+      "rot": 0.894,
+      "scale": 0.77
+    },
+    {
+      "id": "nature-grove-388",
+      "asset": "bush",
+      "x": 3.702,
+      "z": 12.923,
+      "rot": 5.848,
+      "scale": 0.79
+    },
+    {
+      "id": "nature-grove-389",
+      "asset": "flower-cluster-white",
+      "x": 3.271,
+      "z": 10.945,
+      "rot": 0.865,
+      "scale": 1.02
+    },
+    {
+      "id": "nature-grove-390",
+      "asset": "bush",
+      "x": 7.336,
+      "z": 10.23,
+      "rot": 0.23,
+      "scale": 0.79
+    },
+    {
+      "id": "nature-grove-391",
+      "asset": "flower-cluster-yellow",
+      "x": 8.784,
+      "z": 8.359,
+      "rot": 0.977,
+      "scale": 1.19
+    },
+    {
+      "id": "nature-grove-392",
+      "asset": "bush",
+      "x": -10.583,
+      "z": -12.727,
+      "rot": 4.665,
+      "scale": 0.89
+    },
+    {
+      "id": "nature-grove-393",
+      "asset": "bush",
+      "x": -5.524,
+      "z": -15.349,
+      "rot": 2.586,
+      "scale": 0.98
+    },
+    {
+      "id": "nature-grove-394",
+      "asset": "flower-cluster-purple",
+      "x": -6.918,
+      "z": -16.708,
+      "rot": 2.777,
+      "scale": 1.07
+    },
+    {
+      "id": "nature-grove-395",
+      "asset": "bush",
+      "x": -5.518,
+      "z": -15.983,
+      "rot": 5.015,
+      "scale": 0.84
+    },
+    {
+      "id": "nature-grove-396",
+      "asset": "bush",
+      "x": -5.804,
+      "z": -5.61,
+      "rot": 3.09,
+      "scale": 0.85
+    },
+    {
+      "id": "nature-grove-397",
+      "asset": "flower-cluster-purple",
+      "x": -8.215,
+      "z": -5.519,
+      "rot": 6.28,
+      "scale": 1.08
+    },
+    {
+      "id": "nature-grove-398",
+      "asset": "bush",
+      "x": -6.484,
+      "z": -4.073,
+      "rot": 2.186,
+      "scale": 0.8
+    },
+    {
+      "id": "nature-grove-399",
+      "asset": "flower-cluster-white",
+      "x": -6.913,
+      "z": -6.378,
+      "rot": 5.715,
+      "scale": 1.18
+    },
+    {
+      "id": "nature-grove-400",
+      "asset": "bush",
+      "x": -6.359,
+      "z": -5.883,
+      "rot": 2.284,
+      "scale": 0.99
+    },
+    {
+      "id": "nature-grove-401",
+      "asset": "flower-cluster-white",
+      "x": -5.173,
+      "z": -5.994,
+      "rot": 1.487,
+      "scale": 1.22
+    },
+    {
+      "id": "nature-grove-402",
+      "asset": "bush",
+      "x": -6.677,
+      "z": -7.726,
+      "rot": 5.102,
+      "scale": 0.93
+    },
+    {
+      "id": "nature-grove-403",
+      "asset": "bush",
+      "x": -0.221,
+      "z": -5.58,
+      "rot": 4.023,
+      "scale": 0.79
+    },
+    {
+      "id": "nature-grove-404",
+      "asset": "flower-cluster-white",
+      "x": 2.298,
+      "z": -5.308,
+      "rot": 4.697,
+      "scale": 1.01
+    },
+    {
+      "id": "nature-grove-405",
+      "asset": "bush",
+      "x": -0.25,
+      "z": -5.053,
+      "rot": 4.375,
+      "scale": 0.8
+    },
+    {
+      "id": "nature-grove-406",
+      "asset": "flower-cluster-white",
+      "x": 1.429,
+      "z": -6.255,
+      "rot": 3.812,
+      "scale": 1.1
+    },
+    {
+      "id": "nature-grove-407",
+      "asset": "bush",
+      "x": 9.44,
+      "z": 0.511,
+      "rot": 2.905,
+      "scale": 0.73
+    },
+    {
+      "id": "nature-grove-408",
+      "asset": "flower-cluster-yellow",
+      "x": 8.159,
+      "z": 2.521,
+      "rot": 0.25,
+      "scale": 1.21
+    },
+    {
+      "id": "nature-grove-409",
+      "asset": "bush",
+      "x": -6.526,
+      "z": 4.612,
+      "rot": 1.576,
+      "scale": 0.75
+    },
+    {
+      "id": "nature-grove-410",
+      "asset": "flower-cluster-purple",
+      "x": -5.13,
+      "z": 3.993,
+      "rot": 2.12,
+      "scale": 1.03
+    },
+    {
+      "id": "nature-grove-411",
+      "asset": "bush",
+      "x": -6.764,
+      "z": 2.852,
+      "rot": 1.423,
+      "scale": 0.76
+    },
+    {
+      "id": "nature-grove-412",
+      "asset": "flower-cluster-purple",
+      "x": -6.882,
+      "z": 4.223,
+      "rot": 3.951,
+      "scale": 1.02
     }
   ],
   "coast": "organic-v3"

@@ -9,13 +9,15 @@ export type QualityStep = {
   pixelRatio: number;
   /** The shadow map is redrawn every Nth frame. */
   shadowEvery: number;
+  /** Share of the fine ground cover (grass, clover, wildflowers) that is drawn. Trees and bushes always stay. */
+  flora: number;
 };
 
 export const QUALITY_STEPS: readonly QualityStep[] = [
-  { pixelRatio: Infinity, shadowEvery: 1 },
-  { pixelRatio: Infinity, shadowEvery: 2 },
-  { pixelRatio: 1.25, shadowEvery: 2 },
-  { pixelRatio: 1, shadowEvery: 2 },
+  { pixelRatio: Infinity, shadowEvery: 1, flora: 1 },
+  { pixelRatio: Infinity, shadowEvery: 2, flora: 1 },
+  { pixelRatio: 1.25, shadowEvery: 2, flora: .8 },
+  { pixelRatio: 1, shadowEvery: 2, flora: .65 },
 ];
 
 /** Mean frame time above this (about 36 fps) counts as too slow. */
