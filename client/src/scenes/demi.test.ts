@@ -102,7 +102,7 @@ it("steps to the player's screen side, a little behind, once the player has stoo
   for (let i = 1; i <= 20; i++) demi.update({ x: -i * .05, z: -i * .05 }, .05);
   const player = { x: -1, z: -1 };
   expect(depth({ x: demi.object.position.x, z: demi.object.position.z })).toBeGreaterThan(depth(player));
-  for (let i = 0; i < 60; i++) demi.update(player, .05);
+  for (let i = 0; i < 100; i++) demi.update(player, .05);
   const at = { x: demi.object.position.x, z: demi.object.position.z };
   expect(Math.abs(across(at) - across(player))).toBeCloseTo(.42, 2);
   expect(depth(at)).toBeLessThan(depth(player));

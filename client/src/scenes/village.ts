@@ -3,6 +3,7 @@ import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { step, walkable } from "../core/world/move";
 import { findPath, findPathVia, followPath } from "../core/world/autowalk";
+import { arrivalPace, paceToward, pathLength, smoothDamp } from "./motion";
 import { DEMI_FOLLOW, DEMI_RESTED, pickDemiSpot, stepDemiPlay, tapDemi, type DemiPlay, type DemiSpot } from "../core/world/demi-play";
 import { nearest, targetDistance } from "../core/world/nearby";
 import type { Bounds, Collider, Vec2 } from "../core/world/types";
@@ -83,6 +84,10 @@ export class Village {
   private demiRoute?: { path: Vec2[]; target: Vec2; best: number; stalled: number };
   private postman = new THREE.Group();
   private cameraTarget = new THREE.Vector3();
+  private cameraVelocity = new THREE.Vector3();
+  /** Player walking pace, 0 standing .. 1 full speed, and the way the last held direction was pointing for the glide after a release. */
+  private pace = 0;
+  private glide: Vec2 | null = null;
   private viewHalfHeight = 1.55;
   private cameraHalfHeight = 1.55;
   private viewAspect = 1;
@@ -597,7 +602,7 @@ export class Village {
     this.auto = undefined;
     if (!this.visible(id, targetPosition)) return;
     const actor = this.actors.get(id); const prop = this.props.get(id); const position = actor?.object.position ?? prop!; const dx = position.x - this.player.position.x, dz = position.z - this.player.position.z;
-    this.input = { x: 0, z: 0 }; if (dx || dz) { this.player.rotation.y = Math.atan2(dx, dz); if (actor?.character) actor.object.rotation.y = Math.atan2(-dx, -dz); }
+    this.input = { x: 0, z: 0 }; this.pace = 0; this.glide = null; if (dx || dz) { this.player.rotation.y = Math.atan2(dx, dz); if (actor?.character) actor.object.rotation.y = Math.atan2(-dx, -dz); }
     this.talking = id; this.focusSpeaker(id); sfx.greet(); this.onInteract(prop && !this.activeTargets(id) ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
   }
   hitTargetAt(clientX: number, clientY: number): string | null {
@@ -675,6 +680,12 @@ export class Village {
     this.playerCharacter?.figure.attend(side);
     for (const actor of this.actors.values()) actor.character?.figure.attend(actor === speaking ? -side : 0);
   }
+  /** The resident being walked to turns toward the player as they come close, instead of facing the wrong way until the greeting. */
+  private noticeApproach(id: string): void {
+    const actor = this.actors.get(id); if (!actor?.character) return;
+    const dx = actor.object.position.x - this.player.position.x, dz = actor.object.position.z - this.player.position.z;
+    if (Math.hypot(dx, dz) < 2.4) actor.object.rotation.y = Math.atan2(-dx, -dz);
+  }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
     character.figure.play(name as "idle" | "walk" | "talk"); character.current = name;
@@ -716,7 +727,8 @@ export class Village {
     const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight: this.renderer.domElement.clientHeight };
     const focus = !this.enabled && (speaker || choices) ? dialogueFocus(this.player.position, speaker ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position, this.viewHalfHeight, choices)
       : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
-    this.cameraTarget.lerp(focus, snap ? 1 : 1 - Math.exp(-5 * dt));
+    if (snap) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
+    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
     const target = this.cameraTarget.clone();
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     if (snap && this.playerCharacter) {
@@ -761,18 +773,25 @@ export class Village {
       const target = this.target(this.auto.id);
       if (!target) this.auto = undefined;
       else {
-        const result = followPath({ position: { x: this.player.position.x, z: this.player.position.z }, path: this.auto.path, best: this.auto.best, stalled: this.auto.stalled, status: "walking" }, target, this.colliders, map.bounds, dt);
+        // Start gently and slow into the last steps; the walk is the same path at a pace between 0 and 1.
+        this.pace = Math.min(paceToward(this.pace, 1, dt), arrivalPace(pathLength(this.player.position, this.auto.path)));
+        this.noticeApproach(this.auto.id);
+        const result = followPath({ position: { x: this.player.position.x, z: this.player.position.z }, path: this.auto.path, best: this.auto.best, stalled: this.auto.stalled, status: "walking" }, target, this.colliders, map.bounds, dt * this.pace);
         const dx = result.position.x - this.player.position.x, dz = result.position.z - this.player.position.z;
         distance = Math.hypot(dx, dz); moving = distance > 1e-6;
         if (moving) { this.player.rotation.y = Math.atan2(dx, dz); this.player.position.set(result.position.x, 0, result.position.z); }
         this.auto.path = result.path; this.auto.best = result.best; this.auto.stalled = result.stalled;
         if (result.status !== "walking") { const id = this.auto.id; this.auto = undefined; if (result.status === "arrived") this.interactTarget(id); else this.onPathBlocked(); }
       }
-    } else if (this.enabled && this.ready && !this.portrait && (this.input.x || this.input.z)) {
-      const before = this.player.position, next = step({ x: before.x, z: before.z }, this.input, dt, this.colliders, map.bounds);
+    } else if (this.enabled && this.ready && !this.portrait && (this.input.x || this.input.z || (this.glide && this.pace > .02))) {
+      // Held input walks at full pace; after a release the walk carries on in the same direction while the pace runs out.
+      const held = !!(this.input.x || this.input.z);
+      if (held) this.glide = { ...this.input };
+      this.pace = paceToward(this.pace, held ? 1 : 0, dt);
+      const before = this.player.position, next = step({ x: before.x, z: before.z }, held ? this.input : this.glide!, dt * this.pace, this.colliders, map.bounds);
       const dx = next.x - before.x, dz = next.z - before.z; distance = Math.hypot(dx, dz); moving = distance > 1e-6;
       if (moving) { this.player.rotation.y = Math.atan2(dx, dz); this.player.position.set(next.x, 0, next.z); }
-    }
+    } else { this.pace = 0; this.glide = null; }
     this.animate(this.playerCharacter, moving ? "walk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
     if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute()); } } else this.stride = STRIDE * .7;

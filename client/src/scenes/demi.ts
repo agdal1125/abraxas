@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { loadSpriteTexture, screenSide, SpriteFigure } from "./sprite-figure";
 import type { DemiGesture } from "../core/world/demi-play";
 import type { Vec2 } from "../core/world/types";
+import { arrivalPace, paceToward } from "./motion";
 
 export type DemiMode = "hidden" | "follow" | "lead" | "sit" | "gate" | "ending";
 
@@ -52,6 +53,8 @@ export class Demi {
   /** Seconds the player has stood still with Demi caught up. */
   private rest = 0;
   private flank: Vec2 | null = null;
+  /** How fast Demi is walking, 0 standing .. 1 full speed; it climbs and brakes instead of jumping. */
+  private pace = 0;
 
   constructor(position: Vec2) {
     this.object.add(this.figure.object, this.spark);
@@ -62,7 +65,7 @@ export class Demi {
 
   reset(position: Vec2): void {
     this.object.position.set(position.x, 0, position.z); this.last = { ...position }; this.trail = []; this.seen = { ...position }; this.following = false;
-    this.rest = 0; this.flank = null;
+    this.rest = 0; this.flank = null; this.pace = 0;
   }
 
   // While held the village moves Demi directly, so the follow trail stays out of the way.
@@ -72,7 +75,7 @@ export class Demi {
   }
 
   release(position: Vec2): void {
-    this.held = false; this.gesture = null; this.trail = []; this.last = { ...position }; this.following = false; this.rest = 0; this.flank = null;
+    this.held = false; this.gesture = null; this.trail = []; this.last = { ...position }; this.following = false; this.rest = 0; this.flank = null; this.pace = 0;
     // End the petting mote at once so it cannot linger over a measurement choice.
     this.sparkAge = SPARK_LIFE; this.spark.visible = false;
   }
@@ -90,7 +93,7 @@ export class Demi {
   setMode(mode: DemiMode, position: Vec2): void {
     if (mode === this.mode) return;
     this.mode = mode; this.object.visible = mode !== "hidden";
-    this.trail = []; this.last = { ...position }; this.following = false; this.rest = 0; this.flank = null;
+    this.trail = []; this.last = { ...position }; this.following = false; this.rest = 0; this.flank = null; this.pace = 0;
   }
 
   /** `clear` says whether Demi can walk straight between two points; without it any flank spot is taken. */
@@ -108,7 +111,7 @@ export class Demi {
   private step(position: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean): void {
     if (this.gesture) { this.perform(this.gesture, dt); return; }
     this.settle(dt);
-    if (this.mode !== "follow" || this.held) { this.following = false; this.rest = 0; this.flank = null; return; }
+    if (this.mode !== "follow" || this.held) { this.following = false; this.rest = 0; this.flank = null; this.pace = 0; return; }
     const distance = Math.hypot(position.x - this.last.x, position.z - this.last.z);
     if (distance > 2) { this.reset(position); return; }
     const walking = distance > .025;
@@ -119,17 +122,18 @@ export class Demi {
     if (this.rest >= REST_BEFORE_FLANK) this.stepAside(position, dt, clear);
   }
 
-  /** Follows the recorded trail with hysteresis (starts beyond 0.50, stops within 0.36); true while moving. */
+  /** Follows the recorded trail with hysteresis (starts beyond 0.50, stops within 0.36), easing in and out; true while moving. */
   private chase(position: Vec2, dt: number): boolean {
     const dist = Math.hypot(position.x - this.object.position.x, position.z - this.object.position.z);
-    if (this.trail.length < 2) { this.following = false; return false; }
-    if (this.following) {
-      if (dist <= .36) { this.following = false; return false; }
-    } else {
-      if (dist < .50) return false;
-      this.following = true;
-    }
-    let remaining = dt * 1.4;
+    let want = this.following;
+    if (this.trail.length < 2) want = false;
+    else if (this.following) { if (dist <= .36) want = false; }
+    else if (dist >= .50) want = true;
+    this.following = want;
+    this.pace = paceToward(this.pace, want ? 1 : 0, dt);
+    // Letting go does not stop Demi on the spot: it carries on along the trail while the pace runs out.
+    if (this.pace <= 0 || this.trail.length < 2) { this.pace = want ? this.pace : 0; return want; }
+    let remaining = dt * 1.4 * this.pace;
     while (remaining > 0 && this.trail.length > 1) {
       const next = this.trail[0]!;
       const dx = next.x - this.object.position.x, dz = next.z - this.object.position.z, length = Math.hypot(dx, dz);
@@ -157,8 +161,9 @@ export class Demi {
       this.trail = [];
     }
     const dx = this.flank.x - at.x, dz = this.flank.z - at.z, length = Math.hypot(dx, dz);
-    if (length < .01) { this.face(player); return; }
-    const step = Math.min(length, dt * FLANK_SPEED);
+    if (length < .01) { at.x = this.flank.x; at.z = this.flank.z; this.pace = 0; this.face(player); return; }
+    this.pace = Math.min(paceToward(this.pace, 1, dt), arrivalPace(length));
+    const step = Math.min(length, dt * FLANK_SPEED * this.pace);
     at.x += dx / length * step; at.z += dz / length * step;
     this.object.rotation.y = Math.atan2(dx, dz);
   }
