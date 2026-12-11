@@ -8,6 +8,9 @@
 // - A crown hides the ground up to about 1.43 x its height behind it (toward -x-z). Trees and bushes are only planted
 //   where that hidden strip holds no path and no spot where someone stands, so walkers and cards are never covered.
 // - Groves go where the meadow is emptiest first, and each zone keeps its own tree species and mix.
+// - Since 2026-12-11, step 4 also plants trees beside paths in the middle of the screen. Their crowns may hide a stretch
+//   of path or meadow, because foliage turns see-through in front of characters (client/src/scenes/nature-reveal.ts).
+//   Characters and errand props show through too; the spawn, hall fronts, zone markers, and signboards stay uncovered.
 import { readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -155,6 +158,54 @@ for (const hall of keep.filter(p => /^(entrance-house|bakery|library|smithy|plaz
     if (!ground(p) || pathEdge(p) < .6 || spots.some(q => Math.hypot(q.x - p.x, q.z - p.z) < 1.1) || placed.some(q => Math.hypot(q.x - p.x, q.z - p.z) < .5) || !hidesNothing(p, BUSH_HEIGHT)) continue;
     if (count % 2 === 0) plant("bush", p, .7 + random() * .3, .3); else plant(pick(zone.flowers), p, 1 + random() * .3, .12);
     count++;
+  }
+}
+
+// 4. Middle-of-screen trees: beside the paths near the halls, where the eye goes. Each keeps clear of the sand and of
+// other trees, so the paths read as tree-lined rather than walled in. Characters and tappable props show through
+// crowns in front of them (nature-reveal.ts), so a crown may stand in front of them. Still uncovered: the zone markers,
+// which have no body to show through, the spawn and hall fronts, where the player first stands in each place, and the
+// signboards, which can be read at any time.
+const targets = [map.spawn, ...["entrance", "plaza", "bakery", "library", "smithy", "lake", "gate"].map(id => map.zones[id]), ...keep.filter(p => p.asset === "signboard")];
+function hidesNoTarget(p, height, half = 0) {
+  const side = { x: -FORWARD.z, z: FORWARD.x };
+  for (let d = .2; d <= height * 1.43 + .25; d += .2) for (const w of half ? [-half, 0, half] : [0]) {
+    const q = { x: p.x - FORWARD.x * d + side.x * w, z: p.z - FORWARD.z * d + side.z * w };
+    if (targets.some(s => Math.hypot(s.x - q.x, s.z - q.z) < .7)) return false;
+  }
+  return true;
+}
+const HUBS = ["entrance", "plaza", "bakery", "library", "smithy", "lake", "gate"].map(id => map.zones[id]);
+const trees = () => placed.filter(q => q.asset.startsWith("tree-"));
+const roadside = [];
+for (let x = -18; x <= 19; x += .5) for (let z = -18; z <= 19; z += .5) {
+  const p = { x: x + (random() - .5) * .4, z: z + (random() - .5) * .4 };
+  const edge = pathEdge(p);
+  if (edge < .55 || edge > 2.6 || !ground(p) || HUBS.every(h => Math.hypot(h.x - p.x, h.z - p.z) > 8)) continue;
+  // The errand's two routes are a choice; neither may gain trees the other lacks, so their surroundings stay as they were.
+  if (Object.entries(map.zones).some(([id, z]) => id.startsWith("moka-route-") && Math.hypot(z.x - p.x, z.z - p.z) < 3.5)) continue;
+  // The first free-walk screen (entrance) and the plaza are seen most, so their roadsides are offered first.
+  const seen = [map.zones.entrance, map.zones.plaza].some(h => Math.hypot(h.x - p.x, h.z - p.z) < 5);
+  roadside.push({ p, roll: random() - (seen ? .6 : 0) });
+}
+roadside.sort((a, b) => a.roll - b.roll);
+let middle = 0;
+for (const { p } of roadside) {
+  if (middle >= 48) break;
+  const zone = ZONES[zoneOf(p)], asset = pick(zone.trees), scale = .9 + random() * .25, [height, half] = TREES[asset];
+  // Small ground plants may sit under a crown, just not on the trunk. Anything with a collider keeps a walker's width
+  // away, so the trunk never pinches a gap narrower than the player next to a fence or a bench.
+  const r = treeRadius(asset);
+  if (spots.some(s => Math.hypot(s.x - p.x, s.z - p.z) < .9) || solids.some(s => Math.hypot(s.x - p.x, s.z - p.z) < (s.small ? .35 : s.r + r + .5))) continue;
+  if (placed.some(q => Math.hypot(q.x - p.x, q.z - p.z) < (q.asset.startsWith("flower-") ? .3 : q.r + r + .25))) continue;
+  if (trees().some(q => Math.hypot(q.x - p.x, q.z - p.z) < 2.3) || !hidesNoTarget(p, height * scale, half * scale)) continue;
+  plant(asset, p, scale, Math.max(treeRadius(asset), half * scale)); middle++;
+  // A bush and a flower cluster at the foot, on the side away from the path.
+  for (let tries = 0; tries < 8; tries++) {
+    const a = random() * Math.PI * 2, f = { x: p.x + Math.cos(a) * .55, z: p.z + Math.sin(a) * .55 };
+    if (pathEdge(f) < .45 || spots.some(s => Math.hypot(s.x - f.x, s.z - f.z) < 1.1) || !free(f, .12, .05)) continue;
+    plant(tries % 2 ? "bush" : pick(zone.flowers), f, .75 + random() * .3, tries % 2 ? .25 : .12);
+    break;
   }
 }
 

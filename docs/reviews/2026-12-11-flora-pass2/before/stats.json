@@ -1,0 +1,102 @@
+{
+  "entrance-844x390": {
+    "main": {
+      "calls": 89,
+      "triangles": 80135
+    },
+    "shadow": {
+      "calls": 38,
+      "triangles": 34624
+    }
+  },
+  "plaza-844x390": {
+    "main": {
+      "calls": 90,
+      "triangles": 78569
+    },
+    "shadow": {
+      "calls": 47,
+      "triangles": 37720
+    }
+  },
+  "bakery-844x390": {
+    "main": {
+      "calls": 79,
+      "triangles": 90596
+    },
+    "shadow": {
+      "calls": 36,
+      "triangles": 46986
+    }
+  },
+  "library-844x390": {
+    "main": {
+      "calls": 89,
+      "triangles": 94836
+    },
+    "shadow": {
+      "calls": 37,
+      "triangles": 48718
+    }
+  },
+  "lakeside-844x390": {
+    "main": {
+      "calls": 72,
+      "triangles": 69024
+    },
+    "shadow": {
+      "calls": 47,
+      "triangles": 37968
+    }
+  },
+  "smithy-844x390": {
+    "main": {
+      "calls": 57,
+      "triangles": 58544
+    },
+    "shadow": {
+      "calls": 37,
+      "triangles": 24882
+    }
+  },
+  "behind-tree-844x390": {
+    "main": {
+      "calls": 85,
+      "triangles": 90388
+    },
+    "shadow": {
+      "calls": 46,
+      "triangles": 48006
+    },
+    "layers": {
+      "grass": {
+        "drawn": 4240,
+        "total": 55915
+      },
+      "grass-field": {
+        "drawn": 4240,
+        "total": 55915
+      },
+      "flower-field": {
+        "drawn": 180,
+        "total": 2065
+      },
+      "clover-field": {
+        "drawn": 124,
+        "total": 2257
+      },
+      "tall-grass": {
+        "drawn": 12,
+        "total": 366
+      },
+      "low-bushes": {
+        "drawn": 1,
+        "total": 40
+      },
+      "mushrooms": {
+        "drawn": 3,
+        "total": 35
+      }
+    }
+  }
+}

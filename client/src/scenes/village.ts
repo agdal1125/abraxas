@@ -657,7 +657,7 @@ export class Village {
     const terrain = placement.asset === map.terrain.asset;
     const castsShadow = !terrain && !/^(flower-cluster-|grass-|mushroom$|pebbles$)/.test(placement.asset);
     object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = castsShadow; child.receiveShadow = terrain || castsShadow; } });
-    object.position.set(placement.x, 0, placement.z); object.rotation.y = placement.rot ?? 0;
+    object.position.set(placement.x, terrain ? 0 : this.nature.heightAt(placement.x, placement.z), placement.z); object.rotation.y = placement.rot ?? 0;
     if (!terrain) this.nature.dress(object, placement.asset);
     object.scale.setScalar(manifest[placement.asset]!.scale * (placement.scale ?? 1)); this.scene.add(object);
     // Placed props never move (wind and sway run in shaders), so their matrices are computed once instead of every frame.
@@ -792,6 +792,8 @@ export class Village {
       const dx = next.x - before.x, dz = next.z - before.z; distance = Math.hypot(dx, dz); moving = distance > 1e-6;
       if (moving) { this.player.rotation.y = Math.atan2(dx, dz); this.player.position.set(next.x, 0, next.z); }
     } else { this.pace = 0; this.glide = null; }
+    // Paths and standing spots are flat; out on the meadow the player walks over its low mounds.
+    this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
     this.animate(this.playerCharacter, moving ? "walk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
     if (moving) { this.stride += distance; if (this.stride >= STRIDE) { this.stride = 0; sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute()); } } else this.stride = STRIDE * .7;
@@ -807,6 +809,7 @@ export class Village {
       this.demiPath = result.status === "walking" ? { ...this.demiPath, path: result.path, best: result.best, stalled: result.stalled } : undefined;
       if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
     }
+    this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
     if (moving && this.playerCharacter) { this.playerCharacter.figure.setPace(distance / (1.4 * dt)); }
     for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && this.talking === id && this.choicesTop === null ? "talk" : "idle");
     this.attendSpeaker();
@@ -841,7 +844,12 @@ export class Village {
     this.blobs.update();
     this.updateCamera(dt);
     this.effects?.update(dt, this.player.position, this.camera);
-    this.nature.update(dt, this.player.position, this.camera);
+    // Trees and bushes in front of a character, or of an errand prop that can be tapped now, turn see-through around it.
+    const figures = [this.player.position];
+    if (this.demi.object.visible) figures.push(this.demi.object.position);
+    for (const actor of this.actors.values()) if (actor.character && !actor.character.far && actor.object.visible) figures.push(actor.object.position);
+    for (const id of this.available) { const object = this.propObjects.get(id); if (object?.visible && object.position.distanceToSquared(this.player.position) < 64) figures.push(object.position); }
+    this.nature.update(dt, this.player.position, this.camera, figures);
     const every = QUALITY_STEPS[this.qualityStep]!.shadowEvery;
     if (every > 1) this.renderer.shadowMap.needsUpdate = this.frameCount % every === 0;
     this.frameCount++;

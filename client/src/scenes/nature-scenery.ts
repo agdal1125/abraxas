@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
 import { clutterFactor, ObjectClearance } from "./nature-flora";
+import { applyReveal } from "./nature-reveal";
 import { applyWind, windDepthMaterial } from "./nature-wind";
 import type { PathField } from "./path-field";
 
@@ -35,7 +36,7 @@ export class SceneryField {
   private lastExtent = 0;
   vertices = 0;
 
-  private constructor(scene: THREE.Scene, pieces: Piece[], material: THREE.Material, name: string, sway?: Sway) {
+  private constructor(scene: THREE.Scene, pieces: Piece[], material: THREE.Material, name: string, sway?: Sway, seeThrough = false) {
     const total = pieces.reduce((sum, piece) => sum + piece.position.length / 3, 0);
     this.source = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), color: new Float32Array(total * 3), ...sway ? { pivot: new Float32Array(total * 2) } : {} };
     let at = 0;
@@ -51,15 +52,27 @@ export class SceneryField {
     this.live = { position: attribute(3), normal: attribute(3), color: attribute(3), ...sway ? { pivot: attribute(2) } : {} };
     for (const [key, live] of Object.entries(this.live)) geometry.setAttribute(key, live);
     geometry.setDrawRange(0, 0);
-    if (sway) { material = material.clone(); applyWind(material, { ...sway, pivot: true }); }
+    if (sway || seeThrough) material = material.clone();
+    if (sway) applyWind(material, { ...sway, pivot: true });
+    if (seeThrough) applyReveal(material);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.name = name;
     if (sway) this.mesh.customDepthMaterial = windDepthMaterial(material);
     scene.add(this.mesh);
   }
 
-  /** With `sway` the pieces bend in the wind (planted groves); without it they stand still (stones and fences). */
-  static async build(scene: THREE.Scene, props: Placed[], load: (asset: string) => Promise<Loaded>, options?: { pathField?: PathField; clearObjects?: Vec2[]; name?: string; sway?: Sway }): Promise<SceneryField | undefined> {
+  /** A field from ready-made world-space pieces (the meadow's mounds), drawn with the given material. */
+  static fromPieces(scene: THREE.Scene, pieces: Piece[], material: THREE.Material, name: string): SceneryField {
+    const field = new SceneryField(scene, pieces, material, name);
+    field.mesh.castShadow = false;
+    return field;
+  }
+
+  /**
+   * With `sway` the pieces bend in the wind (planted groves); without it they stand still (stones and fences).
+   * `heightAt` lifts each piece onto the meadow's mounds; `seeThrough` lets characters show through what stands in front.
+   */
+  static async build(scene: THREE.Scene, props: Placed[], load: (asset: string) => Promise<Loaded>, options?: { pathField?: PathField; clearObjects?: Vec2[]; name?: string; sway?: Sway; heightAt?: (x: number, z: number) => number; seeThrough?: boolean }): Promise<SceneryField | undefined> {
     const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), normals = new THREE.Matrix3();
     const pieces: Piece[] = [];
     const objects = options?.clearObjects?.length ? new ObjectClearance(options.clearObjects) : undefined;
@@ -72,7 +85,7 @@ export class SceneryField {
       }
       const { scene: model, scale } = await load(prop.asset);
       model.updateMatrixWorld(true);
-      const placement = new THREE.Matrix4().compose(new THREE.Vector3(prop.x, 0, prop.z), quaternion.setFromAxisAngle(up, prop.rot ?? 0), new THREE.Vector3().setScalar(scale * (prop.scale ?? 1)));
+      const placement = new THREE.Matrix4().compose(new THREE.Vector3(prop.x, options?.heightAt?.(prop.x, prop.z) ?? 0, prop.z), quaternion.setFromAxisAngle(up, prop.rot ?? 0), new THREE.Vector3().setScalar(scale * (prop.scale ?? 1)));
       const piece: Piece = { x: prop.x, z: prop.z, position: [], normal: [], color: [] };
       model.traverse(child => {
         if (!(child instanceof THREE.Mesh)) return;
@@ -89,7 +102,7 @@ export class SceneryField {
       });
       if (piece.position.length) pieces.push(piece);
     }
-    return material && pieces.length ? new SceneryField(scene, pieces, material, options?.name ?? "scenery", options?.sway) : undefined;
+    return material && pieces.length ? new SceneryField(scene, pieces, material, options?.name ?? "scenery", options?.sway, options?.seeThrough) : undefined;
   }
 
   update(camera: THREE.OrthographicCamera): void {
