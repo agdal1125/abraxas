@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { assetUrl } from "../asset-url";
 import { lightFigureMaterial } from "./figure-light";
 import { SHADOW_ONLY_LAYER, SUN_DIRECTION } from "./light-rig";
+import { angleBetween, turnToward } from "./motion";
 
 /**
  * Camera-matched (35 deg) painted character cutouts (assets/source/concepts/characters-v3) drawn as camera-facing cards.
@@ -62,7 +63,9 @@ const FRONT_EDGE = .3 * Math.PI, BACK_EDGE = .7 * Math.PI, EDGE_HOLD = .04 * Mat
 const EDGES_8 = [.125 * Math.PI, .375 * Math.PI, .625 * Math.PI, .875 * Math.PI] as const;
 const HOLD_8 = .03 * Math.PI;
 // A new view stays for at least this long, and the card takes one small step as it turns.
-const VIEW_REST = .12, STEP_SECONDS = .16, STEP_HOP = .02;
+const VIEW_REST = .05, STEP_SECONDS = .16, STEP_HOP = .012;
+// A step bounces the card by this share of its height and rocks it side to side; a start or stop squashes it for a moment.
+const BOUNCE = .045, WADDLE = .035, JOLT = .025;
 const reducedMotion = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -120,11 +123,18 @@ export class SpriteFigure {
   /** Seconds since the painted view last changed while on show. */
   private sinceView = Infinity;
   private placed = false;
+  /** The facing the painted view follows: it turns toward the owner's facing instead of jumping to it. */
+  private viewFacing = 0;
+  private heading = 0;
+  private talkAmount = 0;
+  private jolt = 0;
+  private wasWalking = false;
+  private readonly height: number;
 
   constructor(readonly key: string, texture: THREE.Texture = new THREE.Texture()) {
     const sprite = SPRITES[key];
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
-    this.cols = sprite.cols ?? 3;
+    this.cols = sprite.cols ?? 3; this.height = sprite.height;
     this.rows = sprite.walk ? 1 + WALK_FRAMES : 1;
     const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
     // Painted colors are final: no scene lighting or tone mapping on top, and alpha-tested edges so cards sort like solid meshes.
@@ -167,7 +177,9 @@ export class SpriteFigure {
     // Turn the card toward the camera whatever way the owner faces, and pick the painted view that matches that facing.
     const facing = this.object.parent?.rotation.y ?? 0;
     this.object.rotation.y = CAMERA_YAW - facing;
-    const relative = Math.atan2(Math.sin(facing - CAMERA_YAW), Math.cos(facing - CAMERA_YAW));
+    // The owner may face a new way in one frame; the painted view turns through the views in between.
+    this.viewFacing = !this.placed || still ? facing : turnToward(this.viewFacing, facing, dt);
+    const relative = angleBetween(CAMERA_YAW, this.viewFacing);
     // relative > 0 means the owner looks toward screen-right; painted side/three-quarter views look left, so they are mirrored.
     let view = pickView(relative, this.frame, this.cols), mirrored = view > 0 && view < this.cols - 1 && relative > 0;
     const turned = view !== this.frame || mirrored !== this.mirrored;
@@ -176,28 +188,40 @@ export class SpriteFigure {
     else if (turned && this.placed) this.sinceView = 0;
     this.placed = true;
 
-    // The painting is never squeezed: the card only lifts, tilts about its feet, and breathes by one percent of its height.
+    // The painting is never squeezed sideways: the card lifts, tilts about its feet, and breathes a little in height.
     // A figure painted mid-step walks through those frames (a foot down as the card touches the ground); one with only
     // its standing pose rocks from side to side instead.
     const t = this.time, mesh = this.mesh, walking = this.state === "walk";
+    if (walking !== this.wasWalking) { this.jolt = 1; this.wasWalking = walking; }
+    this.jolt *= Math.exp(-12 * dt);
     if (walking) this.stride += dt * 11 * this.pace;
     else this.stride = 0;
     const stride = this.stride;
     const stepping = walking && !still && this.rows > 1;
     this.setFrame(view, mirrored, stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
+    this.talkAmount += ((this.state === "talk" && !still ? 1 : 0) - this.talkAmount) * Math.min(1, dt * 16);
     let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
       if (this.sinceView < STEP_SECONDS) lift += Math.sin(Math.PI * this.sinceView / STEP_SECONDS) * STEP_HOP;
+      const step = Math.abs(Math.sin(stride));
       if (walking) {
-        lift += Math.abs(Math.sin(stride)) * (stepping ? .015 : .03); sway = stepping ? 0 : Math.sin(stride) * .035;
-      } else if (this.state === "talk") {
-        lift += Math.abs(Math.sin(t * 7)) * .012; sway = Math.sin(t * 3.5) * .02;
+        // Up at the passing frames, down at the contact frames, rocking once per two steps.
+        lift += step * (stepping ? BOUNCE * this.height : .03); sway = stepping ? Math.sin(stride) * WADDLE : Math.sin(stride) * .035;
+        if (stepping) breath = 1 + (step - .5) * .03;
       } else {
-        breath = 1 + Math.sin(t * 1.9) * .01;
+        // Standing: a slow breath and a weight shift whose two rhythms never line up.
+        breath = 1 + Math.sin(t * 1.9) * .016; sway = Math.sin(t * .55) * Math.sin(t * .23 + 1.3) * .02;
       }
+      if (this.talkAmount > .001) {
+        // Speech bounces in bursts rather than on a metronome.
+        const burst = .55 + .45 * Math.sin(t * 2.3 + 1);
+        lift += Math.abs(Math.sin(t * 7)) * .012 * burst * this.talkAmount; sway += (Math.sin(t * 3.5) * .6 + Math.sin(t * 5.3 + 2) * .4) * .02 * this.talkAmount;
+      }
+      breath -= this.jolt * JOLT;
       // Lean into the walk toward the side of the screen the card is moving to, and toward whoever it is talking with.
+      this.heading += ((walking ? Math.sin(relative) : 0) - this.heading) * Math.min(1, dt * 10);
       this.attentionNow += (this.attention - this.attentionNow) * Math.min(1, dt * 6);
-      lean = leanTilt(walking ? Math.sin(relative) : 0, this.attentionNow);
+      lean = leanTilt(this.heading, this.attentionNow);
     }
     mesh.position.y = lift + this.hop;
     mesh.rotation.z = sway + lean + this.tilt;
