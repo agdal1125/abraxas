@@ -71,7 +71,8 @@ export function applyWind(material: THREE.Material, { amp, height, grass, pivot 
         transformed += windLocal(wWm, position);`);
     }
     shader.vertexShader = vertex;
-    if (grass) shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
+    // Flat-shaded materials have no vNormal varying; their face normals already read the same from both sides.
+    if (grass && !(material as THREE.MeshLambertMaterial).flatShading) shader.fragmentShader = shader.fragmentShader.replace("#include <normal_fragment_begin>", "#include <normal_fragment_begin>\nnormal = normalize(vNormal);");
   };
   material.needsUpdate = true;
 }
