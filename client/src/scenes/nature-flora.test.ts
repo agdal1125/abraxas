@@ -32,7 +32,7 @@ it("finds blockers through the spatial hash exactly as the plain scan does", () 
 
 it("blends zone biomes by distance, and fades the color shift far from every zone", () => {
   const biomes = new BiomeMap({ lake: { x: 0, z: 0 }, smithy: { x: 30, z: 0 } });
-  const here: Biome = { tint: [0, 0, 0], flowers: 0, palette: [0, 0, 0, 0], clover: 0, litter: 0, tall: 0, shrub: 0, mushrooms: 0, dry: 0 };
+  const here: Biome = { tint: [0, 0, 0], flowers: 0, palette: [0, 0, 0, 0], clover: 0, litter: 0, tall: 0, shrub: 0, mushrooms: 0, dry: 0, accent: [0, 0, 0], fern: 0 };
   expect(biomes.at(0, 0, here).dry).toBeLessThan(.05);
   expect(biomes.at(30, 0, here).dry).toBeGreaterThan(.75);
   const lakeTall = biomes.at(0, 0, here).tall;

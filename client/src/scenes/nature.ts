@@ -9,6 +9,8 @@ import { LakeWater } from "./nature-water";
 import { SceneryField } from "./nature-scenery";
 import { applyWind, windDepthMaterial, wind } from "./nature-wind";
 import { PathField, type PathSpec } from "./path-field";
+import { Relief } from "./nature-relief";
+import { applyReveal, updateReveal } from "./nature-reveal";
 
 type Spot = Vec2 & { asset: string; id?: string; rot?: number; scale?: number };
 export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec2[]; actors?: Vec2[]; outer?: Vec2[]; bridges?: Vec2[][]; paths?: PathSpec[] };
@@ -18,6 +20,10 @@ const SWAY: [RegExp, number][] = [[/^tree-/, .09], [/^bush$/, .05], [/^flower-cl
 // The merged grove field sways like a tree up to the tallest crown (tree-layered, 1.8 at scale 1). Low plants in it
 // barely move, since the weight grows with height squared.
 const GROVE_SWAY = { amp: .09, height: 1.8 };
+// Halls, stages, and the bridge hold a wide level yard around them (see `flat` below).
+const LARGE_PROP = /^(entrance-house|plaza-hall|bakery|library|smithy|lake-pavilion|festival-stage|memory-gate|bridge|well)$/;
+// Furniture and work props stay on flat ground too. Plants, rocks, and pebbles may sit on a mound and are lifted onto it.
+const FLAT_PROP = /^(prop-|signboard|bench|streetlight|fence|log|barrel|bread-crate|book-stack|tool-rack|flower-bed|resident-|water-)/;
 
 /**
  * The living layer of the village: wind, grass, water, birds, and butterflies.
@@ -29,9 +35,11 @@ export class Nature {
   private birds?: Birds;
   private butterflies?: Butterflies;
   private stones?: SceneryField;
+  private mounds?: SceneryField;
   private groves?: SceneryField;
   private readonly lake?: LakeWater;
   private readonly pathField?: PathField;
+  private readonly relief?: Relief;
   private time = 0;
   private mobile = false;
   private flora = 1;
@@ -42,7 +50,17 @@ export class Nature {
     if (shore && center) this.lake = new LakeWater(scene, shore, center);
     // Hall doors get worn landings and stray dead ends thin out; only the painted ground and grass placement read this.
     if (map.paths?.length && map.outer?.length) this.pathField = new PathField(map.paths, map.outer, undefined, { props: map.props, spots: map.actors, decks: map.bridges });
+    // The meadow is held level at halls, furniture, errand props, characters, and zones; mounds roll everywhere else.
+    const flat = [
+      ...map.props.filter(p => LARGE_PROP.test(p.asset) || FLAT_PROP.test(p.asset) || /^(moka|lumi|echo|or)-/.test(p.id ?? "")).map(p => LARGE_PROP.test(p.asset) ? { x: p.x, z: p.z, r: 2.3, ramp: 1 } : { x: p.x, z: p.z, r: .55, ramp: .8 }),
+      ...(map.actors ?? []).map(a => ({ x: a.x, z: a.z, r: .45, ramp: .8 })),
+      ...Object.values(map.zones).map(z => ({ x: z.x, z: z.z, r: .45, ramp: .8 })),
+    ];
+    if (this.pathField && map.outer?.length) { const field = this.pathField; this.relief = Relief.plan({ pathEdge: (x, z) => field.edgeDistance(x, z), outer: map.outer, lake: map.lake, bridges: map.bridges ?? [], flat }); }
   }
+
+  /** Height of the meadow at a point: zero on paths, yards, and standing spots; the top of a mound elsewhere. */
+  heightAt(x: number, z: number): number { return this.relief?.heightAt(x, z) ?? 0; }
 
   /** Normalised distance to the nearest star-sand path centreline (1 at its edge); Infinity when the map has no paths. */
   pathDistance(x: number, z: number): number { return this.pathField ? this.pathField.normDistance(x, z) : Infinity; }
@@ -60,15 +78,21 @@ export class Nature {
         const shared = material.userData.wind as { uHeight: { value: number } } | undefined;
         if (shared) shared.uHeight.value = Math.max(shared.uHeight.value, height); else applyWind(material, { amp, height });
         if (child.castShadow) child.customDepthMaterial = windDepthMaterial(material);
+        // Crowns placed by the map (not the merged fields) open up in front of characters too.
+        if (/^(tree-|bush$)/.test(asset) && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material); }
       }
     });
   }
 
   /** Called once the terrain mesh is in the scene: everything that needs to know where the grass is. */
   build(terrain: THREE.Object3D, colliders: Collider[]): void {
-    const ground = new GroundSampler(terrain, .1, this.pathField);
+    const ground = new GroundSampler(terrain, .1, this.pathField, this.relief && ((x, z) => this.relief!.heightAt(x, z)));
     const biomes = new BiomeMap(this.map.zones);
     paintGround(terrain, biomes, this.pathField);
+    // The mounds share the terrain's (painted) material and take the terrain colour under them, so no seam shows.
+    let groundMaterial: THREE.Material | undefined;
+    terrain.traverse(child => { if (!groundMaterial && child instanceof THREE.Mesh && (child.material as THREE.MeshStandardMaterial).vertexColors) groundMaterial = child.material as THREE.Material; });
+    if (this.relief?.list.length && groundMaterial) this.mounds = SceneryField.fromPieces(this.scene, this.relief.pieces((x, z, into) => ground.color(x, z, into)), groundMaterial, "meadow-mounds");
     const clearObjects = [...(this.map.actors ?? []), ...this.map.props.filter(p => !p.id?.startsWith("nature-"))];
     // Tall grass and bushes keep clear of every spot where someone stands or talks.
     this.meadow = new Meadow(this.scene, ground, colliders, biomes, [...Object.values(this.map.zones), ...(this.map.actors ?? [])], this.map.bridges ?? [], this.pathField, clearObjects);
@@ -86,15 +110,17 @@ export class Nature {
     // Planted groves (trees, bushes, flowers, reeds) share one swaying mesh; stones and fences share another, still one.
     const grove = props.filter(prop => prop.id?.startsWith("nature-grove-"));
     [this.stones, this.groves] = await Promise.all([
-      SceneryField.build(this.scene, props.filter(prop => !grove.includes(prop)), load, { pathField: this.pathField, clearObjects }),
-      SceneryField.build(this.scene, grove, load, { name: "groves", sway: GROVE_SWAY }),
+      SceneryField.build(this.scene, props.filter(prop => !grove.includes(prop)), load, { pathField: this.pathField, clearObjects, heightAt: (x, z) => this.heightAt(x, z), seeThrough: true }),
+      SceneryField.build(this.scene, grove, load, { name: "groves", sway: GROVE_SWAY, heightAt: (x, z) => this.heightAt(x, z), seeThrough: true }),
     ]);
   }
 
   /** `flora` is the quality step's share of fine ground cover; slow phones draw less of it. */
   resize(mobile: boolean, flora = 1): void { this.mobile = mobile; this.flora = flora; this.meadow?.setDensity((mobile ? .7 : 1) * flora); }
 
-  update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera): void {
+  /** `figures`: feet of the characters in view (player first); trees and bushes in front of them turn see-through. */
+  update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera, figures: readonly THREE.Vector3[] = [player]): void {
+    updateReveal(figures, player, camera);
     const animate = !this.reduced?.matches;
     if (animate) this.time += dt;
     wind.uTime.value = this.time; wind.uStrength.value = animate ? 1 : 0;
@@ -103,6 +129,7 @@ export class Nature {
     this.meadow?.update(camera);
     this.backdrop?.update(player);
     this.stones?.update(camera);
+    this.mounds?.update(camera);
     this.groves?.update(camera);
     this.lake?.update(dt, animate);
     this.birds?.update(dt, player, camera, animate);

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
-import { BiomeMap, patchNoise, type Biome } from "./nature-biome";
+import { BiomeMap, groundPatch, patchNoise, type Biome } from "./nature-biome";
 import { GroundSampler, Obstacles, TINTS, flatIcosahedron, seeded, tuftGeometry } from "./nature-grass";
 import { ScatterLayer } from "./nature-layer";
 import { applyWind, liteMaterial } from "./nature-wind";
@@ -105,6 +105,40 @@ function mushroomGeometry(): THREE.BufferGeometry {
   return soup.build();
 }
 
+/** A fern: six arching fronds, each a tapering strip of three segments, about shin high. Takes the instance tint. */
+function fernGeometry(): THREE.BufferGeometry {
+  const random = seeded(71), soup = new Soup();
+  for (let frond = 0; frond < 6; frond++) {
+    const yaw = frond / 6 * Math.PI * 2 + random() * .5, c = Math.cos(yaw), s = Math.sin(yaw), reach = .16 + random() * .08, rise = .17 + random() * .07;
+    // A frond climbs, then droops at the tip; width tapers to nothing.
+    const spine = [0, .34, .68, 1].map(t => ({ along: reach * t, y: rise * Math.sin(t * Math.PI * .85), w: .045 * (1 - t) + .004 }));
+    const at = (along: number, across: number, y: number): V3 => [c * along - s * across, y, s * along + c * across];
+    for (let k = 0; k < 3; k++) {
+      const a = spine[k]!, b = spine[k + 1]!, shade = .55 + .3 * k;
+      soup.tri(at(a.along, -a.w, a.y), at(b.along, -b.w, b.y), at(a.along, a.w, a.y), shade, shade + .3, shade, false)
+        .tri(at(a.along, a.w, a.y), at(b.along, -b.w, b.y), at(b.along, b.w, b.y), shade, shade + .3, shade + .3, false);
+    }
+  }
+  return soup.build();
+}
+
+/** Two or three flat pebbles lying in the grass: the small stones along a path verge or at a wall's foot. */
+function pebbleGeometry(): THREE.BufferGeometry {
+  const random = seeded(89), soup = new Soup();
+  for (const [ox, oz, size] of [[0, 0, .055], [.075, .035, .036], [-.04, .06, .028]] as const) {
+    const ico = flatIcosahedron(), p = ico.getAttribute("position"), sx = size * (1 + random() * .4), sy = size * .5, yaw = random() * Math.PI;
+    const vertex = (i: number): V3 => {
+      const x = p.getX(i) * sx, z = p.getZ(i) * size;
+      return [ox + Math.cos(yaw) * x - Math.sin(yaw) * z, Math.max(0, p.getY(i) * sy + sy * .4), oz + Math.sin(yaw) * x + Math.cos(yaw) * z];
+    };
+    for (let i = 0; i < p.count; i += 3) {
+      const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2), top = (a[1] + b[1] + c[1]) / 3 / sy;
+      soup.tri(a, b, c, .7 + .45 * top, .7 + .45 * top, .7 + .45 * top, false);
+    }
+  }
+  return soup.build();
+}
+
 /** Lite material that also honors the negative vertex colors from `Soup`, optionally with wind. */
 function floraMaterial(key: string, wind?: { amp: number; height: number }, flat = false): THREE.MeshLambertMaterial {
   const material = liteMaterial({ flat });
@@ -128,9 +162,20 @@ const LEAVES = ["#b9ab86", "#9a8bbd", "#cfc6dc", "#b08894"].map(hex);
 const SHRUBS = ["#3d6f7c", "#4a8088", "#5a6aa0", "#6b5f9a"].map(hex);
 const CAPS = ["#e39aa6", "#b7a4ea", "#ead9a0", "#8fd6cf"].map(hex);
 const STRAW = hex("#9a917f");
+// Blades in a deep moss hollow turn dark teal; in the open grass, sage and pale gold-green. With the zone tints this
+// breaks the meadow out of one teal-violet tone.
+const DEEP_BLADE = hex("#335c63");
+const BRIGHT_BLADES = ["#7f9d86", "#97a87c", "#86a49c"].map(hex);
+const PEBBLES = ["#8d89a3", "#a29db3", "#7f8798", "#9b8f8a"].map(hex);
+// Fronds sit between the moss and the zone's accent: blue in the archive's shade, mint by the lake, violet at the gate.
+const FROND = hex("#4b7f86");
 
 const PER_UNIT = 96; // candidate points per square unit; every layer thins this by its own rate
-const GRASS_CAPACITY = 12000;
+const GRASS_CAPACITY = 16000;
+// Roadside strip: from just past the sand to this far out (world units). Low plants only, so walking is never blocked.
+const VERGE = [.04, .42] as const;
+// Wall feet: plants hug anything solid within this margin.
+const FOOT = .42;
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
@@ -138,12 +183,12 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 /**
- * Low-frequency world-space cluster mask: gathers small flora/scenery into ~2–3 clumps per 844×390 view
- * with open breathing gaps between them. Peaks slightly above 1 inside clumps so average density balances ~50%
- * once path/prop clearances are applied.
+ * Low-frequency world-space cluster mask. Since the 2026-12-11 flora pass the whole meadow keeps a floor of small
+ * flora (the earlier 2–3 clumps per view read as an empty field), and the clumps rise well above it.
  */
+export const CLUSTER_FLOOR = .6;
 export function clusterMask(x: number, z: number): number {
-  return smoothstep(-.1, .45, clusterDepth(x, z)) * 2.4;
+  return CLUSTER_FLOOR + smoothstep(-.1, .45, clusterDepth(x, z)) * 2;
 }
 
 /** Raw cluster noise: clumps start where it rises above -0.1 and are deepest at their hearts. */
@@ -211,32 +256,39 @@ export class Meadow {
   readonly tall: ScatterLayer;
   readonly shrubs: ScatterLayer;
   readonly mushrooms: ScatterLayer;
+  readonly ferns: ScatterLayer;
+  readonly pebbles: ScatterLayer;
 
   constructor(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = [], pathField?: PathField, clearObjects: Vec2[] = []) {
     const grassMaterial = liteMaterial(); grassMaterial.vertexColors = true; applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
     this.grass = new ScatterLayer(scene, "grass-field", tuftGeometry(), grassMaterial, GRASS_CAPACITY);
-    this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 3600, .12);
-    this.cover = new ScatterLayer(scene, "clover-field", coverGeometry(), floraMaterial("nature-cover"), 3600, .02);
-    this.tall = new ScatterLayer(scene, "tall-grass", tallGeometry(), floraMaterial("nature-tall", { amp: .07, height: .4 }), 1400, .3);
+    this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 7000, .12);
+    this.cover = new ScatterLayer(scene, "clover-field", coverGeometry(), floraMaterial("nature-cover"), 5000, .02);
+    this.tall = new ScatterLayer(scene, "tall-grass", tallGeometry(), floraMaterial("nature-tall", { amp: .07, height: .4 }), 2400, .3);
     this.shrubs = new ScatterLayer(scene, "low-bushes", shrubGeometry(), floraMaterial("nature-shrub", undefined, true), 240, .12);
     this.mushrooms = new ScatterLayer(scene, "mushrooms", mushroomGeometry(), floraMaterial("nature-mushroom", undefined, true), 120, .08);
+    this.ferns = new ScatterLayer(scene, "ferns", fernGeometry(), floraMaterial("nature-fern", { amp: .04, height: .22 }, true), 900, .2);
+    this.pebbles = new ScatterLayer(scene, "pebbles", pebbleGeometry(), floraMaterial("nature-pebble", undefined, true), 900, .04);
     this.scatter(ground, colliders, biomes, keepClear, bridges.map(points => ({ minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5, minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5 })), pathField, clearObjects.length ? new ObjectClearance(clearObjects) : undefined);
     for (const layer of this.layers) layer.seal();
   }
 
-  get layers(): ScatterLayer[] { return [this.grass, this.flowers, this.cover, this.tall, this.shrubs, this.mushrooms]; }
+  get layers(): ScatterLayer[] { return [this.grass, this.flowers, this.cover, this.tall, this.shrubs, this.mushrooms, this.ferns, this.pebbles]; }
 
   private scatter(ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], decks: { minX: number; maxX: number; minZ: number; maxZ: number }[], pathField?: PathField, objects?: ObjectClearance): void {
     const solids = new Obstacles(colliders), random = seeded(20261112), step = 1 / Math.sqrt(PER_UNIT), b = ground.bounds;
-    const biome: Biome = { tint: [0, 0, 0], flowers: 0, palette: [0, 0, 0, 0], clover: 0, litter: 0, tall: 0, shrub: 0, mushrooms: 0, dry: 0 };
+    const biome: Biome = { tint: [0, 0, 0], flowers: 0, palette: [0, 0, 0, 0], clover: 0, litter: 0, tall: 0, shrub: 0, mushrooms: 0, dry: 0, accent: [0, 0, 0], fern: 0 };
+    const patch = groundPatch(0, 0), accent = new THREE.Color();
     const color = new THREE.Color(), r: [number, number, number, number, number, number, number, number] = [0, 0, 0, 0, 0, 0, 0, 0], clump = clumpLayers(0);
     let lastCell = NaN; // the biome blend changes slowly, so it is recomputed per half-unit cell, not per point
     const clearOf = (x: number, z: number, radius: number) => keepClear.every(p => (p.x - x) ** 2 + (p.z - z) ** 2 > radius * radius);
     const rate = (perUnit: number) => perUnit / PER_UNIT;
     // Tints a base color with the zone's shift, a slow light/dark variation, and its dryness.
     const tinted = (base: THREE.Color, x: number, z: number, dryRoll: number, variance: number) => {
-      const lift = 1 + patchNoise(x, z, .4) * .07 + (variance - .5) * .08;
-      color.setRGB(base.r * (1 + biome.tint[0]) * lift, base.g * (1 + biome.tint[1]) * lift, base.b * (1 + biome.tint[2]) * lift);
+      // Blades follow the ground patch they grow in: darker in deep moss, lighter in the open grass.
+      const lift = (1 + patchNoise(x, z, .4) * .07 + (variance - .5) * .08) * (1 - .1 * patch.deep + .08 * patch.bright);
+      color.copy(base).lerp(DEEP_BLADE, patch.deep * .75).lerp(BRIGHT_BLADES[Math.floor(variance * 2.99)]!, patch.bright * .78);
+      color.setRGB(color.r * (1 + biome.tint[0]) * lift, color.g * (1 + biome.tint[1]) * lift, color.b * (1 + biome.tint[2]) * lift);
       if (dryRoll < biome.dry) color.lerp(STRAW, .55);
       return color;
     };
@@ -246,21 +298,28 @@ export class Meadow {
       if (!ground.grass(px, pz) || solids.blocked(px, pz, .08) || decks.some(d => px > d.minX && px < d.maxX && pz > d.minZ && pz < d.maxZ)) continue;
       const y = ground.height(px, pz), yaw = random() * Math.PI * 2, rank = random();
       const cellKey = Math.floor(px * 2) * 4099 + Math.floor(pz * 2);
-      if (cellKey !== lastCell) { biomes.at(px, pz, biome); lastCell = cellKey; }
-      // Slow patchiness: some meadows are lush, some thinner. Thin patches still keep most of their blades.
-      const patch = .5 + .5 * Math.sin(px * .31 + Math.sin(pz * .23) * 2) * Math.cos(pz * .27 - px * .11);
-      if (r[0] < .58 + .34 * patch) this.grass.add(px, y, pz, yaw, .75 + r[1] * .7 * (.6 + .4 * patch), rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]));
+      if (cellKey !== lastCell) { biomes.at(px, pz, biome); accent.setRGB(...biome.accent); lastCell = cellKey; }
+      groundPatch(px, pz, patch);
+      // Slow patchiness: some meadows are lush, some thinner. Thin patches still keep most of their blades; the bright
+      // open grass is the thickest and tallest.
+      const lush = .5 + .5 * Math.sin(px * .31 + Math.sin(pz * .23) * 2) * Math.cos(pz * .27 - px * .11);
+      if (r[0] < .62 + .3 * lush + .2 * patch.bright) this.grass.add(px, y, pz, yaw, (.95 + r[1] * .75 * (.6 + .4 * lush)) * (1 + .15 * patch.bright), rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]));
       const near = (margin: number) => solids.blocked(px, pz, margin);
       const pathEdge = pathField ? pathField.edgeDistance(px, pz) : ground.pathDistance(px, pz);
       const clutter = clutterFactor(px, pz, pathEdge, objects);
       if (clutter > 0) clumpLayers(clusterDepth(px, pz), clump);
-      // Wildflowers: clustered into 2–3 clumps per view with breathing gaps, clear of paths and actors/props.
-      const bloom = Math.max(0, patchNoise(px + 17, pz - 9, .5) * .5 + .5 - .3) / .7;
-      // Inside a clump the blossoms are thick enough to read as a drift of colour at phone size, not as scattered dots.
-      if (clutter > 0 && r[5] < rate(biome.flowers * (.6 + 7.5 * bloom * bloom)) * clutter * clump.bloom) {
+      // Wildflowers: a thin scatter over the whole meadow, thick drifts where the ground shows a flower patch. A third of
+      // the blossoms take the zone's accent, so the bakery's drifts read warm and the archive's cool.
+      const bloom = Math.max(patch.bloom, Math.max(0, patchNoise(px + 17, pz - 9, .5) * .5 + .5 - .3) / .7 * .6);
+      const verge = pathEdge > VERGE[0] && pathEdge < VERGE[1] && (objects ? objects.factor(px, pz, .45, .7) : 1) > .5;
+      const foot = !verge && pathEdge > .3 && near(FOOT) && (objects ? objects.factor(px, pz, .45, .7) : 1) > .5;
+      const flowerRate = rate(biome.flowers * (1.4 + 16 * bloom * bloom)) * clutter * clump.bloom
+        + (verge ? rate(15) * (.3 + .7 * smoothstep(-.3, .3, patchNoise(px - 7, pz + 11, .9))) : 0) + (foot ? rate(9) : 0);
+      if (r[5] < flowerRate) {
         let pick = r[6] * biome.palette.reduce((a, c) => a + c, 0), kind = 0;
         while (kind < 3 && pick > biome.palette[kind]!) { pick -= biome.palette[kind]!; kind++; }
-        this.flowers.add(px, y, pz, yaw, .8 + r[7] * .7, rank, color.copy(FLOWERS[kind]!).multiplyScalar(.94 + r[4] * .1));
+        const tone = r[2] < (verge || foot ? .5 : .33) ? color.copy(accent).lerp(FLOWERS[0]!, .18) : color.copy(FLOWERS[kind]!);
+        this.flowers.add(px, y, pz, yaw, 1 + r[7] * .8, rank, tone.multiplyScalar(.94 + r[4] * .1));
       }
       // Clover and leaf litter follow the same cluster mask and path/object clearances.
       const mat = .35 + .65 * (patchNoise(px - 5, pz + 3, 1.05) * .5 + .5);
@@ -272,6 +331,13 @@ export class Meadow {
         const nook = near(.9) ? 1 : ground.waterDistance(px, pz) < 1.3 ? .9 : ground.edgeDistance(px, pz) < 1.6 ? .7 : .55 * clump.heart;
         if (r[6] < nook) this.tall.add(px, y, pz, yaw, .8 + r[7] * .5, rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]).multiplyScalar(1.02));
       }
+      // Roadside and wall-foot strips: short tufts, a few pebbles. Low enough that feet on the path stay visible.
+      if ((verge || foot) && r[7] < rate(verge ? 9 : 7)) this.tall.add(px, y, pz, yaw, (verge ? .6 : .75) + r[1] * .35, rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]).multiplyScalar(1.05));
+      if ((verge || foot) && r[4] < rate(2.2) && r[6] > .35) this.pebbles.add(px, y, pz, yaw, .8 + r[0] * .6, rank, color.copy(PEBBLES[Math.floor(r[2] * PEBBLES.length)]!));
+      // Ferns in the shady, damp zones, gathered at clump hearts and wall feet.
+      if (biome.fern > 0 && clutter > 0 && r[6] < rate(biome.fern * 3.5) * Math.min(1, clutter) * clump.heart * (foot || near(.9) ? 1.6 : .7) && ground.pathDistance(px, pz) > .45 && clearOf(px, pz, 1.2)) {
+        this.ferns.add(px, y, pz, yaw, 1.15 + r[3] * .7, rank, color.copy(FROND).lerp(accent, .45 + r[4] * .2).multiplyScalar(1.15));
+      }
       if (clutter > 0 && r[1] < rate(biome.shrub * 3.2) * Math.min(1, clutter) * clump.heart && (r[2] < .35 || near(.9)) && ground.pathDistance(px, pz) > .9 && clearOf(px, pz, 1.4)) this.shrubs.add(px, y, pz, yaw, .55 + r[7] * .45, rank, color.copy(SHRUBS[Math.floor(r[6] * SHRUBS.length)]!));
       if (clutter > 0 && r[7] < rate(biome.mushrooms * 1.5) * clutter && (near(.7) || ground.waterDistance(px, pz) < 1.2) && ground.pathDistance(px, pz) > .5 && clearOf(px, pz, 1)) this.mushrooms.add(px, y, pz, yaw, .9 + r[0] * .6, rank, color.copy(CAPS[Math.floor(r[6] * CAPS.length)]!));
     }
@@ -281,6 +347,7 @@ export class Meadow {
   setDensity(value: number): void {
     this.grass.setDensity(value); this.cover.setDensity(value);
     this.flowers.setDensity(Math.min(1, value + .2)); this.tall.setDensity(Math.min(1, value + .2));
+    this.ferns.setDensity(Math.min(1, value + .2)); this.pebbles.setDensity(value);
     this.shrubs.setDensity(1); this.mushrooms.setDensity(1);
   }
 

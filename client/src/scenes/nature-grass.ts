@@ -23,7 +23,8 @@ export class GroundSampler {
   private readonly toWater: Float32Array;
   private readonly toEdge: Float32Array; // distance to the nearest cell with no terrain, or to the edge of the raster
 
-  constructor(terrain: THREE.Object3D, readonly cell = .1, private readonly pathField?: PathField) {
+  /** `lift` adds the meadow's mounds to the terrain height (see `Relief`). */
+  constructor(terrain: THREE.Object3D, readonly cell = .1, private readonly pathField?: PathField, private readonly lift?: (x: number, z: number) => number) {
     terrain.updateMatrixWorld(true);
     const meshes: THREE.Mesh[] = [];
     terrain.traverse(child => { if (child instanceof THREE.Mesh) meshes.push(child); });
@@ -120,7 +121,7 @@ export class GroundSampler {
   }
   waterDistance(x: number, z: number): number { const i = this.at(x, z); return i < 0 ? 0 : this.toWater[i]!; }
   edgeDistance(x: number, z: number): number { const i = this.at(x, z); return i < 0 ? 0 : this.toEdge[i]!; }
-  height(x: number, z: number): number { const i = this.at(x, z); return i >= 0 ? this.top[i]! : 0; }
+  height(x: number, z: number): number { const i = this.at(x, z); return (i >= 0 ? this.top[i]! : 0) + (this.lift?.(x, z) ?? 0); }
   color(x: number, z: number, into: THREE.Color): THREE.Color { const i = this.at(x, z); return i < 0 ? into.setRGB(.09, .16, .22) : into.setRGB(this.rgb[i * 3]! / 255, this.rgb[i * 3 + 1]! / 255, this.rgb[i * 3 + 2]! / 255); }
   get bounds(): { minX: number; minZ: number; maxX: number; maxZ: number } { return { minX: this.minX, minZ: this.minZ, maxX: this.minX + this.cols * this.cell, maxZ: this.minZ + this.rows * this.cell }; }
 }

@@ -2,7 +2,9 @@
 // Captures the village at fixed spots and phone-landscape sizes for before/after art reviews (G2).
 // Needs a dev server already running, e.g. `node scripts/dev-play.mjs 5174 8082`.
 // Usage: node scripts/capture-village.mjs --url http://127.0.0.1:5174 --out <dir> [--sizes 740x360,844x390]
-//        [--shots <file.json>] [--only name,name] [--show-ui] [--wait 2500] [--format webp|png]
+//        [--shots <file.json>] [--only name,name] [--show-ui] [--wait 2500] [--format webp|png] [--title] [--stats <file.json>] [--quality 0-3]
+// --title also saves the title screen (UI shown) before starting. --stats renders each shot once more with and without the
+// shadow pass and writes the draw calls and triangles of each (renderer.info) to a JSON file.
 // A shots file is an array of { "name", "x", "z", "mood"?: "waking"|"sanctum"|"festival"|"gate" }.
 // Without one, the player stands beside the first placement of each landmark in content/world/village.json.
 import { spawn, execFileSync } from "node:child_process";
@@ -15,11 +17,12 @@ const root = resolve(fileURLToPath(import.meta.url), "../..");
 const LANDMARKS = ["entrance-house", "plaza-hall", "bakery", "library", "smithy", "lake-pavilion", "festival-stage", "memory-gate", "bridge", "tree-round", "tree-layered", "tree-slender", "tree-young", "flower-bed", "rock-large", "bush", "water-reed"];
 
 function parse(argv) {
-  const options = { url: "", out: "", sizes: "740x360,844x390", shots: "", only: "", showUi: false, wait: 2500, format: "webp" };
+  const options = { url: "", out: "", sizes: "740x360,844x390", shots: "", only: "", showUi: false, wait: 2500, format: "webp", title: false, stats: "", quality: "0" };
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (arg === "--show-ui") { options.showUi = true; continue; }
-    const key = { "--url": "url", "--out": "out", "--sizes": "sizes", "--shots": "shots", "--only": "only", "--wait": "wait", "--format": "format" }[arg];
+    if (arg === "--title") { options.title = true; continue; }
+    const key = { "--url": "url", "--out": "out", "--sizes": "sizes", "--shots": "shots", "--only": "only", "--wait": "wait", "--format": "format", "--stats": "stats", "--quality": "quality" }[arg];
     if (!key || i + 1 >= argv.length) throw new Error(`Unknown or incomplete option: ${arg}`);
     options[key] = key === "wait" ? Number(argv[++i]) : argv[++i];
   }
@@ -28,6 +31,7 @@ function parse(argv) {
   const sizes = options.sizes.split(",").map(size => { const m = /^(\d+)x(\d+)$/.exec(size); if (!m) throw new Error(`Bad size: ${size}`); return { width: Number(m[1]), height: Number(m[2]) }; });
   if (!Number.isFinite(options.wait) || options.wait < 0) throw new Error("--wait must be milliseconds");
   if (!["webp", "png"].includes(options.format)) throw new Error("--format must be webp or png");
+  if (!/^[0-3]$/.test(options.quality)) throw new Error("--quality must be a step from 0 to 3");
   return { ...options, sizes };
 }
 
@@ -60,6 +64,7 @@ function stopBrowser() {
 }
 
 let socket;
+const stats = {};
 try {
   let port;
   for (let i = 0; i < 200 && !port; i++) { try { port = Number(readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]); } catch { await delay(100); } }
@@ -85,9 +90,17 @@ try {
   await send("Page.enable"); await send("Runtime.enable");
   for (const size of options.sizes) {
     await send("Emulation.setDeviceMetricsOverride", { width: size.width, height: size.height, deviceScaleFactor: 2, mobile: true });
-    // Quality step 0 keeps full resolution and per-frame shadows even though the software renderer is slow.
-    await send("Page.navigate", { url: `${options.url}/?quality=0` });
+    // Quality step 0 (the default) keeps full resolution and per-frame shadows even though the software renderer is slow.
+    await send("Page.navigate", { url: `${options.url}/?quality=${options.quality}` });
     await until(`[...document.querySelectorAll('.overlay button')].some(b => /^(시작하기|Start)$/.test(b.textContent.trim()))`, "title");
+    const save = async name => {
+      // WebP keeps review folders small enough to commit; PNG stays available for pixel comparisons.
+      const { data } = await send("Page.captureScreenshot", options.format === "webp" ? { format: "webp", quality: 85 } : { format: "png" });
+      const file = join(resolve(options.out), `${name}-${size.width}x${size.height}.${options.format}`);
+      writeFileSync(file, Buffer.from(data, "base64"));
+      console.log(file);
+    };
+    if (options.title) { await delay(options.wait * 2); await save("title"); }
     await evaluate(`[...document.querySelectorAll('.overlay button')].find(b => /^(시작하기|Start)$/.test(b.textContent.trim())).click()`);
     for (let i = 0; i < 240; i++) {
       if (await evaluate(`Boolean(window.__abraxas?.village?.ready)`)) break;
@@ -99,13 +112,18 @@ try {
     for (const shot of shots) {
       await evaluate(`(() => { const v = window.__abraxas.village; v.teleport(${shot.x}, ${shot.z}); ${shot.mood ? `v.lights.setMood(${JSON.stringify(shot.mood)});` : ""} return true; })()`);
       await delay(options.wait);
-      // WebP keeps review folders small enough to commit; PNG stays available for pixel comparisons.
-      const { data } = await send("Page.captureScreenshot", options.format === "webp" ? { format: "webp", quality: 85 } : { format: "png" });
-      const file = join(resolve(options.out), `${shot.name}-${size.width}x${size.height}.${options.format}`);
-      writeFileSync(file, Buffer.from(data, "base64"));
-      console.log(file);
+      await save(shot.name);
+      if (options.stats) stats[`${shot.name}-${size.width}x${size.height}`] = await evaluate(`(() => {
+        const v = window.__abraxas.village, r = v.renderer, auto = r.shadowMap.autoUpdate, read = () => ({ calls: r.info.render.calls, triangles: r.info.render.triangles });
+        r.shadowMap.autoUpdate = false; r.shadowMap.needsUpdate = false; r.render(v.scene, v.camera); const main = read();
+        r.shadowMap.needsUpdate = true; r.render(v.scene, v.camera); const all = read();
+        r.shadowMap.autoUpdate = auto;
+        const d = v.nature?.debug;
+        return { main, shadow: { calls: all.calls - main.calls, triangles: all.triangles - main.triangles }, layers: d ? { grass: { drawn: d.grass, total: d.grassTotal }, ...d.layers } : undefined };
+      })()`);
     }
   }
+  if (options.stats) writeFileSync(resolve(options.stats), JSON.stringify(stats, null, 2) + "\n");
 } finally {
   try { socket?.close(); } catch { /* closing */ }
   stopBrowser();

@@ -15,18 +15,24 @@ export type Biome = {
   clover: number; litter: number; tall: number; shrub: number; mushrooms: number;
   /** 0 fresh moss, 1 star-dried: pushes blades toward pale ash gold. */
   dry: number;
+  /** The zone's accent (linear RGB): flower drifts on the ground, roadside blossoms, and fronds lean toward it. */
+  accent: [number, number, number];
+  /** Fern fronds per square unit (shady, damp zones). */
+  fern: number;
 };
 
-// Tints stay small: on the dark moss a few percent already separates the amber hearth, the indigo archive, the
+function lin(hex: string): [number, number, number] { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; }
+
+// Tints stay modest: on the dark moss ten percent already separates the amber hearth, the indigo archive, the
 // bronze anvil, the teal lake, and the violet gate.
 export const BIOMES: Record<string, Biome> = {
-  entrance: { tint: [.02, .01, -.01], flowers: 3.2, palette: [.5, .2, .1, .2], clover: 6, litter: .3, tall: 1.2, shrub: .08, mushrooms: 0, dry: 0 },
-  plaza: { tint: [.01, .01, .02], flowers: 1.2, palette: [.3, .5, .2, 0], clover: 3, litter: 1.2, tall: .15, shrub: .04, mushrooms: 0, dry: 0 },
-  bakery: { tint: [.07, .02, -.05], flowers: 4.5, palette: [.15, .35, 0, .5], clover: 4, litter: .4, tall: .5, shrub: .08, mushrooms: 0, dry: .1 },
-  library: { tint: [0, -.03, .06], flowers: 2.6, palette: [.3, 0, .7, 0], clover: 8, litter: 2.6, tall: 1, shrub: .18, mushrooms: .3, dry: 0 },
-  smithy: { tint: [.04, .03, -.05], flowers: .7, palette: [.1, 0, 0, .9], clover: 2, litter: 3, tall: 1.2, shrub: .1, mushrooms: .05, dry: .8 },
-  lake: { tint: [-.04, .04, .02], flowers: 2.8, palette: [.5, .1, .4, 0], clover: 7, litter: .4, tall: 2.6, shrub: .26, mushrooms: .18, dry: 0 },
-  gate: { tint: [.03, -.02, .07], flowers: 3, palette: [.4, 0, .6, 0], clover: 5, litter: .6, tall: 1.6, shrub: .12, mushrooms: .1, dry: 0 },
+  entrance: { tint: [.05, .04, -.03], flowers: 3.2, palette: [.5, .2, .1, .2], clover: 6, litter: .3, tall: 1.2, shrub: .08, mushrooms: 0, dry: 0, accent: lin("#e9d79a"), fern: .2 },
+  plaza: { tint: [.05, .03, 0], flowers: 2.6, palette: [.3, .5, .2, 0], clover: 3, litter: 1.2, tall: .6, shrub: .04, mushrooms: 0, dry: 0, accent: lin("#e2a3bd"), fern: 0 },
+  bakery: { tint: [.16, .06, -.1], flowers: 4.5, palette: [.1, .45, 0, .45], clover: 4, litter: .4, tall: .5, shrub: .08, mushrooms: 0, dry: .25, accent: lin("#f2a874"), fern: 0 },
+  library: { tint: [-.07, .05, .1], flowers: 2.6, palette: [.3, 0, .7, 0], clover: 8, litter: 2.6, tall: 1, shrub: .18, mushrooms: .3, dry: 0, accent: lin("#86a6f0"), fern: 2.4 },
+  smithy: { tint: [.1, .06, -.1], flowers: .9, palette: [.1, 0, 0, .9], clover: 2, litter: 3, tall: 1.2, shrub: .1, mushrooms: .05, dry: .8, accent: lin("#d9a65c"), fern: 0 },
+  lake: { tint: [-.07, .1, .02], flowers: 2.8, palette: [.5, .1, .4, 0], clover: 7, litter: .4, tall: 2.6, shrub: .26, mushrooms: .18, dry: 0, accent: lin("#8edbb6"), fern: 1.4 },
+  gate: { tint: [.05, -.04, .14], flowers: 3, palette: [.4, 0, .6, 0], clover: 5, litter: .6, tall: 1.6, shrub: .12, mushrooms: .1, dry: 0, accent: lin("#b796f2"), fern: 1 },
 };
 
 export const ZONE_COUNT = 7;
@@ -45,13 +51,15 @@ export class BiomeMap {
 
   at(x: number, z: number, into: Biome): Biome {
     let sum = 0;
-    into.tint.fill(0); into.palette.fill(0);
-    into.flowers = into.clover = into.litter = into.tall = into.shrub = into.mushrooms = into.dry = 0;
+    into.tint.fill(0); into.palette.fill(0); into.accent.fill(0);
+    into.flowers = into.clover = into.litter = into.tall = into.shrub = into.mushrooms = into.dry = into.fern = 0;
     for (const a of this.anchors) {
       const w = Math.exp(-((x - a.x) ** 2 + (z - a.z) ** 2) / (2 * SIGMA * SIGMA));
       sum += w;
       for (let i = 0; i < 3; i++) into.tint[i]! += w * a.biome.tint[i]!;
       for (let i = 0; i < 4; i++) into.palette[i]! += w * a.biome.palette[i]!;
+      for (let i = 0; i < 3; i++) into.accent[i]! += w * a.biome.accent[i]!;
+      into.fern += w * a.biome.fern;
       into.flowers += w * a.biome.flowers; into.clover += w * a.biome.clover; into.litter += w * a.biome.litter;
       into.tall += w * a.biome.tall; into.shrub += w * a.biome.shrub; into.mushrooms += w * a.biome.mushrooms; into.dry += w * a.biome.dry;
     }
@@ -60,6 +68,8 @@ export class BiomeMap {
     const rate = 1 / sum, fade = 1 / Math.max(sum, 1);
     for (let i = 0; i < 3; i++) into.tint[i]! *= fade;
     for (let i = 0; i < 4; i++) into.palette[i]! *= rate;
+    for (let i = 0; i < 3; i++) into.accent[i]! *= rate;
+    into.fern *= rate;
     into.flowers *= rate; into.clover *= rate; into.litter *= rate; into.tall *= rate; into.shrub *= rate; into.mushrooms *= rate; into.dry *= rate;
     return into;
   }
@@ -70,9 +80,46 @@ export function patchNoise(x: number, z: number, scale: number): number {
   return Math.sin(x * scale + Math.sin(z * scale * .78) * 1.7) * Math.sin(z * scale * .91 - x * scale * .38 + 1.3);
 }
 
+export type GroundPatch = { deep: number; bright: number; bloom: number };
+
+function smooth(edge0: number, edge1: number, x: number): number {
+  const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+/**
+ * The meadow's colour patches, a few per screen: deep moss hollows, bright open grass, and flower drifts. The ground
+ * shader computes the same three numbers (GROUND_PATCH_GLSL), so grass and blossoms can follow the patches they stand in.
+ */
+export function groundPatch(x: number, z: number, out: GroundPatch = { deep: 0, bright: 0, bloom: 0 }): GroundPatch {
+  const a = Math.sin(x * .55 + Math.sin(z * .43) * 1.7) * Math.sin(z * .5 - x * .21 + 1.3);
+  const b = Math.sin(x * 1.1 + Math.sin(z * .9) * 1.5) * Math.sin(z * 1.04 - x * .4 + 2.1);
+  const c = Math.sin(x * 2.3 + Math.sin(z * 1.9) * 1.2) * Math.sin(z * 2.15 - x * .8 + .7);
+  const field = a * .55 + b * .35 + c * .15;
+  out.deep = smooth(-.05, -.4, field);
+  out.bright = smooth(.05, .4, field);
+  const drift = Math.sin(x * .83 + Math.sin(z * .71) * 1.9) * Math.sin(z * .77 - x * .33 + 4.1) + b * .25;
+  out.bloom = smooth(.3, .7, drift) * (1 - out.deep);
+  return out;
+}
+
+const GROUND_PATCH_GLSL = /* glsl */`
+vec3 groundPatch(vec2 p) {
+  float a = sin(p.x * .55 + sin(p.y * .43) * 1.7) * sin(p.y * .5 - p.x * .21 + 1.3);
+  float b = sin(p.x * 1.1 + sin(p.y * .9) * 1.5) * sin(p.y * 1.04 - p.x * .4 + 2.1);
+  float c = sin(p.x * 2.3 + sin(p.y * 1.9) * 1.2) * sin(p.y * 2.15 - p.x * .8 + .7);
+  float field = a * .55 + b * .35 + c * .15;
+  float deep = smoothstep(-.05, -.4, field);
+  float bright = smoothstep(.05, .4, field);
+  float drift = sin(p.x * .83 + sin(p.y * .71) * 1.9) * sin(p.y * .77 - p.x * .33 + 4.1) + b * .25;
+  return vec3(deep, bright, smoothstep(.3, .7, drift) * (1. - deep));
+}
+`;
+
 const GLSL = /* glsl */`
 uniform vec2 uZonePos[${ZONE_COUNT}];
 uniform vec3 uZoneTint[${ZONE_COUNT}];
+uniform vec3 uZoneAccent[${ZONE_COUNT}];
 uniform float uTime;
 uniform sampler2D uPathField;
 uniform vec2 uPathOrigin;
@@ -83,7 +130,7 @@ uniform vec3 uPathEdge;
 uniform vec3 uPathBase;
 uniform vec3 uMossBase;
 varying vec3 vFieldPos;
-`;
+${GROUND_PATCH_GLSL}`;
 
 const FALLBACK_PATH_TEX = (() => {
   const tex = new THREE.DataTexture(new Uint8Array([255]), 1, 1, THREE.RedFormat, THREE.UnsignedByteType);
@@ -105,6 +152,7 @@ const MOSS_BASE_LINEAR = new THREE.Color("#557082");
 export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: PathField): void {
   const pos = Array.from({ length: ZONE_COUNT }, (_, i) => new THREE.Vector2(map.anchors[i]?.x ?? 1e5, map.anchors[i]?.z ?? 1e5));
   const tint = Array.from({ length: ZONE_COUNT }, (_, i) => new THREE.Vector3(...(map.anchors[i]?.biome.tint ?? [0, 0, 0])));
+  const accent = Array.from({ length: ZONE_COUNT }, (_, i) => new THREE.Vector3(...(map.anchors[i]?.biome.accent ?? [.5, .5, .5])));
   const pathOrigin = pathField ? new THREE.Vector2(pathField.bounds.minX, pathField.bounds.minZ) : new THREE.Vector2(0, 0);
   const pathSize = pathField ? new THREE.Vector2(pathField.bounds.maxX - pathField.bounds.minX, pathField.bounds.maxZ - pathField.bounds.minZ) : new THREE.Vector2(1, 1);
   const pathTex = pathField?.texture ?? FALLBACK_PATH_TEX;
@@ -118,6 +166,7 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
       material.onBeforeCompile = (shader: THREE.WebGLProgramParametersWithUniforms) => {
         shader.uniforms.uZonePos = { value: pos };
         shader.uniforms.uZoneTint = { value: tint };
+        shader.uniforms.uZoneAccent = { value: accent };
         shader.uniforms.uTime = wind.uTime;
         shader.uniforms.uPathField = { value: pathTex };
         shader.uniforms.uPathOrigin = { value: pathOrigin };
@@ -148,20 +197,30 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
               float mossArea = max(grassy, max(step(pathD, 1.35), sandMix) * onTop);
               vec3 mossInput = mix(diffuseColor.rgb, uMossBase, sandMix);
               vec2 p = vFieldPos.xz;
-              float broad = sin(p.x * .21 + sin(p.y * .17) * 1.7) * sin(p.y * .19 - p.x * .08 + 1.3);
-              float mid = sin(p.x * .62 + sin(p.y * .5) * 1.7) * sin(p.y * .58 - p.x * .24 + 2.1);
-              float lift = -.02 + broad * .08 + mid * .05;
-              vec3 zone = vec3(0.);
+              vec3 zone = vec3(0.), accent = vec3(0.);
               float sum = 0.;
               for (int i = 0; i < ${ZONE_COUNT}; i++) {
                 vec2 zd = p - uZonePos[i];
                 float w = exp(-dot(zd, zd) / ${(2 * SIGMA * SIGMA).toFixed(1)});
-                zone += w * uZoneTint[i]; sum += w;
+                zone += w * uZoneTint[i]; accent += w * uZoneAccent[i]; sum += w;
               }
-              zone /= max(sum, 1.);
-              vec3 shifted = mossInput * (1. + lift + zone);
-              // Meadow patches lean teal in the light parts and lavender in the dark parts.
-              shifted.g *= 1. + broad * .05; shifted.r *= 1. - broad * .06;
+              zone /= max(sum, 1.); accent /= max(sum, 1e-4);
+              vec3 patchKind = groundPatch(p);
+              vec3 shifted = mossInput * (1. + zone);
+              // Deep moss hollows: darker and greener. Bright open grass: lighter sage with a touch of warmth.
+              shifted *= mix(vec3(1.), vec3(.52, .8, .74), patchKind.x);
+              shifted *= mix(vec3(1.), vec3(1.34, 1.52, 1.1), patchKind.y);
+              // Flower drifts: the ground itself takes the zone's accent, under the blossoms that grow there.
+              shifted = mix(shifted, shifted * .55 + accent * .32, patchKind.z * .55);
+              // Fallen petals: a few soft flecks of the accent, about 16 cm apart, inside the drifts only.
+              vec2 fleckCell = floor(p * 6.);
+              float fh = fract(sin(dot(fleckCell, vec2(41.3, 289.1))) * 43758.5453);
+              vec2 fleckAt = vec2(fract(fh * 13.7), fract(fh * 29.3)) * .6 + .2;
+              float fleck = (1. - smoothstep(.12, .2, length(fract(p * 6.) - fleckAt))) * step(.55, fh) * patchKind.z;
+              shifted = mix(shifted, accent * .85, fleck * .7);
+              // Worn verge: the moss just past the sand is trodden darker, so the path edge reads as a step, not a line.
+              float verge = smoothstep(1., 1.1, pathD) * (1. - smoothstep(1.25, 2.1, pathD));
+              shifted *= 1. - verge * .15;
               vec3 groundRgb = mix(diffuseColor.rgb, shifted, mossArea);
 
               float pathWave = sin(p.x * .42 + sin(p.y * .31) * 1.4) * cos(p.y * .37 - p.x * .19 + .8);
