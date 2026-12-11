@@ -1,0 +1,390 @@
+[
+  {
+    "tag": "740x360-ko-festival-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 34.6,
+      "anim": null,
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 34.6
+    }
+  },
+  {
+    "tag": "740x360-ko-tors-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "portrait": [
+        52,
+        284,
+        64,
+        64
+      ],
+      "file": "tors",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 36.1,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 34.6
+    }
+  },
+  {
+    "tag": "740x360-en-festival-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 34.6,
+      "anim": null,
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 34.6
+    }
+  },
+  {
+    "tag": "740x360-en-tors-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "portrait": [
+        52,
+        284,
+        64,
+        64
+      ],
+      "file": "tors",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 36.1,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 34.6
+    }
+  },
+  {
+    "tag": "844x390-ko-festival-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 28,
+      "anim": null,
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 28
+    }
+  },
+  {
+    "tag": "844x390-ko-tors-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "portrait": [
+        104,
+        314,
+        64,
+        64
+      ],
+      "file": "tors",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 29.2,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 28
+    }
+  },
+  {
+    "tag": "844x390-en-festival-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 28,
+      "anim": null,
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 28
+    }
+  },
+  {
+    "tag": "844x390-en-tors-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "portrait": [
+        104,
+        314,
+        64,
+        64
+      ],
+      "file": "tors",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 29.2,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 28
+    }
+  }
+]

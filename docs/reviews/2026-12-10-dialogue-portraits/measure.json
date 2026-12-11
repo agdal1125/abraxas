@@ -1,0 +1,1952 @@
+[
+  {
+    "tag": "740x360-ko-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 14.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.1
+    }
+  },
+  {
+    "tag": "740x360-ko-spirit",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "archive",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 14.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.1
+    }
+  },
+  {
+    "tag": "740x360-ko-wisp",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "wisp",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 14.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.1
+    }
+  },
+  {
+    "tag": "740x360-ko-demi",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "demi",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 14.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.1
+    }
+  },
+  {
+    "tag": "740x360-ko-narration",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        294,
+        420,
+        54
+      ],
+      "choices": null,
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 8.6,
+      "anim": null,
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        294,
+        420,
+        54
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 8.6
+    }
+  },
+  {
+    "tag": "740x360-ko-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "portrait": [
+        52,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 36.1,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 34.6
+    }
+  },
+  {
+    "tag": "740x360-ko-large-reduced-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        260,
+        420,
+        88
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 15.3,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        260,
+        420,
+        88
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.8
+    }
+  },
+  {
+    "tag": "740x360-ko-large-reduced-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        80,
+        260,
+        580,
+        88
+      ],
+      "choices": [
+        80,
+        127,
+        580,
+        106
+      ],
+      "portrait": [
+        8,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 43.7,
+      "anim": "none",
+      "choiceHeights": [
+        49,
+        49
+      ]
+    },
+    "before": {
+      "panel": [
+        80,
+        260,
+        580,
+        88
+      ],
+      "choices": [
+        80,
+        127,
+        580,
+        106
+      ],
+      "lines": 1,
+      "uiShare": 42.1
+    }
+  },
+  {
+    "tag": "740x360-en-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 14.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.1
+    }
+  },
+  {
+    "tag": "740x360-en-spirit",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "archive",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 14.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.1
+    }
+  },
+  {
+    "tag": "740x360-en-wisp",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        239,
+        420,
+        109
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "wisp",
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 18.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        239,
+        420,
+        109
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 17.2
+    }
+  },
+  {
+    "tag": "740x360-en-demi",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "demi",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 14.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        265,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 13.1
+    }
+  },
+  {
+    "tag": "740x360-en-narration",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        267,
+        420,
+        81
+      ],
+      "choices": null,
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 12.7,
+      "anim": null,
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        267,
+        420,
+        81
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 12.7
+    }
+  },
+  {
+    "tag": "740x360-en-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "portrait": [
+        52,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 36.1,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        124,
+        265,
+        493,
+        83
+      ],
+      "choices": [
+        124,
+        128,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 34.6
+    }
+  },
+  {
+    "tag": "740x360-en-large-reduced-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        160,
+        229,
+        420,
+        119
+      ],
+      "choices": null,
+      "portrait": [
+        88,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 20.2,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        160,
+        229,
+        420,
+        119
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 18.7
+    }
+  },
+  {
+    "tag": "740x360-en-large-reduced-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        80,
+        260,
+        580,
+        88
+      ],
+      "choices": [
+        80,
+        127,
+        580,
+        106
+      ],
+      "portrait": [
+        8,
+        284,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 43.7,
+      "anim": "none",
+      "choiceHeights": [
+        49,
+        49
+      ]
+    },
+    "before": {
+      "panel": [
+        80,
+        260,
+        580,
+        88
+      ],
+      "choices": [
+        80,
+        127,
+        580,
+        106
+      ],
+      "lines": 1,
+      "uiShare": 42.1
+    }
+  },
+  {
+    "tag": "844x390-ko-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 11.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 10.6
+    }
+  },
+  {
+    "tag": "844x390-ko-spirit",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "archive",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 11.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 10.6
+    }
+  },
+  {
+    "tag": "844x390-ko-wisp",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "wisp",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 11.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 10.6
+    }
+  },
+  {
+    "tag": "844x390-ko-demi",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "demi",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 11.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 10.6
+    }
+  },
+  {
+    "tag": "844x390-ko-narration",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        324,
+        420,
+        54
+      ],
+      "choices": null,
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 6.9,
+      "anim": null,
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        324,
+        420,
+        54
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 6.9
+    }
+  },
+  {
+    "tag": "844x390-ko-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "portrait": [
+        104,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 29.2,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 28
+    }
+  },
+  {
+    "tag": "844x390-ko-large-reduced-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        290,
+        420,
+        88
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 12.4,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        290,
+        420,
+        88
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 11.2
+    }
+  },
+  {
+    "tag": "844x390-ko-large-reduced-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        132,
+        290,
+        580,
+        88
+      ],
+      "choices": [
+        132,
+        142,
+        580,
+        106
+      ],
+      "portrait": [
+        60,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 35.4,
+      "anim": "none",
+      "choiceHeights": [
+        49,
+        49
+      ]
+    },
+    "before": {
+      "panel": [
+        132,
+        290,
+        580,
+        88
+      ],
+      "choices": [
+        132,
+        142,
+        580,
+        106
+      ],
+      "lines": 1,
+      "uiShare": 34.1
+    }
+  },
+  {
+    "tag": "844x390-en-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 11.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 10.6
+    }
+  },
+  {
+    "tag": "844x390-en-spirit",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "archive",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 11.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 10.6
+    }
+  },
+  {
+    "tag": "844x390-en-wisp",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        269,
+        420,
+        109
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "wisp",
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 15.2,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        269,
+        420,
+        109
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 13.9
+    }
+  },
+  {
+    "tag": "844x390-en-demi",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "demi",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 11.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        295,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 10.6
+    }
+  },
+  {
+    "tag": "844x390-en-narration",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        297,
+        420,
+        81
+      ],
+      "choices": null,
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 10.3,
+      "anim": null,
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        297,
+        420,
+        81
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 10.3
+    }
+  },
+  {
+    "tag": "844x390-en-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "portrait": [
+        104,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 29.2,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        176,
+        295,
+        493,
+        83
+      ],
+      "choices": [
+        176,
+        143,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 28
+    }
+  },
+  {
+    "tag": "844x390-en-large-reduced-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        212,
+        259,
+        420,
+        119
+      ],
+      "choices": null,
+      "portrait": [
+        140,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 16.4,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        212,
+        259,
+        420,
+        119
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 15.1
+    }
+  },
+  {
+    "tag": "844x390-en-large-reduced-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        132,
+        290,
+        580,
+        88
+      ],
+      "choices": [
+        132,
+        142,
+        580,
+        106
+      ],
+      "portrait": [
+        60,
+        314,
+        64,
+        64
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 35.4,
+      "anim": "none",
+      "choiceHeights": [
+        49,
+        49
+      ]
+    },
+    "before": {
+      "panel": [
+        132,
+        290,
+        580,
+        88
+      ],
+      "choices": [
+        132,
+        142,
+        580,
+        106
+      ],
+      "lines": 1,
+      "uiShare": 34.1
+    }
+  },
+  {
+    "tag": "desktop-ko-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 3.8
+    }
+  },
+  {
+    "tag": "desktop-ko-spirit",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "archive",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 3.8
+    }
+  },
+  {
+    "tag": "desktop-ko-wisp",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "wisp",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 3.8
+    }
+  },
+  {
+    "tag": "desktop-ko-demi",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "demi",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 3.8
+    }
+  },
+  {
+    "tag": "desktop-ko-narration",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        654,
+        420,
+        54
+      ],
+      "choices": null,
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 2.5,
+      "anim": null,
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        654,
+        420,
+        54
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 2.5
+    }
+  },
+  {
+    "tag": "desktop-ko-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        394,
+        625,
+        493,
+        83
+      ],
+      "choices": [
+        394,
+        308,
+        493,
+        104
+      ],
+      "portrait": [
+        298,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 10.8,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        394,
+        625,
+        493,
+        83
+      ],
+      "choices": [
+        394,
+        308,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 10
+    }
+  },
+  {
+    "tag": "desktop-ko-large-reduced-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        620,
+        420,
+        88
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        620,
+        420,
+        88
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 4
+    }
+  },
+  {
+    "tag": "desktop-ko-large-reduced-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        350,
+        620,
+        580,
+        88
+      ],
+      "choices": [
+        350,
+        307,
+        580,
+        106
+      ],
+      "portrait": [
+        254,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 13,
+      "anim": "none",
+      "choiceHeights": [
+        49,
+        49
+      ]
+    },
+    "before": {
+      "panel": [
+        350,
+        620,
+        580,
+        88
+      ],
+      "choices": [
+        350,
+        307,
+        580,
+        106
+      ],
+      "lines": 1,
+      "uiShare": 12.2
+    }
+  },
+  {
+    "tag": "desktop-en-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 3.8
+    }
+  },
+  {
+    "tag": "desktop-en-spirit",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "archive",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 3.8
+    }
+  },
+  {
+    "tag": "desktop-en-wisp",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        599,
+        420,
+        109
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "wisp",
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 5.8,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        599,
+        420,
+        109
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 5
+    }
+  },
+  {
+    "tag": "desktop-en-demi",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "demi",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 4.6,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        625,
+        420,
+        83
+      ],
+      "choices": null,
+      "lines": 1,
+      "uiShare": 3.8
+    }
+  },
+  {
+    "tag": "desktop-en-narration",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        627,
+        420,
+        81
+      ],
+      "choices": null,
+      "portrait": null,
+      "file": null,
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 3.7,
+      "anim": null,
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        627,
+        420,
+        81
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 3.7
+    }
+  },
+  {
+    "tag": "desktop-en-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        394,
+        625,
+        493,
+        83
+      ],
+      "choices": [
+        394,
+        308,
+        493,
+        104
+      ],
+      "portrait": [
+        298,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 10.8,
+      "anim": "none",
+      "choiceHeights": [
+        48,
+        48
+      ]
+    },
+    "before": {
+      "panel": [
+        394,
+        625,
+        493,
+        83
+      ],
+      "choices": [
+        394,
+        308,
+        493,
+        104
+      ],
+      "lines": 1,
+      "uiShare": 10
+    }
+  },
+  {
+    "tag": "desktop-en-large-reduced-guardian",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        430,
+        589,
+        420,
+        119
+      ],
+      "choices": null,
+      "portrait": [
+        334,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 2,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 6.2,
+      "anim": "appear",
+      "choiceHeights": []
+    },
+    "before": {
+      "panel": [
+        430,
+        589,
+        420,
+        119
+      ],
+      "choices": null,
+      "lines": 2,
+      "uiShare": 5.4
+    }
+  },
+  {
+    "tag": "desktop-en-large-reduced-choice",
+    "sameLayout": true,
+    "after": {
+      "panel": [
+        350,
+        620,
+        580,
+        88
+      ],
+      "choices": [
+        350,
+        307,
+        580,
+        106
+      ],
+      "portrait": [
+        254,
+        620,
+        88,
+        88
+      ],
+      "file": "sola",
+      "cramped": false,
+      "lines": 1,
+      "pOverflow": 0,
+      "panelOverflow": 0,
+      "uiShare": 13,
+      "anim": "none",
+      "choiceHeights": [
+        49,
+        49
+      ]
+    },
+    "before": {
+      "panel": [
+        350,
+        620,
+        580,
+        88
+      ],
+      "choices": [
+        350,
+        307,
+        580,
+        106
+      ],
+      "lines": 1,
+      "uiShare": 12.2
+    }
+  }
+]
