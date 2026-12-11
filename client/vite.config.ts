@@ -72,5 +72,7 @@ export default defineConfig({
   test: {
     environment: "node",
     include: ["src/**/*.test.ts"],
+    // Map-wide route and replay tests take 6~7s alone and more under CI load; the 5s default made them flaky.
+    testTimeout: 20_000,
   },
 });
