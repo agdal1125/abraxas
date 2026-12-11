@@ -35,16 +35,21 @@ vec3 windLocal(mat4 wm, vec3 pos) {
 }
 `;
 
-type Patch = { amp: number; height: number; grass?: boolean };
+/** `pivot`: the mesh merges many plants in world space, and a `pivot` vertex attribute (x, z) holds each plant's base. */
+type Patch = { amp: number; height: number; grass?: boolean; pivot?: boolean };
+
+// A merged mesh has one model matrix for all its plants; the pivot gives each plant its own phase and gust.
+const PIVOT_PARS = "attribute vec2 pivot;\n";
+const PIVOT_ORIGIN = "wWm[3].x = pivot.x; wWm[3].z = pivot.y;";
 
 /** Adds the wind sway to a material's vertex shader. Safe to call once per material. */
-export function applyWind(material: THREE.Material, { amp, height, grass }: Patch): void {
+export function applyWind(material: THREE.Material, { amp, height, grass, pivot }: Patch): void {
   const uniforms = { uAmp: { value: amp }, uHeight: { value: height } };
-  material.userData.wind = uniforms;
-  material.customProgramCacheKey = () => grass ? "nature-wind-grass" : "nature-wind";
+  material.userData.wind = uniforms; material.userData.windPivot = !!pivot;
+  material.customProgramCacheKey = () => grass ? "nature-wind-grass" : pivot ? "nature-wind-pivot" : "nature-wind";
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, uPlayer: wind.uPlayer, ...uniforms });
-    let vertex = shader.vertexShader.replace("#include <common>", `#include <common>\n${PARS}`);
+    let vertex = shader.vertexShader.replace("#include <common>", `#include <common>\n${pivot ? PIVOT_PARS : ""}${PARS}`);
     if (grass) {
       // Brighter tips where a gust passes, and blades lean away from the player.
       vertex = vertex.replace("#include <color_vertex>", `#include <color_vertex>
@@ -62,6 +67,7 @@ export function applyWind(material: THREE.Material, { amp, height, grass }: Patc
         #ifdef USE_INSTANCING
           wWm *= instanceMatrix;
         #endif
+        ${pivot ? PIVOT_ORIGIN : ""}
         transformed += windLocal(wWm, position);`);
     }
     shader.vertexShader = vertex;
@@ -78,16 +84,18 @@ export function windDepthMaterial(source: THREE.Material): THREE.MeshDepthMateri
   if (!uniforms) return undefined;
   let depth = depthMaterials.get(source);
   if (depth) return depth;
+  const pivot = !!source.userData.windPivot;
   depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
-  depth.customProgramCacheKey = () => "nature-wind-depth";
+  depth.customProgramCacheKey = () => pivot ? "nature-wind-depth-pivot" : "nature-wind-depth";
   depth.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, uPlayer: wind.uPlayer, ...uniforms });
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${PARS}`)
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${pivot ? PIVOT_PARS : ""}${PARS}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
         mat4 wWm = modelMatrix;
         #ifdef USE_INSTANCING
           wWm *= instanceMatrix;
         #endif
+        ${pivot ? PIVOT_ORIGIN : ""}
         transformed += windLocal(wWm, position);`);
   };
   depthMaterials.set(source, depth);

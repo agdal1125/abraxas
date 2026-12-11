@@ -215,10 +215,10 @@ export class Meadow {
   constructor(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = [], pathField?: PathField, clearObjects: Vec2[] = []) {
     const grassMaterial = liteMaterial(); grassMaterial.vertexColors = true; applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
     this.grass = new ScatterLayer(scene, "grass-field", tuftGeometry(), grassMaterial, GRASS_CAPACITY);
-    this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 2400, .12);
+    this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 3600, .12);
     this.cover = new ScatterLayer(scene, "clover-field", coverGeometry(), floraMaterial("nature-cover"), 3600, .02);
     this.tall = new ScatterLayer(scene, "tall-grass", tallGeometry(), floraMaterial("nature-tall", { amp: .07, height: .4 }), 1400, .3);
-    this.shrubs = new ScatterLayer(scene, "low-bushes", shrubGeometry(), floraMaterial("nature-shrub", undefined, true), 120, .12);
+    this.shrubs = new ScatterLayer(scene, "low-bushes", shrubGeometry(), floraMaterial("nature-shrub", undefined, true), 240, .12);
     this.mushrooms = new ScatterLayer(scene, "mushrooms", mushroomGeometry(), floraMaterial("nature-mushroom", undefined, true), 120, .08);
     this.scatter(ground, colliders, biomes, keepClear, bridges.map(points => ({ minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5, minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5 })), pathField, clearObjects.length ? new ObjectClearance(clearObjects) : undefined);
     for (const layer of this.layers) layer.seal();
@@ -256,7 +256,8 @@ export class Meadow {
       if (clutter > 0) clumpLayers(clusterDepth(px, pz), clump);
       // Wildflowers: clustered into 2–3 clumps per view with breathing gaps, clear of paths and actors/props.
       const bloom = Math.max(0, patchNoise(px + 17, pz - 9, .5) * .5 + .5 - .3) / .7;
-      if (clutter > 0 && r[5] < rate(biome.flowers * (.4 + 4.4 * bloom * bloom)) * clutter * clump.bloom) {
+      // Inside a clump the blossoms are thick enough to read as a drift of colour at phone size, not as scattered dots.
+      if (clutter > 0 && r[5] < rate(biome.flowers * (.6 + 7.5 * bloom * bloom)) * clutter * clump.bloom) {
         let pick = r[6] * biome.palette.reduce((a, c) => a + c, 0), kind = 0;
         while (kind < 3 && pick > biome.palette[kind]!) { pick -= biome.palette[kind]!; kind++; }
         this.flowers.add(px, y, pz, yaw, .8 + r[7] * .7, rank, color.copy(FLOWERS[kind]!).multiplyScalar(.94 + r[4] * .1));
@@ -268,10 +269,10 @@ export class Meadow {
       // Tall grass and reeds only where nobody walks: beside trees, rocks and walls, along the shore, at the island's rim.
       if (clutter > 0 && r[5] > 1 - rate(biome.tall * 2.4) * Math.min(1, clutter) * clump.heart && ground.pathDistance(px, pz) > 1.1 && clearOf(px, pz, 1.7)) {
         // In the open meadow a clump's heart is its own nook: tall blades stand there and stay rare at its rim.
-        const nook = near(.9) ? 1 : ground.waterDistance(px, pz) < 1.3 ? .9 : ground.edgeDistance(px, pz) < 1.6 ? .7 : .3 * clump.heart;
+        const nook = near(.9) ? 1 : ground.waterDistance(px, pz) < 1.3 ? .9 : ground.edgeDistance(px, pz) < 1.6 ? .7 : .55 * clump.heart;
         if (r[6] < nook) this.tall.add(px, y, pz, yaw, .8 + r[7] * .5, rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]).multiplyScalar(1.02));
       }
-      if (clutter > 0 && r[1] < rate(biome.shrub * 1.6) * Math.min(1, clutter) * clump.heart && (r[2] < .35 || near(.9)) && ground.pathDistance(px, pz) > .9 && clearOf(px, pz, 1.4)) this.shrubs.add(px, y, pz, yaw, .55 + r[7] * .45, rank, color.copy(SHRUBS[Math.floor(r[6] * SHRUBS.length)]!));
+      if (clutter > 0 && r[1] < rate(biome.shrub * 3.2) * Math.min(1, clutter) * clump.heart && (r[2] < .35 || near(.9)) && ground.pathDistance(px, pz) > .9 && clearOf(px, pz, 1.4)) this.shrubs.add(px, y, pz, yaw, .55 + r[7] * .45, rank, color.copy(SHRUBS[Math.floor(r[6] * SHRUBS.length)]!));
       if (clutter > 0 && r[7] < rate(biome.mushrooms * 1.5) * clutter && (near(.7) || ground.waterDistance(px, pz) < 1.2) && ground.pathDistance(px, pz) > .5 && clearOf(px, pz, 1)) this.mushrooms.add(px, y, pz, yaw, .9 + r[0] * .6, rank, color.copy(CAPS[Math.floor(r[6] * CAPS.length)]!));
     }
   }

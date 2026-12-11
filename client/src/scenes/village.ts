@@ -715,7 +715,7 @@ export class Village {
     const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2, QUALITY_STEPS[this.qualityStep]!.pixelRatio);
     const shadowSize = Math.min(mobile ? 1024 : 2048, Math.max(512, 2 ** Math.ceil(Math.log2(Math.max(w, h) * ratio))));
     this.renderer.setPixelRatio(ratio);
-    this.effects?.resize(mobile, this.renderer.getPixelRatio()); this.motes.resize(this.renderer.getPixelRatio()); this.nature.resize(mobile);
+    this.effects?.resize(mobile, this.renderer.getPixelRatio()); this.motes.resize(this.renderer.getPixelRatio()); this.nature.resize(mobile, QUALITY_STEPS[this.qualityStep]!.flora);
     this.camera.near = .1; this.camera.far = 100; this.renderer.setSize(w, h);
     if (!keepCamera) this.updateCamera(0, true);
     // After updateCamera, which measures the view height for the new size.

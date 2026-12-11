@@ -15,6 +15,9 @@ export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec
 
 // Sway amplitude in world units at the very top of each asset. Roots stay planted because the weight grows with height squared.
 const SWAY: [RegExp, number][] = [[/^tree-/, .09], [/^bush$/, .05], [/^flower-cluster-/, .05], [/^grass-/, .06], [/^water-reed$/, .07]];
+// The merged grove field sways like a tree up to the tallest crown (tree-layered, 1.8 at scale 1). Low plants in it
+// barely move, since the weight grows with height squared.
+const GROVE_SWAY = { amp: .09, height: 1.8 };
 
 /**
  * The living layer of the village: wind, grass, water, birds, and butterflies.
@@ -26,10 +29,12 @@ export class Nature {
   private birds?: Birds;
   private butterflies?: Butterflies;
   private stones?: SceneryField;
+  private groves?: SceneryField;
   private readonly lake?: LakeWater;
   private readonly pathField?: PathField;
   private time = 0;
   private mobile = false;
+  private flora = 1;
   private readonly reduced = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
   constructor(private readonly scene: THREE.Scene, private readonly map: NatureMap) {
@@ -68,7 +73,7 @@ export class Nature {
     // Tall grass and bushes keep clear of every spot where someone stands or talks.
     this.meadow = new Meadow(this.scene, ground, colliders, biomes, [...Object.values(this.map.zones), ...(this.map.actors ?? [])], this.map.bridges ?? [], this.pathField, clearObjects);
     if (this.map.outer) this.backdrop = new Backdrop(this.scene, this.map.outer, (x, z) => ground.edgeDistance(x, z));
-    this.meadow.setDensity(this.mobile ? .7 : 1);
+    this.meadow.setDensity((this.mobile ? .7 : 1) * this.flora);
     const anchors = ["entrance", "plaza", "bakery", "library", "smithy", "lake", "gate"].map(id => this.map.zones[id]).filter((zone): zone is Vec2 => !!zone);
     this.birds = new Birds(this.scene, ground, colliders, anchors);
     const flowers = this.map.props.filter(prop => /^flower-(cluster-|bed)/.test(prop.asset));
@@ -78,10 +83,16 @@ export class Nature {
   /** Roadside rocks, pebbles, and fence pieces from the map, drawn as one shared mesh that holds only what is near the view. */
   async scenery(props: (Spot & { rot?: number; scale?: number })[], load: (asset: string) => Promise<{ scene: THREE.Object3D; scale: number }>): Promise<void> {
     const clearObjects = [...(this.map.actors ?? []), ...this.map.props.filter(p => !p.id?.startsWith("nature-"))];
-    this.stones = await SceneryField.build(this.scene, props, load, { pathField: this.pathField, clearObjects });
+    // Planted groves (trees, bushes, flowers, reeds) share one swaying mesh; stones and fences share another, still one.
+    const grove = props.filter(prop => prop.id?.startsWith("nature-grove-"));
+    [this.stones, this.groves] = await Promise.all([
+      SceneryField.build(this.scene, props.filter(prop => !grove.includes(prop)), load, { pathField: this.pathField, clearObjects }),
+      SceneryField.build(this.scene, grove, load, { name: "groves", sway: GROVE_SWAY }),
+    ]);
   }
 
-  resize(mobile: boolean): void { this.mobile = mobile; this.meadow?.setDensity(mobile ? .7 : 1); }
+  /** `flora` is the quality step's share of fine ground cover; slow phones draw less of it. */
+  resize(mobile: boolean, flora = 1): void { this.mobile = mobile; this.flora = flora; this.meadow?.setDensity((mobile ? .7 : 1) * flora); }
 
   update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera): void {
     const animate = !this.reduced?.matches;
@@ -92,6 +103,7 @@ export class Nature {
     this.meadow?.update(camera);
     this.backdrop?.update(player);
     this.stones?.update(camera);
+    this.groves?.update(camera);
     this.lake?.update(dt, animate);
     this.birds?.update(dt, player, camera, animate);
     this.butterflies?.update(dt, animate, camera);
