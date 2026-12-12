@@ -1,32 +1,32 @@
 {
   "plaza-844x390": {
     "main": {
-      "calls": 97,
-      "triangles": 98713
+      "calls": 100,
+      "triangles": 100760
     },
     "shadow": {
       "calls": 47,
-      "triangles": 41970
+      "triangles": 42620
     },
     "layers": {
       "grass": {
-        "drawn": 4573,
+        "drawn": 4685,
         "total": 60655
       },
       "grass-field": {
-        "drawn": 4573,
+        "drawn": 4685,
         "total": 60655
       },
       "flower-field": {
-        "drawn": 423,
+        "drawn": 437,
         "total": 7089
       },
       "clover-field": {
-        "drawn": 159,
+        "drawn": 160,
         "total": 4016
       },
       "tall-grass": {
-        "drawn": 147,
+        "drawn": 152,
         "total": 2191
       },
       "low-bushes": {
@@ -38,35 +38,83 @@
         "total": 69
       },
       "ferns": {
-        "drawn": 23,
+        "drawn": 25,
         "total": 814
       },
       "pebbles": {
-        "drawn": 27,
+        "drawn": 28,
         "total": 532
       }
     }
   },
   "flower-844x390": {
     "main": {
-      "calls": 96,
-      "triangles": 90358
+      "calls": 101,
+      "triangles": 96559
     },
     "shadow": {
-      "calls": 49,
-      "triangles": 38398
+      "calls": 51,
+      "triangles": 43892
     },
     "layers": {
       "grass": {
-        "drawn": 4518,
+        "drawn": 4616,
         "total": 60655
       },
       "grass-field": {
-        "drawn": 4518,
+        "drawn": 4616,
         "total": 60655
       },
       "flower-field": {
-        "drawn": 404,
+        "drawn": 406,
+        "total": 7089
+      },
+      "clover-field": {
+        "drawn": 147,
+        "total": 4016
+      },
+      "tall-grass": {
+        "drawn": 141,
+        "total": 2191
+      },
+      "low-bushes": {
+        "drawn": 0,
+        "total": 66
+      },
+      "mushrooms": {
+        "drawn": 0,
+        "total": 69
+      },
+      "ferns": {
+        "drawn": 17,
+        "total": 814
+      },
+      "pebbles": {
+        "drawn": 28,
+        "total": 532
+      }
+    }
+  },
+  "ending-844x390": {
+    "main": {
+      "calls": 96,
+      "triangles": 95778
+    },
+    "shadow": {
+      "calls": 51,
+      "triangles": 44734
+    },
+    "layers": {
+      "grass": {
+        "drawn": 4652,
+        "total": 60655
+      },
+      "grass-field": {
+        "drawn": 4652,
+        "total": 60655
+      },
+      "flower-field": {
+        "drawn": 432,
         "total": 7089
       },
       "clover-field": {
@@ -74,7 +122,7 @@
         "total": 4016
       },
       "tall-grass": {
-        "drawn": 136,
+        "drawn": 154,
         "total": 2191
       },
       "low-bushes": {
@@ -86,7 +134,7 @@
         "total": 69
       },
       "ferns": {
-        "drawn": 17,
+        "drawn": 18,
         "total": 814
       },
       "pebbles": {
@@ -95,82 +143,34 @@
       }
     }
   },
-  "ending-844x390": {
-    "main": {
-      "calls": 95,
-      "triangles": 93956
-    },
-    "shadow": {
-      "calls": 51,
-      "triangles": 43860
-    },
-    "layers": {
-      "grass": {
-        "drawn": 4543,
-        "total": 60655
-      },
-      "grass-field": {
-        "drawn": 4543,
-        "total": 60655
-      },
-      "flower-field": {
-        "drawn": 423,
-        "total": 7089
-      },
-      "clover-field": {
-        "drawn": 139,
-        "total": 4016
-      },
-      "tall-grass": {
-        "drawn": 152,
-        "total": 2191
-      },
-      "low-bushes": {
-        "drawn": 0,
-        "total": 66
-      },
-      "mushrooms": {
-        "drawn": 0,
-        "total": 69
-      },
-      "ferns": {
-        "drawn": 17,
-        "total": 814
-      },
-      "pebbles": {
-        "drawn": 26,
-        "total": 532
-      }
-    }
-  },
   "plaza-740x360": {
     "main": {
-      "calls": 85,
-      "triangles": 81846
+      "calls": 87,
+      "triangles": 82730
     },
     "shadow": {
-      "calls": 43,
-      "triangles": 34284
+      "calls": 45,
+      "triangles": 34522
     },
     "layers": {
       "grass": {
-        "drawn": 3771,
+        "drawn": 3847,
         "total": 60655
       },
       "grass-field": {
-        "drawn": 3771,
+        "drawn": 3847,
         "total": 60655
       },
       "flower-field": {
-        "drawn": 337,
+        "drawn": 348,
         "total": 7089
       },
       "clover-field": {
-        "drawn": 122,
+        "drawn": 127,
         "total": 4016
       },
       "tall-grass": {
-        "drawn": 108,
+        "drawn": 114,
         "total": 2191
       },
       "low-bushes": {
@@ -178,47 +178,47 @@
         "total": 66
       },
       "mushrooms": {
-        "drawn": 0,
+        "drawn": 1,
         "total": 69
       },
       "ferns": {
-        "drawn": 16,
+        "drawn": 18,
         "total": 814
       },
       "pebbles": {
-        "drawn": 21,
+        "drawn": 22,
         "total": 532
       }
     }
   },
   "flower-740x360": {
     "main": {
-      "calls": 85,
-      "triangles": 78805
+      "calls": 86,
+      "triangles": 79406
     },
     "shadow": {
-      "calls": 44,
-      "triangles": 34730
+      "calls": 47,
+      "triangles": 35896
     },
     "layers": {
       "grass": {
-        "drawn": 3753,
+        "drawn": 3826,
         "total": 60655
       },
       "grass-field": {
-        "drawn": 3753,
+        "drawn": 3826,
         "total": 60655
       },
       "flower-field": {
-        "drawn": 371,
+        "drawn": 375,
         "total": 7089
       },
       "clover-field": {
-        "drawn": 117,
+        "drawn": 120,
         "total": 4016
       },
       "tall-grass": {
-        "drawn": 111,
+        "drawn": 116,
         "total": 2191
       },
       "low-bushes": {
@@ -241,32 +241,32 @@
   },
   "ending-740x360": {
     "main": {
-      "calls": 85,
-      "triangles": 80803
+      "calls": 87,
+      "triangles": 82285
     },
     "shadow": {
-      "calls": 44,
-      "triangles": 35224
+      "calls": 45,
+      "triangles": 35994
     },
     "layers": {
       "grass": {
-        "drawn": 3760,
+        "drawn": 3826,
         "total": 60655
       },
       "grass-field": {
-        "drawn": 3760,
+        "drawn": 3826,
         "total": 60655
       },
       "flower-field": {
-        "drawn": 376,
+        "drawn": 380,
         "total": 7089
       },
       "clover-field": {
-        "drawn": 121,
+        "drawn": 123,
         "total": 4016
       },
       "tall-grass": {
-        "drawn": 107,
+        "drawn": 109,
         "total": 2191
       },
       "low-bushes": {
@@ -278,11 +278,11 @@
         "total": 69
       },
       "ferns": {
-        "drawn": 7,
+        "drawn": 9,
         "total": 814
       },
       "pebbles": {
-        "drawn": 21,
+        "drawn": 22,
         "total": 532
       }
     }

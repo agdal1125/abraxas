@@ -1,16 +1,17 @@
 import * as THREE from "three";
 
 // The plaza light flower (2026-12-12): a decoration that glows on its own. No post-processing and no real light:
-// the bud's own warm colours are added as emission, a soft halo card stands behind it, a warm pool is painted on the
-// ground, and a few cream motes drift up. It never reacts to dialogue, choices, or results.
+// the bud's own warm colours are added as emission, a small glow sits inside the bud so light leaks between the
+// petals, a soft halo card stands behind it, a warm pool is painted on the ground, and a few cream motes drift up.
+// It never reacts to dialogue, choices, or results.
 
 /** One slow breath; long enough that the glow reads as alive, not as a signal. */
 export const BREATH_SECONDS = 4.8;
 export const MOTES = 10;
-/** Height of the bud's heart above the flower's foot, in metres (matches build_light_flower). */
-const HEART = .3;
+/** The bud's heart from the flower's origin, in metres. The bud leans away from the camera (build_light_flower). */
+const HEART = new THREE.Vector3(-.07, .31, -.055);
 /** Exposure for the warm parts that skip tone mapping: a sunlit amber face lands near its palette colour. */
-const DIRECT_EXPOSURE = .55;
+const DIRECT_EXPOSURE = .6;
 
 /** 0..1 breath at time t, starting dim. */
 export function breath(t: number): number { return .5 - .5 * Math.cos(t * Math.PI * 2 / BREATH_SECONDS); }
@@ -26,9 +27,11 @@ uniform vec3 uColor; uniform float uAlpha;
 varying vec2 vUv;
 void main() {
   vec2 p = ( vUv - .5 ) * 2.;
-  // A little taller than wide, centred on the bud. Petals in front hide it, so the light seems to spill from inside.
+  // A little taller than wide, centred on the bud: a bright core and a long soft tail, so the glow fills the air
+  // around the flower without a visible edge.
   float r = length( p * vec2( 1., .84 ) );
-  float a = pow( max( 0., 1. - r ), 2.4 ) * uAlpha;
+  float k = max( 0., 1. - r );
+  float a = ( .55 * k * k + .45 * pow( k, 5. ) ) * uAlpha;
   if ( a < .004 ) discard;
   gl_FragColor = vec4( uColor, a );
   #include <colorspace_fragment>
@@ -37,10 +40,10 @@ const POOL_FRAGMENT = `
 uniform vec3 uColor; uniform float uAlpha;
 varying vec2 vUv;
 void main() {
-  // Falls to zero with zero slope at the rim, so no circle edge shows; most of the warmth stays near the flower.
+  // Falls to zero with zero slope at the rim, so no circle edge shows; deep near the flower, a wide faint wash beyond.
   float r2 = dot( vUv - .5, vUv - .5 ) * 4.;
   float k = max( 0., 1. - r2 );
-  float a = k * k * k * ( .35 + .65 * exp( -r2 * 5. ) ) * uAlpha;
+  float a = k * k * ( .3 + .7 * exp( -r2 * 7. ) ) * uAlpha;
   if ( a < .003 ) discard;
   gl_FragColor = vec4( uColor, a );
   #include <colorspace_fragment>
@@ -51,12 +54,13 @@ uniform float uTime, uPixel;
 varying float vFade;
 void main() {
   // Each mote leaves the open top of the bud on its own slow cycle, sways a little and fades out high above.
-  float cycle = 6. + aSeed * 3.5;
+  // They rise in a loose column above the flower and spread a little as they go, so they read as one slow stream.
+  float cycle = 6.5 + aSeed * 3.;
   float u = fract( uTime / cycle + aSeed * 7.13 );
   float angle = aSeed * 43.7;
-  float radius = .04 + .12 * fract( aSeed * 3.1 ) + .1 * u;
-  vec3 p = position + vec3( cos( angle ) * radius + sin( uTime * .6 + angle ) * .05 * u, ${(HEART + .12).toFixed(2)} + u * 1.1, sin( angle ) * radius + cos( uTime * .5 + angle ) * .05 * u );
-  vFade = smoothstep( 0., .12, u ) * ( 1. - smoothstep( .5, 1., u ) );
+  float radius = .02 + .07 * fract( aSeed * 3.1 ) + .12 * u;
+  vec3 p = position + vec3( cos( angle ) * radius + sin( uTime * .7 + angle ) * .06 * u, .1 + u * 1.05, sin( angle ) * radius + cos( uTime * .55 + angle ) * .06 * u );
+  vFade = smoothstep( 0., .15, u ) * ( 1. - smoothstep( .55, 1., u ) );
   gl_Position = projectionMatrix * modelViewMatrix * vec4( p, 1. );
   gl_PointSize = ( 7.5 - 3. * u ) * ( .8 + .4 * fract( aSeed * 5.3 ) ) * uPixel;
 }`;
@@ -83,10 +87,12 @@ function glowCard(fragmentShader: string, color: string, width: number, height: 
 
 export class LightFlower {
   private readonly glow = { value: 0 };
-  private readonly halo = glowCard(HALO_FRAGMENT, "#FFD27A", 1.15, 1.15, THREE.AdditiveBlending);
+  private readonly halo = glowCard(HALO_FRAGMENT, "#FFC860", 1.7, 1.7, THREE.AdditiveBlending);
+  // A small glow inside the bud. Depth-tested, so the front petals hide it and it shows through the gaps and the mouth.
+  private readonly core = glowCard(HALO_FRAGMENT, "#FFD98A", .5, .5, THREE.AdditiveBlending);
   // The ground is pale and cool, so adding light alone only whitens it; the pool tints it warm instead. It floats a
   // little above the soil so the lower grass blades around the flower take the warmth too.
-  private readonly pool = glowCard(POOL_FRAGMENT, "#FFB24A", 2.4, 2.4, THREE.NormalBlending);
+  private readonly pool = glowCard(POOL_FRAGMENT, "#FFB24A", 3.3, 3.3, THREE.NormalBlending);
   private readonly motes: THREE.Points<THREE.BufferGeometry, THREE.ShaderMaterial>;
   private readonly heart = new THREE.Vector3();
   private readonly back = new THREE.Vector3();
@@ -94,8 +100,9 @@ export class LightFlower {
   private readonly reduced = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
   constructor(scene: THREE.Object3D, flower: THREE.Object3D) {
-    // Warm vertex colours (petals, heart, stem, lit stone caps) become emission, graded by the green channel so the
-    // pale heart and tips glow most. The scene's AgX tone mapping turns saturated amber into khaki, so warm fragments
+    // Warm vertex colours (petals, their pale linings, stem, lit stone caps) become emission, graded by the green
+    // channel so the cream linings and tips glow most. "Warm" means red leads both blue and green by a margin, which
+    // keeps the warm spring-green leaves and the night stones out. The scene's AgX tone mapping turns saturated amber into khaki, so warm fragments
     // skip it and take a fixed exposure instead: the bud keeps its amber-to-cream bands and reads as giving light.
     // Cool colours (teal leaves, night stone, moss) stay tone-mapped with the rest of the meadow and do not glow.
     // A thing that gives light casts no shadow. The patch only reads vColor, so it works with or without flatShading.
@@ -110,22 +117,22 @@ export class LightFlower {
           .replace("#include <common>", "#include <common>\nuniform float uGlow;")
           .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
             #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
-              totalEmissiveRadiance += vColor.rgb * uGlow * step( vColor.b * 1.6, vColor.r ) * ( .5 + .8 * smoothstep( .3, .9, vColor.g ) );
+              totalEmissiveRadiance += vColor.rgb * uGlow * step( vColor.b * 1.2, vColor.r ) * step( vColor.g * .8, vColor.r ) * ( .35 + .95 * smoothstep( .45, .92, vColor.g ) );
             #endif`)
           .replace("#include <tonemapping_fragment>", `
             #if defined( TONE_MAPPING )
               vec3 lfRaw = gl_FragColor.rgb;
               gl_FragColor.rgb = toneMapping( gl_FragColor.rgb );
               #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )
-                gl_FragColor.rgb = mix( gl_FragColor.rgb, clamp( lfRaw * ${DIRECT_EXPOSURE.toFixed(2)}, 0., 1. ), step( vColor.b * 1.6, vColor.r ) );
+                gl_FragColor.rgb = mix( gl_FragColor.rgb, clamp( lfRaw * ${DIRECT_EXPOSURE.toFixed(2)}, 0., 1. ), step( vColor.b * 1.2, vColor.r ) * step( vColor.g * .8, vColor.r ) );
               #endif
             #endif`);
       };
       child.material = material;
     });
     const at = flower.position;
-    this.heart.set(at.x, at.y + HEART, at.z);
-    this.halo.position.copy(this.heart);
+    this.heart.copy(at).add(HEART);
+    this.halo.position.copy(this.heart); this.core.position.copy(this.heart);
     this.pool.rotation.x = -Math.PI / 2; this.pool.position.set(at.x, at.y + .035, at.z);
     const seeds = new Float32Array(MOTES).map((_, i) => (i * .618034) % 1);
     const geometry = new THREE.BufferGeometry();
@@ -138,8 +145,8 @@ export class LightFlower {
       vertexShader: MOTE_VERTEX, fragmentShader: MOTE_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
       uniforms: { uTime: { value: 0 }, uPixel: { value: 1 }, uCore: { value: new THREE.Color("#FFFCF4") }, uEdge: { value: new THREE.Color("#F3E6C8") } },
     }));
-    this.motes.position.copy(at);
-    for (const part of [this.halo, this.pool, this.motes]) { part.renderOrder = 2; scene.add(part); }
+    this.motes.position.set(this.heart.x, at.y + HEART.y, this.heart.z);
+    for (const part of [this.halo, this.core, this.pool, this.motes]) { part.renderOrder = 2; scene.add(part); }
     this.update(0, undefined);
   }
 
@@ -154,15 +161,16 @@ export class LightFlower {
     if (!still) this.time += dt;
     // Under reduced motion the glow holds at the middle of its breath and the motes are hidden.
     const b = still ? .5 : breath(this.time);
-    this.glow.value = .38 + .2 * b;
-    this.halo.material.uniforms.uAlpha!.value = .55 + .2 * b;
-    this.pool.material.uniforms.uAlpha!.value = .5 + .1 * b;
+    this.glow.value = .55 + .3 * b;
+    this.halo.material.uniforms.uAlpha!.value = .5 + .3 * b;
+    this.core.material.uniforms.uAlpha!.value = .35 + .25 * b;
+    this.pool.material.uniforms.uAlpha!.value = .58 + .16 * b;
     this.motes.visible = !still;
     this.motes.material.uniforms.uTime!.value = this.time;
     // The camera only slides, so the halo card simply copies its turn to face it. It stands a little behind the bud,
     // so the bud hides its middle and the glow shows only around the petals, as if spilling from inside.
     if (camera) {
-      this.halo.quaternion.copy(camera.quaternion);
+      this.halo.quaternion.copy(camera.quaternion); this.core.quaternion.copy(camera.quaternion);
       this.halo.position.copy(this.heart).addScaledVector(this.back.set(0, 0, -1).applyQuaternion(camera.quaternion), .3);
     }
   }

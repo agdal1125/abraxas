@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 45,
-    "totalTriangles": 44393,
-    "totalBytes": 555724,
-    "totalKiB": 542.7
+    "totalTriangles": 44451,
+    "totalBytes": 558916,
+    "totalKiB": 545.82
   },
   "assets": {
     "entrance-house": {
@@ -7202,8 +7202,8 @@
           "radius": 0.22
         }
       ],
-      "triangles": 724,
-      "bytes": 15588,
+      "triangles": 782,
+      "bytes": 18780,
       "maxTriangles": 900,
       "maxBytes": 40960,
       "bounds": {
@@ -7266,21 +7266,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "nature_leaf_light": {
-          "paletteHex": "#67B9B4",
-          "measuredHex": "#67B9B4",
-          "measuredSrgb255": [
-            103.0,
-            185.0,
-            180.0
-          ],
-          "measuredLinear": [
-            0.1356,
-            0.4851,
-            0.4564
-          ],
-          "maxDiff255": 0.0
-        },
         "nature_stone": {
           "paletteHex": "#8A86AE",
           "measuredHex": "#8A86AE",
@@ -7293,6 +7278,36 @@
             0.2542,
             0.2384,
             0.4233
+          ],
+          "maxDiff255": 0.0
+        },
+        "lf_leaf_warm": {
+          "paletteHex": "#9CC77A",
+          "measuredHex": "#9CC77A",
+          "measuredSrgb255": [
+            156.0,
+            199.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.3325,
+            0.5711,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "lf_leaf_warm_light": {
+          "paletteHex": "#C6DE8E",
+          "measuredHex": "#C6DE8E",
+          "measuredSrgb255": [
+            198.0,
+            222.0,
+            142.0
+          ],
+          "measuredLinear": [
+            0.5647,
+            0.7305,
+            0.2705
           ],
           "maxDiff255": 0.0
         },
@@ -7338,21 +7353,6 @@
             0.7454,
             0.2384,
             0.0273
-          ],
-          "maxDiff255": 0.0
-        },
-        "pale_gold_light": {
-          "paletteHex": "#F6E7BE",
-          "measuredHex": "#F6E7BE",
-          "measuredSrgb255": [
-            246.0,
-            231.0,
-            190.0
-          ],
-          "measuredLinear": [
-            0.9216,
-            0.7991,
-            0.5149
           ],
           "maxDiff255": 0.0
         },

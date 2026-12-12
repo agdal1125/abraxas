@@ -13,7 +13,7 @@ import math
 import os
 import sys
 import json
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 
 # -----------------------------------------------------------------------------
 # Configuration Flags
@@ -120,6 +120,9 @@ PALETTE = {
     "star_blue_light": "#DCEEFF",
     "blossom_pink": "#F7B3BF",
     "blossom_white": "#FAF5FF",
+    # Leaf faces warmed by the plaza light flower.
+    "lf_leaf_warm": "#9CC77A",
+    "lf_leaf_warm_light": "#C6DE8E",
 }
 
 
@@ -2721,37 +2724,50 @@ def build_bush_spread(pb: PartBuilder):
     gem(pb, 0.034, 0.074, (-0.13, -0.04, 0.285), PALETTE["pale_gold_light"], phase=0.52)
 
 
-def lf_tulip_petal(pb: PartBuilder, az_deg, base_z, stations, tones):
-    # Spoon-shaped tulip petal cut from the bud's surface of revolution. Each station is (dz, radius, half_span_deg,
-    # thickness): the outer face is a three-facet arc around the bud axis, so neighbouring petals overlap into one
-    # plump bud instead of separate crystal spikes. Each span between stations is its own closed loft in its own tone,
-    # which gives the petal stepped colour bands from the deep base to the pale tip.
-    def ring(dz, r, span, thick):
-        z = base_z + dz
-        out = [math.radians(az_deg + span * k) for k in (-1.0, -0.34, 0.34, 1.0)]
-        inn = [math.radians(az_deg + span * k) for k in (0.34, -0.34)]
-        ri = max(0.002, r - thick)
-        return [(math.cos(a) * r, math.sin(a) * r, z) for a in out] + [(math.cos(a) * ri, math.sin(a) * ri, z) for a in inn]
-
-    rings = [ring(*s) for s in stations]
-    for i, tone in enumerate(tones):
-        pb.add_loft([rings[i], rings[i + 1]], tone)
+# Degrees the light flower's stem and bud lean away from the game camera.
+LF_LEAN_DEG = 15.0
 
 
-def lf_folded_leaf(pb: PartBuilder, base, az_deg, stations, tones):
-    # Broad leaf with a valley fold down the middle: edges ride higher than the midrib, so the two halves catch
-    # the key light differently and the fold line reads at game size. Station = (along, height, half_width, fold, thickness).
+def lf_petal(pb: PartBuilder, az_deg, base_z, stations, back_tones, lining_tone, place):
+    # One separate pointed petal (third pass, 2026-12-12). Station = (dz, radius, half_width): the petal's centre line
+    # sits at `radius` from the bud axis. The back is folded along a midrib that stands out, so its two facets take the
+    # key light differently; the edges curl in toward the axis. The face toward the axis is a separate pale lining, so
+    # the inside of the bud reads lit from within through the mouth and the gaps between petals. Back faces are banded
+    # from the deep base to the pale tip; `place` turns local bud points into the leaning flower.
+    a = math.radians(az_deg)
+    n = Vector((math.cos(a), math.sin(a), 0.0))
+    t = Vector((-math.sin(a), math.cos(a), 0.0))
+    backs, linings = [], []
+    for dz, r, w in stations:
+        c = n * r + Vector((0.0, 0.0, base_z + dz))
+        ridge, curl, thick = w * 0.42, w * 0.38, 0.0035 + w * 0.06
+        left, right = c - t * w - n * curl, c + t * w - n * curl
+        mid = c + n * (ridge - thick)
+        valley = mid - n * thick
+        backs.append([place(left), place(c + n * ridge), place(right), place(mid)])
+        linings.append([place(left), place(mid), place(right), place(valley)])
+    for i, tone in enumerate(back_tones):
+        pb.add_loft([backs[i], backs[i + 1]], tone)
+    pb.add_loft(linings, lining_tone)
+
+
+def lf_rising_leaf(pb: PartBuilder, az_deg, path, tones):
+    # Broad leaf that leaves the stem foot, sweeps up and out, and curls over at the tip. Station = (along, height,
+    # half_width): the cross-section is a shallow channel (edges up, midrib down) built across the local leaf
+    # direction, so the two halves catch the key light differently and the leaf never reads as a flat plate.
     a = math.radians(az_deg)
     d = Vector((math.cos(a), math.sin(a), 0.0))
-    t = Vector((-math.sin(a), math.cos(a), 0.0))
-    origin = Vector(base)
-
-    def ring(along, h, w, fold, thick):
-        c = origin + d * along + Vector((0.0, 0.0, h))
-        up = Vector((0.0, 0.0, 1.0))
-        return [tuple(c - t * w + up * fold), tuple(c + up * 0.004), tuple(c + t * w + up * fold), tuple(c - up * thick)]
-
-    rings = [ring(*s) for s in stations]
+    side = Vector((-math.sin(a), math.cos(a), 0.0))
+    pts = [d * along + Vector((0.0, 0.0, h)) for along, h, _ in path]
+    rings = []
+    for i, (along, h, w) in enumerate(path):
+        tangent = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        up = side.cross(tangent).normalized()
+        if up.z < 0.0:
+            up = -up
+        c = pts[i]
+        fold, thick = w * 0.32, 0.004 + w * 0.05
+        rings.append([tuple(c - side * w + up * fold), tuple(c + up * 0.002), tuple(c + side * w + up * fold), tuple(c - up * thick)])
     for i, tone in enumerate(tones):
         pb.add_loft([rings[i], rings[i + 1]], tone)
 
@@ -2767,62 +2783,66 @@ def lf_lit_stone(pb: PartBuilder, center_xy, rx, ry, height, phase, body, lit):
 
 
 def build_light_flower(pb: PartBuilder):
-    # Plaza light flower (2026-12-12, second pass after "키 낮추고 더 크게. 그리고 이쁘게!"): a fat tulip bud sitting
-    # low on a short stem, two broad folded leaves spread to screen left and right, a few warm-lit stones and moss.
-    # The stem is under a third of the height so the whole reads as a big bud on the ground, not a lamp post.
-    # The game adds the glow at runtime (light-flower.ts); vertex colours stay palette tones.
-    # Camera looks along Blender azimuth -45 degrees, so azimuths 45 and 225 point to screen right and left.
-    bud_z = 0.115
-    # Short, slightly bent stem that ends inside the bud.
-    t031_branch(pb, (0.0, 0.0, -0.01), (0.012, -0.004, 0.07), 0.026, 0.022, PALETTE["pale_gold_dark"], n=6)
-    t031_branch(pb, (0.012, -0.004, 0.07), (0.0, 0.0, bud_z + 0.05), 0.022, 0.018, PALETTE["pale_gold_dark"], n=6)
-    # Two broad folded leaves from the foot of the stem, rising and then dipping at the tip.
-    leaf_tones = (PALETTE["nature_leaf"], PALETTE["nature_leaf_light"], PALETTE["nature_leaf_light"], PALETTE["nature_leaf"])
-    lf_folded_leaf(pb, (0.0, 0.0, 0.03), 222.0, (
-        (0.00, 0.000, 0.010, 0.000, 0.006),
-        (0.08, 0.050, 0.060, 0.022, 0.010),
-        (0.17, 0.072, 0.078, 0.030, 0.010),
-        (0.25, 0.060, 0.052, 0.020, 0.008),
-        (0.32, 0.020, 0.004, 0.000, 0.003),
+    # Plaza light flower (2026-12-12, third pass: "꽃으로 안 읽힌다, 금색 잔처럼 보인다"). A tulip bud of six separate
+    # pointed petals on a short stem, with two broad leaves sweeping up from the foot and a few warm-lit stones.
+    # The game camera looks down 35 degrees along Blender azimuth -45 (azimuths 45 and 225 are screen right and left).
+    # Seen from there an upright bud shows its open top and reads as a cup, so stem and bud lean away from the camera:
+    # the lean stays in the view plane (still upright on screen) and turns the bud's side, the tulip silhouette, to us.
+    lean = Matrix.Rotation(math.radians(-LF_LEAN_DEG), 3, Vector((1.0, 1.0, 0.0)).normalized())
+
+    def place(p):
+        return tuple(lean @ Vector(p))
+
+    bud_z = 0.11
+    # Short stem that ends inside the bud.
+    t031_branch(pb, place((0.0, 0.0, -0.01)), place((0.006, -0.004, 0.08)), 0.024, 0.020, PALETTE["pale_gold_dark"], n=6)
+    t031_branch(pb, place((0.006, -0.004, 0.08)), place((0.0, 0.0, bud_z + 0.06)), 0.020, 0.017, PALETTE["pale_gold_dark"], n=6)
+    # Two broad leaves from the stem foot, sweeping up toward screen left and right and curling over at the tip.
+    # The lit upper face is a warm spring green, as if catching the flower's light.
+    leaf_tones = (PALETTE["nature_leaf"], PALETTE["lf_leaf_warm"], PALETTE["lf_leaf_warm"], PALETTE["lf_leaf_warm_light"])
+    lf_rising_leaf(pb, 248.0, (
+        (0.010, 0.012, 0.012),
+        (0.085, 0.060, 0.062),
+        (0.175, 0.112, 0.078),
+        (0.250, 0.138, 0.056),
+        (0.300, 0.118, 0.004),
     ), leaf_tones)
-    lf_folded_leaf(pb, (0.0, 0.0, 0.05), 48.0, (
-        (0.00, 0.000, 0.010, 0.000, 0.006),
-        (0.07, 0.048, 0.056, 0.020, 0.010),
-        (0.15, 0.070, 0.072, 0.028, 0.010),
-        (0.23, 0.056, 0.048, 0.018, 0.008),
-        (0.29, 0.018, 0.004, 0.000, 0.003),
+    lf_rising_leaf(pb, 22.0, (
+        (0.010, 0.012, 0.012),
+        (0.080, 0.054, 0.058),
+        (0.165, 0.100, 0.072),
+        (0.235, 0.124, 0.052),
+        (0.280, 0.106, 0.004),
     ), leaf_tones)
-    # The bright heart, seen from above through the narrow mouth of the bud.
-    gem(pb, 0.078, 0.22, (0.0, 0.0, bud_z + 0.20), PALETTE["gold_light"], n=5, phase=0.3)
-    # Inner petals: warm gold, cupped around the heart and seen through the mouth and the gaps between outer petals.
+    # Inner petals: three narrower, paler petals between the outer ones, tips closing toward the axis.
     inner = (
-        (0.000, 0.022, 30.0, 0.006),
-        (0.080, 0.104, 46.0, 0.018),
-        (0.180, 0.130, 46.0, 0.016),
-        (0.300, 0.080, 3.0, 0.004),
+        (0.000, 0.020, 0.020),
+        (0.080, 0.100, 0.064),
+        (0.180, 0.118, 0.064),
+        (0.270, 0.080, 0.038),
+        (0.340, 0.036, 0.003),
     )
-    inner_tones = (PALETTE["amber"], PALETTE["amber_light"], PALETTE["gold"])
+    inner_tones = (PALETTE["amber"], PALETTE["amber_light"], PALETTE["gold"], PALETTE["gold"])
     for az in (15.0, 135.0, 255.0):
-        lf_tulip_petal(pb, az, bud_z, inner, inner_tones)
-    # Outer petals: deep amber at the base to pale cream gold at the tip. Widest low down, then closing in toward the
-    # mouth like a tulip, so from the high game camera the amber backs fill the shape and the mouth stays small.
-    # One faces the camera; together they cover most of the bud, leaving narrow gaps for the inner petals.
+        lf_petal(pb, az, bud_z, inner, inner_tones, PALETTE["gold_light"], place)
+    # Outer petals: wider, one band deeper than their neighbours, standing apart so a gap shows on either side,
+    # tips flaring out a little. From above the six tips make a star; from the side a tulip.
     outer = (
-        (0.000, 0.030, 30.0, 0.006),
-        (0.070, 0.135, 42.0, 0.022),
-        (0.150, 0.182, 45.0, 0.020),
-        (0.230, 0.170, 34.0, 0.016),
-        (0.305, 0.168, 3.0, 0.004),
+        (0.000, 0.028, 0.024),
+        (0.075, 0.144, 0.080),
+        (0.165, 0.174, 0.078),
+        (0.245, 0.168, 0.048),
+        (0.310, 0.200, 0.003),
     )
-    outer_tones = (PALETTE["amber_dark"], PALETTE["amber"], PALETTE["amber_light"], PALETTE["pale_gold_light"])
+    outer_tones = (PALETTE["amber_dark"], PALETTE["amber"], PALETTE["amber_light"], PALETTE["gold"])
     for az in (-45.0, 75.0, 195.0):
-        lf_tulip_petal(pb, az, bud_z, outer, outer_tones)
+        lf_petal(pb, az, bud_z, outer, outer_tones, PALETTE["gold"], place)
     # Warm-lit stones and two moss cushions at the foot.
-    lf_lit_stone(pb, (0.15, -0.13), 0.062, 0.050, 0.050, 0.2, PALETTE["nature_stone_dark"], PALETTE["pale_gold_dark"])
-    lf_lit_stone(pb, (-0.17, 0.12), 0.050, 0.042, 0.040, 1.1, PALETTE["nature_stone_dark"], PALETTE["bronze_light"])
-    lf_lit_stone(pb, (-0.06, -0.19), 0.036, 0.030, 0.028, 2.3, PALETTE["nature_stone"], PALETTE["pale_gold_dark"])
-    t031_pebble(pb, (0.185, 0.06), 0.060, 0.044, 0.022, ((0, 1.0), (75, 0.9), (150, 1.0), (220, 0.85), (295, 1.0)), PALETTE["nature_leaf_dark"], top_tilt_xy=(0.1, 0.05))
-    t031_pebble(pb, (-0.11, -0.04), 0.048, 0.040, 0.018, ((10, 1.0), (100, 0.9), (190, 1.0), (280, 0.9)), PALETTE["nature_leaf"], top_tilt_xy=(-0.1, 0.0))
+    lf_lit_stone(pb, (0.16, -0.14), 0.062, 0.050, 0.050, 0.2, PALETTE["nature_stone_dark"], PALETTE["pale_gold_dark"])
+    lf_lit_stone(pb, (-0.215, 0.12), 0.050, 0.042, 0.040, 1.1, PALETTE["nature_stone_dark"], PALETTE["bronze_light"])
+    lf_lit_stone(pb, (-0.04, -0.20), 0.036, 0.030, 0.028, 2.3, PALETTE["nature_stone"], PALETTE["pale_gold_dark"])
+    t031_pebble(pb, (0.235, 0.05), 0.060, 0.044, 0.022, ((0, 1.0), (75, 0.9), (150, 1.0), (220, 0.85), (295, 1.0)), PALETTE["nature_leaf_dark"], top_tilt_xy=(0.1, 0.05))
+    t031_pebble(pb, (-0.12, -0.06), 0.048, 0.040, 0.018, ((10, 1.0), (100, 0.9), (190, 1.0), (280, 0.9)), PALETTE["nature_leaf"], top_tilt_xy=(-0.1, 0.0))
 
 
 def build_flower_bed(pb: PartBuilder):
