@@ -2,11 +2,11 @@
 
 ## 2026-12-12 광장 빛의 꽃 (`light-flower`, `art/plaza-light-flower`)
 
-- 제작: Claude(graphic-designer). 사람 지시(2026-12-12) "작은 나무 보다는 빛의 꽃을 세워줘"와 함께 받은 참고 그림(어두운 돌밭의 금빛 튤립 봉오리)을 보고 형태만 따랐다. 참고 그림은 저장소에 넣지 않았다. AI 3D·이미지 생성 모델은 쓰지 않았다.
-- 소스: `build_environment.py`의 `build_light_flower`, 실행 `run_light_flower.py`(Blender `5.2.3 LTS`, 부분 빌드). 줄기 두 마디, 잎 두 장(화면 좌우), 반쯤 벌어진 꽃잎 다섯 장(하나는 카메라 쪽), 안쪽 금빛 심, 발치 돌 둘.
-- 계약: 치수 `0.36 × 0.36 × 0.72 m`, 충돌 원 반지름 `0.12`, 삼각형 `224 / 500`, Draco GLB `6,452 / 30,720 bytes`, 재질 `AbraxasEnvMat` 하나. 팔레트는 기존 색만 썼다(`amber`, `amber_light`, `gold_light`, `pale_gold_dark`, `nature_leaf_light`, `nature_stone`, `nature_stone_dark`).
-- 빛은 GLB가 아니라 런타임(`client/src/scenes/light-flower.ts`)이 만든다. 정점 색을 발광으로 더하고, 빛무리 카드·바닥의 따뜻한 물듦·떠오르는 알갱이를 셰이더로 그린다. 새 텍스처와 실제 광원은 없다.
-- 같이 갱신: GLB, `asset-metadata.json`의 `light-flower` 항목, 프리뷰 `assets/source/previews/environment/light-flower.png`, AO 진단 PNG. 갱신하지 않음: `environment_kit.blend`, `preview-kit-overview.png`, `preview-zone-entrance-plaza.png`.
+- 제작: Claude(graphic-designer). 사람 지시(2026-12-12) "작은 나무 보다는 빛의 꽃을 세워줘"와 함께 받은 참고 그림(어두운 돌밭의 금빛 튤립 봉오리)을 보고 형태만 따랐다. 첫 결과(0.72 m, 가는 줄기)가 가로등처럼 읽혀 사람 지시 "키 낮추고 더 크게. 그리고 이쁘게!"로 다시 만들었다. 참고 그림은 저장소에 넣지 않았다. AI 3D·이미지 생성 모델은 쓰지 않았다.
+- 소스: `build_environment.py`의 `build_light_flower`와 도우미 `lf_tulip_petal`·`lf_folded_leaf`·`lf_lit_stone`, 실행 `run_light_flower.py`(Blender `5.2.3 LTS`, 부분 빌드). 짧은 줄기 두 마디(전체 높이의 약 30%), 가운데가 접힌 넓은 잎 두 장(화면 좌우), 봉오리 둘레를 나눈 겉꽃잎 셋(하나는 카메라 쪽)과 그 사이 속꽃잎 셋, 안쪽 금빛 심, 윗면이 금빛을 받는 돌 셋, 이끼 둘. 꽃잎은 높이 구간마다 색을 나눴다(겉 `amber_dark`→`amber`→`amber_light`→`pale_gold_light`, 속 `amber`→`amber_light`→`gold`).
+- 계약: 치수 `0.60 × 0.54 × 0.48 m`, 충돌 원 반지름 `0.22`, 삼각형 `724 / 900`, Draco GLB `15,588 / 40,960 bytes`, 재질 `AbraxasEnvMat` 하나. 예산은 첫 결과의 `500 tri / 30 KiB`에서 올렸다. 팔레트는 기존 색만 썼다.
+- 빛은 GLB가 아니라 런타임(`client/src/scenes/light-flower.ts`)이 만든다. 따뜻한 정점 색을 발광으로 더하고 그 조각만 AgX 톤 매핑을 건너뛰어 호박색이 탁해지지 않게 했다. 봉오리 뒤 빛무리 카드, 바닥의 따뜻한 물듦, 떠오르는 크림색 별 모양 알갱이를 셰이더로 그린다. 새 텍스처와 실제 광원은 없다.
+- 같이 갱신: GLB, `asset-metadata.json`의 `light-flower` 항목과 summary, 프리뷰 `assets/source/previews/environment/light-flower.png`. AO 진단 PNG는 내용이 같아 바뀌지 않았다. 갱신하지 않음: `environment_kit.blend`, `preview-kit-overview.png`, `preview-zone-entrance-plaza.png`.
 - 게임 화면 전후: `docs/reviews/2026-12-12-light-flower/`.
 
 ## 2026-12-05 T028-A 성소 소품 (`art/astral-props`)

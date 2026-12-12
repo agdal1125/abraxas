@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 45,
-    "totalTriangles": 43893,
-    "totalBytes": 546588,
-    "totalKiB": 533.78
+    "totalTriangles": 44393,
+    "totalBytes": 555724,
+    "totalKiB": 542.7
   },
   "assets": {
     "entrance-house": {
@@ -7199,19 +7199,19 @@
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.12
+          "radius": 0.22
         }
       ],
-      "triangles": 224,
-      "bytes": 6452,
-      "maxTriangles": 500,
-      "maxBytes": 30720,
+      "triangles": 724,
+      "bytes": 15588,
+      "maxTriangles": 900,
+      "maxBytes": 40960,
       "bounds": {
-        "width": 0.36,
-        "depth": 0.36,
-        "height": 0.72,
+        "width": 0.6,
+        "depth": 0.54,
+        "height": 0.48,
         "minY": 0.0,
-        "maxY": 0.72
+        "maxY": 0.48
       },
       "materials": 1,
       "vertexColorAttribute": "COLOR_0",
@@ -7221,6 +7221,36 @@
       "preview": "assets/source/previews/environment/light-flower.png",
       "revisionAuthor": "Claude (plaza light flower, 2026-12-12)",
       "colorVerification": {
+        "nature_leaf_dark": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
+          "measuredSrgb255": [
+            47.0,
+            111.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.159,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
+          "measuredSrgb255": [
+            63.0,
+            142.0,
+            148.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.2705,
+            0.2961
+          ],
+          "maxDiff255": 0.0
+        },
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
           "measuredHex": "#5E5A82",
@@ -7266,6 +7296,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
+          "measuredSrgb255": [
+            212.0,
+            178.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.6584,
+            0.4452,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
         "pale_gold_dark": {
           "paletteHex": "#D9BE84",
           "measuredHex": "#D9BE84",
@@ -7278,6 +7323,36 @@
             0.6939,
             0.5149,
             0.2307
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber_dark": {
+          "paletteHex": "#E0862E",
+          "measuredHex": "#E0862E",
+          "measuredSrgb255": [
+            224.0,
+            134.0,
+            46.0
+          ],
+          "measuredLinear": [
+            0.7454,
+            0.2384,
+            0.0273
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
           ],
           "maxDiff255": 0.0
         },
@@ -7308,6 +7383,21 @@
             1.0,
             0.6445,
             0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         },

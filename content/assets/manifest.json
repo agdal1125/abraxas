@@ -45,7 +45,7 @@
           "type": "circle",
           "x": 0,
           "z": 0,
-          "radius": 0.2
+          "radius": 0.22
         }
       ]
     },
@@ -358,7 +358,7 @@
           "type": "circle",
           "x": 0,
           "z": 0,
-          "radius": 0.2
+          "radius": 0.22
         }
       ]
     },
@@ -454,7 +454,7 @@
           "type": "circle",
           "x": 0,
           "z": 0,
-          "radius": 0.12
+          "radius": 0.22
         }
       ]
     },
