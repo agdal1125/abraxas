@@ -54,6 +54,7 @@ Little Sprite: Thanks for telling me. I'll come when it starts.
 -> END
 
 === lumi_notice_second_a ===
+# portrait:little-b
 Little Sprite: News of the Night! I'll remember.
 -> END
 

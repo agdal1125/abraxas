@@ -54,6 +54,7 @@
 -> END
 
 === lumi_notice_second_a ===
+# portrait:little-b
 작은 정령: 성좌의 밤 소식이구나. 잘 들었어.
 -> END
 

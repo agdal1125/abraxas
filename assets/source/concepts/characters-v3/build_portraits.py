@@ -25,7 +25,7 @@ QUALITY = 86
 PORTRAIT_BUDGET_BYTES = 200_000
 
 # Speakers in the dialogue. The player has no portrait: the window shows who you are talking to.
-SPEAKERS = ("sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a")
+SPEAKERS = ("sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b")
 
 # Framing per figure, as fractions of the front figure's height: `side` is the square's side, `top` how far above the
 # figure's top the square starts (negative = below, cropping antlers or a hat so the face fills the frame), `dx` a
@@ -39,6 +39,7 @@ FRAME: dict[str, dict[str, float]] = {
     "shore": {"top": -0.24},
     "tors": {"side": 0.76, "top": 0.0},
     "little-a": {"side": 0.92, "top": 0.02},
+    "little-b": {"side": 0.72, "top": 0.03},
 }
 
 

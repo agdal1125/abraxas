@@ -6,20 +6,25 @@ import type { UI } from "../content";
  * (assets/source/concepts/characters-v3/build_portraits.py). One neutral picture per speaker: no expressions, so a
  * portrait never hints at how a speaker would like you to answer.
  */
-export const PORTRAIT_FILES = ["sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a"] as const;
+export const PORTRAIT_FILES = ["sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b"] as const;
 export type PortraitFile = typeof PORTRAIT_FILES[number];
 
 type SpeakerNames = Pick<UI, "npc" | "questNpc" | "names">;
 
-/** The portrait for the name on the speaker tag, or null for the player, narration and anyone without one. */
-export function portraitFor(name: string, ui: SpeakerNames): PortraitFile | null {
+/**
+ * The portrait for the name on the speaker tag, or null for the player, narration and anyone without one.
+ * Two little sprites share the tag "Little Sprite"; a line spoken by the second carries the ink tag `# portrait:little-b`
+ * (passed as `variant`), which swaps the first one's picture. The visible name stays the same.
+ */
+export function portraitFor(name: string, ui: SpeakerNames, variant?: string): PortraitFile | null {
   const byName: Record<string, PortraitFile> = {
     [ui.npc.lumi]: "sola", [ui.npc.moka]: "pomu", [ui.npc.echo]: "selen", [ui.npc.or]: "tors",
     [ui.questNpc.s1j2]: "garland", [ui.questNpc.v1j2]: "hearth", [ui.questNpc.t1p2]: "archive", [ui.questNpc.s2j2]: "anvil",
     [ui.names.postman]: "wisp", [ui.names.demi]: "demi", [ui.names.dogUnknown]: "demi",
     [ui.names.shoreSprite]: "shore", [ui.names.littleSprite]: "little-a",
   };
-  return Object.hasOwn(byName, name) ? byName[name]! : null;
+  const file = Object.hasOwn(byName, name) ? byName[name]! : null;
+  return file === "little-a" && variant === "little-b" ? "little-b" : file;
 }
 
 // The guardian of each episode and the spirit whose errand runs in it.
