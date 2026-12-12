@@ -446,6 +446,18 @@
         }
       ]
     },
+    "light-flower": {
+      "path": "assets/abraxas/environment/light-flower.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0,
+          "z": 0,
+          "radius": 0.12
+        }
+      ]
+    },
     "rock-small": {
       "path": "assets/abraxas/environment/rock-small.glb",
       "scale": 1,

@@ -6,10 +6,10 @@
   "phase1Only": false,
   "buildTerrain": false,
   "summary": {
-    "assetCount": 44,
-    "totalTriangles": 43669,
-    "totalBytes": 540136,
-    "totalKiB": 527.48
+    "assetCount": 45,
+    "totalTriangles": 43893,
+    "totalBytes": 546588,
+    "totalKiB": 533.78
   },
   "assets": {
     "entrance-house": {
@@ -7186,6 +7186,143 @@
             0.9216,
             0.7991,
             0.5149
+          ],
+          "maxDiff255": 0.0
+        }
+      }
+    },
+    "light-flower": {
+      "path": "assets/abraxas/environment/light-flower.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.12
+        }
+      ],
+      "triangles": 224,
+      "bytes": 6452,
+      "maxTriangles": 500,
+      "maxBytes": 30720,
+      "bounds": {
+        "width": 0.36,
+        "depth": 0.36,
+        "height": 0.72,
+        "minY": 0.0,
+        "maxY": 0.72
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/light-flower.png",
+      "revisionAuthor": "Claude (plaza light flower, 2026-12-12)",
+      "colorVerification": {
+        "nature_stone_dark": {
+          "paletteHex": "#5E5A82",
+          "measuredHex": "#5E5A82",
+          "measuredSrgb255": [
+            94.0,
+            90.0,
+            130.0
+          ],
+          "measuredLinear": [
+            0.1119,
+            0.1022,
+            0.2232
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf_light": {
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
+          "measuredSrgb255": [
+            103.0,
+            185.0,
+            180.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.4851,
+            0.4564
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_stone": {
+          "paletteHex": "#8A86AE",
+          "measuredHex": "#8A86AE",
+          "measuredSrgb255": [
+            138.0,
+            134.0,
+            174.0
+          ],
+          "measuredLinear": [
+            0.2542,
+            0.2384,
+            0.4233
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_dark": {
+          "paletteHex": "#D9BE84",
+          "measuredHex": "#D9BE84",
+          "measuredSrgb255": [
+            217.0,
+            190.0,
+            132.0
+          ],
+          "measuredLinear": [
+            0.6939,
+            0.5149,
+            0.2307
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber": {
+          "paletteHex": "#FFB020",
+          "measuredHex": "#FFB020",
+          "measuredSrgb255": [
+            255.0,
+            176.0,
+            32.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.4342,
+            0.0144
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber_light": {
+          "paletteHex": "#FFD27A",
+          "measuredHex": "#FFD27A",
+          "measuredSrgb255": [
+            255.0,
+            210.0,
+            122.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.6445,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }

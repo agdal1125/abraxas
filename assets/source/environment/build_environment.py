@@ -313,6 +313,13 @@ ASSET_SPECS = {
         "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.22}],
         "concept_sheet": "nature-foliage.png",
     },
+    "light-flower": {
+        "dims": (0.36, 0.36, 0.72),
+        "max_tri": 500,
+        "max_kib": 30,
+        "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.12}],
+        "concept_sheet": "nature-foliage.png",
+    },
     "flower-bed": {
         "dims": (0.70, 0.50, 0.25),
         "max_tri": 600,
@@ -2714,6 +2721,31 @@ def build_bush_spread(pb: PartBuilder):
     gem(pb, 0.034, 0.074, (-0.13, -0.04, 0.285), PALETTE["pale_gold_light"], phase=0.52)
 
 
+def build_light_flower(pb: PartBuilder):
+    # Plaza light flower (2026-12-12): one stem, two leaves, a half-open five-petal tulip bud around a glowing core.
+    # The bud is a third of the height so it still reads as a flower, not a lamp post, at 844x390.
+    # The game adds the glow at runtime (light-flower.ts); vertex colours stay plain palette tones.
+    stem = PALETTE["pale_gold_dark"]
+    leaf = PALETTE["nature_leaf_light"]
+    # Gently bent stem in two faceted segments; the second ends inside the bud.
+    t031_branch(pb, (0.0, 0.0, -0.01), (0.014, 0.005, 0.17), 0.022, 0.017, stem, n=6)
+    t031_branch(pb, (0.014, 0.005, 0.17), (0.0, 0.0, 0.34), 0.017, 0.014, stem, n=6)
+    # Two broad leaves pointing to screen left and right (camera looks along Blender azimuth -45 degrees).
+    t031_lotus_petal(pb, (0.012, 0.005, 0.07), math.radians(225.0), math.radians(20.0), 0.28, 0.13, 0.028, 0.7, leaf)
+    t031_lotus_petal(pb, (0.014, 0.005, 0.15), math.radians(45.0), math.radians(26.0), 0.24, 0.115, 0.026, 0.7, leaf)
+    # Glowing core seen between the petals.
+    gem(pb, 0.062, 0.22, (0.0, 0.0, 0.45), PALETTE["gold_light"], n=5, phase=0.3)
+    # Five cupped petals, one facing the camera; tips curl inward so the bud reads half open.
+    for k in range(5):
+        az = math.radians(-45.0 + k * 72.0)
+        origin = (math.cos(az) * 0.016, math.sin(az) * 0.016, 0.33)
+        tone = PALETTE["amber"] if k % 2 == 0 else PALETTE["amber_light"]
+        t031_lotus_petal(pb, origin, az, math.radians(52.0), 0.26, 0.15, 0.036, 0.9, tone)
+    # Two small stones at the foot, as in the reference.
+    t031_pebble(pb, (0.085, -0.065), 0.058, 0.046, 0.038, ((0, 1.0), (70, 0.9), (150, 1.05), (220, 0.85), (300, 1.0)), PALETTE["nature_stone_dark"], top_tilt_xy=(0.2, -0.1))
+    t031_pebble(pb, (-0.080, 0.050), 0.044, 0.036, 0.030, ((20, 1.0), (110, 0.9), (200, 1.0), (290, 0.9)), PALETTE["nature_stone"], top_tilt_xy=(-0.15, 0.1))
+
+
 def build_flower_bed(pb: PartBuilder):
     # Chamfered constellation slate planter (0.70 x 0.50 x 0.25) with recessed indigo soil,
     # gold curb inlays & star studs, uneven crystal leaves, and 6 cupped 5-point star blossoms at 3 heights.
@@ -3511,6 +3543,7 @@ BUILDERS = {
     "bush": build_bush,
     "bush-tall": build_bush_tall,
     "bush-spread": build_bush_spread,
+    "light-flower": build_light_flower,
     "flower-bed": build_flower_bed,
     "grass-tuft": build_grass_tuft,
     "mushroom": build_mushroom,
@@ -4412,6 +4445,8 @@ REVISED_KEYS = {
     "flower-bed", "water-flower", "water-reed",
     "entrance-house", "bakery", "plaza-hall", "library", "lake-pavilion", "festival-stage", "memory-gate", "bridge",
 }
+# Keys made after that revision name their own author.
+KEY_AUTHORS = {"light-flower": "Claude (plaza light flower, 2026-12-12)"}
 
 
 def load_existing_assets(meta_path):
@@ -4493,7 +4528,7 @@ def main():
             "dracoCompressed": True,
             "concept": f"assets/source/concepts/environment/{spec['concept_sheet']}",
             "preview": f"assets/source/previews/environment/{key}.png",
-            "revisionAuthor": REVISION_AUTHOR if key in REVISED_KEYS else existing_assets.get(key, {}).get("revisionAuthor", REVISION_AUTHOR),
+            "revisionAuthor": KEY_AUTHORS.get(key) or (REVISION_AUTHOR if key in REVISED_KEYS else existing_assets.get(key, {}).get("revisionAuthor", REVISION_AUTHOR)),
             "colorVerification": color_verify,
         }
         print(f"[OK] {key:16s} | tri={tri_count:4d}/{spec['max_tri']:4d} | bytes={byte_size:6d}/{spec['max_kib']*1024:6d} | bounds={bounds['width']}x{bounds['depth']}x{bounds['height']}")
