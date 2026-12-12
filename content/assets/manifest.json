@@ -386,8 +386,56 @@
         }
       ]
     },
+    "tree-young-twin": {
+      "path": "assets/abraxas/environment/tree-young-twin.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0,
+          "z": 0,
+          "radius": 0.12
+        }
+      ]
+    },
+    "tree-young-lean": {
+      "path": "assets/abraxas/environment/tree-young-lean.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0,
+          "z": 0,
+          "radius": 0.12
+        }
+      ]
+    },
     "bush": {
       "path": "assets/abraxas/environment/bush.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0,
+          "z": 0,
+          "radius": 0.22
+        }
+      ]
+    },
+    "bush-tall": {
+      "path": "assets/abraxas/environment/bush-tall.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0,
+          "z": 0,
+          "radius": 0.22
+        }
+      ]
+    },
+    "bush-spread": {
+      "path": "assets/abraxas/environment/bush-spread.glb",
       "scale": 1,
       "collision": [
         {

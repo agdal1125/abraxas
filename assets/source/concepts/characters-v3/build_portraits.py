@@ -42,21 +42,33 @@ FRAME: dict[str, dict[str, float]] = {
 }
 
 
+def portrait_override(char_id: str) -> str | None:
+    """Optional portrait-only source (`<char_id>/<char_id>-portrait.{png,jpg,webp}`) that overrides the turnaround sheet."""
+    return find_asset(os.path.join(HERE, char_id), f"{char_id}-portrait")
+
+
 def front_figure(char_id: str, cache: str | None) -> tuple[np.ndarray, np.ndarray, tuple[int, int, int, int]]:
     """Keyed front figure (colour, alpha, box). Keying takes a while, so `cache` keeps it between framing passes."""
-    cached = os.path.join(cache, f"{char_id}.npz") if cache else None
+    override = portrait_override(char_id)
+    cached = os.path.join(cache, f"{char_id}{'-portrait' if override else ''}.npz") if cache else None
     if cached and os.path.exists(cached):
         data = np.load(cached)
         return data["rgb"], data["alpha"], tuple(int(v) for v in data["box"])  # type: ignore[return-value]
-    sheet = find_asset(os.path.join(HERE, char_id), char_id)
+    sheet = override or find_asset(os.path.join(HERE, char_id), char_id)
     if not sheet:
         raise FileNotFoundError(f"Missing turnaround sheet for '{char_id}'")
     raw = np.asarray(Image.open(sheet).convert("RGB")).astype(np.float32)
     rgb, alpha = key_green_screen(raw)
     if char_id in FULL_DESPILL:
         rgb = despill_all(rgb)
-    mask, box = split_figures(alpha, 3)[0]  # leftmost figure is the front view
-    alpha = np.where(mask, alpha, 0.0)
+    if override:
+        ys, xs = np.nonzero(alpha > 0.2)
+        if len(xs) == 0:
+            raise ValueError(f"Portrait override '{override}' keyed to empty alpha")
+        box = (int(xs.min()), int(ys.min()), int(xs.max()), int(ys.max()))
+    else:
+        mask, box = split_figures(alpha, 3)[0]  # leftmost figure is the front view
+        alpha = np.where(mask, alpha, 0.0)
     rgb = bleed(rgb, alpha > 0.75, passes=6)
     if cached:
         os.makedirs(cache, exist_ok=True)
@@ -65,11 +77,15 @@ def front_figure(char_id: str, cache: str | None) -> tuple[np.ndarray, np.ndarra
 
 
 def build_portrait(char_id: str, cache: str | None = None) -> Image.Image:
+    override = portrait_override(char_id)
     rgb, alpha, (x0, y0, x1, y1) = front_figure(char_id, cache)
-    frame = {**DEFAULT_FRAME, **FRAME.get(char_id, {})}
+    if override:
+        frame = {"side": 1.0, "top": 0.0, "dx": 0.0}
+    else:
+        frame = {**DEFAULT_FRAME, **FRAME.get(char_id, {})}
     height = y1 - y0 + 1
     side = round(height * frame["side"])
-    cx = head_centre(alpha, y0, y1) + frame["dx"] * side
+    cx = (x0 + x1) / 2 + frame["dx"] * side if override else head_centre(alpha, y0, y1) + frame["dx"] * side
     left, top = round(cx - side / 2), round(y0 - frame["top"] * height)
 
     # Paste into a transparent square so a frame that reaches past the sheet edge stays empty, not stretched.

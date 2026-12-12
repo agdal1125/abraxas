@@ -209,6 +209,33 @@ for (const { p } of roadside) {
   }
 }
 
+// 5. Variant mixing: assign bush and tree-young variants in a post-pass so positions and colliders stay unchanged while
+// nearby plants of the same species never share the same silhouette.
+const VARIANT_SETS = {
+  bush: ["bush", "bush-tall", "bush-spread"],
+  "tree-young": ["tree-young", "tree-young-twin", "tree-young-lean"],
+};
+const VARIANT_NEAR = 4.5;
+for (const [base, variants] of Object.entries(VARIANT_SETS)) {
+  const assigned = keep.filter(p => variants.includes(p.asset)).map(p => ({ x: p.x, z: p.z, asset: p.asset }));
+  for (const item of placed) {
+    if (item.asset !== base) continue;
+    const near = assigned.filter(q => Math.hypot(q.x - item.x, q.z - item.z) < VARIANT_NEAR);
+    const used = new Set(near.map(q => q.asset));
+    const fresh = variants.filter(v => !used.has(v));
+    let chosen;
+    if (fresh.length) {
+      chosen = pick(fresh);
+    } else {
+      near.sort((a, b) => Math.hypot(a.x - item.x, a.z - item.z) - Math.hypot(b.x - item.x, b.z - item.z));
+      const closest = near[0]?.asset;
+      chosen = pick(variants.filter(v => v !== closest));
+    }
+    item.asset = chosen;
+    assigned.push({ x: item.x, z: item.z, asset: chosen });
+  }
+}
+
 const counts = placed.reduce((acc, p) => ({ ...acc, [p.asset]: (acc[p.asset] ?? 0) + 1 }), {});
 console.log(`planted ${placed.length}:`, counts);
 if (!dry) {

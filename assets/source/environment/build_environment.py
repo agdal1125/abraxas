@@ -278,8 +278,36 @@ ASSET_SPECS = {
         "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.12}],
         "concept_sheet": "nature-foliage.png",
     },
+    "tree-young-twin": {
+        "dims": (0.74, 0.66, 1.06),
+        "max_tri": 1200,
+        "max_kib": 60,
+        "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.12}],
+        "concept_sheet": "nature-foliage.png",
+    },
+    "tree-young-lean": {
+        "dims": (0.58, 0.58, 1.34),
+        "max_tri": 1200,
+        "max_kib": 60,
+        "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.12}],
+        "concept_sheet": "nature-foliage.png",
+    },
     "bush": {
         "dims": (0.60, 0.50, 0.40),
+        "max_tri": 500,
+        "max_kib": 30,
+        "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.22}],
+        "concept_sheet": "nature-foliage.png",
+    },
+    "bush-tall": {
+        "dims": (0.48, 0.44, 0.54),
+        "max_tri": 500,
+        "max_kib": 30,
+        "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.22}],
+        "concept_sheet": "nature-foliage.png",
+    },
+    "bush-spread": {
+        "dims": (0.74, 0.52, 0.30),
         "max_tri": 500,
         "max_kib": 30,
         "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.22}],
@@ -2596,6 +2624,96 @@ def build_bush(pb: PartBuilder):
     gem(pb, 0.032, 0.075, (0.13, 0.08, 0.27), PALETTE["gold"], phase=0.85)
 
 
+def build_tree_young_twin(pb: PartBuilder):
+    # Shorter, wider Y-forked coral sapling: low fork into two unequal branches with 2 broad crowns + 1 low side puff.
+    spine = (
+        (0.000, 0.000, 0.000, 0.082),
+        (0.000, 0.000, 0.065, 0.050),
+        (-0.012, -0.008, 0.28, 0.044),
+        (-0.085, -0.060, 0.58, 0.032),
+        (-0.140, -0.095, 0.82, 0.022),
+    )
+    t031_trunk(
+        pb,
+        spine,
+        ((0, 1, PALETTE["wood_dark"]), (1, 3, PALETTE["nature_wood"]), (3, 4, PALETTE["wood_light"])),
+        n=7,
+        phase=0.45,
+        root_wobble=0.11,
+    )
+    # Strong opposite fork branching right-front to balance the silhouette cleanly around the trunk base.
+    t031_branch(pb, (-0.010, -0.006, 0.27), (0.17, 0.13, 0.64), 0.034, 0.018, PALETTE["nature_wood"], n=6)
+    t031_branch(pb, (0.080, 0.060, 0.45), (0.21, -0.08, 0.52), 0.020, 0.013, PALETTE["wood_light"], n=5)
+
+    coral_band = (PALETTE["coral_leaf_dark"], PALETTE["coral_leaf"], PALETTE["coral_leaf_light"])
+    lav_band = (PALETTE["lavender_leaf_dark"], PALETTE["lavender_leaf"], PALETTE["lavender_leaf_light"])
+
+    # Two wide crowns at distinct heights + one small tucked lavender-coral accent puff.
+    t031_leaf_puff(pb, (-0.15, -0.10, 0.86), 0.210, 0.195, 0.115, 0.145, coral_band, n=7, phase=0.18, wobble=0.14, seed=6.2)
+    t031_leaf_puff(pb, (0.18, 0.14, 0.68), 0.185, 0.175, 0.105, 0.130, coral_band, n=7, phase=0.74, wobble=0.13, seed=7.9)
+    t031_leaf_puff(pb, (0.21, -0.09, 0.54), 0.115, 0.110, 0.075, 0.095, lav_band, n=6, phase=0.50, wobble=0.12, seed=9.1)
+
+    gem(pb, 0.042, 0.095, (-0.15, -0.10, 1.02), PALETTE["pale_gold_light"], phase=0.25)
+
+
+def build_tree_young_lean(pb: PartBuilder):
+    # Taller, slender wind-swept sapling with 4 staggered smaller puffs climbing a gentle S-curve.
+    spine = (
+        (0.000, 0.000, 0.000, 0.072),
+        (0.008, -0.006, 0.070, 0.040),
+        (0.055, -0.035, 0.45, 0.034),
+        (0.015, 0.025, 0.86, 0.027),
+        (-0.045, 0.040, 1.16, 0.018),
+    )
+    t031_trunk(
+        pb,
+        spine,
+        ((0, 1, PALETTE["wood_dark"]), (1, 3, PALETTE["nature_wood"]), (3, 4, PALETTE["wood_light"])),
+        n=7,
+        phase=0.12,
+        root_wobble=0.09,
+    )
+    t031_branch(pb, (0.045, -0.028, 0.54), (0.15, -0.11, 0.72), 0.022, 0.013, PALETTE["nature_wood"], n=5)
+    t031_branch(pb, (0.022, 0.015, 0.78), (-0.14, -0.08, 0.94), 0.021, 0.013, PALETTE["wood_light"], n=5)
+    t031_branch(pb, (0.000, 0.030, 0.95), (0.11, 0.12, 1.08), 0.018, 0.011, PALETTE["wood_light"], n=5)
+
+    coral_band = (PALETTE["coral_leaf_dark"], PALETTE["coral_leaf"], PALETTE["coral_leaf_light"])
+
+    # Four smaller stepped puffs creating a slender, tall silhouette clearly distinct from the 3-orb Y.
+    t031_leaf_puff(pb, (-0.05, 0.04, 1.20), 0.135, 0.130, 0.105, 0.135, coral_band, n=7, phase=0.31, wobble=0.13, seed=2.3)
+    t031_leaf_puff(pb, (0.12, 0.12, 1.07), 0.115, 0.110, 0.085, 0.105, coral_band, n=6, phase=0.82, wobble=0.14, seed=4.4)
+    t031_leaf_puff(pb, (-0.14, -0.08, 0.92), 0.125, 0.120, 0.090, 0.110, coral_band, n=6, phase=0.15, wobble=0.14, seed=5.9)
+    t031_leaf_puff(pb, (0.16, -0.11, 0.72), 0.120, 0.115, 0.080, 0.100, coral_band, n=6, phase=0.58, wobble=0.14, seed=8.2)
+
+    gem(pb, 0.036, 0.085, (-0.05, 0.04, 1.34), PALETTE["pale_gold_light"], phase=0.40)
+    gem(pb, 0.030, 0.072, (0.16, -0.11, 0.83), PALETTE["gold"], phase=1.10)
+
+
+def build_bush_tall(pb: PartBuilder):
+    # Upright narrow twin-peaked shrub (taller and narrower than `bush`): 1 tall teal crown + 1 mid side lobe + 1 low lavender base.
+    teal_band = (PALETTE["nature_leaf_dark"], PALETTE["nature_leaf"], PALETTE["nature_leaf_light"])
+    lav_band = (PALETTE["lavender_leaf_dark"], PALETTE["lavender_leaf"], PALETTE["lavender_leaf_light"])
+
+    t031_bush_cushion(pb, (-0.03, -0.02), 0.18, 0.17, 0.49, teal_band, n=7, phase=0.35, wobble=0.11, seed=6.1)
+    t031_bush_cushion(pb, (0.11, 0.05), 0.14, 0.13, 0.34, teal_band, n=6, phase=0.82, wobble=0.10, seed=7.4)
+    t031_bush_cushion(pb, (-0.09, 0.09), 0.13, 0.12, 0.24, lav_band, n=6, phase=0.15, wobble=0.10, seed=8.8)
+
+    gem(pb, 0.036, 0.082, (-0.03, -0.02, 0.51), PALETTE["pale_gold_light"], phase=0.22)
+    gem(pb, 0.030, 0.070, (0.11, 0.05, 0.36), PALETTE["gold"], phase=0.77)
+
+
+def build_bush_spread(pb: PartBuilder):
+    # Wide, low ground-hugging 3-lobe cluster (wider and flatter than `bush`).
+    teal_band = (PALETTE["nature_leaf_dark"], PALETTE["nature_leaf"], PALETTE["nature_leaf_light"])
+    lav_band = (PALETTE["lavender_leaf_dark"], PALETTE["lavender_leaf"], PALETTE["lavender_leaf_light"])
+
+    t031_bush_cushion(pb, (-0.13, -0.04), 0.24, 0.19, 0.27, teal_band, n=7, phase=0.48, wobble=0.10, seed=3.3)
+    t031_bush_cushion(pb, (0.16, 0.06), 0.21, 0.18, 0.23, lav_band, n=7, phase=0.12, wobble=0.10, seed=4.9)
+    t031_bush_cushion(pb, (0.02, -0.11), 0.18, 0.14, 0.20, teal_band, n=6, phase=0.75, wobble=0.10, seed=6.7)
+
+    gem(pb, 0.034, 0.074, (-0.13, -0.04, 0.285), PALETTE["pale_gold_light"], phase=0.52)
+
+
 def build_flower_bed(pb: PartBuilder):
     # Chamfered constellation slate planter (0.70 x 0.50 x 0.25) with recessed indigo soil,
     # gold curb inlays & star studs, uneven crystal leaves, and 6 cupped 5-point star blossoms at 3 heights.
@@ -3388,7 +3506,11 @@ BUILDERS = {
     "tree-layered": build_tree_layered,
     "tree-slender": build_tree_slender,
     "tree-young": build_tree_young,
+    "tree-young-twin": build_tree_young_twin,
+    "tree-young-lean": build_tree_young_lean,
     "bush": build_bush,
+    "bush-tall": build_bush_tall,
+    "bush-spread": build_bush_spread,
     "flower-bed": build_flower_bed,
     "grass-tuft": build_grass_tuft,
     "mushroom": build_mushroom,
@@ -4285,7 +4407,8 @@ def build_terrain_from_v2_map():
 # so a full rebuild does not claim untouched assets.
 REVISION_AUTHOR = "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)"
 REVISED_KEYS = {
-    "tree-layered", "tree-slender", "tree-young", "bush", "rock-large", "rock-small", "pebbles",
+    "tree-layered", "tree-slender", "tree-young", "tree-young-twin", "tree-young-lean",
+    "bush", "bush-tall", "bush-spread", "rock-large", "rock-small", "pebbles",
     "flower-bed", "water-flower", "water-reed",
     "entrance-house", "bakery", "plaza-hall", "library", "lake-pavilion", "festival-stage", "memory-gate", "bridge",
 }
