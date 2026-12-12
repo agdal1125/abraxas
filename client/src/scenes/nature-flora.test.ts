@@ -34,7 +34,7 @@ it("blends zone biomes by distance, and fades the color shift far from every zon
   const biomes = new BiomeMap({ lake: { x: 0, z: 0 }, smithy: { x: 30, z: 0 } });
   const here: Biome = { tint: [0, 0, 0], flowers: 0, palette: [0, 0, 0, 0], clover: 0, litter: 0, tall: 0, shrub: 0, mushrooms: 0, dry: 0, accent: [0, 0, 0], fern: 0 };
   expect(biomes.at(0, 0, here).dry).toBeLessThan(.05);
-  expect(biomes.at(30, 0, here).dry).toBeGreaterThan(.75);
+  expect(biomes.at(30, 0, here).dry).toBeGreaterThan(.28);
   const lakeTall = biomes.at(0, 0, here).tall;
   expect(lakeTall).toBeGreaterThan(biomes.at(30, 0, here).tall);
   expect(Math.abs(biomes.at(500, 500, here).tint[1]!)).toBeLessThan(1e-6);

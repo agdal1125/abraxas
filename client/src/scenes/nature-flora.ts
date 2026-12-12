@@ -161,14 +161,14 @@ const CLOVER = ["#3f7f86", "#4c8f92", "#6aa7a4", "#55679a"].map(hex);
 const LEAVES = ["#b9ab86", "#9a8bbd", "#cfc6dc", "#b08894"].map(hex);
 const SHRUBS = ["#3d6f7c", "#4a8088", "#5a6aa0", "#6b5f9a"].map(hex);
 const CAPS = ["#e39aa6", "#b7a4ea", "#ead9a0", "#8fd6cf"].map(hex);
-const STRAW = hex("#9a917f");
+const STRAW = hex("#7e7c72");
 // Blades in a deep moss hollow turn dark teal; in the open grass, sage and pale gold-green. With the zone tints this
 // breaks the meadow out of one teal-violet tone.
 const DEEP_BLADE = hex("#335c63");
 const BRIGHT_BLADES = ["#7f9d86", "#97a87c", "#86a49c"].map(hex);
 const PEBBLES = ["#8d89a3", "#a29db3", "#7f8798", "#9b8f8a"].map(hex);
-// Fronds sit between the moss and the zone's accent: blue in the archive's shade, mint by the lake, violet at the gate.
-const FROND = hex("#4b7f86");
+// Fronds sit between the moss and the zone's accent: jade-teal in the archive's shade so they separate from the dark indigo floor.
+const FROND = hex("#56a39a");
 
 const PER_UNIT = 96; // candidate points per square unit; every layer thins this by its own rate
 const GRASS_CAPACITY = 16000;
@@ -289,7 +289,7 @@ export class Meadow {
       const lift = (1 + patchNoise(x, z, .4) * .07 + (variance - .5) * .08) * (1 - .1 * patch.deep + .08 * patch.bright);
       color.copy(base).lerp(DEEP_BLADE, patch.deep * .75).lerp(BRIGHT_BLADES[Math.floor(variance * 2.99)]!, patch.bright * .78);
       color.setRGB(color.r * (1 + biome.tint[0]) * lift, color.g * (1 + biome.tint[1]) * lift, color.b * (1 + biome.tint[2]) * lift);
-      if (dryRoll < biome.dry) color.lerp(STRAW, .55);
+      if (dryRoll < biome.dry) color.lerp(STRAW, .42);
       return color;
     };
     for (let z = b.minZ; z < b.maxZ; z += step) for (let x = b.minX; x < b.maxX; x += step) {
@@ -311,10 +311,10 @@ export class Meadow {
       // Wildflowers: a thin scatter over the whole meadow, thick drifts where the ground shows a flower patch. A third of
       // the blossoms take the zone's accent, so the bakery's drifts read warm and the archive's cool.
       const bloom = Math.max(patch.bloom, Math.max(0, patchNoise(px + 17, pz - 9, .5) * .5 + .5 - .3) / .7 * .6);
-      const verge = pathEdge > VERGE[0] && pathEdge < VERGE[1] && (objects ? objects.factor(px, pz, .45, .7) : 1) > .5;
+      const verge = pathEdge > VERGE[0] && pathEdge < VERGE[1] && (objects ? objects.factor(px, pz, .45, .7) : 1) > .5 && clearOf(px, pz, 1.6);
       const foot = !verge && pathEdge > .3 && near(FOOT) && (objects ? objects.factor(px, pz, .45, .7) : 1) > .5;
       const flowerRate = rate(biome.flowers * (1.4 + 16 * bloom * bloom)) * clutter * clump.bloom
-        + (verge ? rate(15) * (.3 + .7 * smoothstep(-.3, .3, patchNoise(px - 7, pz + 11, .9))) : 0) + (foot ? rate(9) : 0);
+        + (verge ? rate(19) * (.35 + .65 * smoothstep(-.3, .3, patchNoise(px - 7, pz + 11, .9))) : 0) + (foot ? rate(9) : 0);
       if (r[5] < flowerRate) {
         let pick = r[6] * biome.palette.reduce((a, c) => a + c, 0), kind = 0;
         while (kind < 3 && pick > biome.palette[kind]!) { pick -= biome.palette[kind]!; kind++; }
@@ -332,11 +332,11 @@ export class Meadow {
         if (r[6] < nook) this.tall.add(px, y, pz, yaw, .8 + r[7] * .5, rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]).multiplyScalar(1.02));
       }
       // Roadside and wall-foot strips: short tufts, a few pebbles. Low enough that feet on the path stay visible.
-      if ((verge || foot) && r[7] < rate(verge ? 9 : 7)) this.tall.add(px, y, pz, yaw, (verge ? .6 : .75) + r[1] * .35, rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]).multiplyScalar(1.05));
-      if ((verge || foot) && r[4] < rate(2.2) && r[6] > .35) this.pebbles.add(px, y, pz, yaw, .8 + r[0] * .6, rank, color.copy(PEBBLES[Math.floor(r[2] * PEBBLES.length)]!));
+      if ((verge || foot) && r[7] < rate(verge ? 13 : 8)) this.tall.add(px, y, pz, yaw, (verge ? .58 : .72) + r[1] * .32, rank, tinted(TINTS[Math.floor(r[2] * TINTS.length)]!, px, pz, r[3], r[4]).multiplyScalar(1.05));
+      if ((verge || foot) && r[4] < rate(3.6) && r[6] > .28) this.pebbles.add(px, y, pz, yaw, .8 + r[0] * .6, rank, color.copy(PEBBLES[Math.floor(r[2] * PEBBLES.length)]!));
       // Ferns in the shady, damp zones, gathered at clump hearts and wall feet.
       if (biome.fern > 0 && clutter > 0 && r[6] < rate(biome.fern * 3.5) * Math.min(1, clutter) * clump.heart * (foot || near(.9) ? 1.6 : .7) && ground.pathDistance(px, pz) > .45 && clearOf(px, pz, 1.2)) {
-        this.ferns.add(px, y, pz, yaw, 1.15 + r[3] * .7, rank, color.copy(FROND).lerp(accent, .45 + r[4] * .2).multiplyScalar(1.15));
+        this.ferns.add(px, y, pz, yaw, 1.15 + r[3] * .7, rank, color.copy(FROND).lerp(accent, .28 + r[4] * .16).multiplyScalar(1.2));
       }
       if (clutter > 0 && r[1] < rate(biome.shrub * 3.2) * Math.min(1, clutter) * clump.heart && (r[2] < .35 || near(.9)) && ground.pathDistance(px, pz) > .9 && clearOf(px, pz, 1.4)) this.shrubs.add(px, y, pz, yaw, .55 + r[7] * .45, rank, color.copy(SHRUBS[Math.floor(r[6] * SHRUBS.length)]!));
       if (clutter > 0 && r[7] < rate(biome.mushrooms * 1.5) * clutter && (near(.7) || ground.waterDistance(px, pz) < 1.2) && ground.pathDistance(px, pz) > .5 && clearOf(px, pz, 1)) this.mushrooms.add(px, y, pz, yaw, .9 + r[0] * .6, rank, color.copy(CAPS[Math.floor(r[6] * CAPS.length)]!));

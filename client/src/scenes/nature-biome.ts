@@ -27,10 +27,10 @@ function lin(hex: string): [number, number, number] { const c = new THREE.Color(
 // bronze anvil, the teal lake, and the violet gate.
 export const BIOMES: Record<string, Biome> = {
   entrance: { tint: [.05, .04, -.03], flowers: 3.2, palette: [.5, .2, .1, .2], clover: 6, litter: .3, tall: 1.2, shrub: .08, mushrooms: 0, dry: 0, accent: lin("#e9d79a"), fern: .2 },
-  plaza: { tint: [.05, .03, 0], flowers: 2.6, palette: [.3, .5, .2, 0], clover: 3, litter: 1.2, tall: .6, shrub: .04, mushrooms: 0, dry: 0, accent: lin("#e2a3bd"), fern: 0 },
+  plaza: { tint: [.04, .05, .02], flowers: 3.8, palette: [.3, .5, .2, 0], clover: 5, litter: 1.2, tall: .85, shrub: .08, mushrooms: 0, dry: 0, accent: lin("#e2a3bd"), fern: 0 },
   bakery: { tint: [.16, .06, -.1], flowers: 4.5, palette: [.1, .45, 0, .45], clover: 4, litter: .4, tall: .5, shrub: .08, mushrooms: 0, dry: .25, accent: lin("#f2a874"), fern: 0 },
-  library: { tint: [-.07, .05, .1], flowers: 2.6, palette: [.3, 0, .7, 0], clover: 8, litter: 2.6, tall: 1, shrub: .18, mushrooms: .3, dry: 0, accent: lin("#86a6f0"), fern: 2.4 },
-  smithy: { tint: [.1, .06, -.1], flowers: .9, palette: [.1, 0, 0, .9], clover: 2, litter: 3, tall: 1.2, shrub: .1, mushrooms: .05, dry: .8, accent: lin("#d9a65c"), fern: 0 },
+  library: { tint: [-.14, -.08, .02], flowers: 2.6, palette: [.3, 0, .7, 0], clover: 8, litter: 2.6, tall: 1, shrub: .18, mushrooms: .3, dry: 0, accent: lin("#86a6f0"), fern: 2.4 },
+  smithy: { tint: [.07, .03, -.08], flowers: 1.1, palette: [.1, 0, 0, .9], clover: 2.4, litter: 1.8, tall: 1.1, shrub: .1, mushrooms: .05, dry: .32, accent: lin("#d9a65c"), fern: 0 },
   lake: { tint: [-.07, .1, .02], flowers: 2.8, palette: [.5, .1, .4, 0], clover: 7, litter: .4, tall: 2.6, shrub: .26, mushrooms: .18, dry: 0, accent: lin("#8edbb6"), fern: 1.4 },
   gate: { tint: [.05, -.04, .14], flowers: 3, palette: [.4, 0, .6, 0], clover: 5, litter: .6, tall: 1.6, shrub: .12, mushrooms: .1, dry: 0, accent: lin("#b796f2"), fern: 1 },
 };
@@ -208,10 +208,10 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
               vec3 patchKind = groundPatch(p);
               vec3 shifted = mossInput * (1. + zone);
               // Deep moss hollows: darker and greener. Bright open grass: lighter sage with a touch of warmth.
-              shifted *= mix(vec3(1.), vec3(.52, .8, .74), patchKind.x);
-              shifted *= mix(vec3(1.), vec3(1.34, 1.52, 1.1), patchKind.y);
+              shifted *= mix(vec3(1.), vec3(.48, .78, .72), patchKind.x);
+              shifted *= mix(vec3(1.), vec3(1.38, 1.56, 1.12), patchKind.y);
               // Flower drifts: the ground itself takes the zone's accent, under the blossoms that grow there.
-              shifted = mix(shifted, shifted * .55 + accent * .32, patchKind.z * .55);
+              shifted = mix(shifted, shifted * .52 + accent * .35, patchKind.z * .64);
               // Fallen petals: a few soft flecks of the accent, about 16 cm apart, inside the drifts only.
               vec2 fleckCell = floor(p * 6.);
               float fh = fract(sin(dot(fleckCell, vec2(41.3, 289.1))) * 43758.5453);
@@ -219,8 +219,8 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
               float fleck = (1. - smoothstep(.12, .2, length(fract(p * 6.) - fleckAt))) * step(.55, fh) * patchKind.z;
               shifted = mix(shifted, accent * .85, fleck * .7);
               // Worn verge: the moss just past the sand is trodden darker, so the path edge reads as a step, not a line.
-              float verge = smoothstep(1., 1.1, pathD) * (1. - smoothstep(1.25, 2.1, pathD));
-              shifted *= 1. - verge * .15;
+              float verge = smoothstep(1., 1.1, pathD) * (1. - smoothstep(1.25, 2.2, pathD));
+              shifted *= 1. - verge * .22;
               vec3 groundRgb = mix(diffuseColor.rgb, shifted, mossArea);
 
               float pathWave = sin(p.x * .42 + sin(p.y * .31) * 1.4) * cos(p.y * .37 - p.x * .19 + .8);
