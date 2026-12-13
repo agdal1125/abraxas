@@ -46,10 +46,10 @@ it("suppresses the discovery cue during a choice and for four seconds after it",
   const clock = vi.spyOn(performance, "now").mockReturnValue(0);
   onTestFinished(() => { setMeasureQuiet(false); clock.mockRestore(); });
   setMeasureQuiet(true);
-  showDiscovery(overlay, "well", 1);
+  showDiscovery(overlay, "well");
   setMeasureQuiet(false);
   clock.mockReturnValue(3999);
-  showDiscovery(overlay, "well", 1);
+  showDiscovery(overlay, "well");
   expect(overlay.prepend).not.toHaveBeenCalled();
 });
 

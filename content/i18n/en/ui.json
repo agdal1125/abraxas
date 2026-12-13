@@ -12,8 +12,8 @@
   "discoveries": {
     "title": "Field notes",
     "found": "Added to your notes · {name}",
-    "count": "Sights discovered {n} / {total}",
-    "empty": "Look closer at something to keep your first impression here.",
+    "count": "Sights found: {n}",
+    "empty": "When you look closely at something, your first impression stays here.",
     "ending": {
       "none": "The star-sand path you walked with Demi stays with you.",
       "few": "You remember pausing by the {first}.",

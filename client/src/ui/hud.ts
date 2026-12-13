@@ -1,16 +1,16 @@
 import "./hud.css";
 import { translations } from "../content";
-import { sightCount, type Discoveries } from "../core/discoveries";
+import type { Discoveries } from "../core/discoveries";
 import { measureQuiet } from "./sfx";
 
-export function showDiscovery(overlay: HTMLElement, text: string, flora: number): void {
+export function showDiscovery(overlay: HTMLElement, text: string): void {
   if (measureQuiet()) return;
   const tag = document.createElement("div");
   tag.className = "discovery-note";
   tag.setAttribute("role", "status");
   const stars = document.createElement("span");
   stars.setAttribute("aria-hidden", "true");
-  for (let i = 0; i < (flora >= 1 ? 3 : flora >= .8 ? 2 : 1); i++) stars.append(document.createElement("i"));
+  stars.append(document.createElement("i"));
   tag.append(stars, text);
   overlay.prepend(tag);
 }
@@ -39,7 +39,7 @@ export function discoveryButton(language: () => string, book: () => Discoveries,
     dialog.setAttribute("aria-labelledby", heading.id);
     const count = document.createElement("span");
     count.id = "discovery-count";
-    count.textContent = copy.count.replace("{n}", String(entries.length)).replace("{total}", String(sightCount));
+    count.textContent = copy.count.replace("{n}", String(entries.length));
     dialog.setAttribute("aria-describedby", count.id);
     const close = document.createElement("button");
     close.textContent = hud.close;

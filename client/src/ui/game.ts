@@ -502,8 +502,10 @@ export class Game {
   private showWorld(available: string[]): void {
     if (!this.notesButton) {
       this.notesButton = discoveryButton(() => this.state.lang, () => this.discoveries, reading => {
-        this.controls.setActive(!reading, this.state.lang);
-        this.village.setEnabled(!reading);
+        // A panel can open while the notebook is up; closing it must not wake the world underneath.
+        const active = !reading && this.exploring;
+        this.controls.setActive(active, this.state.lang);
+        this.village.setEnabled(active);
       });
       this.mapButton.after(this.notesButton);
     }
@@ -519,7 +521,7 @@ export class Game {
         const panel = this.overlay.querySelector<HTMLElement>(".continue");
         if (panel && found) {
           const copy = this.ui.discoveries;
-          showDiscovery(this.overlay, copy.found.replace("{name}", copy.names[found]), this.village.examineFlora);
+          showDiscovery(this.overlay, copy.found.replace("{name}", copy.names[found]));
         }
         panel?.focus();
       }

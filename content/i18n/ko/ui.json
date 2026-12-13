@@ -12,7 +12,7 @@
   "discoveries": {
     "title": "발견 수첩",
     "found": "수첩에 담았어요 · {name}",
-    "count": "발견한 풍경 {n} / {total}",
+    "count": "발견한 풍경 {n}",
     "empty": "물건을 살펴보면 여기에 첫인상이 남아요.",
     "ending": {
       "none": "데미와 나란히 걸었던 별모래 길이 마음에 남아요.",

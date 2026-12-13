@@ -644,7 +644,6 @@ export class Village {
     if (actor) return actor;
     return nearest(pos, propTargets(prop => !this.activeTargets(prop.id) || this.available.has(prop.id)), NEARBY_RANGE, previous);
   }
-  get examineFlora(): number { return QUALITY_STEPS[this.qualityStep]!.flora; }
   interactNearby(): void {
     if (!this.enabled || !this.ready || this.portrait || this.talking) return;
     this.retryResidentLoading();
