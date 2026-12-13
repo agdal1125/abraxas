@@ -37,6 +37,7 @@ describe("articulated paintings", () => {
         const i = frame % 8, t = frame * .084;
         rig.pose(Math.min(i, 8 - i), i > 4, t, frame * 2.43, sprite.walk ? 1 : 0, 1,
           frame % 13 > 6 ? 1 : -1, frame % 17 > 8 ? .75 : -.75, false);
+        if (rig.gait) rig.plant(frame * 2.43, i * Math.PI / 4, 1, .062 * Math.abs(Math.sin(t)));
         for (let n = 0; n < index.length; n += 3) {
           const a = index[n]!, b = index[n + 1]!, c = index[n + 2]!;
           const cross = (p.getX(b) - p.getX(a)) * (y(c) - y(a)) - (p.getX(c) - p.getX(a)) * (y(b) - y(a));
@@ -45,6 +46,47 @@ describe("articulated paintings", () => {
       }
       expect.soft(least, key).toBeGreaterThan(0);
     }
+  });
+
+  it.each(["char-a", "char-b", "char-c", "char-d"])("alternates the support foot through all eight views of %s", key => {
+    const sprite = SPRITES[key]!;
+    const plane = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height, 16, 16).translate(0, sprite.height * .5, 0);
+    const rig = new FigureRig(key, plane, 0);
+    const p = plane.getAttribute("position");
+    for (let i = 0; i < 8; i++) {
+      const step = (stride: number) => {
+        rig.pose(Math.min(i, 8 - i), i > 4, .2, stride, 1, 0, 0, 0, false);
+        rig.plant(stride, i * Math.PI / 4, 1, .025);
+        return Array.from({ length: 17 }, (_, x) => p.getY(p.count - 17 + x) + .025);
+      };
+      const a = step(.5 * Math.PI), b = step(1.5 * Math.PI);
+      expect(Math.min(...a)).toBeCloseTo(0, 5);
+      expect(Math.min(...b)).toBeCloseTo(0, 5);
+      expect(Math.max(...a)).toBeCloseTo(rig.gait!.rise, 5);
+      expect(Math.max(...b)).toBeCloseTo(rig.gait!.rise, 5);
+      expect(a.every((y, j) => Math.min(y, b[j]!) < .0001)).toBe(true);
+    }
+  });
+
+  it.each(["char-a", "char-b", "char-c", "char-d"])("keeps the planted foot intact even at the edge of the painted view for %s", key => {
+    const sprite = SPRITES[key]!;
+    const mesh = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height, 16, 16).translate(0, sprite.height * .5, 0);
+    const rig = new FigureRig(key, mesh, 0);
+    const p = mesh.getAttribute("position"), tri = mesh.index!.array;
+    const projected = (i: number) => p.getY(i) - Math.tan(35 * Math.PI / 180) * p.getZ(i);
+    const area = sprite.height ** 2 * sprite.aspect / 256;
+    let least = Infinity;
+    for (let i = 0; i < 8; i++) for (const turn of [-.49, 0, .49]) for (let phase = 0; phase < 24; phase++) {
+      const stride = phase * Math.PI / 12;
+      rig.pose(Math.min(i, 8 - i), i > 4, .9, stride, 1, 0, 0, turn, false);
+      rig.plant(stride, i * Math.PI / 4 + turn, 1, .02 * Math.sin(stride) ** 2);
+      for (let n = 0; n < tri.length; n += 3) {
+        const a = tri[n]!, b = tri[n + 1]!, c = tri[n + 2]!;
+        const cross = (p.getX(b) - p.getX(a)) * (projected(c) - projected(a)) - (p.getX(c) - p.getX(a)) * (projected(b) - projected(a));
+        least = Math.min(least, cross / area);
+      }
+    }
+    expect(least).toBeGreaterThan(.15);
   });
 
   it("synchronizes both feet with distance, even when the render rate changes", () => {

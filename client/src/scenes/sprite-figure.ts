@@ -219,13 +219,12 @@ export class SpriteFigure {
     else if (turned && this.placed) this.sinceView = 0;
     this.placed = true;
 
-    // The painting is never squeezed sideways: the card lifts, tilts about its feet, and breathes a little in height.
-    // A figure painted mid-step walks through those frames (a foot down as the card touches the ground); one with only
-    // its standing pose rocks from side to side instead.
+    // The child and dog have a painted walk cycle. The four guests step
+    // with the joints of the relief, using a stride fitted to each body.
     const t = this.time, mesh = this.mesh, walking = this.state === "walk";
     if (walking !== this.wasWalking) { this.jolt = 1; this.wasWalking = walking; }
     this.jolt *= Math.exp(-12 * dt);
-    const stepLength = this.key === "demi" ? FOOT_SPACING / 1.2 : FOOT_SPACING;
+    const stepLength = this.rig.gait?.stride ?? (this.key === "demi" ? FOOT_SPACING / 1.2 : FOOT_SPACING);
     const delta = this.travel === undefined ? dt * 11 * this.pace : Math.PI * this.travel / stepLength;
     this.stride = walking ? (this.stride + delta) % (Math.PI * 2) : 0;
     this.travel = undefined;
@@ -253,7 +252,8 @@ export class SpriteFigure {
       const step = Math.sin(stride) ** 2;
       if (walking) {
         // Up at the passing frames, down at the contact frames, rocking once per two steps.
-        lift += step * (stepping ? BOUNCE * this.height : .03); sway = Math.sin(stride) * WADDLE;
+        lift += step * (stepping ? BOUNCE * this.height : (this.rig.gait?.rise ?? .06) * .5);
+        sway = Math.sin(stride) * WADDLE;
         if (stepping) breath = 1 + (step - .5) * .03;
       } else {
         // A high, measured breath for Sola, a spring for Pomu, a curious tilt for Selen and weight for Tors.
@@ -280,6 +280,7 @@ export class SpriteFigure {
     }
     const turn = THREE.MathUtils.clamp(angleBetween(this.viewFacing, facing), -.75, .75);
     this.rig.pose(view, mirrored, t, stride, this.gait, this.talkAmount, this.attentionNow, turn, still, seated);
+    if (walking && !still) this.rig.plant(stride, relative, this.gait, lift);
     mesh.position.y = still ? 0 : lift + this.hop;
     mesh.rotation.z = still ? 0 : sway + lean + this.tilt;
     mesh.scale.set(CARD_NARROW, breath, 1);

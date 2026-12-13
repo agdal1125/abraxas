@@ -23,6 +23,16 @@ const RIG: Record<string, Joint> = {
   "resident-villager-b": { neck: .28, head: .56, profile: .15, mass: 1.18 },
   "resident-postman": { neck: .38, head: .63, profile: .12, mass: .82 },
 };
+// Foot lines are measured on the five painted views. The knee limits how
+// far up the leg the stride can move. Nothing above it follows the hoof.
+type Gait = { knee: number; stride: number; reach: number; rise: number; split: readonly number[] };
+const GAITS: Record<string, Gait> = {
+  "char-a": { knee: .30, stride: .37, reach: .060, rise: .057, split: [.50, .47, .50, .48, .50] },
+  "char-b": { knee: .19, stride: .235, reach: .028, rise: .029, split: [.50, .32, .30, .34, .50] },
+  "char-c": { knee: .23, stride: .31, reach: .047, rise: .038, split: [.50, .475, .47, .46, .50] },
+  "char-d": { knee: .26, stride: .295, reach: .045, rise: .032, split: [.50, .49, .39, .48, .50] },
+};
+
 const SMALL: Joint = { neck: .32, head: .59, profile: .08, mass: .9 };
 const TAIL = [[.5, .88], [.78, .69], [.82, .64], [.62, .46], [.5, .43]] as const;
 // The silk flag swaps antlers in the two rear paintings.
@@ -33,6 +43,8 @@ const lobe = (x: number, y: number) => Math.max(0, 1 - x * x - y * y);
 
 export class FigureRig {
   private readonly joint: Joint;
+  readonly gait?: Gait;
+  private readonly feet?: Float32Array;
   private readonly bind: Float32Array;
   private readonly rest: Float32Array;
   private readonly position: THREE.BufferAttribute;
@@ -55,6 +67,8 @@ export class FigureRig {
     this.position.setUsage(THREE.DynamicDrawUsage);
     this.rest = new Float32Array(this.position.array);
     this.bind = new Float32Array(this.position.count * 4);
+    this.gait = GAITS[key];
+    if (this.gait) this.feet = new Float32Array(this.position.count * 2);
     this.width = geometry.parameters.width; this.height = geometry.parameters.height;
     this.neck = (this.joint.neck - sole) * this.height;
     // Keep both camera and sun frusta conservative through the nod and the stride.
@@ -73,6 +87,16 @@ export class FigureRig {
     for (let i = 0; i < this.position.count; i++) {
       const t = (i % side) / (side - 1), u = mirror ? 1 - t : t;
       const v = 1 - Math.floor(i / side) / (side - 1);
+      if (this.gait && this.feet) {
+        const split = this.gait.split[view]!;
+        let foot = smooth(u, split - .135, split + .135) * 2 - 1;
+        // Sola's distant foreleg and near hind leg move as a diagonal pair.
+        if (this.key === "char-a" && (view === 1 || view === 3)) {
+          foot = 1 - 2 * smooth(u, .205, .445) + 2 * smooth(u, .55, .79);
+        }
+        this.feet[i * 2] = 1 - smooth(v, .04, this.gait.knee);
+        this.feet[i * 2 + 1] = (mirror !== (view > 2) ? -1 : 1) * foot;
+      }
       // Demi's short legs sit one grid row higher. Let that row stay planted
       // even when a nod and the downward swing of the ear coincide.
       const live = this.dog ? smooth(v, .25, .365) : smooth(v, .2, .32);
@@ -188,5 +212,27 @@ export class FigureRig {
         z + dz + tail * tailZ - hem * follow * .45);
     }
     this.position.needsUpdate = true;
+  }
+
+  /** Counter the torso's rise with a planted foot, and carry the other in
+   * the direction of travel in 3D. The shadow uses these same vertices. */
+  plant(stride: number, heading: number, strength: number, bodyRise: number): void {
+    if (!this.gait || !this.feet) return;
+    // Four legs share the width of the two diagonal paintings. Use a
+    // shallower swing there so the foreleg cannot fold over a planted hoof.
+    const diagonal = this.key === "char-a" && (this.view === 1 || this.view === 3);
+    const reach = (diagonal ? .047 : this.gait.reach) * Math.cos(stride) * strength;
+    const advanceX = Math.sin(heading) * reach, advanceZ = Math.cos(heading) * reach;
+    const rise = -this.gait.rise * Math.sin(stride) * strength;
+    const p = this.position;
+    for (let i = p.count - 1; i >= 0; i--) {
+      const contact = this.feet[2 * i]!;
+      // Bound rows run from the bottom of the card to the knees.
+      if (contact === 0) break;
+      const foot = this.feet[2 * i + 1]!;
+      p.setXYZ(i, p.getX(i) + foot * advanceX * contact,
+        p.getY(i) + (Math.max(0, foot * rise) - bodyRise) * contact,
+        p.getZ(i) + foot * advanceZ * contact);
+    }
   }
 }
