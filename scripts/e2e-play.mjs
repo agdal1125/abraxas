@@ -78,11 +78,13 @@ function safeUrl(value) {
 }
 export function responseClassifier(origin = webOrigin) {
   let checked = false;
-  return (method, url, status) => {
+  return (method, url, status, mimeType = "") => {
     const current = method === "GET" && url === origin + "/v1/plays/current";
     const expected = status === 404 && current && !checked;
     if (current || (method === "POST" && url === origin + "/v1/plays")) checked = true;
-    return expected ? "expected" : status >= 400 ? "abnormal" : "ok";
+    // Static hosts can serve the HTML entry point with a 200 for a missing illustration.
+    const fallback = mimeType === "text/html" && /\.(?:webp|png|jpe?g|svg|glb|wasm|woff2|mp4)$/i.test(url.split("?")[0]);
+    return expected ? "expected" : status >= 400 || fallback ? "abnormal" : "ok";
   };
 }
 export function consoleClassifier(type, message) {
@@ -239,10 +241,10 @@ try {
       errors.push(`Network failure: ${request?.method ?? "UNKNOWN"} ${request ? safeUrl(request.url) : "UNKNOWN"} ${message.params.errorText}`);
     }
     if (message.method === "Network.responseReceived") {
-      const { url, status } = message.params.response, method = requests.get(message.params.requestId)?.method ?? "UNKNOWN";
-      const classification = classifyResponse(method, url, status);
+      const { url, status, mimeType } = message.params.response, method = requests.get(message.params.requestId)?.method ?? "UNKNOWN";
+      const classification = classifyResponse(method, url, status, mimeType);
       if (classification === "expected") warnings.push(`${method} ${safeUrl(url)}: ${status} (no current play)`);
-      if (classification === "abnormal") { abnormal++; abnormalStatuses[status] = (abnormalStatuses[status] || 0) + 1; abnormalDetails.push({ method, url: safeUrl(url), status }); }
+      if (classification === "abnormal") { abnormal++; abnormalStatuses[status] = (abnormalStatuses[status] || 0) + 1; abnormalDetails.push({ method, url: safeUrl(url), status, mimeType }); }
     }
   });
   const send = (method, params = {}) => new Promise((resolve, reject) => {

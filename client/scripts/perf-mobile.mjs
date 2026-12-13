@@ -1,6 +1,6 @@
 // Three modes.
-// Default: first load, transfer and a 10 s touch-walk FPS of the production build in software rendering (SwiftShader).
-//   npm --prefix client run build; in client/ `npx vite preview --host 127.0.0.1 --port 4173`; node client/scripts/perf-mobile.mjs 4173
+// Default: first load and a 10 s touch walk in a production preview. Uses local mode, skips the film, and never submits a choice.
+//   npm --prefix client run build; in client/ `npx vite preview --host 127.0.0.1 --port 4173`; node client/scripts/perf-mobile.mjs 4173 [--gpu hardware] [--out first.json]
 // --walk: continuous dev-only movement between the four guardians. The quality governor remains enabled.
 //   node client/scripts/perf-mobile.mjs 5194 --walk [--warmup 300] [--seconds 60] [--runs 3] [--throttle 1] [--out walk.json]
 // --zones: frame time, draw calls and triangles at fixed village spots through the development server's __abraxas hook.
@@ -72,51 +72,112 @@ async function openBrowser(gl) {
 }
 
 async function firstLoad() {
-  const { call, evaluate, listen, close } = await openBrowser(option('--gpu', 'swiftshader'));
+  const gl = option('--gpu', 'swiftshader'), out = option('--out', '');
+  const { call, evaluate, listen, close } = await openBrowser(gl);
   try {
     let bytes = 0, cinematicRequests = 0;
-    const inFlight = new Set();
-    listen(message => {
-      if (message.method === 'Network.requestWillBeSent' && /\/cinematics\/prelude-v5\.mp4(?:\?|$)/.test(message.params.request.url)) cinematicRequests++;
-      if (message.method === 'Network.requestWillBeSent' && /\.(glb|wasm|js|json|css)(?:\?|$)/.test(message.params.request.url)) inFlight.add(message.params.requestId);
-      if (message.method === 'Network.loadingFinished') bytes += message.params.encodedDataLength;
-      if (message.method === 'Network.loadingFinished' || message.method === 'Network.loadingFailed') inFlight.delete(message.params.requestId);
+    const inFlight = new Set(), images = new Set(), brokenImages = new Set();
+    listen(({ method, params }) => {
+      if (method === 'Network.requestWillBeSent') {
+        const { url } = params.request;
+        if (/\/cinematics\/prelude-v\d+\.mp4(?:\?|$)/.test(url)) cinematicRequests++;
+        if (/\.(glb|wasm|js|json|css|woff2|webp|png)(?:\?|$)/.test(url)) inFlight.add(params.requestId);
+      }
+      if (method === 'Network.responseReceived' && params.type === 'Image') {
+        const { url, status, mimeType } = params.response;
+        if (url.startsWith('http://127.0.0.1:')) {
+          const path = new URL(url).pathname;
+          if (status >= 400 || !mimeType.startsWith('image/')) brokenImages.add(path);
+          else images.add(path);
+        }
+      }
+      if (method === 'Network.loadingFinished') bytes += params.encodedDataLength;
+      if (method === 'Network.loadingFinished' || method === 'Network.loadingFailed') inFlight.delete(params.requestId);
     });
     await call('Page.enable'); await call('Runtime.enable'); await call('Network.enable'); await call('Performance.enable');
-    await call('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    await call('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
     await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     await call('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await call('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
     await call('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8, connectionType: 'cellular3g' });
+    const touch = (type, point) => call('Input.dispatchTouchEvent', { type, touchPoints: point ? [point] : [] });
     const start = performance.now();
-    await call('Page.navigate', { url: `http://localhost:${port}/` });
-    await delay(5000);
-    const titleBytes = bytes, titleCinematicRequests = cinematicRequests;
-    let ready = false;
-    for (let i = 0; i < 1200; i++) {
-      ready = await evaluate(`Boolean(document.querySelector('.game-controls:not([hidden])') && document.querySelector('canvas') && performance.getEntriesByType('resource').some(e => e.name.endsWith('.glb'))) `);
-      if (ready && inFlight.size === 0) break;
-      ready = false;
-      await evaluate(`(() => { const title = document.querySelector('.title-controls button:first-child'); const next = document.querySelector('.continue, .choices button:first-child'); if (title) title.click(); else if (next) next.click(); })()`);
-      await delay(100);
-    }
-    assert(ready, 'World did not become playable');
+    const waitFor = async (label, read, timeout = 25000) => {
+      const until = performance.now() + timeout;
+      while (performance.now() < until) {
+        const value = await read();
+        if (value) return value;
+        await delay(100);
+      }
+      throw new Error('Timed out waiting for ' + label);
+    };
+    // Use the standalone local journey. A production preview has no account service or development hooks.
+    const tap = async (selector, timeout) => {
+      const point = await waitFor(selector, () => evaluate(`(() => {
+        const el = document.querySelector(${JSON.stringify(selector)});
+        if (!el || el.closest('[hidden],[inert]')) return;
+        const r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+        if (el.contains(document.elementFromPoint(x, y))) return { x, y };
+      })()`), timeout);
+      await touch('touchStart', point);
+      await touch('touchEnd');
+    };
+    await call('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    await tap('.title-controls button[title]', 150000);
+    const titleMs = performance.now() - start, titleBytes = bytes;
+    await tap('.panel.continue');
+    assert.equal(cinematicRequests, 0, 'Opening video requested before the intent card');
+    await tap('.intent-card');
+    await waitFor('opening video request', () => cinematicRequests);
+    await tap('button[data-action="skip"]');
+    await tap('.panel.continue');
+    await waitFor('first movement', () => !inFlight.size && evaluate(
+      "Boolean(document.querySelector('#app:not([inert]) .game-controls:not([hidden])') && document.querySelector('.first-step-hint'))"));
+    assert.deepEqual([...brokenImages], [], 'An image request returned a fallback page or HTTP error');
+    assert(images.has('/assets/abraxas/pool.webp'), 'Missing title illustration');
+    assert([...images].some(path => /^\/cinematics\/prelude-v\d+\.png$/.test(path)), 'Missing prelude poster');
     const playableMs = performance.now() - start, transfer = bytes;
     const paint = await evaluate(`performance.getEntriesByType('paint').find(e => e.name === 'first-contentful-paint')?.startTime ?? null`);
-    // The production build deliberately excludes the development-only position hook.
     await delay(5000);
-    const before = (await call('Page.captureScreenshot', { format: 'png' })).data;
-    const pad = await evaluate(`(() => { const r = document.querySelector('.move-pad').getBoundingClientRect(); return {x:r.x+r.width/2, y:r.y+r.height/2}; })()`);
-    await call('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: pad.x + 30, y: pad.y }] });
-    const frames = await evaluate(`new Promise(resolve => { let n=0, start; function frame(t) { start ??= t; n++; if(t-start >= 10000) resolve({n, elapsed:t-start}); else requestAnimationFrame(frame); } requestAnimationFrame(frame); })`);
-    await call('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    const after = (await call('Page.captureScreenshot', { format: 'png' })).data;
-    assert.notEqual(after, before, 'Screen did not change during touch input');
+
+    // The floating stick starts where the finger lands. A stationary hold sets no movement.
+    const pad = { x: 85, y: 222 };
+    await touch('touchStart', pad);
+    await touch('touchMove', { ...pad, x: pad.x + 40 });
+    await waitFor('first step with stick held', () => evaluate(
+      "Boolean(document.querySelector('.move-pad.is-active') && !document.querySelector('.first-step-hint'))"));
+    const sampling = evaluate(`new Promise(resolve => {
+      let frames = 0, first;
+      function frame(t) {
+        if (first === undefined) first = t;
+        else frames++;
+        if (t - first >= 10000) resolve({ frames, elapsed: t - first });
+        else requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    })`);
+    // Turn back before leaving the small patch of grass around the shell.
+    for (let i = 0; i < 19; i++) {
+      await delay(500);
+      await touch('touchMove', { ...pad, x: pad.x + (i % 2 ? 40 : -40) });
+    }
+    const { frames, elapsed } = await sampling;
+    assert(await evaluate("!!document.querySelector('.move-pad.is-active')"), 'Touch input interrupted');
+    await touch('touchEnd');
     const metrics = (await call('Performance.getMetrics')).metrics;
     const heap = metrics.find(metric => metric.name === 'JSHeapUsedSize').value;
-    const table = `| 항목 | 측정값 |\n| --- | ---: |\n| 첫 콘텐츠 표시 (FCP) | ${paint === null ? '측정 불가' : (paint / 1000).toFixed(2) + '초'} |\n| 시작부터 마을 UI와 자산 요청 완료까지 | ${(playableMs / 1000).toFixed(2)}초 |\n| 해당 시점까지 전송량 | ${(transfer / 1024 / 1024).toFixed(2)} MiB (${Math.round(transfer).toLocaleString('en-US')} bytes) |\n| 이동 입력 중 평균 FPS (10초) | ${(frames.n * 1000 / frames.elapsed).toFixed(1)} |\n| 이동 입력 후 JS 힙 사용량 | ${(heap / 1024 / 1024).toFixed(2)} MiB |`;
-    console.log(`Title transfer after 5s: ${titleBytes} bytes; cinematic requests: ${titleCinematicRequests}; total cinematic requests: ${cinematicRequests}`);
-    console.log('390×844 DPR 2, 터치, CPU 4배 감속, Fast 3G 수준, SwiftShader 소프트웨어 렌더링. 실제 폰 측정이 아니다.\n');
-    console.log(table);
+    const fps = frames * 1000 / elapsed;
+    if (out) await writeFile(resolve(out), JSON.stringify({ gl, paint, titleMs, titleBytes, playableMs, transfer, cinematicRequests, frames, elapsed, fps, heap }, null, 2) + '\n');
+    console.log(`844×390 DPR 2, 터치, CPU 4배 감속, Fast 3G 수준, ${gl}. 기기 내 체험, 오프닝 건너뛰기. 실기기 결과와 구분한다.`);
+    console.log(`시작 전 영상 요청 0건, 첫걸음까지 영상 요청 ${cinematicRequests}건. 전송량은 완료된 요청의 합계다.\n`);
+    console.log(`| 항목 | 측정값 |
+| --- | ---: |
+| 첫 콘텐츠 표시 (FCP) | ${paint === null ? '측정 불가' : (paint / 1000).toFixed(2) + '초'} |
+| 제목에서 기기 내 체험을 누를 때까지 | ${(titleMs / 1000).toFixed(2)}초 |
+| 처음 걸을 수 있을 때까지 | ${(playableMs / 1000).toFixed(2)}초 |
+| 해당 시점까지 전송량 | ${(transfer / 1024 / 1024).toFixed(2)} MiB (${transfer.toLocaleString('en-US')} bytes) |
+| 이동 입력 중 평균 FPS (10초) | ${fps.toFixed(1)} |
+| 이동 입력 후 JS 힙 사용량 | ${(heap / 1024 / 1024).toFixed(2)} MiB |`);
   } finally { await close(); }
 }
 
@@ -313,6 +374,8 @@ async function walkVillage(warmup, seconds, runs) {
       over50: gaps.filter(n => n > 50).length, calls95: p95(calls), triangles95: p95(triangles),
       step: v.qualityStep, buffer: [renderer.domElement.width, renderer.domElement.height],
       programs: renderer.info.programs.length, ...renderer.info.memory,
+      // Coarse Chromium sample at the window boundary. This excludes GPU memory.
+      heapBytes: performance.memory?.usedJSHeapSize ?? null,
       distance: round(distance), stops: arrivals.slice(start), commands: commands.slice(firstCommand),
     });
   }

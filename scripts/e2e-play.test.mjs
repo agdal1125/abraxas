@@ -119,6 +119,16 @@ test("local ports change together, with no non-loopback override", () => {
   assert.equal(classify("GET", "http://127.0.0.1:5186/v1/plays/current", 404), "expected");
 });
 
+test("HTML fallback for a missing image must fail even with a 200", () => {
+  const classify = responseClassifier();
+  const root = "http://127.0.0.1:5173";
+  assert.equal(classify("GET", root + "/assets/assets/abraxas/pool.webp?v=9", 200, "text/html"), "abnormal");
+  assert.equal(classify("GET", root + "/assets/cinematics/prelude-v6.png", 200, "text/html"), "abnormal");
+  assert.equal(classify("GET", root + "/assets/abraxas/pool.webp?v=9", 200, "image/webp"), "ok");
+  assert.equal(classify("GET", root + "/?preview=pool.webp", 200, "text/html"), "ok");
+  assert.equal(classify("GET", root + "/cinematics/prelude-v6.mp4", 206, "video/mp4"), "ok");
+});
+
 test("a missing cinematic is always a failed request", () => {
   const classify = responseClassifier();
   assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v6.mp4", 404), "abnormal");
