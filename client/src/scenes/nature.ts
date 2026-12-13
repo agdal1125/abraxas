@@ -127,7 +127,7 @@ export class Nature {
     if (animate) this.time += dt;
     wind.uTime.value = this.time; wind.uStrength.value = animate ? 1 : 0;
     const angle = .6 + .35 * Math.sin(this.time * .045);
-    wind.uDir.value.set(Math.cos(angle), Math.sin(angle)); wind.uPlayer.value.copy(player);
+    wind.uDir.value.set(Math.cos(angle), Math.sin(angle));
     this.meadow?.update(camera);
     this.backdrop?.update(player);
     this.stones?.update(camera);

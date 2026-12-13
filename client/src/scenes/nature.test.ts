@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import * as THREE from "three";
 import { GroundSampler, blocked } from "./nature-grass";
 import { Birds } from "./nature-fauna";
+import { meadowFeet, pathFeet, updateReveal } from "./nature-reveal";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -30,6 +31,21 @@ it("treats rotated boxes and circles as blocked within the margin", () => {
   // Rotated 90 degrees, the box is long along z: it blocks (4, .9) but not (4.9, 0).
   expect(blocked(4, .9, colliders, .05)).toBe(true);
   expect(blocked(4.9, 0, colliders, .05)).toBe(false);
+});
+
+it("parts short grass for Demi even in a crowd and releases every empty slot when the pair leaves", () => {
+  const camera = new THREE.OrthographicCamera(), player = new THREE.Vector3(1, 0, -1);
+  camera.position.set(6, 4, 6); camera.lookAt(player);
+  const pup = new THREE.Vector3(2, 0, -1), others = Array.from({ length: 16 }, (_, i) => new THREE.Vector3(1, 0, i - .9));
+  updateReveal([player, pup, ...others], player, camera);
+  expect(pathFeet.value.map(p => p.toArray())).toEqual([[1, -1], [2, -1]]);
+  expect(meadowFeet.value[1]!.toArray()).toEqual([1, -.9]);
+  expect(meadowFeet.value.some(p => p.x === 2 && p.y === -1)).toBe(true);
+  updateReveal([player], player, camera);
+  for (const feet of [pathFeet, meadowFeet]) {
+    expect(feet.value[0]!.toArray()).toEqual([1, -1]);
+    expect(feet.value.slice(1).every(p => p.length() > 100)).toBe(true);
+  }
 });
 
 it("startles perched birds by distance alone, and not at all under reduced motion", () => {

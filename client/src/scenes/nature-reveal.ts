@@ -14,6 +14,11 @@ const TILT = Math.tan(THREE.MathUtils.degToRad(35));
 // View-space centre of each revealed character (xyz) and whether the slot is in use (w). Shared by every patched material.
 export const reveal = { uReveal: { value: Array.from({ length: REVEAL_SLOTS }, () => new THREE.Vector4()) } };
 
+// Ground positions accompany the view-space slots. The two short-grass
+// slots follow the travelling pair even when another actor walks closer.
+const roots = (size: number) => ({ value: Array.from({ length: size }, () => new THREE.Vector2(1e4, 1e4)) });
+export const pathFeet = roots(2), meadowFeet = roots(REVEAL_SLOTS);
+
 const PARS = /* glsl */`
 uniform vec4 uReveal[${REVEAL_SLOTS}];
 `;
@@ -71,7 +76,9 @@ export function updateReveal(figures: readonly THREE.Vector3[], focus: THREE.Vec
   const order = figures.length > REVEAL_SLOTS ? [...figures].sort((a, b) => a.distanceToSquared(focus) - b.distanceToSquared(focus)) : figures;
   const slots = reveal.uReveal.value;
   for (let i = 0; i < REVEAL_SLOTS; i++) {
+    if (i < pathFeet.value.length) pathFeet.value[i]!.set(figures[i]?.x ?? 1e4, figures[i]?.z ?? 1e4);
     const figure = order[i];
+    meadowFeet.value[i]!.set(figure?.x ?? 1e4, figure?.z ?? 1e4);
     if (!figure) { slots[i]!.w = 0; continue; }
     point.set(figure.x, figure.y + MIDDLE, figure.z).applyMatrix4(camera.matrixWorldInverse);
     slots[i]!.set(point.x, point.y, point.z, 1);

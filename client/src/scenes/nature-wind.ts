@@ -1,11 +1,11 @@
 import * as THREE from "three";
+import { meadowFeet, pathFeet } from "./nature-reveal";
 
 // Shared wind state. Every patched material points at these same {value} objects, so one write per frame moves everything.
 export const wind = {
   uTime: { value: 0 },
   uStrength: { value: 1 },
   uDir: { value: new THREE.Vector2(.82, .57).normalize() },
-  uPlayer: { value: new THREE.Vector3(1e4, 0, 1e4) },
 };
 
 const PARS = /* glsl */`
@@ -14,7 +14,6 @@ uniform float uStrength;
 uniform vec2 uDir;
 uniform float uAmp;
 uniform float uHeight;
-uniform vec3 uPlayer;
 // A broad gust that travels across the ground along the wind direction (about 15 units per wave).
 float windGust(vec2 p) {
   float a = sin(dot(p, uDir) * .42 - uTime * 1.05) * .5 + .5;
@@ -44,23 +43,39 @@ const PIVOT_ORIGIN = "wWm[3].x = pivot.x; wWm[3].z = pivot.y;";
 
 /** Adds the wind sway to a material's vertex shader. Safe to call once per material. */
 export function applyWind(material: THREE.Material, { amp, height, grass, pivot }: Patch): void {
+  const tall = height > .15;
   const uniforms = { uAmp: { value: amp }, uHeight: { value: height } };
   material.userData.wind = uniforms; material.userData.windPivot = !!pivot;
-  material.customProgramCacheKey = () => grass ? "nature-wind-grass" : pivot ? "nature-wind-pivot" : "nature-wind";
+  material.customProgramCacheKey = () => grass ? `nature-wind-grass-${tall}` : pivot ? "nature-wind-pivot" : "nature-wind";
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, uPlayer: wind.uPlayer, ...uniforms });
+    Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, ...uniforms });
     let vertex = shader.vertexShader.replace("#include <common>", `#include <common>\n${pivot ? PIVOT_PARS : ""}${PARS}`);
     if (grass) {
-      // Brighter tips where a gust passes, and blades lean away from the player.
+      // Only the taller layers need all the actors. Keep the thousands
+      // of short blades around the player's path to two distance checks.
+      const feet = tall ? meadowFeet : pathFeet;
+      shader.uniforms.uFeet = feet;
+      vertex = vertex.replace("#include <common>", `#include <common>\nuniform vec2 uFeet[${feet.value.length}];`);
       vertex = vertex.replace("#include <color_vertex>", `#include <color_vertex>
         mat4 wWm = modelMatrix * instanceMatrix;
         vColor.rgb *= 1. + .26 * windGust(wWm[3].xz) * clamp(position.y / uHeight, 0., 1.);`);
       vertex = vertex.replace("#include <begin_vertex>", `#include <begin_vertex>
-        transformed += windLocal(wWm, position);
-        vec2 away = wWm[3].xz - uPlayer.xz;
-        float near = 1. - smoothstep(.0, .38, length(away));
-        vec3 push = vec3(normalize(away + 1e-4), 0.).xzy * near * uHeight * .38 * pow(clamp(position.y / uHeight, 0., 1.), 1.5);
-        transformed += (transpose(mat3(wWm)) * push) / max(dot(wWm[0].xyz, wWm[0].xyz), 1e-4);`);
+        // A clump shares one root. Lower all its tips together and bend
+        // outward, even where two feet meet. The root itself never slides.
+        vec2 away = vec2(0.);
+        float press = 0.;
+        for (int i = 0; i < ${feet.value.length}; i++) {
+          vec2 delta = wWm[3].xz - uFeet[i];
+          float weight = 1. - smoothstep(.011, ${tall ? ".222" : ".119"}, dot(delta, delta));
+          away += delta * weight;
+          press = max(press, weight);
+        }
+        transformed += windLocal(wWm, position) * (1. - press * .8);
+        vec2 heading = away * inversesqrt(dot(away, away) + .0036);
+        float stem = clamp(position.y / uHeight, 0., 1.);
+        vec2 push = heading * press * .81 * position.y * sqrt(stem);
+        transformed += (transpose(mat3(wWm)) * vec3(push.x, 0., push.y)) / max(dot(wWm[0].xyz, wWm[0].xyz), 1e-4);
+        transformed.y *= 1. - .92 * press;`);
     } else {
       vertex = vertex.replace("#include <begin_vertex>", `#include <begin_vertex>
         mat4 wWm = modelMatrix;
@@ -89,7 +104,7 @@ export function windDepthMaterial(source: THREE.Material): THREE.MeshDepthMateri
   depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.customProgramCacheKey = () => pivot ? "nature-wind-depth-pivot" : "nature-wind-depth";
   depth.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, uPlayer: wind.uPlayer, ...uniforms });
+    Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, ...uniforms });
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${pivot ? PIVOT_PARS : ""}${PARS}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
         mat4 wWm = modelMatrix;
