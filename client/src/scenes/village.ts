@@ -20,7 +20,7 @@ import type { ResidentView } from "../core/residents";
 import quest from "../../../content/quests/moka-errand.json";
 import { Demi, type DemiMode } from "./demi";
 import { BlobShadows } from "./blob-shadows";
-import { setAmbience, setMeasureQuiet, sfx } from "../ui/sfx";
+import { measureQuiet, setAmbience, setMeasureQuiet, sfx } from "../ui/sfx";
 import { STONE_YARD_ZONES, surfaceAt, type FootingMap } from "./footing";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
@@ -29,6 +29,7 @@ import { MoteBursts, Pops } from "./juice";
 import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
+import { LightFlower } from "./light-flower";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
@@ -151,6 +152,7 @@ export class Village {
   private frame = 0;
   private motes = new MoteBursts(this.scene);
   private pops = new Pops();
+  private lightFlower?: LightFlower;
   /** Whether the player holds an errand object, as last shown; undefined until the first view arrives. */
   private carrying?: boolean;
   onInteract: (id: string) => void = () => {};
@@ -191,7 +193,7 @@ export class Village {
       if (prop.id.startsWith("nature-")) { this.addColliders(prop, prop.id); scenery.push(prop); continue; }
       const register = () => { this.addColliders(prop, prop.id); if (translations("ko").examine[prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset]) this.props.set(prop.id, prop); };
       if (prop.asset === "signboard") loading.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); register(); }).catch(error => console.warn(`Village prop failed to load: ${prop.id}`, error)));
-      else { register(); loading.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); })); }
+      else { register(); loading.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); if (prop.asset === "light-flower") { this.lightFlower = new LightFlower(this.scene, object); this.lightFlower.resize(this.renderer.getPixelRatio(), QUALITY_STEPS[this.qualityStep]!.flora); } })); }
     }
     loading.push(this.nature.scenery(scenery, async asset => ({ scene: (await this.load(asset)).scene, scale: manifest[asset]!.scale })));
     for (const actor of map.actors) {
@@ -809,7 +811,7 @@ export class Village {
     const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2, QUALITY_STEPS[this.qualityStep]!.pixelRatio);
     const shadowSize = Math.min(mobile ? 1024 : 2048, Math.max(512, 2 ** Math.ceil(Math.log2(Math.max(w, h) * ratio))));
     this.renderer.setPixelRatio(ratio);
-    this.effects?.resize(mobile, this.renderer.getPixelRatio()); this.motes.resize(this.renderer.getPixelRatio()); this.nature.resize(mobile, QUALITY_STEPS[this.qualityStep]!.flora);
+    this.effects?.resize(mobile, this.renderer.getPixelRatio()); this.motes.resize(this.renderer.getPixelRatio()); this.lightFlower?.resize(this.renderer.getPixelRatio(), QUALITY_STEPS[this.qualityStep]!.flora); this.nature.resize(mobile, QUALITY_STEPS[this.qualityStep]!.flora);
     this.camera.near = .1; this.camera.far = 100; this.renderer.setSize(w, h);
     if (!keepCamera) this.updateCamera(0, true);
     // After updateCamera, which measures the view height for the new size.
@@ -946,6 +948,7 @@ export class Village {
     this.blobs.update();
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);
+    this.lightFlower?.update(dt, this.camera, measureQuiet());
     if (!reducedMotion?.matches) this.sanctuary.update(dt);
     // Trees and bushes in front of a character, or of an errand prop that can be tapped now, turn see-through around it.
     const figures = [this.player.position];

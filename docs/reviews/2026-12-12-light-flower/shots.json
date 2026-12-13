@@ -1,0 +1,5 @@
+[
+  { "name": "plaza", "x": 0.8, "z": 1.2 },
+  { "name": "flower", "x": 0.68, "z": -0.33 },
+  { "name": "ending", "x": 1.6, "z": 0.8, "mood": "gate" }
+]

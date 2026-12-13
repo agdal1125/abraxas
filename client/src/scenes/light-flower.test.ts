@@ -1,0 +1,28 @@
+import { describe, expect, it } from "vitest";
+import { breath, BREATH_SECONDS, CALM_SECONDS, easeCalm, moteCount, MOTES, settled } from "./light-flower";
+
+describe("light flower", () => {
+  it("breathes slowly between 0 and 1, starting dim", () => {
+    expect(breath(0)).toBeCloseTo(0);
+    expect(breath(BREATH_SECONDS / 2)).toBeCloseTo(1);
+    expect(breath(BREATH_SECONDS)).toBeCloseTo(0);
+    expect(BREATH_SECONDS).toBeGreaterThanOrEqual(2);
+  });
+
+  it("holds the middle of its breath while a choice is open, and eases in and out at one fixed rate", () => {
+    expect(settled(breath(BREATH_SECONDS / 2), 1)).toBeCloseTo(.5);
+    expect(settled(breath(0), 1)).toBeCloseTo(.5);
+    expect(settled(.8, 0)).toBeCloseTo(.8);
+    expect(easeCalm(0, true, CALM_SECONDS)).toBe(1);
+    expect(easeCalm(1, false, CALM_SECONDS)).toBe(0);
+    expect(easeCalm(0, true, CALM_SECONDS / 4)).toBeCloseTo(.25);
+    expect(easeCalm(1, true, 10)).toBe(1);
+  });
+
+  it("keeps fewer motes on lower quality steps", () => {
+    expect(moteCount(1)).toBe(MOTES);
+    expect(moteCount(.8)).toBeLessThan(MOTES);
+    expect(moteCount(.65)).toBeLessThan(moteCount(.8));
+    expect(moteCount(.65)).toBeGreaterThan(0);
+  });
+});

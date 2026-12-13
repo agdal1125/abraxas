@@ -13,7 +13,7 @@ import math
 import os
 import sys
 import json
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 
 # -----------------------------------------------------------------------------
 # Configuration Flags
@@ -120,6 +120,9 @@ PALETTE = {
     "star_blue_light": "#DCEEFF",
     "blossom_pink": "#F7B3BF",
     "blossom_white": "#FAF5FF",
+    # Leaf faces warmed by the plaza light flower.
+    "lf_leaf_warm": "#9CC77A",
+    "lf_leaf_warm_light": "#C6DE8E",
 }
 
 
@@ -310,6 +313,13 @@ ASSET_SPECS = {
         "dims": (0.74, 0.52, 0.30),
         "max_tri": 500,
         "max_kib": 30,
+        "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.22}],
+        "concept_sheet": "nature-foliage.png",
+    },
+    "light-flower": {
+        "dims": (0.60, 0.54, 0.48),
+        "max_tri": 900,
+        "max_kib": 40,
         "collision": [{"type": "circle", "x": 0.0, "z": 0.0, "radius": 0.22}],
         "concept_sheet": "nature-foliage.png",
     },
@@ -2714,6 +2724,127 @@ def build_bush_spread(pb: PartBuilder):
     gem(pb, 0.034, 0.074, (-0.13, -0.04, 0.285), PALETTE["pale_gold_light"], phase=0.52)
 
 
+# Degrees the light flower's stem and bud lean away from the game camera.
+LF_LEAN_DEG = 15.0
+
+
+def lf_petal(pb: PartBuilder, az_deg, base_z, stations, back_tones, lining_tone, place):
+    # One separate pointed petal (third pass, 2026-12-12). Station = (dz, radius, half_width): the petal's centre line
+    # sits at `radius` from the bud axis. The back is folded along a midrib that stands out, so its two facets take the
+    # key light differently; the edges curl in toward the axis. The face toward the axis is a separate pale lining, so
+    # the inside of the bud reads lit from within through the mouth and the gaps between petals. Back faces are banded
+    # from the deep base to the pale tip; `place` turns local bud points into the leaning flower.
+    a = math.radians(az_deg)
+    n = Vector((math.cos(a), math.sin(a), 0.0))
+    t = Vector((-math.sin(a), math.cos(a), 0.0))
+    backs, linings = [], []
+    for dz, r, w in stations:
+        c = n * r + Vector((0.0, 0.0, base_z + dz))
+        ridge, curl, thick = w * 0.42, w * 0.38, 0.0035 + w * 0.06
+        left, right = c - t * w - n * curl, c + t * w - n * curl
+        mid = c + n * (ridge - thick)
+        valley = mid - n * thick
+        backs.append([place(left), place(c + n * ridge), place(right), place(mid)])
+        linings.append([place(left), place(mid), place(right), place(valley)])
+    for i, tone in enumerate(back_tones):
+        pb.add_loft([backs[i], backs[i + 1]], tone)
+    pb.add_loft(linings, lining_tone)
+
+
+def lf_rising_leaf(pb: PartBuilder, az_deg, path, tones):
+    # Broad leaf that leaves the stem foot, sweeps up and out, and curls over at the tip. Station = (along, height,
+    # half_width): the cross-section is a shallow channel (edges up, midrib down) built across the local leaf
+    # direction, so the two halves catch the key light differently and the leaf never reads as a flat plate.
+    a = math.radians(az_deg)
+    d = Vector((math.cos(a), math.sin(a), 0.0))
+    side = Vector((-math.sin(a), math.cos(a), 0.0))
+    pts = [d * along + Vector((0.0, 0.0, h)) for along, h, _ in path]
+    rings = []
+    for i, (along, h, w) in enumerate(path):
+        tangent = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        up = side.cross(tangent).normalized()
+        if up.z < 0.0:
+            up = -up
+        c = pts[i]
+        fold, thick = w * 0.32, 0.004 + w * 0.05
+        rings.append([tuple(c - side * w + up * fold), tuple(c + up * 0.002), tuple(c + side * w + up * fold), tuple(c - up * thick)])
+    for i, tone in enumerate(tones):
+        pb.add_loft([rings[i], rings[i + 1]], tone)
+
+
+def lf_lit_stone(pb: PartBuilder, center_xy, rx, ry, height, phase, body, lit):
+    # Faceted stone whose cap is painted in the flower's warm light; the side stays night stone.
+    cx, cy = center_xy
+    foot = ring_points(cx, cy, 0.0, rx, ry, 5, phase)
+    shoulder = ring_points(cx, cy, height * 0.55, rx * 0.92, ry * 0.92, 5, phase + 0.2)
+    cap = ring_points(cx, cy, height, rx * 0.55, ry * 0.55, 5, phase + 0.35)
+    pb.add_loft([foot, shoulder], body)
+    pb.add_loft([shoulder, cap], lit)
+
+
+def build_light_flower(pb: PartBuilder):
+    # Plaza light flower (2026-12-12, third pass: "꽃으로 안 읽힌다, 금색 잔처럼 보인다"). A tulip bud of six separate
+    # pointed petals on a short stem, with two broad leaves sweeping up from the foot and a few warm-lit stones.
+    # The game camera looks down 35 degrees along Blender azimuth -45 (azimuths 45 and 225 are screen right and left).
+    # Seen from there an upright bud shows its open top and reads as a cup, so stem and bud lean away from the camera:
+    # the lean stays in the view plane (still upright on screen) and turns the bud's side, the tulip silhouette, to us.
+    lean = Matrix.Rotation(math.radians(-LF_LEAN_DEG), 3, Vector((1.0, 1.0, 0.0)).normalized())
+
+    def place(p):
+        return tuple(lean @ Vector(p))
+
+    bud_z = 0.11
+    # Short stem that ends inside the bud.
+    t031_branch(pb, place((0.0, 0.0, -0.01)), place((0.006, -0.004, 0.08)), 0.024, 0.020, PALETTE["pale_gold_dark"], n=6)
+    t031_branch(pb, place((0.006, -0.004, 0.08)), place((0.0, 0.0, bud_z + 0.06)), 0.020, 0.017, PALETTE["pale_gold_dark"], n=6)
+    # Two broad leaves from the stem foot, sweeping up toward screen left and right and curling over at the tip.
+    # The lit upper face is a warm spring green, as if catching the flower's light.
+    leaf_tones = (PALETTE["nature_leaf"], PALETTE["lf_leaf_warm"], PALETTE["lf_leaf_warm"], PALETTE["lf_leaf_warm_light"])
+    lf_rising_leaf(pb, 248.0, (
+        (0.010, 0.012, 0.012),
+        (0.085, 0.060, 0.062),
+        (0.175, 0.112, 0.078),
+        (0.250, 0.138, 0.056),
+        (0.300, 0.118, 0.004),
+    ), leaf_tones)
+    lf_rising_leaf(pb, 22.0, (
+        (0.010, 0.012, 0.012),
+        (0.080, 0.054, 0.058),
+        (0.165, 0.100, 0.072),
+        (0.235, 0.124, 0.052),
+        (0.280, 0.106, 0.004),
+    ), leaf_tones)
+    # Inner petals: three narrower, paler petals between the outer ones, tips closing toward the axis.
+    inner = (
+        (0.000, 0.020, 0.020),
+        (0.080, 0.100, 0.064),
+        (0.180, 0.118, 0.064),
+        (0.270, 0.080, 0.038),
+        (0.340, 0.036, 0.003),
+    )
+    inner_tones = (PALETTE["amber"], PALETTE["amber_light"], PALETTE["gold"], PALETTE["gold"])
+    for az in (15.0, 135.0, 255.0):
+        lf_petal(pb, az, bud_z, inner, inner_tones, PALETTE["gold_light"], place)
+    # Outer petals: wider, one band deeper than their neighbours, standing apart so a gap shows on either side,
+    # tips flaring out a little. From above the six tips make a star; from the side a tulip.
+    outer = (
+        (0.000, 0.028, 0.024),
+        (0.075, 0.144, 0.080),
+        (0.165, 0.174, 0.078),
+        (0.245, 0.168, 0.048),
+        (0.310, 0.200, 0.003),
+    )
+    outer_tones = (PALETTE["amber_dark"], PALETTE["amber"], PALETTE["amber_light"], PALETTE["gold"])
+    for az in (-45.0, 75.0, 195.0):
+        lf_petal(pb, az, bud_z, outer, outer_tones, PALETTE["gold"], place)
+    # Warm-lit stones and two moss cushions at the foot.
+    lf_lit_stone(pb, (0.16, -0.14), 0.062, 0.050, 0.050, 0.2, PALETTE["nature_stone_dark"], PALETTE["pale_gold_dark"])
+    lf_lit_stone(pb, (-0.215, 0.12), 0.050, 0.042, 0.040, 1.1, PALETTE["nature_stone_dark"], PALETTE["bronze_light"])
+    lf_lit_stone(pb, (-0.04, -0.20), 0.036, 0.030, 0.028, 2.3, PALETTE["nature_stone"], PALETTE["pale_gold_dark"])
+    t031_pebble(pb, (0.235, 0.05), 0.060, 0.044, 0.022, ((0, 1.0), (75, 0.9), (150, 1.0), (220, 0.85), (295, 1.0)), PALETTE["nature_leaf_dark"], top_tilt_xy=(0.1, 0.05))
+    t031_pebble(pb, (-0.12, -0.06), 0.048, 0.040, 0.018, ((10, 1.0), (100, 0.9), (190, 1.0), (280, 0.9)), PALETTE["nature_leaf"], top_tilt_xy=(-0.1, 0.0))
+
+
 def build_flower_bed(pb: PartBuilder):
     # Chamfered constellation slate planter (0.70 x 0.50 x 0.25) with recessed indigo soil,
     # gold curb inlays & star studs, uneven crystal leaves, and 6 cupped 5-point star blossoms at 3 heights.
@@ -3511,6 +3642,7 @@ BUILDERS = {
     "bush": build_bush,
     "bush-tall": build_bush_tall,
     "bush-spread": build_bush_spread,
+    "light-flower": build_light_flower,
     "flower-bed": build_flower_bed,
     "grass-tuft": build_grass_tuft,
     "mushroom": build_mushroom,
@@ -4412,6 +4544,8 @@ REVISED_KEYS = {
     "flower-bed", "water-flower", "water-reed",
     "entrance-house", "bakery", "plaza-hall", "library", "lake-pavilion", "festival-stage", "memory-gate", "bridge",
 }
+# Keys made after that revision name their own author.
+KEY_AUTHORS = {"light-flower": "Claude (plaza light flower, 2026-12-12)"}
 
 
 def load_existing_assets(meta_path):
@@ -4493,7 +4627,7 @@ def main():
             "dracoCompressed": True,
             "concept": f"assets/source/concepts/environment/{spec['concept_sheet']}",
             "preview": f"assets/source/previews/environment/{key}.png",
-            "revisionAuthor": REVISION_AUTHOR if key in REVISED_KEYS else existing_assets.get(key, {}).get("revisionAuthor", REVISION_AUTHOR),
+            "revisionAuthor": KEY_AUTHORS.get(key) or (REVISION_AUTHOR if key in REVISED_KEYS else existing_assets.get(key, {}).get("revisionAuthor", REVISION_AUTHOR)),
             "colorVerification": color_verify,
         }
         print(f"[OK] {key:16s} | tri={tri_count:4d}/{spec['max_tri']:4d} | bytes={byte_size:6d}/{spec['max_kib']*1024:6d} | bounds={bounds['width']}x{bounds['depth']}x{bounds['height']}")

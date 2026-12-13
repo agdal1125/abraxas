@@ -1,5 +1,14 @@
 # Abraxas 원본 환경 키트 제작 출처 및 이력 (Provenance)
 
+## 2026-12-12 광장 빛의 꽃 (`light-flower`, `art/plaza-light-flower`)
+
+- 제작: Claude(graphic-designer). 사람 지시(2026-12-12) "작은 나무 보다는 빛의 꽃을 세워줘"와 함께 받은 참고 그림(어두운 돌밭의 금빛 튤립 봉오리)을 보고 형태만 따랐다. 첫 결과(0.72 m, 가는 줄기)가 가로등처럼 읽혀 사람 지시 "키 낮추고 더 크게. 그리고 이쁘게!"로 다시 만들었다. 참고 그림은 저장소에 넣지 않았다. AI 3D·이미지 생성 모델은 쓰지 않았다.
+- 소스: `build_environment.py`의 `build_light_flower`와 도우미 `lf_petal`·`lf_rising_leaf`·`lf_lit_stone`, 실행 `run_light_flower.py`(Blender `5.2.3 LTS`, 부분 빌드). 3차(2026-12-12, "금색 잔처럼 보인다" 검수 반영): 서로 떨어진 뾰족한 꽃잎 여섯 장(겉 셋은 끝이 바깥으로 젖혀지고, 속 셋은 그 틈에서 안으로 모인다). 꽃잎마다 등에 능선을 접어 두 면이 빛을 다르게 받고, 축 쪽 면은 따로 밝은 안감(겉 `gold`, 속 `gold_light`)이라 입구와 틈으로 속빛이 보인다. 등은 높이 구간마다 색을 나눴고(겉 `amber_dark`→`amber`→`amber_light`→`gold`, 속은 한 칸 밝게 `amber`→`amber_light`→`gold`→`gold`) 이웃 꽃잎끼리 한 칸씩 다르다. 줄기와 봉오리는 게임 카메라 반대쪽으로 15° 기울였다(`LF_LEAN_DEG`). 기울기가 보는 방향 평면 안에 있어 화면에서는 곧게 서 있고, 35° 내려다보는 시점에서 봉오리의 입구 대신 옆모습이 보인다. 줄기 밑동에서 화면 좌우 앞으로 휘어 오르다 끝이 말리는 넓은 잎 두 장(윗면 새 팔레트 `lf_leaf_warm` `#9CC77A`, `lf_leaf_warm_light` `#C6DE8E`), 윗면이 금빛을 받는 돌 셋, 이끼 둘.
+- 계약: 치수 `0.60 × 0.54 × 0.48 m`, 충돌 원 반지름 `0.22`, 삼각형 `782 / 900`, Draco GLB `18,780 / 40,960 bytes`, 재질 `AbraxasEnvMat` 하나. 예산은 첫 결과의 `500 tri / 30 KiB`에서 올렸다. 팔레트에 잎 윗면용 따뜻한 연두 두 색을 더했다.
+- 빛은 GLB가 아니라 런타임(`client/src/scenes/light-flower.ts`)이 만든다. 따뜻한 정점 색(빨강이 파랑·초록보다 넉넉히 앞서는 색)을 발광으로 더하고 그 조각만 AgX 톤 매핑을 건너뛰어 호박색이 탁해지지 않게 했다. 발광은 초록 채널로 등급을 나눠 크림 안감과 끝이 가장 밝다. 봉오리 안의 작은 빛(깊이 검사로 앞 꽃잎에 가려 틈으로만 샌다), 봉오리 뒤 빛무리 카드, 지름 3.3의 바닥 물듦, 떠오르는 크림색 별 모양 알갱이를 셰이더로 그린다. 새 텍스처와 실제 광원은 없다.
+- 같이 갱신: GLB, `asset-metadata.json`의 `light-flower` 항목과 summary, 프리뷰 `assets/source/previews/environment/light-flower.png`. AO 진단 PNG는 내용이 같아 바뀌지 않았다. 갱신하지 않음: `environment_kit.blend`, `preview-kit-overview.png`, `preview-zone-entrance-plaza.png`.
+- 게임 화면 전후: `docs/reviews/2026-12-12-light-flower/`.
+
 ## 2026-12-05 T028-A 성소 소품 (`art/astral-props`)
 
 - 제작: Claude(graphic-designer). Blender `5.3`에서 `build_environment.py`를 부분 빌드(`ABRAXAS_ENV_TARGETS`)로 실행했다. AI 3D·이미지 생성 모델은 쓰지 않았고 모든 형태는 스크립트의 부재 조합이다.

@@ -45,7 +45,7 @@
           "type": "circle",
           "x": 0,
           "z": 0,
-          "radius": 0.2
+          "radius": 0.22
         }
       ]
     },
@@ -358,7 +358,7 @@
           "type": "circle",
           "x": 0,
           "z": 0,
-          "radius": 0.2
+          "radius": 0.22
         }
       ]
     },
@@ -436,6 +436,18 @@
     },
     "bush-spread": {
       "path": "assets/abraxas/environment/bush-spread.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0,
+          "z": 0,
+          "radius": 0.22
+        }
+      ]
+    },
+    "light-flower": {
+      "path": "assets/abraxas/environment/light-flower.glb",
       "scale": 1,
       "collision": [
         {
