@@ -206,21 +206,41 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
   text("Abraxas", 40, 800, C.starlight, WIDTH / 2, HEIGHT - 52, "center");
 }
 
-/** Shares the card as an image where the device can, and saves it as a file everywhere else. */
-export async function shareResultCard(card: ShareCard, text: string): Promise<void> {
+/** The page the player is on, without query or hash: the link a friend opens to start their own run. */
+export const gameUrl = (): string => location.href.split(/[?#]/)[0]!;
+/** The words that go out with a share: the player's line, then the game link. */
+export const shareMessage = (text: string, url = gameUrl()): string => `${text}\n${url}`;
+
+async function cardFile(card: ShareCard): Promise<File | null> {
   const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
-  const ctx = canvas.getContext("2d"); if (!ctx) return;
+  const ctx = canvas.getContext("2d"); if (!ctx) return null;
   const { emblem: _emblem, ...words } = card;
   await Promise.all([500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, Object.values(words).flat().join("") + "Abraxas"))).catch(() => {});
   drawShareCard(ctx, card);
   const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/png"));
-  if (!blob) return;
-  const file = new File([blob], "abraxas.png", { type: "image/png" });
-  if (typeof navigator.share === "function" && navigator.canShare?.({ files: [file] })) {
-    try { await navigator.share({ files: [file], text }); } catch { /* The player closed the share sheet. */ }
-    return;
-  }
-  const link = document.createElement("a"), url = URL.createObjectURL(blob);
+  return blob && new File([blob], "abraxas.png", { type: "image/png" });
+}
+
+/** Opens the native share sheet with the card image where the device allows files, and with the words and link alone elsewhere. */
+export async function shareResultCard(card: ShareCard, text: string): Promise<void> {
+  const file = await cardFile(card), message = shareMessage(text);
+  try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text: message } : { text: message }); } catch { /* The player closed the share sheet. */ }
+}
+
+/** Saves the card image as a file. */
+export async function saveResultCard(card: ShareCard): Promise<void> {
+  const file = await cardFile(card); if (!file) return;
+  const link = document.createElement("a"), url = URL.createObjectURL(file);
   link.href = url; link.download = file.name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+/**
+ * Copies the game link. Where the clipboard is missing or refused (in-app browsers), the link is shown in a prompt
+ * titled `manualLabel` so the player can copy it by hand. Returns whether the clipboard took it.
+ */
+export async function copyGameLink(manualLabel: string, url = gameUrl()): Promise<boolean> {
+  try { await navigator.clipboard.writeText(url); return true; } catch { /* Fall through to the manual prompt. */ }
+  window.prompt(manualLabel, url);
+  return false;
 }

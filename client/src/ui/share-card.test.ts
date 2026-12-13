@@ -1,5 +1,7 @@
-import { describe, expect, it } from "vitest";
-import { drawShareCard, SHARE_COLORS, SHARE_MEDALLION, wrapText, type ShareCard } from "./share-card";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { copyGameLink, drawShareCard, gameUrl, shareMessage, SHARE_COLORS, SHARE_MEDALLION, wrapText, type ShareCard } from "./share-card";
+import ko from "../../../content/i18n/ko/ui.json";
+import en from "../../../content/i18n/en/ui.json";
 import { ARCHETYPE_CODES } from "./emblems";
 
 type Drawn = { text: string; color: string; size: number; x: number; y: number; align: string };
@@ -96,5 +98,37 @@ describe("share card", () => {
   it("lays out every archetype the same way: the emblem adds no text and moves nothing", () => {
     const plain = draw(card);
     for (const code of ARCHETYPE_CODES) expect(draw({ ...card, emblem: code }), code).toEqual(plain);
+  });
+});
+
+describe("share link", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("sends the game address with the words, without query or hash", () => {
+    vi.stubGlobal("location", { href: "https://abraxas.example/play/?debug=1#top" });
+    expect(gameUrl()).toBe("https://abraxas.example/play/");
+    expect(shareMessage("hello")).toBe("hello\nhttps://abraxas.example/play/");
+  });
+
+  it("copies through the clipboard when it works", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined), prompt = vi.fn();
+    vi.stubGlobal("navigator", { clipboard: { writeText } }); vi.stubGlobal("window", { prompt });
+    expect(await copyGameLink("manual", "https://a.example/")).toBe(true);
+    expect(writeText).toHaveBeenCalledWith("https://a.example/"); expect(prompt).not.toHaveBeenCalled();
+  });
+
+  it.each([["is refused", { clipboard: { writeText: () => Promise.reject(new Error("denied")) } }], ["is missing", {}]])("shows the link to copy by hand when the clipboard %s", async (_name, nav) => {
+    const prompt = vi.fn();
+    vi.stubGlobal("navigator", nav); vi.stubGlobal("window", { prompt });
+    expect(await copyGameLink("manual", "https://a.example/")).toBe(false);
+    expect(prompt).toHaveBeenCalledWith("manual", "https://a.example/");
+  });
+
+  it("keeps internal codes and the measurement's name out of the share wording", () => {
+    for (const { result: { share } } of [ko, en]) {
+      const words = Object.values(share).join(" ");
+      expect(words).not.toMatch(/MBTI|[A-E]\b[:=]|\b[OIHLVKGC]{4}\b/);
+      expect(share.text).toContain("{type}");
+    }
   });
 });
