@@ -70,6 +70,87 @@ test.each(["ko", "en"])("the %s puppy and departure cues stay in sync with the s
   } finally { vi.unstubAllGlobals(); }
 });
 
+function switchableDialogue(file: string) {
+  const compiled = new Map(["ko", "en"].map(lang => {
+    const script = readFileSync(new URL(`../../../content/ink/${lang}/${file}.ink`, import.meta.url), "utf8");
+    return [lang, new Compiler(script).Compile().ToJson()!];
+  }));
+  vi.stubGlobal("fetch", async (url: string) => new Response(compiled.get(url.split("/")[2]!)));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), village = { walkOpening: vi.fn(), setDemiMode: vi.fn(), storyGesture: vi.fn() };
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: file, log: [] }, token: 0, panel, village, snapshot: {}, offerGreeting: vi.fn(),
+  });
+  const card = () => panel.mock.calls.at(-1)!;
+  const next = () => card()[1][0][1]();
+  const language = (lang: string) => { game.state.lang = lang; game.reloadDialogue(); };
+  return { game, village, panel, card, next, language };
+}
+
+test("changing language mid-stride keeps the same line and waits for Demi exactly once", async () => {
+  const { game, village, panel, card, next, language } = switchableDialogue("prologue");
+  let arrive!: () => void;
+  village.walkOpening.mockImplementation(() => new Promise<void>(resolve => { arrive = resolve; }));
+  const finished = vi.fn();
+  const walking = game.narrative("prologue", "demi_follow").then(finished);
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  next(); next();
+  expect(card()[0]).toContain("강아지");
+  language("en"); language("ko"); language("en");
+  await vi.waitFor(() => expect(panel.mock.calls.length).toBeGreaterThan(3));
+  expect(card()[0]).toContain("white puppy");
+  expect(village.storyGesture.mock.calls).toEqual([["sleep"], ["rise"]]);
+  expect(village.walkOpening).toHaveBeenCalledOnce();
+  expect(finished).not.toHaveBeenCalled();
+  next(); next();
+  await Promise.resolve();
+  expect(finished).not.toHaveBeenCalled();
+  arrive();
+  await walking;
+  expect(finished).toHaveBeenCalledOnce();
+});
+
+test("switching after paired sentences preserves the current wisp card and its single cue", async () => {
+  const { game, village, panel, card, next, language } = switchableDialogue("prologue");
+  const reading = game.narrative("prologue", "postman_named");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  next();
+  language("en");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(3));
+  expect(card()[0]).toContain("Night of Constellations");
+  expect(card()[0]).toContain("spend the day");
+  expect(village.walkOpening).toHaveBeenCalledOnce();
+  next();
+  await reading;
+});
+
+test("a locale change at a choice leaves the same unanswered question on screen", async () => {
+  const { game, panel, card, next, language } = switchableDialogue("ep_lumi");
+  await game.residentNarrative("lumi", "lumi_choose_01", vi.fn(), true);
+  next(); next(); next();
+  expect(card()[1]).toHaveLength(2);
+  language("en");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(5));
+  expect(card()[0]).toContain("Which part");
+  expect(card()[1].map((b: string[]) => b[2])).toEqual(["lumi_01", "lumi_01"]);
+  expect(game.state.log).toEqual([]);
+});
+
+test("Pomu's aside continues from the current line and closes once", async () => {
+  const { game, panel, card, next, language } = switchableDialogue("ep_moka");
+  const done = vi.fn();
+  await game.mokaNarrative("moka_completed", done);
+  next();
+  language("en");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(3));
+  expect(card()[0]).toContain("never give away");
+  expect(done).not.toHaveBeenCalled();
+  next(); next(); next();
+  expect(card()[0]).toContain("freshly warmed");
+  next();
+  expect(done).toHaveBeenCalledOnce();
+});
+
 test("resuming the opening restores the first unanswered stop and walks onward before each prompt", async () => {
   const events: string[] = [];
   const game = Object.assign(Object.create(Game.prototype), {

@@ -147,6 +147,7 @@ export class Village {
   private destinationMarker = createDestinationRing();
   private tapAge = Infinity;
   private portrait = false;
+  private storyPaused = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
   private lastTime = 0;
   private frameCount = 0;
@@ -260,6 +261,15 @@ export class Village {
       if (!document.hidden) { this.lastTime = 0; this.governor.resetWindow(); this.frame = requestAnimationFrame(() => this.tick()); }
     });
     if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
+  }
+  pauseStory(paused: boolean): void { this.storyPaused = paused; }
+  cancelStory(): void {
+    // Drop completion callbacks owned by a discarded journey, including a
+    // walk whose dialogue has already closed. Never signal an arrival here.
+    this.openingWalk = undefined; this.farewell = undefined; this.visiting = undefined;
+    this.demiPath = undefined;
+    this.storyGesture(null); this.cradle.visible = false;
+    this.voice = null;
   }
   setEnabled(value: boolean): void {
     this.enabled = value;
@@ -1154,17 +1164,18 @@ export class Village {
     if (this.ready && this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic, .intent-card, .overlay.title");
     if (this.covered) { setAmbience(false); this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
+    const paused = this.portrait || this.storyPaused;
     if (this.sky) {
-      this.sky.render(this.renderer, Math.min(.15, elapsed), !!reducedMotion?.matches);
+      this.sky.render(this.renderer, paused ? 0 : Math.min(.15, elapsed), !!reducedMotion?.matches);
       this.frame = requestAnimationFrame(() => this.tick());
       return;
     }
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
-    if (this.farewell && this.ready && !this.portrait) {
+    if (this.farewell && this.ready && !paused) {
       distance = this.stepFarewell(reducedMotion?.matches ? Infinity : Math.min(.1, elapsed));
       moving = distance > 1e-6 && !reducedMotion?.matches;
-    } else if (this.openingWalk && this.ready && !this.portrait) {
+    } else if (this.openingWalk && this.ready && !paused) {
       distance = this.stepOpening(elapsed);
       moving = distance > 1e-6;
     } else if (this.enabled && this.ready && !this.portrait && this.auto) {
@@ -1194,7 +1205,7 @@ export class Village {
     this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
     const voice = !this.enabled && this.choicesTop === null ? this.voice : null;
     this.animate(this.postmanCharacter, voice === "wisp" ? "talk" : "idle");
-    this.actGesture(dt);
+    this.actGesture(paused ? 0 : dt);
     this.animate(this.playerCharacter, moving ? "walk" : voice === "player" ? "talk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
     if (moving) {
@@ -1206,7 +1217,7 @@ export class Village {
       }
     } else this.stride = 0;
     setAmbience(true);
-    if (this.demiPath) {
+    if (this.demiPath && !paused) {
       const result = followPath({ position: this.demi.object.position, ...this.demiPath, status: "walking" }, this.demiPath.target, this.colliders, map.bounds, dt);
       const dx = result.position.x - this.demi.object.position.x, dz = result.position.z - this.demi.object.position.z;
       this.demi.walkTo(result.position);
