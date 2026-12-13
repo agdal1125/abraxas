@@ -169,7 +169,8 @@ export class Game {
     this.settingsMenu.hidden = true; this.settingsMenu.onclick = null; this.overlay.inert = false; this.resumeAuto();
     if (this.exploring) { this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); }
     const board = this.overlay.querySelector<HTMLElement>(".minigame:not(.is-cleared)");
-    if (board) focusMinigame(board); else focus.focus();
+    if (board) focusMinigame(board);
+    else (this.overlay.querySelector<HTMLInputElement>(".name-entry input") ?? focus).focus({ preventScroll: true });
   }
   private openMap(): void {
     this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false;
@@ -559,12 +560,48 @@ export class Game {
   }
   private nameInput(): Promise<void> {
     this.panel(this.ui.nameInput.prompt, []);
-    const panel = this.overlay.querySelector(".panel")!;
-    const form = document.createElement("form"), label = document.createElement("label"), input = document.createElement("input"), error = document.createElement("p"), confirm = document.createElement("button"), skip = document.createElement("button");
-    label.textContent = this.ui.nameInput.label; input.name = "name"; input.autocomplete = "off"; label.append(input); error.setAttribute("role", "alert"); confirm.type = "submit"; confirm.textContent = this.ui.nameInput.confirm; confirm.dataset.action = "name-confirm"; skip.type = "button"; skip.textContent = this.ui.nameInput.skip; skip.dataset.action = "name-skip"; form.append(label, error, confirm, skip); panel.append(form); input.focus();
+    const token = this.token;
+    const panel = this.overlay.querySelector(".panel")!, prompt = panel.querySelector("p")!;
+    panel.classList.add("name-entry");
+    const form = document.createElement("form"), label = document.createElement("label"), caption = document.createElement("span");
+    const input = document.createElement("input"), error = document.createElement("p");
+    const confirm = document.createElement("button"), skip = document.createElement("button");
+    input.name = "name"; input.autocomplete = "off"; input.enterKeyHint = "done"; input.spellcheck = false;
+    label.append(caption, input); error.setAttribute("role", "alert"); error.id = "name-error";
+    input.setAttribute("aria-describedby", error.id);
+    confirm.type = "submit"; confirm.dataset.action = "name-confirm";
+    skip.type = "button"; skip.dataset.action = "name-skip";
+    const relabel = () => {
+      const copy = this.ui.nameInput;
+      prompt.textContent = copy.prompt; caption.textContent = copy.label;
+      form.setAttribute("aria-label", copy.prompt);
+      confirm.textContent = copy.confirm; skip.textContent = copy.skip;
+      if (input.hasAttribute("aria-invalid")) error.textContent = copy.error;
+    };
+    this.reloadDialogue = relabel;
+    relabel(); form.append(label, error, confirm, skip); panel.append(form); input.focus({ preventScroll: true });
     return new Promise(resolve => {
-      const finish = (value: string) => { const name = validName(value); if (name === null) { error.textContent = this.ui.nameInput.error; return; } this.playerName = name; this.saveDisplay({ name }); resolve(); };
-      form.addEventListener("submit", event => { event.preventDefault(); finish(input.value); }); skip.addEventListener("click", () => finish(""));
+      let composing = false, done = false;
+      const finish = (value: string) => {
+        if (done || token !== this.token) return;
+        const name = validName(value);
+        if (name === null) {
+          input.setAttribute("aria-invalid", "true"); error.textContent = this.ui.nameInput.error;
+          input.focus({ preventScroll: true }); return;
+        }
+        done = true; this.reloadDialogue = null;
+        this.playerName = name; this.saveDisplay({ name }); resolve();
+      };
+      // A composition confirmation (e.g. Hangul) must not submit a partial name.
+      input.addEventListener("compositionstart", () => { composing = true; });
+      input.addEventListener("compositionend", () => { composing = false; });
+      input.addEventListener("input", () => {
+        if (input.hasAttribute("aria-invalid") && validName(input.value) !== null) {
+          input.removeAttribute("aria-invalid"); error.textContent = "";
+        }
+      });
+      form.addEventListener("submit", event => { event.preventDefault(); if (!composing) finish(input.value); });
+      skip.addEventListener("click", () => finish(""));
     });
   }
   private async opening(): Promise<void> {

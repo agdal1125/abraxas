@@ -419,6 +419,27 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .panel form input { flex: 1; min-width: 0; width: 100%; }
 .panel form p { grid-column: 1 / -1; grid-row: 2; color: var(--star); }
 .panel form p:empty { display: none; }
+/* #app follows the visual viewport. When a virtual keyboard shortens it,
+   the layout viewport and its media queries can still be full height. */
+.overlay.dialogue:has(.name-entry) { container: name-room / size; }
+.dialogue .panel.name-entry { max-height: 100%; max-width: 488px; overflow-y: auto; }
+.dialogue .name-entry > p, .dialogue .name-entry form { flex: none; }
+.dialogue .name-entry form p { font-size: max(15px, .9em); line-height: 1.28; }
+.name-entry input[aria-invalid] { border-color: var(--star); }
+@container name-room (max-height: 192px) {
+  .dialogue .panel.name-entry { max-width: min(520px, 100% - 104px); padding: 8px 12px 10px; }
+  .dialogue .name-entry > p { line-height: 1.28; }
+  .dialogue .name-entry form { margin-top: 6px; gap: 4px; }
+  .dialogue .name-entry button { padding-inline: 10px; }
+}
+@container name-room (max-height: 137px) {
+  .dialogue .name-entry > p { display: none; }
+  .dialogue .name-entry form { margin-top: 0; }
+}
+@container name-room (max-height: 105px) {
+  .dialogue .panel.name-entry { padding-block: 4px 6px; }
+  .dialogue .name-entry form p { font-size: 15px; line-height: 1.2; }
+}
 
 /* Phone browsers: a drag that starts on the HUD or a dialogue must not pan, bounce, or zoom the page, which would slide the address bar in and out under the player's thumb. */
 html,body{overscroll-behavior:none}
