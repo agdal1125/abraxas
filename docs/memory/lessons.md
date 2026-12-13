@@ -135,3 +135,10 @@
 - 의존성 · 가짜 인증으로만 E2E를 돌리면 실제 Firebase 로그인 경로가 깨져도 모른다. `@firebase/app`이 두 버전(firebase/app은 중첩 0.16.5, @firebase/auth는 최상위 0.16.4)으로 깔려 `getAuth`가 `Component auth has not been registered yet`로 실패했고 요청이 하나도 나가지 않아 비정상 응답 0으로 보였다 → `npm ls @firebase/app`이 한 버전인지 보고, `client/package.json` overrides로 firebase가 고정한 버전에 맞춘다(`npm dedupe`는 두 벌을 남김). firebase를 올릴 때 overrides도 같이 올리고 `e2e-play --emulators`를 돌린다 (2026-12-11)
 - 서버 · govulncheck는 새 취약점이 공개되면 코드 변경 없이도 main과 모든 PR에서 빨개진다(GO-2026-7052: x/net과 표준 라이브러리 http2) → 모듈은 `go get`, 표준 라이브러리는 `go.mod`의 `toolchain` 패치 버전을 올린다. 로컬 Go가 낮으면 표준 라이브러리 항목은 CI로 확인한다 (2026-12-11)
 - 렌더 · `flatShading` 재질에는 `vNormal` varying이 없다. `onBeforeCompile`로 프래그먼트 셰이더에 `normalize(vNormal)`을 넣으면 컴파일이 실패하고 그 메시는 조용히 안 그려진다(식생 2차의 고사리, #190) → 셰이더 패치는 `flatShading` 여부로 가른다. typecheck·vitest·build는 셰이더 컴파일 오류를 못 잡으므로, 재질·셰이더를 건드린 PR은 병합 전에 E2E(콘솔 오류 0)를 반드시 돌린다.
+- 위임 · 사람이 따로 켠 agy 창(별도 cmd·터미널)에는 메인 세션이 입력할 수 없다 → 지시문을 `docs/tasks/`에 쓰고 worktree를 만든 뒤, 그 경로를 읽으라는 한 줄 프롬프트를 사람이 붙여넣게 한다. 보고는 worktree 안 `REPORT.md`로 받는다. agy는 git을 쓰지 않게 하고 커밋·PR은 메인이 한다.
+- 위임 · agy의 이미지 생성 한도는 `agy usage`에 나오지 않는다. 2026-12-12에는 첫 호출에서 429가 났고 초기화까지 42시간이었다 → 이미지가 필요한 작업은 마지막에 두고, 그림 없이 되는 작업(코드·Blender)을 먼저 끝낸다. 생성 전에 덮어쓰기 경로 같은 받을 자리를 코드로 먼저 만들어 둔다.
+- 위임 · 하위 에이전트는 메인이 만든 worktree에 git 접근이 막혀 자기 worktree(`.claude/worktrees/agent-*`)에서 커밋한다 → 브리프에 기준 커밋을 적고 "막히면 자기 worktree를 그 커밋으로 맞춰 작업하고 해시를 보고"하게 한 뒤, 메인이 목적 브랜치에서 `merge --ff-only <해시>`로 가져온다. 커밋 끝줄(Co-Authored-By)과 에이전트가 만든 `docs/devlog/` 파일도 확인해 고친다.
+- 문서 · 새 작업 번호를 붙이기 전에 `docs/tasks/`와 `status.md`를 grep한다. T033을 두 번 써서 T034로 고쳤다(2026-12-12).
+- 렌더 · 장면은 `AgXToneMapping`(노출 1.12)을 쓴다(`village.ts`). 발광시킨 호박·금색이 탁한 카키로 바랜다 → 발광 부분만 톤 매핑을 건너뛰고 고정 노출을 쓴다(`light-flower.ts`). vfx-abraxas 스킬 문서의 `NoToneMapping` 표기는 2026-12-13에 고쳤다.
+- 아트 · 35° 내려다보는 카메라에서 위로 벌어진 봉오리·그릇 모양은 입구가 보여 잔·공으로 읽힌다 → 축을 카메라 반대쪽으로 12~15° 기울이면 옆모습이 보이고 화면에서는 곧게 서 보인다. 가는 줄기에 작은 빛 덩어리는 가로등으로 읽히니 줄기는 전체 높이의 1/3 이하로 둔다(빛의 꽃 1~3차).
+- 검사 · 하위 에이전트와 agy가 보고한 통과는 메인이 다시 돌린 결과와 구분해 적는다. PR 본문과 보고에 "직접 돌린 것"과 "보고받은 것"을 나눠 쓴다.

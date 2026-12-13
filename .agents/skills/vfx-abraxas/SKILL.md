@@ -36,7 +36,7 @@ description: Abraxas의 월드·UI 이펙트(탭·목적지 고리, 진행 표�
 
 | 항목 | 값 | 이펙트에 주는 뜻 |
 | --- | --- | --- |
-| 렌더러 | Three.js 0.187, `WebGLRenderer`, `NoToneMapping`, sRGB 출력, 후처리 없음 (`client/src/scenes/village.ts`) | 1을 넘는 밝기는 잘린다. 블룸, 색수차, 렌즈 왜곡은 없다 |
+| 렌더러 | Three.js 0.187, `WebGLRenderer`, `AgXToneMapping`(노출 1.12, 기본값), sRGB 출력, 후처리 없음 (`client/src/scenes/village.ts`) | 1을 넘는 밝기는 잘린다. 블룸, 색수차, 렌즈 왜곡은 없다 |
 | 카메라 | 정사영 35° 쿼터뷰, 줌·회전 없음 | 원근이 없다. 바닥에 눕힌 원은 세로로 약 0.57배 눌린 타원으로 보인다 |
 | 캐릭터 키 H | 화면에서 약 70 CSS px (`feedback.ts`의 `CHARACTER_SCREEN_HEIGHT`) | 크기는 H로 잡고 px로 확인한다. 0.1H가 7 px다 |
 | 조명 | 방향광 1개와 반구광, 실시간 그림자, 구름 그늘 (`light-rig.ts`) | 광원을 더하지 않는다. 이펙트의 빛은 바닥에 그린 면으로 흉내 낸다 |
