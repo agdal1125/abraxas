@@ -44,14 +44,15 @@ export function measuredPortrait(speaker: PortraitFile | null, itemNpc: string |
  * The tag already names the speaker, so the picture is hidden from screen readers.
  * `fresh` plays the 200 ms entrance only when the speaker changes, never while choices are showing.
  */
-export function portraitElement(file: PortraitFile, fresh: boolean): HTMLElement {
+export function portraitElement(file: PortraitFile | "star-egg", fresh: boolean): HTMLElement {
   const frame = document.createElement("div");
   frame.className = fresh ? "speaker-portrait is-new" : "speaker-portrait";
   frame.setAttribute("data-portrait", file);
   frame.setAttribute("aria-hidden", "true");
   const img = document.createElement("img");
   img.alt = ""; img.decoding = "async"; img.draggable = false;
-  img.src = assetUrl(file === "player" ? "assets/abraxas/sprites/player.webp" : `assets/abraxas/portraits/${file}.webp`);
+  img.src = file === "star-egg" ? `${import.meta.env.BASE_URL}icons/star-egg.svg`
+    : assetUrl(file === "player" ? "assets/abraxas/sprites/player.webp" : `assets/abraxas/portraits/${file}.webp`);
   frame.append(img);
   return frame;
 }

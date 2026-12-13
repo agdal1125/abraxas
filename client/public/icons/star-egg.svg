@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="dusk" cx=".45" cy=".57" r=".7">
+      <stop stop-color="#ab6e9c"/><stop offset=".46" stop-color="#493570"/><stop offset=".79" stop-color="#241d48"/><stop offset="1" stop-color="#151934"/>
+    </radialGradient>
+    <radialGradient id="pearl" cx=".32" cy=".25" r=".78">
+      <stop stop-color="#fffcdd"/><stop offset=".34" stop-color="#fff0d0"/><stop offset=".64" stop-color="#f1c6c0"/><stop offset=".84" stop-color="#b292c9"/><stop offset=".95" stop-color="#9084c0"/><stop offset="1" stop-color="#bdc9f5"/>
+    </radialGradient>
+    <linearGradient id="rim" x2=".46" y2="1">
+      <stop stop-color="#fffbe1"/><stop offset=".4" stop-color="#ffe7b5"/><stop offset=".8" stop-color="#d3c4f5"/><stop offset="1" stop-color="#a2bced"/>
+    </linearGradient>
+    <radialGradient id="heart" cx=".52" cy=".52" r=".5">
+      <stop stop-color="#ffda91"/><stop offset=".27" stop-color="#ba6079"/><stop offset=".58" stop-color="#503473"/><stop offset="1" stop-color="#281d4d"/>
+    </radialGradient>
+    <linearGradient id="gold" x2=".2" y2="1">
+      <stop stop-color="#fff9d9"/><stop offset=".56" stop-color="#ffe392"/><stop offset="1" stop-color="#f9a777"/>
+    </linearGradient>
+    <path id="star" d="M0-24C2-6 5-2 19 0C5 2 2 6 0 24C-2 6-5 2-19 0C-5-2-2-6 0-24Z"/>
+    <path id="egg" d="M256 64C330 64 408 203 408 289C408 380 342 441 256 441C170 441 104 380 104 289C104 203 182 64 256 64Z"/>
+    <clipPath id="shell"><use xlink:href="#egg"/></clipPath>
+  </defs>
+  <rect width="512" height="512" fill="url(#dusk)"/>
+  <g fill="#ffe8ad">
+    <use xlink:href="#star" transform="translate(111 126) scale(.85)"/>
+    <use xlink:href="#star" transform="translate(396 106) scale(.54)"/>
+    <use xlink:href="#star" transform="translate(443 328) scale(.71)"/>
+    <use xlink:href="#star" transform="translate(86 423) scale(.45)"/>
+    <circle cx="62" cy="210" r="3"/><circle cx="149" cy="75" r="3.5"/>
+    <circle cx="450" cy="164" r="4"/><circle cx="473" cy="291" r="2.5"/>
+    <circle cx="345" cy="58" r="2.5"/><circle cx="391" cy="407" r="3"/>
+  </g>
+  <g fill="none" stroke="url(#gold)" transform="rotate(-19 256 300)">
+    <ellipse cx="256" cy="300" rx="238" ry="71" stroke-width="5" opacity=".75"/>
+    <ellipse cx="256" cy="300" rx="222" ry="161" stroke-width="2" opacity=".19"/>
+  </g>
+  <use xlink:href="#egg" fill="url(#pearl)" stroke="url(#rim)" stroke-width="7"/>
+  <g clip-path="url(#shell)">
+    <path d="M125 212C165 105 234 52 293 72C239 56 224 145 125 212Z" fill="#fff" opacity=".54"/>
+    <path d="M361 138C470 314 390 457 234 438C327 410 418 353 361 138Z" fill="#9780cc" opacity=".3"/>
+    <path d="M102 257L163 222L193 235L182 255L146 243L106 283Z" fill="#efac95" opacity=".57"/>
+    <path d="M98 263L160 219L201 237L225 217L260 120L289 215L324 237L361 207L413 230L413 240L361 222L317 268L286 291L257 369L227 294L185 259L159 236L101 273Z" fill="#ffe295"/>
+    <path d="M104 266L161 226L204 243L231 216L258 130L282 218L314 246L360 213L408 233L362 217L307 271L284 291L257 361L229 291L192 258L161 232Z" fill="url(#heart)" stroke="#754074" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M257 159C263 224 269 239 310 250C271 260 263 277 257 329C249 277 241 262 204 250C246 239 250 221 257 159Z" fill="url(#gold)"/>
+    <use xlink:href="#star" transform="translate(257 249) scale(1.76 2.03)" fill="#ffffe8"/>
+    <path d="M132 321L155 297L180 313M325 319L347 290L366 295L393 261" fill="none" stroke="#fff5cf" stroke-width="2.8"/>
+    <g fill="#fffad8">
+      <circle cx="132" cy="321" r="4"/><circle cx="155" cy="297" r="5"/><circle cx="180" cy="313" r="3"/>
+      <circle cx="325" cy="319" r="3.5"/><circle cx="347" cy="290" r="5"/><circle cx="366" cy="295" r="3"/><circle cx="393" cy="261" r="4"/>
+    </g>
+  </g>
+  <g transform="rotate(-19 256 300)">
+    <path d="M18 300A238 71 0 0 0 494 300" fill="none" stroke="#774267" stroke-width="13" opacity=".22"/>
+    <path d="M18 300A238 71 0 0 0 494 300" fill="none" stroke="url(#gold)" stroke-width="7"/>
+    <use xlink:href="#star" transform="translate(138 361.7) rotate(19) scale(1.38)" fill="#fff8ce" stroke="#ffc48a" stroke-width="1.6"/>
+  </g>
+</svg>

@@ -362,7 +362,9 @@ export class Game {
     const measuredId = hasChoices ? buttons.find(entry => entry[2])?.[2] : undefined;
     if (measuredId) { const measured = [...data.items, ...data.tiebreakers].find(candidate => candidate.id === measuredId); if (measured) portrait = measuredPortrait(portrait, "npc" in measured ? measured.npc : null); }
     // The speaker's face sits beside the dialogue. It pops in only when the speaker changes and stays still over choices.
-    this.portraitFrame = portrait ? portraitElement(portrait, portrait !== this.lastPortrait && !hasChoices) : null;
+    // A private thought gets the same still, faceless shell for either answer.
+    this.portraitFrame = portrait ? portraitElement(portrait, portrait !== this.lastPortrait && !hasChoices)
+      : isPlayer && measuredId ? portraitElement("star-egg", false) : null;
     if (this.portraitFrame) { preloadPortraits(); this.overlay.append(this.portraitFrame); }
     this.lastPortrait = portrait;
     if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = "choices"; for (const [label, action, itemId] of buttons) choices.append(button(label, action, itemId)); this.overlay.append(choices); this.choicesBox = choices; this.syncChoicesFocus(); }

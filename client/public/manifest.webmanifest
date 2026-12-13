@@ -4,8 +4,8 @@
   "start_url": ".",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#1b1a18",
-  "theme_color": "#1b1a18",
+  "background_color": "#1e1b38",
+  "theme_color": "#1e1b38",
   "icons": [
     {
       "src": "icons/icon-192.png",

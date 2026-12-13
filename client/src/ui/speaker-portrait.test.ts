@@ -33,6 +33,10 @@ describe("speaker portraits", () => {
     expect(still.querySelector("img")?.src).toContain("assets/abraxas/portraits/sola.webp");
     expect(still.classList.contains("is-new")).toBe(false);
     expect(portraitElement("player", false).querySelector("img")?.src).toContain("sprites/player.webp");
+    const emblem = portraitElement("star-egg", false);
+    expect(emblem.querySelector("img")?.src).toContain("icons/star-egg.svg");
+    expect(emblem.getAttribute("aria-hidden")).toBe("true");
+    expect(emblem.classList.contains("is-new")).toBe(false);
     expect(fresh.classList.contains("is-new")).toBe(true);
     expect(new Set(PORTRAIT_FILES).size).toBe(PORTRAIT_FILES.length);
   });
@@ -60,6 +64,11 @@ describe("portraits beside measured choices", () => {
     }
     return found;
   };
+
+  it("keeps the player's face out of their own measured questions", () => {
+    expect(measuredPortrait("player", null)).toBeNull();
+    expect(measuredPortrait("player", "lumi")).toBeNull();
+  });
 
   it("keeps a face only in its own episode", () => {
     expect(measuredPortrait("tors", "or")).toBe("tors");
