@@ -11,7 +11,8 @@ import { npcChanges, reflection, resonantPartner, walkKnot, type Moment } from "
 import type { Village } from "../scenes/village";
 import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
-import { directionPoint, objectiveKey } from "./hud";
+import { directionPoint, discoveryButton, objectiveKey, showDiscovery } from "./hud";
+import { Discoveries } from "../core/discoveries";
 import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
 import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
@@ -484,19 +485,40 @@ export class Game {
     await this.narrative(segment, segment === "interlude_2" ? `${segment}_outro_${lastPick}` : `${segment}_outro`);
     this.village.setDemiMode("follow"); this.finish();
   }
-  private showWorld(available: string[]): void { this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = available; this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true); }
+  private notebook?: Discoveries;
+  private notesButton?: HTMLButtonElement;
+  private get discoveries(): Discoveries {
+    if (!this.notebook || this.notebook.playId !== this.state.playId) this.notebook = new Discoveries(this.state.playId);
+    return this.notebook;
+  }
+  private showWorld(available: string[]): void {
+    if (!this.notesButton) {
+      this.notesButton = discoveryButton(() => this.state.lang, () => this.discoveries, reading => {
+        this.controls.setActive(!reading, this.state.lang);
+        this.village.setEnabled(!reading);
+      });
+      this.mapButton.after(this.notesButton);
+    }
+    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = available; this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
+  }
   private answered(segment: string): number { return data.items.filter(item => item.segment === segment && this.state.log.some(entry => entry.id === item.id)).length; }
   private interact(id: string): void {
-    if (this.snapshot?.segment === "ep_moka") { this.interactMoka(id); return; }
-    if (this.snapshot && this.resident()) { this.interactResident(this.resident()!, id); return; }
     if (id.startsWith("examine:")) {
-      const lines = translations(this.state.lang).examine[id.slice(8)];
+      const key = id.slice(8), lines = translations(this.state.lang).examine[key];
       if (lines?.length) {
-        this.panel(lines[Math.floor(Math.random() * lines.length)]!, [[this.ui.next, () => { this.worldApi.focusSpeaker?.(null); this.exploring = true; if (this.goal) this.updateHud(); this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); this.overlay.replaceChildren(); }]]);
-        this.overlay.querySelector<HTMLElement>(".continue")?.focus();
+        const line = Math.floor(Math.random() * lines.length), found = this.discoveries.record(key, line);
+        this.panel(lines[line]!, [[this.ui.next, () => { this.worldApi.focusSpeaker?.(null); this.exploring = true; if (this.goal) this.updateHud(); this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); this.overlay.replaceChildren(); }]]);
+        const panel = this.overlay.querySelector<HTMLElement>(".continue");
+        if (panel && found) {
+          const copy = this.ui.discoveries;
+          showDiscovery(this.overlay, copy.found.replace("{name}", copy.names[found]), this.village.examineFlora);
+        }
+        panel?.focus();
       }
       return;
     }
+    if (this.snapshot?.segment === "ep_moka") { this.interactMoka(id); return; }
+    if (this.snapshot && this.resident()) { this.interactResident(this.resident()!, id); return; }
     this.worldApi.focusSpeaker?.(id);
     const segment = this.state.segment;
     if (segment === "hub") { const index = "ABCD".indexOf(id); if (index >= 0 && !this.state.completed.includes(ids[index]!)) { const npcId = ids[index]!; if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => { playMotif(npcId as EndingNPC, "arrive"); if (npcId === "moka") void this.openMoka(); else this.world(); }); else { playMotif(npcId as EndingNPC, "arrive"); void this.open(`ep_${npcId}`); } return; } }
@@ -788,6 +810,6 @@ export class Game {
   private async finalWalk(): Promise<void> {
     this.village.setStoryScene("ending"); this.village.setDemiMode("ending");
     await this.narrative("ending", "ending_walk");
-    this.panel(this.ui.result.disclaimer, [[this.ui.result.restart, () => this.restart()]]); this.overlay.dataset.scene = "ending-done";
+    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [[this.ui.result.restart, () => this.restart()]]); this.overlay.dataset.scene = "ending-done";
   }
 }

@@ -161,7 +161,7 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
   const runCard0 = (answers: { id: string; pick: string }[], expectedLines: string[]) => {
     const panel = vi.fn();
     const game = Object.assign(Object.create(Game.prototype), {
-      state: { lang, log: [] },
+      state: { lang, playId: "p", log: [] },
       snapshot: {
         playId: "p",
         answers,
@@ -173,8 +173,16 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     });
     game.result(0);
     const [text, buttons] = panel.mock.calls[0]!;
+    const send = (actions: [string, () => void, string][]) => actions.find(button => button[2] === "result-share")![1]();
+    send(buttons);
+    const original = share.mock.calls.at(-1)!;
+    game.discoveries.record("well", 0);
+    game.result(0);
+    const [after, afterButtons] = panel.mock.calls.at(-1)!;
+    expect(after).toBe(text);
+    send(afterButtons);
+    expect(share.mock.calls.at(-1)).toEqual(original);
     expect(text).toContain(expectedLines.join("\n"));
-    buttons.find((button: unknown[]) => button[2] === "result-share")[1]();
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
     expect(image.mirrorSummary).toBeUndefined();

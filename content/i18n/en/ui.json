@@ -9,6 +9,37 @@
     "text": "A thin crack runs through the egg you slept in for so long.\nIn this sanctum, there is no one to impress.\nWalk where your heart leans, and your cosmos will take shape.",
     "prompt": "Tap the screen to continue"
   },
+  "discoveries": {
+    "title": "Field notes",
+    "found": "Added to your notes · {name}",
+    "count": "Sights discovered {n} / {total}",
+    "empty": "Look closer at something to keep your first impression here.",
+    "ending": {
+      "none": "The star-sand path you walked with Demi stays with you.",
+      "few": "You remember pausing by the {first}.",
+      "many": "From the {first} to the {last}, the places you paused form a constellation.",
+      "all": "Star flowers, water flowers, trees and signposts come together in your memory of the Sanctum."
+    },
+    "names": {
+      "flowers": "Star flowers",
+      "tree-round": "Round tree",
+      "tree-layered": "Tiered tree",
+      "tree-slender": "Tall tree",
+      "tree-young": "Sapling",
+      "well": "Light spring",
+      "streetlight": "Star lantern",
+      "bench": "Crescent seat",
+      "water-flower": "Water flowers",
+      "water-reed": "Reeds",
+      "book-stack": "Record stones",
+      "bread-crate": "Nightstone dish",
+      "barrel": "Crystal planter",
+      "memory-gate": "Gate of Memory",
+      "festival-stage": "Constellation altar",
+      "tool-rack": "Clockwork arch",
+      "signboard": "Signpost"
+    }
+  },
   "howTo": {
     "moveTouch": "Tap the ground to walk",
     "moveKeys": "Use the arrow keys or WASD to walk",

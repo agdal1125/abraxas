@@ -641,6 +641,7 @@ export class Village {
     if (actor) return actor;
     return nearest(pos, propTargets(prop => !this.activeTargets(prop.id) || this.available.has(prop.id)), NEARBY_RANGE, previous);
   }
+  get examineFlora(): number { return QUALITY_STEPS[this.qualityStep]!.flora; }
   interactNearby(): void {
     if (!this.enabled || !this.ready || this.portrait || this.talking) return;
     this.retryResidentLoading();
@@ -694,7 +695,10 @@ export class Village {
     if (!this.visible(id, targetPosition)) return;
     const actor = this.actors.get(id); const prop = this.props.get(id); const position = actor?.object.position ?? prop!; const dx = position.x - this.player.position.x, dz = position.z - this.player.position.z;
     this.input = { x: 0, z: 0 }; this.pace = 0; this.glide = null; if (dx || dz) { this.player.rotation.y = Math.atan2(dx, dz); if (actor?.character) actor.object.rotation.y = Math.atan2(-dx, -dz); }
-    this.talking = id; this.focusSpeaker(id); sfx.greet(); this.onInteract(prop && !this.activeTargets(id) ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
+    this.talking = id; this.focusSpeaker(id);
+    const examining = prop && !this.activeTargets(id);
+    if (!examining || !measureQuiet()) sfx.greet();
+    this.onInteract(examining ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
   }
   hitTargetAt(clientX: number, clientY: number): string | null {
     if (!this.enabled || !this.ready || this.portrait || this.talking) return null;
