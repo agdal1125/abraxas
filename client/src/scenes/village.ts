@@ -16,6 +16,7 @@ import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { farewellLeg, type Visit } from "./farewell";
+import { forkWalk, OPENING_STOPS, type OpeningStop, type Passage } from "./opening-path";
 import { COURT, GUESTS, courtFrame, festivalStroll, type Guest } from "./festival";
 import { LittlePost } from "./little-post";
 import { LightRig } from "./light-rig";
@@ -42,13 +43,6 @@ import { GROUND_COVER, GroundCover } from "./ground-cover";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
-// All three marks lie on the same entrance path. No answer changes the walk or the dog's gaze.
-const OPENING_STOPS = {
-  wisp: { x: 4.75, z: 8.23 },
-  fork: { x: 3, z: 5.2 },
-  slate: { x: 1.45, z: 2.51 },
-};
-type OpeningStop = keyof typeof OPENING_STOPS;
 const reducedMotion = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
@@ -107,7 +101,7 @@ export class Village {
   private stroll?: { leg: ReturnType<typeof festivalStroll>; done: () => void };
   private visiting?: Visit;
   private farewell?: { leg: ReturnType<typeof farewellLeg>; done: () => void };
-  private openingWalk?: { from: Vec2; to: Vec2; duration: number; elapsed: number; done: () => void };
+  private openingWalk?: { from: Vec2; to: Vec2; branch?: ReturnType<typeof forkWalk>; duration: number; elapsed: number; done: () => void };
   private cameraTarget = new THREE.Vector3();
   private cameraVelocity = new THREE.Vector3();
   /** Player walking pace, 0 standing .. 1 full speed, and the way the last held direction was pointing for the glide after a release. */
@@ -394,7 +388,7 @@ export class Village {
     return { x: (anchor.x + 1) * 50, y: (1 - anchor.y) * 50 };
   }
 
-  walkOpening(stop: OpeningStop, snap = false): Promise<void> {
+  walkOpening(stop: OpeningStop, snap = false, passage?: Passage): Promise<void> {
     const to = OPENING_STOPS[stop];
     if (this.openingWalk?.to === to) return Promise.resolve();
     const { x, z } = this.player.position;
@@ -403,7 +397,8 @@ export class Village {
     this.storyGesture(null);
     this.setDemiMode("lead");
     return new Promise(done => {
-      this.openingWalk = { from: { x, z }, to, duration: distance / 1.45 + .35, elapsed: 0, done };
+      const branch = stop === "slate" && passage && !snap ? forkWalk(passage) : undefined;
+      this.openingWalk = { from: { x, z }, to, branch, duration: branch ? 3.12 : distance / 1.45 + .35, elapsed: 0, done };
       if (snap || reducedMotion?.matches) {
         this.stepOpening(Infinity);
         this.cameraTarget.copy(this.player.position);
@@ -416,16 +411,21 @@ export class Village {
     const { from, to, duration } = walk;
     walk.elapsed += dt;
     const dx = to.x - from.x, dz = to.z - from.z;
-    const dog = THREE.MathUtils.smoothstep(walk.elapsed, 0, duration * .78);
-    const hero = THREE.MathUtils.smoothstep(walk.elapsed, .32, duration);
+    const t = Math.min(walk.elapsed / duration, 1);
+    const dog = walk.branch ? Math.min(t / .82, 1) : THREE.MathUtils.smoothstep(t, 0, .78);
+    const hero = walk.branch ? Math.max(0, (t - .1) / .9) : THREE.MathUtils.smoothstep(walk.elapsed, .32, duration);
+    const route = walk.branch?.(dog, hero);
     const dodgeCrate = to === OPENING_STOPS.wisp ? .44 * Math.sin(Math.PI * dog) : 0;
-    this.demi.walkTo({ x: from.x + dx * dog + .32 - dodgeCrate, z: from.z + dz * dog - .32 });
-    const x = from.x + dx * hero, z = from.z + dz * hero;
-    const distance = Math.hypot(x - this.player.position.x, z - this.player.position.z);
+    this.demi.walkTo(route?.dog ?? { x: from.x + dx * dog + .32 - dodgeCrate, z: from.z + dz * dog - .32 });
+    const { x, z } = route?.hero ?? { x: from.x + dx * hero, z: from.z + dz * hero };
+    const stepX = x - this.player.position.x, stepZ = z - this.player.position.z;
+    const distance = Math.hypot(stepX, stepZ);
     this.player.position.set(x, 0, z);
-    if (distance) this.player.rotation.y = Math.atan2(dx, dz);
+    if (distance) this.player.rotation.y = Math.atan2(stepX, stepZ);
+    else if (route && !hero) this.player.rotation.y = route.heading;
     if (dog === 1) this.demi.face(this.player.position);
-    if (hero === 1) {
+    if (t === 1) {
+      if (to === OPENING_STOPS.slate) this.player.rotation.y = Math.atan2(to.x - OPENING_STOPS.fork.x, to.z - OPENING_STOPS.fork.z);
       if (to === OPENING_STOPS.wisp) this.player.rotation.y = Math.atan2(this.postman.position.x - x, this.postman.position.z - z);
       this.openingWalk = undefined;
       walk.done();

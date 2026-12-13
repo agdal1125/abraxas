@@ -6,16 +6,21 @@ import { Demi } from "./demi";
 import { walkable } from "../core/world/move";
 import map from "../../../content/world/village.json";
 
-it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
+function stageOpening() {
   const village = Object.assign(Object.create(Village.prototype), {
     player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
     cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), colliders: [], colliderOwners: [],
   });
-  const player = village.player.position, dog = village.demi.object.position;
   for (const prop of [...map.props, ...map.actors]) {
     if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop);
   }
   village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  return village;
+}
+
+it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
+  const village = stageOpening();
+  const player = village.player.position, dog = village.demi.object.position;
   const clear = walkable(village.colliders, map.bounds);
   const clearDog = walkable(village.colliders, map.bounds, .12);
   player.set(map.spawn.x, 0, map.spawn.z);
@@ -44,6 +49,43 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
   expect(village.openingWalk).toBeUndefined();
   await village.walkOpening("slate", true);
   expect(player.distanceTo(end)).toBeLessThan(.001);
+});
+
+it("takes the saved fork, clears the stone posts and the cart, then restores the same framing", async () => {
+  const v = stageOpening();
+  const clear = walkable(v.colliders, map.bounds), puppyClear = walkable(v.colliders, map.bounds, .12);
+  const child = v.player.position, dog = v.demi.object.position;
+  const marks: number[][] = [], lengths: number[] = [];
+  for (const route of ["stones", "wind"]) {
+    await v.walkOpening("fork", true);
+    const arrival = v.walkOpening("slate", false, route);
+    let nearest = Infinity, separation = Infinity, length = 0;
+    const headings: number[] = [];
+    const stop = route === "stones" ? [1.14, 4.04] : [4.37, 4.27];
+    for (let i = 0; i < 380 && v.openingWalk; i++) {
+      const a = child.clone(), b = dog.clone();
+      length += v.stepOpening(1 / 120);
+      const yaw = v.player.rotation.y;
+      if (i >= 12) {
+        const delta = yaw - headings[i - 12]!;
+        expect(Math.abs(Math.atan2(Math.sin(delta), Math.cos(delta)))).toBeLessThan(.48);
+      }
+      headings.push(yaw);
+      expect(clear(a, child), route + " child " + i).toBe(true);
+      expect(puppyClear(b, dog), route + " dog " + i).toBe(true);
+      nearest = Math.min(nearest, Math.hypot(child.x - stop[0]!, child.z - stop[1]!));
+      const x = child.x - dog.x, z = child.z - dog.z;
+      separation = Math.min(separation, Math.hypot(x - z, (x + z) * Math.sin(35 * Math.PI / 180)) * Math.SQRT1_2);
+    }
+    expect(v.openingWalk).toBeUndefined();
+    await arrival;
+    expect(nearest).toBeLessThan(.85);
+    expect(separation).toBeGreaterThan(.4);
+    marks.push([...child.toArray(), ...dog.toArray(), v.player.rotation.y, v.demi.object.rotation.y]);
+    lengths.push(length);
+  }
+  expect(marks[0]).toEqual(marks[1]);
+  expect(Math.abs(lengths[0]! - lengths[1]!)).toBeLessThan(.02);
 });
 
 it("restores the constellation from a count and clears it for a new play", () => {

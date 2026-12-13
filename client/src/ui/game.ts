@@ -706,7 +706,9 @@ export class Game {
     const ask = async (id: string) => {
       if (this.state.log.some(answer => answer.id === id)) return;
       if (this.resumed || id === "prologue_03") this.overlay.replaceChildren();
-      await this.village.walkOpening(id === "prologue_01" ? "wisp" : id === "prologue_02" ? "fork" : "slate", restore);
+      const crossing = id === "prologue_03" && this.state.log.find(entry => entry.id === "prologue_02");
+      const passage = crossing ? (crossing.pick === "a" ? "stones" : "wind") : undefined;
+      await this.village.walkOpening(id === "prologue_01" ? "wisp" : id === "prologue_02" ? "fork" : "slate", restore, passage);
       this.village.setDemiMode("sit");
       restore = false;
       await this.question("prologue", id, id);

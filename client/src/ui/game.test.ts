@@ -182,22 +182,22 @@ test("Pomu's aside continues from the current line and closes once", async () =>
   expect(done).toHaveBeenCalledOnce();
 });
 
-test("resuming the opening restores the first unanswered stop and walks onward before each prompt", async () => {
+test.each([["a", "stones"], ["b", "wind"]])("resuming at the fork takes the confirmed %s route to the next prompt", async (pick, path) => {
   const events: string[] = [];
   const game = Object.assign(Object.create(Game.prototype), {
     resumed: true, state: { segment: "prologue", log: [{ id: "prologue_01", pick: "a" }] },
     display: () => ({ name: "" }), overlay: { replaceChildren: vi.fn() }, finish: vi.fn(),
     village: {
       setStoryScene: vi.fn(), setDemiMode: (mode: string) => events.push(mode),
-      walkOpening: async (stop: string, snap: boolean) => events.push(snap ? "restore " + stop : stop),
+      walkOpening: async (stop: string, snap: boolean, route?: string) => events.push(snap ? "restore " + stop : route + " to " + stop),
     },
     narrative: async (_file: string, knot: string, choice: boolean) => {
       events.push(knot);
-      if (choice) game.state.log.push({ id: knot, pick: "b" });
+      if (choice) game.state.log.push({ id: knot, pick });
     },
   });
   await game.opening();
-  expect(events).toEqual(["sit", "restore fork", "sit", "prologue_02", "slate", "sit", "prologue_03", "follow", "prologue_outro"]);
+  expect(events).toEqual(["sit", "restore fork", "sit", "prologue_02", path + " to slate", "sit", "prologue_03", "follow", "prologue_outro"]);
   expect(game.finish).toHaveBeenCalledOnce();
 });
 
