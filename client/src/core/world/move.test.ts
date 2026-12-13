@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { step } from './move';
+import { step, walkable } from './move';
 import { nearest } from './nearby';
 import type { Bounds, Collider, Vec2 } from './types';
 
@@ -73,5 +73,26 @@ describe('world movement', () => {
     expect(nearest(pos, [{ id: 'circle', x: 2, z: 0, colliders: [{ type: 'circle', x: 2, z: 0, radius: 1.2 }] }])).toBe('circle');
     expect(nearest(pos, [{ id: 'box', x: 0, z: 2, colliders: [{ type: 'box', x: 0, z: 2, halfX: 1.2, halfZ: 0.2, rot: Math.PI / 2 }] }])).toBe('box');
     expect(nearest(pos, [{ id: 'plain', x: 2, z: 0, colliders: [] }])).toBeNull();
+  });
+});
+
+describe('local collision candidates', () => {
+  it('includes a neighbouring cell, appended residents and replacement lists', () => {
+    const a = { x: -0.03, z: -0.02 }, b = { x: 0.22, z: 0.23 };
+    const shapes: Collider[] = [];
+    const check = walkable(shapes, bounds);
+    expect(check(a, b)).toBe(true);
+    shapes.push({ type: 'circle', x: 0.35, z: 0.23, radius: 0.08 });
+    expect(check(a, b)).toBe(false);
+    expect(walkable([{ type: 'circle', x: 3, z: 3, radius: 0.08 }], bounds)(a, b)).toBe(true);
+    expect(walkable(shapes, bounds, 0.04)(a, b)).toBe(true);
+  });
+
+  it('keeps large rotated interiors and checks a long sweep past the cell', () => {
+    const block: Collider = { type: 'box', x: 0, z: 0, halfX: 3.6, halfZ: 3.6, rot: Math.PI / 4 };
+    expect(walkable([block], bounds)({ x: 0, z: 0 }, { x: 0.1, z: -0.1 })).toBe(false);
+    const wall: Collider = { type: 'box', x: 2.5, z: 0, halfX: 0.01, halfZ: 1, rot: 0 };
+    expect(walkable([wall], bounds)({ x: 0, z: 0 }, { x: 4, z: 0 })).toBe(false);
+    expect(step({ x: 0, z: 0 }, { x: 1, z: 0 }, 0.05, [wall], bounds, { speed: 70 }).x).toBeLessThan(2.32);
   });
 });

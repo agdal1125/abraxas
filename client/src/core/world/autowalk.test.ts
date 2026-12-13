@@ -85,3 +85,13 @@ describe("autowalk", () => {
     expect(next.position.x).toBeCloseTo(.05 * 1.4, 5);
   });
 });
+
+it("approaches the nearest reachable face of an offset prop instead of its blocked origin", () => {
+  const colliders: Collider[] = [
+    { type: "box", x: .1, z: .7, halfX: 1.1, halfZ: .25, rot: Math.PI / 8 },
+    { type: "circle", x: -1.6, z: 0, radius: .5 },
+  ];
+  const target = { x: 1.5, z: .5, colliders };
+  const path = findPath({ x: -4, z: 0 }, target, colliders, bounds)!;
+  expect(path).toEqual([{ x: -2.75, z: 0 }]);
+});

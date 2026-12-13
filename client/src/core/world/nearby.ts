@@ -1,5 +1,7 @@
 import type { Collider, Vec2 } from './types';
 
+export const INTERACTION_RANGE = 0.85;
+
 type Target = { id: string; x: number; z: number; colliders?: Collider[] };
 
 /** Distance from a position to a target: to the nearest collision edge when the target has colliders, otherwise to its center. */
@@ -19,7 +21,7 @@ export function targetDistance(pos: Vec2, target: Omit<Target, 'id'>): number {
   return best;
 }
 
-export function nearest(pos: Vec2, targets: Target[], range = 0.85, previous?: string | null): string | null {
+export function nearest(pos: Vec2, targets: Target[], range = INTERACTION_RANGE, previous?: string | null): string | null {
   const distances = targets.map(target => ({ id: target.id, distance: targetDistance(pos, target) }));
   const best = distances.filter(target => target.distance <= range)
     .sort((a, b) => a.distance - b.distance || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))[0];

@@ -1,5 +1,5 @@
 import { step, walkable } from "./move";
-import { nearest } from "./nearby";
+import { nearest, targetDistance, INTERACTION_RANGE } from "./nearby";
 import type { Bounds, Collider, Vec2 } from "./types";
 
 type State = { position: Vec2; best: number; stalled: number; status: "walking" | "arrived" | "blocked" };
@@ -77,13 +77,24 @@ export function findPath(start: Vec2, target: Target, colliders: Collider[], bou
   const point = (x: number, z: number): Vec2 => ({ x: start.x + x * spacing, z: start.z + z * spacing });
   const key = (x: number, z: number) => `${x},${z}`;
   type Node = { x: number; z: number; cost: number; score: number; parent?: Node };
-  const heuristic = (p: Vec2) => target.colliders?.length ? 0 : Math.max(0, Math.hypot(p.x - target.x, p.z - target.z) - .85);
+  // Distance to the closest collision surface is a lower bound, even for rotated props.
+  const heuristic = (p: Vec2) => Math.max(0, targetDistance(p, target) - INTERACTION_RANGE);
   const open: Node[] = [{ x: 0, z: 0, cost: 0, score: heuristic(start) }], best = new Map([[key(0, 0), 0]]);
+  // Keep low scores at the end, newest first for ties as in the stable sort.
+  // Only a few neighbours join each turn. Do not re-sort the entire frontier.
+  const enqueue = (node: Node) => {
+    let lo = 0, hi = open.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >>> 1;
+      if (open[mid]!.score >= node.score) lo = mid + 1;
+      else hi = mid;
+    }
+    open.splice(lo, 0, node);
+  };
   while (open.length) {
-    open.sort((a, b) => b.score - a.score);
     const current = open.pop()!, p = point(current.x, current.z);
     if (current.cost !== best.get(key(current.x, current.z))) continue;
-    if (nearest(p, [{ id: "target", ...target }]) && visible(p)) {
+    if (targetDistance(p, target) <= INTERACTION_RANGE && visible(p)) {
       const path: Vec2[] = [];
       for (let node: Node | undefined = current; node?.parent; node = node.parent) path.push(point(node.x, node.z));
       return smoothPath(start, path.reverse(), canMove, colliders, bounds);
@@ -96,7 +107,7 @@ export function findPath(start: Vec2, target: Target, colliders: Collider[], bou
       // Prevent corner-cutting by requiring both adjacent cardinal steps to be clear.
       if (diagonal && (!canMove(p, { x: p.x + dx * spacing, z: p.z }) || !canMove(p, { x: p.x, z: p.z + dz * spacing }))) continue;
       if (!canMove(p, next)) continue;
-      best.set(id, cost); open.push({ x, z, cost, score: cost + heuristic(next), parent: current });
+      best.set(id, cost); enqueue({ x, z, cost, score: cost + heuristic(next), parent: current });
     }
   }
   return null;

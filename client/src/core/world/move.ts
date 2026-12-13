@@ -113,16 +113,63 @@ function distanceToSegment(p: Vec2, edge: Segment): number {
   return Math.hypot(p.x - (edge.a.x + dx * t), p.z - (edge.a.z + dz * t));
 }
 
+type Circle = Extract<Collider, { type: 'circle' }>;
+type Obstacles = { edges: Segment[]; boxes: Segment[][]; solid: Segment[]; circles: Circle[]; allowed?: boolean };
+type Field = { bounds: Bounds; count: number; all: Obstacles; cells: Map<string, Obstacles> };
+// The village appends immutable shapes or replaces its array when a resident moves.
+const fields = new WeakMap<Collider[], Field>();
+const CELL = 1.5, PADDING = .625;
+
+function obstacles(edges: Segment[], boxes: Segment[][], circles: Circle[]): Obstacles {
+  return { edges, boxes, circles, solid: edges.concat(boxes.flat()) };
+}
+
+// A diagonal on the 25 cm grid plus the walker's radius fits inside the padding.
+// The same candidates cover every substep of a slide. Projection never adds
+// distance. Longer queries fall back to the complete set, in the original order.
+function nearby(pos: Vec2, reach: number, colliders: Collider[], bounds: Bounds): Obstacles {
+  let field = fields.get(colliders);
+  if (!field || field.bounds !== bounds || field.count !== colliders.length) {
+    const boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
+    const circles = colliders.filter((c): c is Circle => c.type === 'circle');
+    field = { bounds, count: colliders.length, all: obstacles(boundaries(bounds), boxes, circles), cells: new Map() };
+    fields.set(colliders, field);
+  }
+  const all = field.all;
+  if (reach + 1e-6 >= PADDING) return all;
+  const x = Math.floor(pos.x / CELL), z = Math.floor(pos.z / CELL), key = x + ',' + z;
+  const cached = field.cells.get(key);
+  if (cached) return cached;
+  const left = x * CELL - PADDING, right = (x + 1) * CELL + PADDING;
+  const top = z * CELL - PADDING, bottom = (z + 1) * CELL + PADDING;
+  const edges = all.edges.filter(({ a, b }) => Math.min(a.x, b.x) <= right && Math.max(a.x, b.x) >= left
+    && Math.min(a.z, b.z) <= bottom && Math.max(a.z, b.z) >= top);
+  // Keep entire rotated boxes, including ones which contain this whole cell.
+  const boxes = all.boxes.filter(box => box.some(e => e.a.x <= right) && box.some(e => e.a.x >= left)
+    && box.some(e => e.a.z <= bottom) && box.some(e => e.a.z >= top));
+  const circles = all.circles.filter(c => c.x - c.radius <= right && c.x + c.radius >= left
+    && c.z - c.radius <= bottom && c.z + c.radius >= top);
+  const local = obstacles(edges, boxes, circles);
+  // With no boundary in the padded cell its inside/outside result is constant.
+  if (!edges.length) local.allowed = allowed(pos, bounds);
+  field.cells.set(key, local);
+  return local;
+}
+
+function clear(p: Vec2, bounds: Bounds, radius: number, shapes: Obstacles): boolean {
+  return (shapes.allowed ?? allowed(p, bounds))
+    && shapes.edges.every(edge => distanceToSegment(p, edge) >= radius - EPS)
+    && shapes.circles.every(c => length(sub(p, c)) >= radius + c.radius - EPS)
+    && shapes.boxes.every(box => !inside(p, box.map(edge => edge.a)) && box.every(edge => distanceToSegment(p, edge) >= radius - EPS));
+}
+
 export function walkable(colliders: Collider[], bounds: Bounds, radius = 0.18): (a: Vec2, b: Vec2) => boolean {
-  const edges = boundaries(bounds), boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
-  const circles = colliders.filter((c): c is Extract<Collider, { type: 'circle' }> => c.type === 'circle');
-  const allEdges = [...edges, ...boxes.flat()];
-  return (a, b) => allowed(b, bounds)
-    && edges.every(edge => distanceToSegment(b, edge) >= radius - EPS)
-    && circles.every(c => length(sub(b, c)) >= radius + c.radius - EPS)
-    && boxes.every(box => !inside(b, box.map(edge => edge.a)) && box.every(edge => distanceToSegment(b, edge) >= radius - EPS))
-    && allEdges.every(edge => !segmentHit(a, sub(b, a), edge, radius))
-    && circles.every(c => !circleHit(a, sub(b, a), c, radius + c.radius));
+  return (a, b) => {
+    const delta = sub(b, a), shapes = nearby(a, radius + length(delta), colliders, bounds);
+    return clear(b, bounds, radius, shapes)
+      && shapes.solid.every(edge => !segmentHit(a, delta, edge, radius))
+      && shapes.circles.every(c => !circleHit(a, delta, c, radius + c.radius));
+  };
 }
 
 /** How far each shape intrudes into the player's circle at p: bounds edges, then boxes, then circles. */
@@ -160,16 +207,12 @@ function escape(pos: Vec2, displacement: Vec2, edges: Segment[], boxes: Segment[
 
 export function step(pos: Vec2, input: Vec2, dt: number, colliders: Collider[], bounds: Bounds, opts?: { speed?: number; radius?: number }): Vec2 {
   const radius = opts?.radius ?? 0.18, speed = opts?.speed ?? 1.4;
-  const edges = boundaries(bounds), boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
-  const safe = (p: Vec2): boolean => allowed(p, bounds)
-    && edges.every(edge => distanceToSegment(p, edge) >= radius - EPS)
-    && colliders.every(c => c.type !== 'circle' || length(sub(p, c)) >= radius + c.radius - EPS)
-    && boxes.every(box => !inside(p, box.map(edge => edge.a)) && box.every(edge => distanceToSegment(p, edge) >= radius - EPS));
   const magnitude = length(input), displacement = mul(input, Math.max(0, Math.min(dt, 0.05)) * speed / Math.max(1, magnitude));
-  if (!safe(pos)) return escape(pos, displacement, edges, boxes, colliders, bounds, radius);
+  const shapes = nearby(pos, radius + length(displacement), colliders, bounds);
+  const { edges, boxes, solid, circles } = shapes;
+  if (!clear(pos, bounds, radius, shapes)) return escape(pos, displacement, edges, boxes, circles, bounds, radius);
   const count = Math.max(1, Math.ceil(length(displacement) / 0.04)), delta = mul(displacement, 1 / count);
   let current = pos;
-  const solid = [...edges, ...boxes.flat()];
   for (let i = 0; i < count; i++) {
     let remaining = delta, candidate = current;
     for (let iteration = 0; iteration < 3 && length(remaining) > EPS; iteration++) {
@@ -182,8 +225,8 @@ export function step(pos: Vec2, input: Vec2, dt: number, colliders: Collider[], 
         const found = segmentHit(candidate, remaining, edge, radius);
         if (found && (!hit || found.t < hit.t)) hit = found;
       }
-      for (const collider of colliders) {
-        if (collider.type !== 'circle' || Math.hypot(candidate.x - collider.x, candidate.z - collider.z) > reach + collider.radius) continue;
+      for (const collider of circles) {
+        if (Math.hypot(candidate.x - collider.x, candidate.z - collider.z) > reach + collider.radius) continue;
         const found = circleHit(candidate, remaining, collider, radius + collider.radius);
         if (found && (!hit || found.t < hit.t)) hit = found;
       }
@@ -192,7 +235,7 @@ export function step(pos: Vec2, input: Vec2, dt: number, colliders: Collider[], 
       remaining = mul(remaining, 1 - hit.t);
       remaining = sub(remaining, mul(hit.normal, Math.min(0, dot(remaining, hit.normal))));
     }
-    if (!safe(candidate)) return current;
+    if (!clear(candidate, bounds, radius, shapes)) return current;
     current = candidate;
   }
   return current;
