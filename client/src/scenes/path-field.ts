@@ -265,7 +265,11 @@ export class PathField {
 
     this.data = new Uint8Array(total);
     for (let i = 0; i < total; i++) {
-      this.data[i] = Math.round(Math.min(1, Math.max(0, norm[i]! / PATH_FIELD_RANGE)) * 255);
+      // Ease inward corners where two verges meet. Straight banks have zero curvature.
+      const d = norm[i]!, x = i % this.cols, r = 3, row = r * this.cols;
+      const bend = d > .5 && d < 2 && x >= r && x < this.cols - r && i >= row && i < total - row
+        ? Math.min(0, (norm[i - r]! + norm[i + r]! + norm[i - row]! + norm[i + row]!) * .25 - d) : 0;
+      this.data[i] = Math.round(Math.max(0, d + bend) * 255 / PATH_FIELD_RANGE);
     }
 
     const texture = new THREE.DataTexture(this.data, this.cols, this.rows, THREE.RedFormat, THREE.UnsignedByteType);

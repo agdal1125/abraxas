@@ -1,6 +1,65 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
 import { Village } from "./village";
+import { Sanctuary } from "./sanctuary";
+import { Demi } from "./demi";
+import { walkable } from "../core/world/move";
+import map from "../../../content/world/village.json";
+
+it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
+  const village = Object.assign(Object.create(Village.prototype), {
+    player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), colliders: [], colliderOwners: [],
+  });
+  const player = village.player.position, dog = village.demi.object.position;
+  for (const prop of [...map.props, ...map.actors]) {
+    if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop);
+  }
+  village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  const clear = walkable(village.colliders, map.bounds);
+  const clearDog = walkable(village.colliders, map.bounds, .12);
+  player.set(map.spawn.x, 0, map.spawn.z);
+  village.demi.reset({ x: player.x + .32, z: player.z - .32 });
+  for (const stop of ["wisp", "fork", "slate"]) {
+    const start = player.z, arrival = village.walkOpening(stop);
+    village.stepOpening(.2);
+    expect(player.z).toBe(start);
+    expect(dog.z).toBeLessThan(start - .32);
+    for (let i = 0; i < 90 && village.openingWalk; i++) {
+      const a = player.clone(), b = dog.clone();
+      village.stepOpening(1 / 30);
+      expect(clear(a, player)).toBe(true);
+      expect(clearDog(b, dog), `Demi at ${dog.x}, ${dog.z}`).toBe(true);
+    }
+    await arrival;
+    village.setDemiMode("sit");
+    expect(player.z).toBeLessThan(start - 2);
+    expect(dog.distanceTo(player)).toBeCloseTo(.45, 1);
+  }
+  const end = player.clone();
+  await village.walkOpening("wisp", true);
+  const fast = village.walkOpening("fork");
+  village.setDemiMode("sit");
+  await fast;
+  expect(village.openingWalk).toBeUndefined();
+  await village.walkOpening("slate", true);
+  expect(player.distanceTo(end)).toBeLessThan(.001);
+});
+
+it("restores the constellation from a count and clears it for a new play", () => {
+  const scene = new THREE.Scene(), plaza = new Sanctuary(scene, () => 0, map.props);
+  const lights = scene.children.find(child => child instanceof THREE.Mesh && child.geometry.drawRange.count === 0) as THREE.Mesh;
+  const geometry = lights.geometry;
+  let previous = 0;
+  for (let i = 1; i <= 12; i++) {
+    plaza.setFragments(i);
+    expect(geometry.drawRange.count).toBeGreaterThan(previous);
+    previous = geometry.drawRange.count;
+  }
+  expect(previous).toBe(geometry.getAttribute("position").count);
+  plaza.setFragments(0);
+  expect(geometry.drawRange.count).toBe(0);
+});
 
 it("projects targets into canvas CSS coordinates and detects off-screen targets", () => {
   const village = Object.create(Village.prototype) as any;

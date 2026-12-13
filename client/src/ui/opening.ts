@@ -23,12 +23,10 @@ export async function openingSequence(actions: OpeningActions, fresh: boolean): 
     actions.scene("entrance");
     actions.mode("lead");
     await actions.knot("demi_follow");
-    actions.mode("follow");
     await actions.knot("postman_intro");
     await actions.howToChoose();
     actions.mode("sit");
     await actions.question("prologue_01");
-    actions.mode("follow");
     await actions.knot("postman_name");
     await actions.name();
     await actions.knot("postman_named");

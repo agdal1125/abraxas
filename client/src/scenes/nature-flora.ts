@@ -169,6 +169,11 @@ const BRIGHT_BLADES = ["#7f9d86", "#97a87c", "#86a49c"].map(hex);
 const PEBBLES = ["#8d89a3", "#a29db3", "#7f8798", "#9b8f8a"].map(hex);
 // Fronds sit between the moss and the zone's accent: jade-teal in the archive's shade so they separate from the dark indigo floor.
 const FROND = hex("#56a39a");
+// Pull the four roadside flower colours into the junction before the halls come into view.
+const APPROACHES = [
+  { x: 0, z: 0, color: hex("#ffd472") }, { x: -4, z: 0, color: hex("#af88ff") },
+  { x: 4, z: -1.7, color: hex("#ff9666") }, { x: 5, z: 3.5, color: hex("#69e3c9") },
+];
 
 const PER_UNIT = 96; // candidate points per square unit; every layer thins this by its own rate
 const GRASS_CAPACITY = 16000;
@@ -298,7 +303,13 @@ export class Meadow {
       if (!ground.grass(px, pz) || solids.blocked(px, pz, .08) || decks.some(d => px > d.minX && px < d.maxX && pz > d.minZ && pz < d.maxZ)) continue;
       const y = ground.height(px, pz), yaw = random() * Math.PI * 2, rank = random();
       const cellKey = Math.floor(px * 2) * 4099 + Math.floor(pz * 2);
-      if (cellKey !== lastCell) { biomes.at(px, pz, biome); accent.setRGB(...biome.accent); lastCell = cellKey; }
+      if (cellKey !== lastCell) {
+        biomes.at(px, pz, biome); accent.setRGB(...biome.accent); lastCell = cellKey;
+        for (const entry of APPROACHES) {
+          const weight = 1 - smoothstep(1, 3.6, Math.hypot(px - entry.x, pz - entry.z));
+          accent.lerp(entry.color, .9 * weight);
+        }
+      }
       groundPatch(px, pz, patch);
       // Slow patchiness: some meadows are lush, some thinner. Thin patches still keep most of their blades; the bright
       // open grass is the thickest and tallest.
@@ -318,7 +329,7 @@ export class Meadow {
       if (r[5] < flowerRate) {
         let pick = r[6] * biome.palette.reduce((a, c) => a + c, 0), kind = 0;
         while (kind < 3 && pick > biome.palette[kind]!) { pick -= biome.palette[kind]!; kind++; }
-        const tone = r[2] < (verge || foot ? .5 : .33) ? color.copy(accent).lerp(FLOWERS[0]!, .18) : color.copy(FLOWERS[kind]!);
+        const tone = r[2] < (verge || foot ? .8 : .48) ? color.copy(accent).lerp(FLOWERS[0]!, .1) : color.copy(FLOWERS[kind]!);
         this.flowers.add(px, y, pz, yaw, 1 + r[7] * .8, rank, tone.multiplyScalar(.94 + r[4] * .1));
       }
       // Clover and leaf litter follow the same cluster mask and path/object clearances.

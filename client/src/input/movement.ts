@@ -2,6 +2,7 @@ export interface VillageInput {
   setMoveInput?(x: number, y: number): void;
   interactNearby?(): void;
   hitTargetAt?(clientX: number, clientY: number): string | null;
+  walkToGround?(x: number, y: number): void;
   interactTarget?(id: string): void;
   onNearbyChange?: (target: { id: string; available: boolean; examine?: boolean } | null) => void;
 }
