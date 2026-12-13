@@ -36,6 +36,7 @@ const timestamp = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}
 
 function parseSnapshot(value: unknown): PlaySnapshot {
   if (!object(value) || !nonempty(value.playId) || !nonempty(value.contentVersion) || !integer(value.revision) || !nonempty(value.segment) || !segments.has(value.segment) || !Array.isArray(value.completedEpisodes) || !value.completedEpisodes.every(nonempty) || !Array.isArray(value.answers) || !value.answers.every((a: unknown) => object(a) && nonempty(a.id) && (a.pick === "a" || a.pick === "b")) || !object(value.moka)) throw new ResponseValidationError();
+  if (value.firstPlayId !== undefined && (!nonempty(value.firstPlayId) || !/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value.firstPlayId) || value.firstPlayId === value.playId)) throw new ResponseValidationError();
   if (new Set(value.answers.map((a: { id: string }) => a.id)).size !== value.answers.length || new Set(value.completedEpisodes).size !== value.completedEpisodes.length || value.completedEpisodes.some((id: string) => !["lumi", "moka", "echo", "or"].includes(id))) throw new ResponseValidationError();
   const npc = (v: unknown) => typeof v === "string" && ["lumi", "moka", "echo", "or"].includes(v);
   const type = (v: unknown) => typeof v === "string" && /^[OI][HL][VK][GC]$/.test(v);
@@ -121,7 +122,7 @@ export async function postEvent(event: Record<string, string | number>): Promise
   await fetch(`${options.baseUrl.replace(/\/$/, "")}/events`, { method: "POST", headers, body: JSON.stringify(event), keepalive: true, signal: AbortSignal.timeout(5000) });
 }
 
-async function loadPlay(playId: string): Promise<PlaySnapshot> {
+export async function loadPlay(playId: string): Promise<PlaySnapshot> {
   const snapshot = parseSnapshot(await request(`/plays/${encodeURIComponent(playId)}`, { method: "GET" }));
   if (snapshot.playId !== playId) throw new ResponseValidationError();
   return remember(snapshot);
@@ -131,16 +132,26 @@ export async function loadCurrentPlay(): Promise<PlaySnapshot> {
   return remember(parseSnapshot(await request("/plays/current", { method: "GET" })));
 }
 
-export async function recoverPending(): Promise<CommandResult | null> {
+export async function recoverPending(currentPlayId?: string): Promise<CommandResult | null> {
   const record = loadPending();
   if (!record) return null;
-  await loadPlay(record.playId);
+  const owner = await loadPlay(record.playId);
+  if (currentPlayId && record.playId !== currentPlayId) {
+    // A different tab may already have completed this play and started a new one.
+    // Drop only a verified, finished play's stale receipt. Never switch back to it.
+    if (owner.segment !== "result" || !owner.result || !owner.confession) throw new PlayApiError(409, "different_play");
+    clearPending(record.playId, record.pending.key);
+    return null;
+  }
   return sendCommand(record.playId, record.pending);
 }
 
-export async function createPlay(key: string): Promise<PlaySnapshot> {
+export async function createPlay(key: string, replayOf?: string): Promise<PlaySnapshot> {
   try {
-    return remember(parseSnapshot(await request("/plays", { method: "POST", body: "{}", key })));
+    const body = JSON.stringify(replayOf === undefined ? {} : { replayOf });
+    const play = parseSnapshot(await request("/plays", { method: "POST", body, key }));
+    if (replayOf !== undefined && (play.playId === replayOf || !play.firstPlayId)) throw new ResponseValidationError();
+    return remember(play);
   } catch (error) {
     if (error instanceof PlayApiError && error.status === 409) error.snapshot = await loadCurrentPlay();
     throw error;

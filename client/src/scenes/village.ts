@@ -324,10 +324,11 @@ export class Village {
     this.positionResidents();
     const spot = map.zones["ending-player"];
     if (this.gathered && !wasGathered && spot) {
-      // Both travellers have come through the gate. Reset the trail so the dog never crosses the map in one stride.
+      // Stage the reunion on the open side of the path, away from the market awning.
+      // Reset the trail so the dog never crosses the map in one stride.
       this.setAvailable([]); this.focusSpeaker(null); this.talking = undefined;
       this.player.position.set(spot.x, 0, spot.z); this.player.rotation.y = Math.PI / 4;
-      this.demi.reset({ x: spot.x + .4, z: spot.z - .4 }); this.demi.face(this.player.position);
+      this.demi.reset({ x: spot.x - .41, z: spot.z + .24 }); this.demi.face(this.player.position);
       this.cameraTarget.copy(this.player.position); this.cameraVelocity.set(0, 0, 0);
       for (const id of ["A", "B", "C", "D"]) {
         const guardian = this.actors.get(id)!.object;

@@ -28,7 +28,7 @@ import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
 import { fitPortrait, measuredPortrait, portraitElement, portraitFor, preloadPortraits, type PortraitFile } from "./speaker-portrait";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { contentVersionMatches, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
-import { createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
+import { createPlay, loadCurrentPlay, loadPlay, recoverPending, sendCommand, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
 import { clearPending, loadPending } from "../net/pending";
 import { confirmedCommand } from "./moka-errand";
 import quest from "../../../content/quests/moka-errand.json";
@@ -344,27 +344,57 @@ export class Game {
     this.worldApi.setLumiView(residentView(snapshot, "lumi")); this.worldApi.setEchoView(residentView(snapshot, "echo")); this.worldApi.setOrView(residentView(snapshot, "or"));
     return true;
   }
-  private async startServer(key = crypto.randomUUID()): Promise<void> {
-    this.panel(translations(this.state.lang).moka.status.saving, []);
+  private async startServer(key = crypto.randomUUID(), replayOf?: string): Promise<void> {
+    const status = translations(this.state.lang).moka.status;
+    this.reloadDialogue = null;
+    this.panel(status.saving, []);
+    const token = this.token;
     try {
-      let snapshot: PlaySnapshot; let created = false;
-      try { snapshot = await loadCurrentPlay(); } catch (error) {
-        if (!(error instanceof PlayApiError) || error.status !== 404) throw error;
-        snapshot = await createPlay(key); created = true;
+      let snapshot: PlaySnapshot;
+      if (replayOf) {
+        snapshot = await createPlay(key, replayOf);
+      } else {
+        try { snapshot = await loadCurrentPlay(); }
+        catch (error) {
+          if (!(error instanceof PlayApiError) || error.status !== 404) throw error;
+          snapshot = await createPlay(key);
+        }
+      }
+      if (this.token !== token) return;
+      if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.panel(status.version, []); return; }
+      const recovered = await recoverPending(snapshot.playId);
+      if (this.token !== token) return;
+      if (recovered) {
+        if (!recovered.pendingCleared) throw new Error("pending_unavailable");
+        snapshot = recovered.snapshot;
       }
       this.local = false;
-      if (!this.applySnapshot(snapshot)) return;
-      const recovered = await recoverPending();
-      if (recovered) { if (!recovered.pendingCleared) throw new Error("pending_unavailable"); if (!this.applySnapshot(recovered.snapshot)) return; snapshot = recovered.snapshot; }
-      this.resumed = !created || snapshot.answers.length > 0;
+      if (replayOf && this.visiting) this.visiting = visitor(window, true);
+      this.village.showSky?.(null);
+      this.village.revealDemi?.(false);
+      this.story = null;
+      this.openingActive = false;
+      this.hubActive = false;
       this.lastWorldSegment = "";
+      this.state = { lang: this.state.lang, playId: snapshot.playId, log: [], completed: [], segment: "prologue" };
+      if (!this.applySnapshot(snapshot)) return;
       this.loadDisplay();
+      this.resumed = snapshot.revision > 0 || this.display().introSeen === true;
+      if (snapshot.segment === "prologue") this.village.setStoryScene("entrance");
       if (snapshot.segment === "ep_moka") await this.village.resumeMoka();
       else if (snapshot.segment === "ep_lumi") await this.worldApi.resumeLumi();
       else if (snapshot.segment === "ep_echo") await this.worldApi.resumeEcho();
       else if (snapshot.segment === "ep_or") await this.worldApi.resumeOr();
-      this.world();
-    } catch (error) { if (error instanceof ResponseValidationError) this.panel(translations(this.state.lang).moka.status.invalidResponse, []); else this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.startServer(key)]]); }
+      if (this.token === token) this.world();
+    } catch (error) {
+      if (this.token !== token) return;
+      if (error instanceof PlayApiError && error.status === 409 && error.snapshot) {
+        this.panel(status.otherTab, [[this.ui.next, () => void this.startServer()]]);
+        return;
+      }
+      const message = error instanceof ResponseValidationError ? status.invalidResponse : status.retry;
+      this.panel(message, [[status.reconnect, () => void this.startServer(key, replayOf)], [this.ui.hud.restart, () => this.restart()]]);
+    }
   }
   private async command(command: Command, after: (result: CommandResult) => void, retry = false): Promise<void> {
     if (!this.snapshot) return;
@@ -374,12 +404,17 @@ export class Game {
       if (this.applySnapshot(result.snapshot)) after(result);
     };
     try {
-      if (retry) { const record = loadPending(); if (record) apply(await sendCommand(record.playId, record.pending)); else await confirmedCommand(this.snapshot, command, sendCommand, apply); }
+      const record = retry ? loadPending() : null;
+      if (record && record.playId !== this.snapshot.playId) {
+        this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => void this.startServer()]]);
+        return;
+      }
+      if (record) apply(await sendCommand(record.playId, record.pending));
       else await confirmedCommand(this.snapshot, command, sendCommand, apply);
     } catch (error) {
       if (error instanceof ResponseValidationError) { this.panel(translations(this.state.lang).moka.status.invalidResponse, []); return; }
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot) {
-        try { const record = loadPending(); if (record) clearPending(record.playId, record.pending.key); } catch { this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]); return; }
+        try { const record = loadPending(); if (record?.playId === this.snapshot.playId) clearPending(record.playId, record.pending.key); } catch { this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]); return; }
         if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => this.world()]]);
         return;
       }
@@ -407,7 +442,7 @@ export class Game {
     }
     if (segment.startsWith("interlude_")) { this.showWorld(["lake"]); return; }
     if (segment === "festival") { this.showWorld(["plaza"]); return; }
-    if (segment === "gate") { this.showWorld(["gate"]); return; }
+    if (segment === "gate") { this.village.setStoryScene("gate"); this.showWorld(["gate"]); return; }
     this.state.segment = "hub"; this.save();
     if (this.lastWorldSegment !== "hub" && !this.hubActive) { this.lastWorldSegment = "hub"; this.hubActive = true; this.village.setStoryScene("hub"); void this.hub(); return; }
     this.showWorld(ids.flatMap((id, index) => this.state.completed.includes(id) ? [] : ["ABCD"[index]!]));
@@ -817,15 +852,19 @@ export class Game {
     }
     this.result(0);
   }
-  private result(card = 0): void {
-    const confession = this.snapshot?.confession ?? this.state.confession;
+  private result(card = 0, original?: PlaySnapshot): void {
+    // Reading the first journey never changes the active snapshot or its next command.
+    const source = original ?? this.snapshot;
+    const isFirst = source && !source.firstPlayId;
+    const input = original ? { playId: original.playId, log: original.answers } : this.confirmedInput();
+    const confession = source?.confession ?? this.state.confession;
     if (!confession) return;
-    const local = this.snapshot ? null : score({ ...this.state, completedErrands: this.state.completed }, data);
+    const local = source ? null : score({ ...this.state, completedErrands: this.state.completed }, data);
     const localPartner = local ? resonantPartner(local.s, local.type, data) : null;
-    const result = this.snapshot?.result ?? (local && localPartner && { type: local.type, modifier: local.modifier, resonantNpcId: localPartner.resonantNpcId, resonantType: localPartner.resonantType, npcTypes: Object.fromEntries(ids.map(id => [id, (["A", "B", "C", "D"] as const).map((axis, i) => ["OI", "HL", "VK", "GC"][i]![local.npcs[id]!.s[axis] >= 0 ? 0 : 1]).join("")])) as Record<EndingNPC, string> });
+    const result = source?.result ?? (local && localPartner && { type: local.type, modifier: local.modifier, resonantNpcId: localPartner.resonantNpcId, resonantType: localPartner.resonantType, npcTypes: Object.fromEntries(ids.map(id => [id, (["A", "B", "C", "D"] as const).map((axis, i) => ["OI", "HL", "VK", "GC"][i]![local.npcs[id]!.s[axis] >= 0 ? 0 : 1]).join("")])) as Record<EndingNPC, string> });
     if (!result) return;
     const axes = ["A", "B", "C", "D"] as const;
-    const reflected = reflection(this.confirmedInput(), result.type, data);
+    const reflected = reflection(input, result.type, data);
     const archetype = this.ui.result.archetypes[result.type as keyof typeof this.ui.result.archetypes] ?? this.ui.result.title;
     const resonantArchetype = this.ui.result.archetypes[result.resonantType as keyof typeof this.ui.result.archetypes] ?? "";
     const resonantGuardian = this.ui.npc[result.resonantNpcId];
@@ -836,19 +875,21 @@ export class Game {
     const gateLine = !reflected.gateAlignment.compared ? "" : !reflected.gateAlignment.matched && reflected.gateAlignment.divergentAxis ? this.ui.result.gateAlignment.shifted.replace("{gate}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.gatePole!]).replace("{walk}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.walkPole!]) : this.ui.result.gateAlignment.matched;
     const valuesList = reflected.topValues.map(value => this.ui.result.valueNames[value as keyof typeof this.ui.result.valueNames]).join(" · ");
     const shiftLines = (npcId: EndingNPC) => { const name = this.ui.npc[npcId], start = data.npcs.find(npc => npc.id === npcId)!.start; return reflected.npcChanges[npcId]!.map(({ axis, shift }) => { const poles = this.ui.result.poles[axis], from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus; return this.ui.result.change[shift].replace("{name}", name).replace("{from}", from).replace("{to}", to); }); };
-    const companion = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
+    const companion = source?.festivalCompanion ?? this.state.festivalCompanion;
     const disclaimer = { kind: "disclaimer", text: this.ui.result.disclaimer } as const;
     const portrait = `${this.ui.confession.aura[confession.idealAura]} · ${this.ui.confession.bond[confession.idealBond]}`;
     const view: MirrorView = card === 0
-      ? { index: 0, label: this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, ...(this.snapshot ? [{ kind: "kicker", text: this.ui.result.first } as const] : []), { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, { kind: "poles", items: lines }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
+      ? { index: 0, label: this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, ...(isFirst ? [{ kind: "kicker", text: this.ui.result.first } as const] : []), { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, { kind: "poles", items: lines }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
       : card === 1
         ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: resonantGuardian, size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, ...(companion ? [{ kind: "note", text: this.ui.festival.companion[companion] } as const] : []), { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
     const buttons: [string, () => void, string?][] = [];
-    if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
-    if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments), "result-moments"]);
-    if (card === 2) buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
-    if (card > 0) buttons.push([this.ui.result.moments.previous, () => this.result(card - 1), "result-previous"]);
+    if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1, original), "result-next"]);
+    if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, original), "result-moments"]);
+    if (card === 2) buttons.push(original
+      ? [this.ui.result.thisJourney, () => this.result(0), "result-continue"]
+      : [this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
+    if (card > 0) buttons.push([this.ui.result.moments.previous, () => this.result(card - 1, original), "result-previous"]);
     if (card === 0) {
       view.friend = {
         copy: this.ui.result.friends, close: this.ui.hud.close, manual: this.ui.result.share.manual,
@@ -856,7 +897,7 @@ export class Game {
         note: this.visiting ? compareUniverses(this.ui, result.type, this.visiting, reflected.moments) : undefined,
         remove: () => {
           this.visiting = visitor(window, true);
-          this.result(0);
+          this.result(0, original);
           this.overlay.querySelector<HTMLButtonElement>('[data-action="result-invite"]')?.focus();
         },
       };
@@ -866,20 +907,20 @@ export class Game {
       // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
       view.sharing = { open: sharing.open, note: sharing.note, close: this.ui.hud.close };
-      const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
-      const again = () => { this.result(card); this.overlay.querySelector<HTMLButtonElement>('[data-action="result-export"]')?.focus(); };
+      const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: isFirst ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
+      const again = () => { this.result(card, original); this.overlay.querySelector<HTMLButtonElement>('[data-action="result-export"]')?.focus(); };
       if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void shareResultCard(image, text); again(); }, "result-share"]);
       buttons.push([sharing.copyLink, () => { void copyGameLink(sharing.manual).then(copied => { if (copied) this.flashNotice(sharing.copied, 2000); }); again(); }, "result-copy"]);
       buttons.push([sharing.save, () => { void saveResultCard(image); again(); }, "result-save"]);
     }
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
     this.markResultPanel();
-    this.reloadDialogue = () => this.result(card);
+    this.reloadDialogue = () => this.result(card, original);
   }
-  private moments(moments: Moment[]): void {
-    const book = memoryBook(this.confirmedInput().log, moments, this.state.lang);
+  private moments(moments: Moment[], original?: PlaySnapshot): void {
+    const book = memoryBook(original?.answers ?? this.confirmedInput().log, moments, this.state.lang);
     const back = () => {
-      this.result(0);
+      this.result(0, original);
       this.overlay.querySelector<HTMLButtonElement>('[data-action="result-moments"]')?.focus();
     };
     if (book) presentMemory(this.overlay, book, back); else back();
@@ -891,11 +932,42 @@ export class Game {
   private async finalWalk(): Promise<void> {
     this.village.setStoryScene("ending"); this.village.setDemiMode("ending");
     await this.narrative("ending", "ending_walk");
-    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [
+    this.endPanel();
+  }
+  private endPanel(): void {
+    const archive = this.snapshot?.firstPlayId;
+    const previous = this.snapshot?.result && this.snapshot.playId;
+    const actions: [string, () => void, string][] = [
       [this.ui.result.revisit, () => this.result(0), "result-revisit"],
-      [this.ui.result.restart, () => this.restart(), "result-restart"],
-    ]);
+    ];
+    if (archive) actions.push([this.ui.result.firstJourney, () => void this.openFirst(archive), "result-first"]);
+    actions.push([this.ui.result.restart, () => {
+      if (previous) void this.startServer(crypto.randomUUID(), previous);
+      else this.restart();
+    }, "result-restart"]);
+    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, actions);
     this.markResultPanel();
     this.overlay.dataset.scene = "ending-done";
+    this.reloadDialogue = () => this.endPanel();
+  }
+  private async openFirst(id: string): Promise<void> {
+    if (this.snapshot?.firstPlayId !== id) return;
+    const status = translations(this.state.lang).moka.status;
+    this.reloadDialogue = null;
+    this.panel(status.saving, []);
+    const token = this.token;
+    try {
+      const original = await loadPlay(id);
+      if (this.token !== token) return;
+      if (original.firstPlayId || original.segment !== "result" || !original.result || !original.confession ||
+          original.completedEpisodes.length !== ids.length || !contentVersionMatches(original, __CONTENT_VERSION__) ||
+          !constellation(original.answers, data)) {
+        throw new ResponseValidationError();
+      }
+      this.result(0, original);
+    } catch {
+      if (this.token !== token) return;
+      this.panel(this.ui.result.archiveUnavailable, [[this.ui.result.thisJourney, () => this.endPanel()], [status.reconnect, () => void this.openFirst(id)]]);
+    }
   }
 }

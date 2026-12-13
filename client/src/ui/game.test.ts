@@ -425,3 +425,37 @@ test("auto-advance fires only for the panel that armed it", () => {
     expect(live).toHaveBeenCalledOnce();
   } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });
+
+test("the original mirrors and their stars are read-only and keep the new journey separate", () => {
+  const panel = vi.fn(), finalWalk = vi.fn();
+  const answers = (pick: string) => [...data.items, ...data.tiebreakers].map(({ id }) => ({ id, pick }));
+  const original = {
+    playId: "first", answers: answers("a"), festivalCompanion: "moka",
+    confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome: "crossed" },
+    result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
+  };
+  const current = { ...original, firstPlayId: original.playId, playId: "now", answers: answers("b"), festivalCompanion: "or",
+    result: { ...original.result, type: "ILKC" } };
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", log: [] }, snapshot: current, panel, finalWalk,
+    overlay: { querySelectorAll: () => [], querySelector: () => undefined },
+  });
+  const act = (id: string) => panel.mock.calls.at(-1)![1].find((button: string[]) => button[2] === id)[1]();
+  const copy = translations("ko").ui;
+  const reveal = vi.spyOn(memorySky, "presentMemory").mockImplementation(() => {});
+  onTestFinished(() => reveal.mockRestore());
+  game.result(0, original);
+  expect(panel.mock.calls.at(-1)![0]).toContain(copy.result.first);
+  act("result-moments");
+  expect(reveal.mock.calls[0]![1].entries[0]!.choice).toBe(data.items[0]!.picks.a!.text);
+  reveal.mock.calls[0]![2]();
+  act("result-next"); act("result-next");
+  expect(panel.mock.calls.at(-1)![0]).toContain(copy.festival.companion.moka);
+  act("result-continue");
+  expect(finalWalk).not.toHaveBeenCalled();
+  expect(panel.mock.calls.at(-1)![0]).toContain(copy.result.archetypes.ILKC);
+  expect(panel.mock.calls.at(-1)![0]).not.toContain(copy.result.first);
+  act("result-moments");
+  expect(reveal.mock.calls[1]![1].entries[0]!.choice).toBe(data.items[0]!.picks.b!.text);
+  expect(game.snapshot).toBe(current);
+});

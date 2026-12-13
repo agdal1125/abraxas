@@ -291,3 +291,41 @@ test("fake authentication is development only and preserves the generated identi
     await expect(source.getIdToken()).rejects.toThrow("dev_auth_disabled");
   } finally { vi.unstubAllEnvs(); }
 });
+
+test("only an explicit replay names the last journey and a lost response uses the same key", async () => {
+  const prior = "028c21ec-f43c-4689-a7ef-cc766a9e5387";
+  const created = { ...snapshot, firstPlayId: prior };
+  const fetcher = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(response(created));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(createPlay(pending.key, prior)).rejects.toThrow("offline");
+  expect(await createPlay(pending.key, prior)).toEqual(created);
+  for (const [path, init] of fetcher.mock.calls) {
+    expect(path).toBe("/v1/plays");
+    expect(init.headers["Idempotency-Key"]).toBe(pending.key);
+    expect(JSON.parse(init.body)).toEqual({ replayOf: prior });
+  }
+});
+
+test("cannot reboot a completed snapshot as its own first journey", async () => {
+  const prior = "028c21ec-f43c-4689-a7ef-cc766a9e5387";
+  for (const firstPlayId of [prior, null, "", "abc", undefined]) {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(response({ ...snapshot, playId: prior, firstPlayId })));
+    await expect(createPlay(pending.key, prior)).rejects.toThrow("invalid_response");
+  }
+});
+
+test("a different tab's pending choice cannot become this journey's next answer", async () => {
+  savePending("play", pending);
+  const ended = {
+    ...snapshot, segment: "result",
+    confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome: "crossed" },
+    result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
+  };
+  const fetcher = vi.fn().mockResolvedValueOnce(response(snapshot)).mockResolvedValueOnce(response(ended));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(recoverPending("other")).rejects.toThrow("different_play");
+  expect(loadPending()?.playId).toBe("play");
+  expect(await recoverPending("other")).toBeNull();
+  expect(loadPending()).toBeNull();
+  expect(fetcher.mock.calls.map(([, options]) => options.method)).toEqual(["GET", "GET"]);
+});
