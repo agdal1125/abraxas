@@ -1,5 +1,5 @@
-// Renders and encodes the opening film (prelude-v5: Twilight-to-Astral Mirror Sea Awakening, 24.0s).
-// Picture from prelude-v5/build_film.py; the title wordmark and the sound track are reused from prelude-v4.
+// Renders and encodes prelude-v6. Pass --version 5 to reproduce the previous film.
+// Both versions use the title wordmark and the sound track from prelude-v4.
 // See assets/source/cinematics/provenance.md.
 //   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--start N] [--end N] [--samples N]
 //   node scripts/render-prelude.mjs encode
@@ -10,16 +10,19 @@ import { fileURLToPath } from 'node:url';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'assets/source/cinematics');
-const out = join(source, 'prelude-v5/out');
+const [command, ...args] = process.argv.slice(2);
+const version = args.includes('--version') ? option(args, '--version') : '6';
+if (!['5', '6'].includes(version)) throw Error('Expected --version 5 or --version 6');
+const film = `prelude-v${version}`;
+const out = join(source, film, 'out');
 const frames = join(out, 'frames');
 const title = join(source, 'prelude-v4/title');
 const audio = join(source, 'prelude-audio-v4.m4a');
-const output = join(root, 'client/public/cinematics/prelude-v5.mp4');
+const output = join(root, 'client/public/cinematics', `${film}.mp4`);
 const DURATION = '24.00';
 const TITLE_AT = '20.40';
-// Keeps prelude-v5.mp4 crisp at 720p (~8 MiB) well under the 13 MiB cinematics budget.
-const VIDEO_BITRATE = '2600k';
-const SAMPLES = '64';
+const VIDEO_BITRATE = version === '5' ? '2600k' : '2540k';
+const SAMPLES = version === '5' ? '64' : '32';
 
 const defaultBlender = {
   win32: 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe',
@@ -29,7 +32,7 @@ const blender = process.env.ABRAXAS_BLENDER || defaultBlender;
 const ffmpeg = process.env.ABRAXAS_FFMPEG || 'ffmpeg';
 
 function run(command, args) {
-  const result = spawnSync(command, args, { stdio: 'inherit', cwd: root });
+  const result = spawnSync(command, args, { stdio: 'inherit', cwd: root, windowsHide: true });
   if (result.error || result.status !== 0) throw result.error ?? Error(`${command} exited with ${result.status}`);
 }
 
@@ -44,7 +47,7 @@ function renderFrames(args) {
   const start = option(args, '--start');
   const end = option(args, '--end');
   const samples = option(args, '--samples') ?? SAMPLES;
-  const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, 'prelude-v5/build_film.py'), '--'];
+  const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, film, 'build_film.py'), '--'];
   if (stills) {
     run(blender, [...script, '--t', stills, '--out', join(out, 'stills'), '--samples', samples, ...(draft ? ['--width', '640'] : [])]);
   } else if (draft) {
@@ -57,7 +60,11 @@ function renderFrames(args) {
 }
 
 function encode() {
-  if (!existsSync(frames) || readdirSync(frames).length === 0) throw Error('Render the frames first');
+  const rendered = new Set(existsSync(frames) ? readdirSync(frames) : []);
+  for (let i = 0; i < 576; i++) {
+    const file = String(i).padStart(4, '0') + '.png';
+    if (!rendered.has(file)) throw Error(`Missing ${film} frame ${file}`);
+  }
   if (!existsSync(join(title, '000000.png'))) {
     run(process.execPath, [join(source, 'prelude-v4/render_title.mjs')]);
   }
@@ -76,9 +83,12 @@ function encode() {
   run(ffmpeg, [...input, '-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', join(out, 'pass1.mp4')]);
   run(ffmpeg, [...input, '-pass', '2', '-passlogfile', log, '-map', '2:a', '-c:a', 'copy', '-movflags', '+faststart', output]);
   rmSync(join(out, 'pass1.mp4'), { force: true });
+  if (version === '6') {
+    run(ffmpeg, ['-y', '-i', join(frames, '0053.png'), '-vf', 'scale=800:450:flags=lanczos',
+      '-compression_level', '9', '-frames:v', '1', '-update', '1', join(dirname(output), film + '.png')]);
+  }
 }
 
-const [command, ...args] = process.argv.slice(2);
 if (command === 'frames') renderFrames(args);
 else if (command === 'encode') encode();
 else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--start N] [--end N] [--samples N] | encode');

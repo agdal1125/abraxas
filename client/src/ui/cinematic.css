@@ -31,7 +31,7 @@
 }
 
 .cinematic.waiting, .cinematic.fallback {
-  background: linear-gradient(#17142b22, #17142b77), url("/cinematics/prelude-v5.png") center / cover, var(--night);
+  background: linear-gradient(#17142b22, #17142b77), url("/cinematics/prelude-v6.png") center / cover, var(--night);
 }
 .cinematic.waiting video { opacity: 0; }
 .cinematic.waiting button:first-of-type {

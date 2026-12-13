@@ -9,7 +9,7 @@ export function playPrelude(
     const overlay = document.createElement("div");
     overlay.className = "cinematic waiting";
     const video = document.createElement("video");
-    video.poster = `${import.meta.env.BASE_URL}cinematics/prelude-v5.png`;
+    video.poster = `${import.meta.env.BASE_URL}cinematics/prelude-v6.png`;
     video.muted = true;
     video.playsInline = true;
     video.preload = "none";
@@ -93,7 +93,7 @@ export function playPrelude(
     if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
       showFallback();
     } else {
-      video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v5.mp4`;
+      video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v6.mp4`;
       start();
     }
   });

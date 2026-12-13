@@ -39,6 +39,7 @@ firestore-debug.log
 assets/source/cinematics/prelude-v3/out/
 assets/source/cinematics/prelude-v4/out/
 assets/source/cinematics/prelude-v5/out/
+assets/source/cinematics/prelude-v6/out/
 __pycache__/
 
 # Opening film workspace, kept in its own repository
