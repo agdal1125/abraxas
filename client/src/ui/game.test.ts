@@ -186,10 +186,32 @@ test("gate asks all unanswered questions in order while Demi waits", async () =>
 
 test("festival skips a companion command already confirmed by the server", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "festival", log: data.items.filter(x => x.segment === "festival").map(x => ({ id: x.id, pick: "a" })) }, snapshot: { festivalCompanion: "echo" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, narrative: async (_file: string, knot: string) => { events.push(knot); }, companion: vi.fn(), finish: vi.fn() });
+  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "festival", log: data.items.filter(x => x.segment === "festival").map(x => ({ id: x.id, pick: "a" })) }, snapshot: { festivalCompanion: "echo" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn(), walkWithGuest: vi.fn() }, narrative: async (_file: string, knot: string, _choice?: boolean, firstStep?: () => Promise<void>) => { events.push(knot); await firstStep?.(); }, companion: vi.fn(), finish: vi.fn() });
   await game.lateScene();
   expect(game.companion).not.toHaveBeenCalled();
   expect(events).toContain("festival_companion_echo");
+  expect(game.village.walkWithGuest.mock.calls).toEqual([["C"]]);
+});
+
+test("the companion departs with the first translated line and finishes once after fast taps", async () => {
+  const { game, panel, card, next, language } = switchableDialogue("festival");
+  let arrive!: () => void;
+  const firstStep = vi.fn(() => new Promise<void>(resolve => { arrive = resolve; }));
+  const done = vi.fn();
+  const journey = game.narrative("festival", "festival_companion_echo", false, firstStep).then(done);
+  expect(firstStep).not.toHaveBeenCalled();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  expect(card()[0]).toContain("셀렌");
+  language("en");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(2));
+  expect(card()[0]).toContain("Selen");
+  expect(firstStep).toHaveBeenCalledOnce();
+  next(); next();
+  await Promise.resolve();
+  expect(done).not.toHaveBeenCalled();
+  arrive();
+  await journey;
+  expect(done).toHaveBeenCalledOnce();
 });
 
 test("the invitation stays beside all four companions, including after switching languages", async () => {

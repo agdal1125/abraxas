@@ -16,6 +16,7 @@ import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { farewellLeg, type Visit } from "./farewell";
+import { COURT, GUESTS, courtFrame, festivalStroll, type Guest } from "./festival";
 import { LittlePost } from "./little-post";
 import { LightRig } from "./light-rig";
 import { pairFrame, conversationYaw, dialogueFocus, VIEW_UP } from "./feedback";
@@ -102,6 +103,8 @@ export class Village {
   private cradle = hatchlingShell(map.spawn);
   private gesture: "sleep" | "rise" | "wish" | "offer" | null = null;
   private gestureTime = 0;
+  private inCourt = false;
+  private stroll?: { leg: ReturnType<typeof festivalStroll>; done: () => void };
   private visiting?: Visit;
   private farewell?: { leg: ReturnType<typeof farewellLeg>; done: () => void };
   private openingWalk?: { from: Vec2; to: Vec2; duration: number; elapsed: number; done: () => void };
@@ -267,6 +270,7 @@ export class Village {
     // Drop completion callbacks owned by a discarded journey, including a
     // walk whose dialogue has already closed. Never signal an arrival here.
     this.openingWalk = undefined; this.farewell = undefined; this.visiting = undefined;
+    this.stroll = undefined; this.inCourt = false; this.gathered = false;
     this.demiPath = undefined;
     this.storyGesture(null); this.cradle.visible = false;
     this.voice = null;
@@ -416,6 +420,46 @@ export class Village {
       if (reducedMotion?.matches) this.stepFarewell(Infinity);
     });
   }
+  /** The procession starts only once the companion is confirmed. A held line
+   * can last longer than the walk, or the walk can finish after a quick tap. */
+  walkWithGuest(id: Guest): Promise<void> {
+    if (!this.inCourt || !this.gathered) return Promise.resolve();
+    this.inCourt = false;
+    this.visiting = id;
+    this.demiPath = undefined;
+    this.focusSpeaker(id);
+    return new Promise(done => {
+      this.stroll = { leg: festivalStroll(id), done };
+      if (reducedMotion?.matches) this.stepStroll(Infinity);
+    });
+  }
+  private moveGuest(id: Guest, x: number, z: number): void {
+    const actor = this.actors.get(id)!;
+    const guest = actor.object;
+    const dx = x - guest.position.x, dz = z - guest.position.z;
+    guest.position.set(x, this.nature.heightAt(x, z), z);
+    if (Math.abs(dx) + Math.abs(dz) < 1e-7) return;
+    guest.rotation.y = Math.atan2(dx, dz);
+    actor.character?.figure.move(Math.hypot(dx, dz));
+  }
+  private stepStroll(dt: number): number {
+    const { leg, done } = this.stroll!;
+    const { hero, guest, dog, arrived } = leg.step(dt);
+    const player = this.player.position;
+    const dx = hero.x - player.x, dz = hero.y - player.z;
+    this.moveGuest(leg.id, guest.x, guest.y);
+    if (Math.abs(dx) + Math.abs(dz) > 1e-7) this.player.rotation.y = Math.atan2(dx, dz);
+    player.set(hero.x, 0, hero.y);
+    this.demi.walkTo({ x: dog.x, z: dog.y });
+    if (arrived) {
+      this.demi.face(player);
+      this.player.rotation.y = conversationYaw(guest.x - player.x, guest.y - player.z, true);
+      this.actors.get(leg.id)!.object.rotation.y = conversationYaw(player.x - guest.x, player.z - guest.y, true);
+      this.stroll = undefined;
+      done();
+    }
+    return Math.hypot(dx, dz);
+  }
   private stepFarewell(dt: number): number {
     const { leg, done } = this.farewell!;
     const arrived = leg.step(dt);
@@ -424,6 +468,15 @@ export class Village {
     p.set(leg.hero.x, 0, leg.hero.y);
     player.rotation.y = Math.atan2(dx, dz);
     this.demi.walkTo({ x: leg.dog.x, z: leg.dog.y });
+    if (leg.id === "home") {
+      // Return to the same arc used on the festival night. The four arrive
+      // while the child returns, before any private question is shown.
+      const t = leg.progress;
+      for (const id of GUESTS) {
+        const from = map.zones[`ending-${id}`]!, to = COURT[id];
+        this.moveGuest(id, THREE.MathUtils.lerp(from.x, to.x, t), THREE.MathUtils.lerp(from.z, to.z, t));
+      }
+    }
     const guest = this.actors.get(leg.id)?.object;
     if (guest) {
       guest.rotation.y = conversationYaw(p.x - guest.position.x, p.z - guest.position.z, true);
@@ -433,7 +486,7 @@ export class Village {
       this.demi.face(p);
       this.farewell = undefined;
       if (leg.id === "home") {
-        this.visiting = undefined;
+        this.visiting = undefined; this.inCourt = true;
         player.rotation.y = Math.PI / 4;
         this.faceGuests();
       }
@@ -443,16 +496,17 @@ export class Village {
   }
   private faceGuests(): void {
     const at = this.player.position;
-    for (const id of ["A", "B", "C", "D"]) {
+    for (const id of GUESTS) {
       const guest = this.actors.get(id)!.object;
       guest.rotation.y = guest.position.x - guest.position.z > at.x - at.z ? 0 : Math.PI / 2;
     }
   }
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
-  setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
+  setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending", reunited = false): void {
     this.storyGesture(null);
     this.cradle.visible = false;
     this.farewell?.done(); this.farewell = undefined; this.visiting = undefined;
+    this.stroll?.done(); this.stroll = undefined; this.inCourt = scene === "festival" || (scene === "confession" && reunited);
     const wasGathered = this.gathered;
     this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
     this.postman.visible = scene === "entrance";
@@ -466,13 +520,13 @@ export class Village {
     this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
     this.blobs.setBounce(FIGURE_LIGHT.bounce.value);
     this.positionResidents();
-    const spot = map.zones["ending-player"];
-    if (this.gathered && !wasGathered && spot) {
+    const spot = this.inCourt ? COURT.player : map.zones["ending-player"];
+    if (this.gathered && (this.inCourt || !wasGathered) && spot) {
       // Stage the reunion on the open side of the path, away from the market awning.
       // Reset the trail so the dog never crosses the map in one stride.
       this.setAvailable([]); this.focusSpeaker(null); this.talking = undefined;
       this.player.position.set(spot.x, 0, spot.z); this.player.rotation.y = Math.PI / 4;
-      this.demi.reset({ x: spot.x - .41, z: spot.z + .24 }); this.demi.face(this.player.position);
+      this.demi.reset(this.inCourt ? COURT.dog : { x: spot.x - .41, z: spot.z + .24 }); this.demi.face(this.player.position);
       this.cameraTarget.copy(this.player.position); this.cameraVelocity.set(0, 0, 0);
       this.faceGuests();
     }
@@ -671,10 +725,10 @@ export class Village {
   private wideShadow = false;
   private positionResidents(): void {
     const active = (view: { phase: string } | null) => !!view && view.phase !== "locked" && view.phase !== "completed";
-    const move = (id: string, zone?: string) => {
+    const move = (id: string, zone?: string | Vec2) => {
       const actor = this.actors.get(id), original = map.actors.find(entry => entry.id === id);
       if (!actor || !original) return;
-      const point = zone ? map.zones[zone] : original;
+      const point = typeof zone === "string" ? map.zones[zone] : zone ?? original;
       if (!point) throw new Error(`Missing actor zone: ${zone}`);
       actor.object.position.set(point.x, 0, point.z);
       this.colliders = this.colliders.filter((_, index) => this.colliderOwners[index] !== id);
@@ -686,8 +740,13 @@ export class Village {
     move("s2j2", active(this.orView) ? "or-assistant" : undefined);
     const elsewhere = active(this.lumiView) || active(this.echoView) || active(this.mokaView);
     const plaza = !elsewhere && this.orView && ["report", "completed"].includes(this.orView.phase) && this.orView.choices[5] === "b";
-    for (const id of ["A", "B", "C"]) move(id, this.gathered ? `ending-${id}` : undefined);
-    move("D", this.gathered ? "ending-D" : plaza ? "or-report" : undefined);
+    // A late errand model or an acknowledgement may refresh residents during
+    // the procession. The walk owns its cast until the scene changes.
+    if (!this.stroll && !this.visiting) for (const id of GUESTS) {
+      if (this.inCourt) move(id, COURT[id]);
+      else if (this.gathered) move(id, `ending-${id}`);
+      else move(id, id === "D" && plaza ? "or-report" : undefined);
+    }
     for (const [npc, ids] of Object.entries({ lumi: ["lumi-neighbor-1", "lumi-neighbor-2"], echo: ["echo-borrower"], or: ["or-fisher", "or-merchant"] }) as ["lumi" | "echo" | "or", string[]][]) {
       const view = this[`${npc}View`];
       for (const id of ids) {
@@ -1119,8 +1178,8 @@ export class Village {
     const limit = this.speaker === "v1j2" && this.receivingBasket() ? 1.8 : 1.2;
     const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < limit && !this.briefing;
     const near = reducedMotion?.matches ? base : Math.min(1.24, this.viewHalfHeight * .62);
-    const framed = choices && !this.briefing
-      ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
+    const framed = this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, choices?.top ?? null, reducedMotion?.matches ? base : 1.16)
+      : choices && !this.briefing ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
       : conversation ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, near, { top: viewportHeight * .73, viewportHeight }) : undefined;
     const desired = this.briefing ? this.briefingHeight() : framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
     this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, choices ? 12 : 5, dt);
@@ -1172,7 +1231,10 @@ export class Village {
     }
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
-    if (this.farewell && this.ready && !paused) {
+    if (this.stroll && this.ready && !paused) {
+      distance = this.stepStroll(reducedMotion?.matches ? Infinity : Math.min(.1, elapsed));
+      moving = distance > 1e-6 && !reducedMotion?.matches;
+    } else if (this.farewell && this.ready && !paused) {
       distance = this.stepFarewell(reducedMotion?.matches ? Infinity : Math.min(.1, elapsed));
       moving = distance > 1e-6 && !reducedMotion?.matches;
     } else if (this.openingWalk && this.ready && !paused) {
@@ -1204,15 +1266,17 @@ export class Village {
     // Paths and standing spots are flat; out on the meadow the player walks over its low mounds.
     this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
     const voice = !this.enabled && this.choicesTop === null ? this.voice : null;
-    this.animate(this.postmanCharacter, voice === "wisp" ? "talk" : "idle");
-    this.actGesture(paused ? 0 : dt);
-    this.animate(this.playerCharacter, moving ? "walk" : voice === "player" ? "talk" : "idle");
+    if (!paused) {
+      this.animate(this.postmanCharacter, voice === "wisp" ? "talk" : "idle");
+      this.actGesture(dt);
+      this.animate(this.playerCharacter, moving ? "walk" : voice === "player" ? "talk" : "idle");
+    }
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
     if (moving) {
       this.stride += distance;
       if (this.stride >= FOOT_SPACING) {
         this.stride %= FOOT_SPACING;
-        if (!reducedMotion?.matches && (this.enabled || this.farewell)) this.sanctuary.footfall(this.player.position, this.player.rotation.y);
+        if (!reducedMotion?.matches && (this.enabled || this.farewell || this.stroll)) this.sanctuary.footfall(this.player.position, this.player.rotation.y);
         sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute());
       }
     } else this.stride = 0;
@@ -1232,13 +1296,18 @@ export class Village {
     // Demi is smaller than the player, so its flank step checks a narrower clearance.
     if (this.puppyClearance?.source !== this.colliders || this.puppyClearance.size !== this.colliders.length)
       this.puppyClearance = { source: this.colliders, size: this.colliders.length, clear: walkable(this.colliders, map.bounds, .12) };
-    this.demi.update(this.player.position, dt, this.puppyClearance.clear, voice === DEMI_ID);
-    this.updateDemiPlay(dt, moving);
+    if (!paused) {
+      this.demi.update(this.player.position, dt, this.puppyClearance.clear, voice === DEMI_ID);
+      this.updateDemiPlay(dt, moving);
+    }
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
     if (moving) this.playerCharacter?.figure.move(distance);
     if (this.enabled && !this.talking) this.lookAtPasserby();
-    this.stepGuide(dt);
-    for (const [id, actor] of this.actors) this.animate(actor.character, voice === id ? "talk" : "idle");
+    if (!paused) this.stepGuide(dt);
+    if (!paused) for (const [id, actor] of this.actors) {
+      const walking = this.stroll?.leg.id === id || (this.farewell?.leg.id === "home" && GUESTS.some(guest => guest === id));
+      this.animate(actor.character, walking ? "walk" : voice === id ? "talk" : "idle");
+    }
     this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
@@ -1260,7 +1329,9 @@ export class Village {
     for (const character of this.characters) {
       const at = character.object.parent!.position, distance = Math.hypot(at.x - this.cameraTarget.x, at.z - this.cameraTarget.z);
       // A skipped character simply keeps its last pose.
-      character.far = distance > reach; character.pending = (character.pending ?? 0) + dt;
+      character.far = distance > reach;
+      if (paused) continue;
+      character.pending = (character.pending ?? 0) + dt;
       if (!character.far) near.push({ character, distance });
     }
     if (near.length > FULL_RATE) near.sort((a, b) => a.distance - b.distance);

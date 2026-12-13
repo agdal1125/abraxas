@@ -1,6 +1,7 @@
 import { expect, test } from "vitest";
 import map from "../../../content/world/village.json";
 import { farewellLeg, visits } from "./farewell";
+import { COURT } from "./festival";
 
 const start = map.zones["ending-player"];
 const puppy = { x: start.x - .41, z: start.z + .24 };
@@ -24,9 +25,10 @@ test.each([12, 60, 144])("both sets of feet stay apart and finish beside the gue
     expect(Math.abs((p.x - guest.x) - (p.z - guest.z)) * Math.SQRT1_2).toBeGreaterThan(.7);
   }
   expect(closest).toBeGreaterThan(.39);
-  expect(p).toEqual(start);
-  expect(d.x).toBeCloseTo(puppy.x);
-  expect(d.z).toBeCloseTo(puppy.z);
+  expect(p.x).toBeCloseTo(COURT.player.x);
+  expect(p.z).toBeCloseTo(COURT.player.z);
+  expect(d.x).toBeCloseTo(COURT.dog.x);
+  expect(d.z).toBeCloseTo(COURT.dog.z);
 });
 
 test("a cut goes to exactly the same stop without playing the motion", () => {

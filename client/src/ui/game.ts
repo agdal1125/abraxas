@@ -42,6 +42,7 @@ declare const __CONTENT_VERSION__: string;
 type Save = { lang: Lang; playId: string; log: Input["log"]; completed: string[]; segment: string; festivalCompanion?: EndingNPC; confession?: PlaySnapshot["confession"] };
 type Item = typeof data.items[number] | typeof data.tiebreakers[number];
 const ids = ["lumi", "moka", "echo", "or"];
+const guestId = { lumi: "A", moka: "B", echo: "C", or: "D" } as const;
 const quests = ["s1j2", "v1j2", "t1p2", "s2j2"];
 const storageKey = "abraxas-prototype";
 
@@ -558,7 +559,7 @@ export class Game {
     this.reloadDialogue = () => void load();
     return load();
   }
-  private narrative(file: string, knot: string, choice = false): Promise<void> {
+  private narrative(file: string, knot: string, choice = false, firstStep?: () => Promise<void>): Promise<void> {
     return new Promise(resolve => {
       const cursor = { seen: 0 };
       let cued = 0, arrival: Promise<void> | undefined;
@@ -583,6 +584,7 @@ export class Game {
             if (beat <= cursor.seen) continue;
             if (beat > cued) {
               cued = beat;
+              if (beat === 1 && firstStep) arrival = firstStep();
               if (knot === "ending_shell" || knot === "ending_cards" || knot === "ending_walk") this.village.skyBeat?.(beat + (knot === "ending_cards" ? 6 : 0));
               if (knot === "demi_follow" && beat <= 2) this.village.storyGesture?.(beat === 1 ? "sleep" : "rise");
               if (knot === "confession_send") this.village.storyGesture?.(beat === 1 ? "wish" : "offer");
@@ -727,7 +729,7 @@ export class Game {
     }
     if (segment === "festival") {
       const npc = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion ?? await this.companion();
-      await this.narrative(segment, `festival_companion_${npc}`);
+      await this.narrative(segment, `festival_companion_${npc}`, false, () => this.village.walkWithGuest(guestId[npc]));
     }
     const lastPick = this.state.log.find(answer => answer.id === "interlude_2_02")?.pick;
     await this.narrative(segment, segment === "interlude_2" ? `${segment}_outro_${lastPick}` : `${segment}_outro`);
@@ -966,13 +968,13 @@ export class Game {
     }
   }
   private async ending(): Promise<void> {
-    this.village.setStoryScene("confession"); this.village.setDemiMode("sit");
+    let confession = this.snapshot?.confession ?? this.state.confession;
+    this.village.setStoryScene("confession", !!confession); this.village.setDemiMode("sit");
     if (!this.demiRevealed) {
       this.village.revealDemi?.(true);
       try { await this.narrative("confession", "demi_reveal"); }
       finally { this.village.revealDemi?.(false); }
     }
-    let confession = this.snapshot?.confession ?? this.state.confession;
     if (!confession) {
       await this.lastWalk();
       await Promise.all([this.village.visitGuest("home"), this.narrative("confession", "confession_intro")]);
