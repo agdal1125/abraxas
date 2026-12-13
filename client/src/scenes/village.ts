@@ -15,7 +15,7 @@ import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { choiceFrame, conversationYaw, dialogueFocus, VIEW_UP } from "./feedback";
+import { pairFrame, conversationYaw, dialogueFocus, VIEW_UP } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -425,7 +425,7 @@ export class Village {
     // Cut to each distant guardian instead of crossing the whole village between lines.
     if (briefing) {
       const at = (id && this.actors.get(id)?.object.position) || this.player.position;
-      this.cameraTarget.copy(dialogueFocus(at, at, this.viewHalfHeight));
+      this.cameraTarget.copy(dialogueFocus(at, at, this.briefingHeight()));
       this.cameraVelocity.set(0, 0, 0);
     }
     this.setAvailable([...this.available]);
@@ -915,6 +915,8 @@ export class Village {
   }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
+    // A new action starts now, never while the actor was outside the frustum.
+    character.pending = 0;
     character.figure.play(name as "idle" | "walk" | "talk"); character.current = name;
   }
   private label(): THREE.Sprite {
@@ -948,6 +950,9 @@ export class Village {
     // After updateCamera, which measures the view height for the new size.
     this.lights.resize(this.wideShadow ? 2.65 : this.viewHalfHeight, this.viewAspect, shadowSize);
   }
+  private briefingHeight(): number {
+    return reducedMotion?.matches ? this.viewHalfHeight : Math.min(1.32, .64 * this.viewHalfHeight);
+  }
   private updateCamera(dt: number, snap = false): void {
     const speaker = this.speaker ? this.target(this.speaker) : undefined;
     const viewportHeight = this.renderer.domElement.clientHeight;
@@ -970,13 +975,17 @@ export class Village {
     }
     const naming = this.gathered && this.demi.named;
     const closeUp = !choices && !!this.gesture;
-    const zoom = this.briefing ? .71 : choices ? 1 : closeUp ? .55 : naming ? .68 : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
+    const zoom = choices ? 1 : closeUp ? .55 : naming ? .68 : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
     const base = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
     const playerHeight = this.playerCharacter?.figure.standingHeight ?? .85;
     const speakerHeight = (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
-    const framed = choices && !this.briefing ? choiceFrame(this.player.position, partner, playerHeight, speakerHeight, base, choices, reducedMotion?.matches) : undefined;
-    const desired = framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
-    this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, framed ? 12 : 5, dt);
+    const conversation = !this.enabled && !!speakerActor?.character && !this.gathered && !closeUp && spread < 1.2 && !this.briefing;
+    const near = reducedMotion?.matches ? base : Math.min(1.24, this.viewHalfHeight * .62);
+    const framed = choices && !this.briefing
+      ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
+      : conversation ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, near, { top: viewportHeight * .73, viewportHeight }) : undefined;
+    const desired = this.briefing ? this.briefingHeight() : framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
+    this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, choices ? 12 : 5, dt);
     const focus = this.briefing ? this.cameraTarget
       : framed ? framed.focus
       : portal > 0 ? this.player.position.clone().addScaledVector(VIEW_UP, .13 * this.viewHalfHeight + portal * .26)
@@ -987,7 +996,7 @@ export class Village {
       : this.enabled ? this.player.position.clone().addScaledVector(VIEW_UP, this.viewHalfHeight * .13)
         .add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)) : this.cameraTarget;
     if (snap || reducedMotion?.matches) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
-    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], framed ? .11 : .2, dt);
+    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], choices ? .11 : .2, dt);
     const target = this.cameraTarget.clone();
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();

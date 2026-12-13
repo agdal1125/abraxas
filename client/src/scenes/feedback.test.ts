@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { choiceFrame, conversationYaw, dialogueFocus } from "./feedback";
+import { pairFrame, conversationYaw, dialogueFocus } from "./feedback";
 
 it("keeps a listening pair looking at each other on both approach sides", () => {
   for (const side of [1, -1]) for (const depth of [-.42, 0, .42]) {
@@ -34,7 +34,7 @@ it.each([
   [844, 390, 131, .6, .49, .9],
 ])("keeps both feet and both heads clear at %ix%i above a panel at %i", (width, height, top, x, z, otherHeight) => {
   const player = new THREE.Vector3(2 + x, .025, 5 + z), speaker = new THREE.Vector3(2, 0, 5);
-  const { focus, halfHeight } = choiceFrame(player, speaker, .852, otherHeight, 1.82, { top, viewportHeight: height });
+  const { focus, halfHeight } = pairFrame(player, speaker, .852, otherHeight, 1.82, { top, viewportHeight: height });
   const aspect = width / height;
   const camera = new THREE.OrthographicCamera(-halfHeight * aspect, halfHeight * aspect, halfHeight, -halfHeight, .1, 100);
   camera.position.copy(focus).add(new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10));
@@ -48,7 +48,7 @@ it.each([
 
 it("keeps framing finite when the phone rotates or an entire panel fills the viewport", () => {
   for (const top of [0, -50, 10]) {
-    const { focus, halfHeight } = choiceFrame(new THREE.Vector3(), new THREE.Vector3(0, 0, .84), .85, 1.05, 2, { top, viewportHeight: 390 });
+    const { focus, halfHeight } = pairFrame(new THREE.Vector3(), new THREE.Vector3(0, 0, .84), .85, 1.05, 2, { top, viewportHeight: 390 });
     expect(halfHeight).toBe(3);
     expect(focus.length()).toBeLessThan(4);
   }

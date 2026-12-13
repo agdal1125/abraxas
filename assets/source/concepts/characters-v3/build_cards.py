@@ -1,10 +1,10 @@
-"""Builds camera-matched character sprite atlases from green-screen v3 turnaround sheets.
+"""Builds camera-matched character sprite atlases from v3 turnaround sheets (green-screen and RGBA).
 
 Reads `guides/guides.json` for `sprite_key`, `pixels_per_unit`, and per-view guide heights so every
 character renders at the exact same world scale. Outputs `<out_dir>/<id>.webp`:
 - 3 columns (`front`, `three-quarter`, `back`) when only `<id>.{jpg,png}` exists
 - 5 columns (`front`, `front34`, `side90`, `back34`, `back`) when `<id>-extra.{jpg,png}` also exists
-1 standing row, or 5 rows with a walk strip. Demi has a seated row. The player's sixth column is a front-facing performance.
+1 standing row, or 5 rows with a walk strip. Demi has a seated row. The sixth column holds story poses for the child and a greeting for each guardian.
 Prints `SPRITES` rows for `client/src/scenes/sprite-figure.ts`, and writes medium-blue `#2855A8`
 cutout QA sheets to `characters-v3/_check/`.
 
@@ -479,7 +479,43 @@ def number(value: float, digits: int) -> str:
     return f"{value:.{digits}f}".lstrip("0")
 
 
-def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str | None) -> tuple[str, Image.Image | None]:
+# The new sheets have five orientations and one acting pose in a 3x2 grid.
+# Keep world heights independent of texture resolution. Horizontal anchors are the
+# middle of the planted feet in source pixels (a tall tail can be wider than the body).
+GUARDIAN: dict[str, tuple[float, int, list[int]]] = {
+    "sola": (1.054, 328, [278, 759, 1267, 310, 760, 1239]),
+    "pomu": (.893, 302, [290, 737, 1219, 263, 767, 1227]),
+    "selen": (.900, 300, [315, 726, 1215, 241, 722, 1230]),
+    "tors": (.928, 304, [300, 737, 1215, 294, 755, 1219]),
+}
+
+
+def guardian_row(char_id: str) -> list[dict]:
+    _height, pixels, anchors = GUARDIAN[char_id]
+    rgba = np.asarray(Image.open(os.path.join(HERE, char_id, "acting.png")).convert("RGBA"), dtype=np.float32)
+    cells = []
+    for row in np.vsplit(rgba, 2):
+        rgb, alpha = row[..., :3], row[..., 3] / 255.0
+        for mask, box in split_figures(alpha, 3):
+            scale = pixels / (box[3] - box[1] + 1)
+            color, opacity = resize_figure(rgb, alpha, mask, box, scale)
+            cell = measure_cell(color, opacity)
+            cell["anchor"] = cell["left"] + scale * (anchors[len(cells)] - box[0])
+            cells.append(cell)
+    return cells
+
+
+def layout(rows: list[list[dict]]) -> tuple[list[list[dict]], int, int, int, int]:
+    every = [c for row in rows for c in row]
+    half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in every)
+    above = max(c["ground"] - c["top"] + 1 for c in every)
+    below = max(0, max(c["bottom"] - c["ground"] for c in every))
+    cw = 2 * int(np.ceil(half)) + 2 * PAD + 2
+    ch = above + below + 2 * PAD
+    return rows, cw, ch, above, below
+
+
+def green_sheet(char_id: str, guides: dict):
     char_dir = os.path.join(HERE, char_id)
     sheet_path = find_asset(char_dir, char_id)
     if not sheet_path:
@@ -567,13 +603,7 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
             poses = acting_strip(os.path.join(char_dir, "wake.png"), idle, False)
             for row, cell in zip(rows, poses, strict=True):
                 row.append(cell)
-        every = [c for row in rows for c in row]
-        half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in every)
-        above = max(c["ground"] - c["top"] + 1 for c in every)
-        below = max(0, max(c["bottom"] - c["ground"] for c in every))
-        cw = 2 * int(np.ceil(half)) + 2 * PAD + 2
-        ch = above + below + 2 * PAD
-        return rows, cw, ch, above, below
+        return layout(rows)
 
     rows, cell_w, cell_h, above, below = scale_standing(scale)
     effective_ppu = TARGET_PX_PER_UNIT
@@ -582,7 +612,18 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
         effective_ppu = TARGET_PX_PER_UNIT * cap
         rows, cell_w, cell_h, above, below = scale_standing(scale * cap)
 
-    views = cols
+    world_h = (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE * WORLD_SCALE_ADJ.get(char_id, 1.0)
+    return rows, cell_w, cell_h, above, below, world_h, cols
+
+
+def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str | None) -> tuple[str, Image.Image | None]:
+    char_guide = guides["characters"][char_id]
+    if char_id in GUARDIAN:
+        rows, cell_w, cell_h, above, below = layout([guardian_row(char_id)])
+        world_h, views = GUARDIAN[char_id][0], 5
+    else:
+        rows, cell_w, cell_h, above, below, world_h, views = green_sheet(char_id, guides)
+
     cols = len(rows[0])
     atlas = np.zeros((cell_h * len(rows), cell_w * cols, 4), np.float32)
     for r, row in enumerate(rows):
@@ -599,7 +640,9 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
 
     os.makedirs(out_dir, exist_ok=True)
     webp_path = os.path.join(out_dir, f"{char_id}.webp")
-    Image.fromarray(atlas_u8, "RGBA").save(webp_path, "WEBP", quality=88, method=6, exact=True)
+    # Preserve the full edge mask and cut only the RGB quality for the six-column cast.
+    quality = 84 if char_id in GUARDIAN else 88
+    Image.fromarray(atlas_u8, "RGBA").save(webp_path, "WEBP", quality=quality, method=6, exact=True)
     webp_bytes = os.path.getsize(webp_path)
 
     preview_img = None
@@ -610,7 +653,6 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
 
     sprite_key = char_guide["sprite_key"]
     key_ts = sprite_key if sprite_key.isidentifier() else f'"{sprite_key}"'
-    world_h = (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE * WORLD_SCALE_ADJ.get(char_id, 1.0)
     aspect = cell_w / cell_h
     cols_ts = f", cols: {views}" if views != 3 else ""
     if cols > views:
@@ -621,7 +663,7 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
     ts_row = f'  {key_ts}: {{ file: "{char_id}", height: {number(world_h, 3)}, aspect: {number(aspect, 4)}{cols_ts}{walk_ts} }},'
 
     print(
-        f"{char_id}: cols {cols} scale {scale:.4f} (sheet/guide {sheet_to_guide:.3f}) "
+        f"{char_id}: cols {cols} "
         f"cell {cell_w}x{cell_h} rows {len(rows)} atlas {atlas_u8.shape[1]}x{atlas_u8.shape[0]} "
         f"webp {webp_bytes} B -> {webp_path}",
         file=sys.stderr,
@@ -630,7 +672,7 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build v3 character sprite atlases from green-screen sheets.")
+    parser = argparse.ArgumentParser(description="Build v3 character sprite atlases from green-screen or RGBA sheets.")
     parser.add_argument("ids", nargs="*", help="Character IDs to build (default: all characters with a source sheet).")
     parser.add_argument("--out-dir", default=DEFAULT_OUT, help=f"Output directory for .webp atlases (default: {DEFAULT_OUT}).")
     parser.add_argument("--preview", default=DEFAULT_PREVIEW, help=f"Output directory for blue-bg QA sheets (default: {DEFAULT_PREVIEW}).")

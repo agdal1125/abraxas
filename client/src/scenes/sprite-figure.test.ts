@@ -162,43 +162,57 @@ it("selects all 5 views + mirroring with hysteresis across 360° for 8-direction
   }
 
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
-  const prevCols = SPRITES["char-a"]!.cols;
-  SPRITES["char-a"]!.cols = 5;
-  try {
-    const owner = new THREE.Group(), figure = new SpriteFigure("char-a", new THREE.Texture());
-    owner.add(figure.object);
-    const uv = figure.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
-    const views = [0, 45, 90, 135, 180, -45, -90, -135].map(deg => {
-      owner.rotation.y = CAMERA_YAW + THREE.MathUtils.degToRad(deg);
-      figure.update(.2);
-      return { deg, u0: Number(uv.getX(0).toFixed(2)), u1: Number(uv.getX(figure.mesh.geometry.parameters.widthSegments).toFixed(2)), scaleX: figure.mesh.scale.x };
-    });
-    expect(views).toEqual([
-      { deg: 0, u0: 0, u1: .2, scaleX: CARD_NARROW },
-      { deg: 45, u0: .4, u1: .2, scaleX: CARD_NARROW },
-      { deg: 90, u0: .6, u1: .4, scaleX: CARD_NARROW },
-      { deg: 135, u0: .8, u1: .6, scaleX: CARD_NARROW },
-      { deg: 180, u0: .8, u1: 1, scaleX: CARD_NARROW },
-      { deg: -45, u0: .2, u1: .4, scaleX: CARD_NARROW },
-      { deg: -90, u0: .4, u1: .6, scaleX: CARD_NARROW },
-      { deg: -135, u0: .6, u1: .8, scaleX: CARD_NARROW },
-    ]);
+  const owner = new THREE.Group(), figure = new SpriteFigure("resident-postman", new THREE.Texture());
+  owner.add(figure.object);
+  const uv = figure.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
+  const views = [0, 45, 90, 135, 180, -45, -90, -135].map(deg => {
+    owner.rotation.y = CAMERA_YAW + THREE.MathUtils.degToRad(deg);
+    figure.update(.2);
+    return { deg, u0: Number(uv.getX(0).toFixed(2)), u1: Number(uv.getX(figure.mesh.geometry.parameters.widthSegments).toFixed(2)), scaleX: figure.mesh.scale.x };
+  });
+  expect(views).toEqual([
+    { deg: 0, u0: 0, u1: .2, scaleX: CARD_NARROW },
+    { deg: 45, u0: .4, u1: .2, scaleX: CARD_NARROW },
+    { deg: 90, u0: .6, u1: .4, scaleX: CARD_NARROW },
+    { deg: 135, u0: .8, u1: .6, scaleX: CARD_NARROW },
+    { deg: 180, u0: .8, u1: 1, scaleX: CARD_NARROW },
+    { deg: -45, u0: .2, u1: .4, scaleX: CARD_NARROW },
+    { deg: -90, u0: .4, u1: .6, scaleX: CARD_NARROW },
+    { deg: -135, u0: .6, u1: .8, scaleX: CARD_NARROW },
+  ]);
 
-    // Wobbling on any 5-col boundary never flickers between adjacent views.
-    for (const edge of edges) {
-      owner.rotation.y = CAMERA_YAW + edge;
-      figure.update(.2);
-      let changes = 0, shown = firstU(figure);
-      for (let i = 0; i < 120; i++) {
-        owner.rotation.y = CAMERA_YAW + edge + (i % 2 ? wobble : -wobble);
-        figure.update(1 / 60);
-        if (firstU(figure) !== shown) { changes++; shown = firstU(figure); }
-      }
-      expect(changes).toBeLessThanOrEqual(1);
+  // Wobbling on any 5-col boundary never flickers between adjacent views.
+  for (const edge of edges) {
+    owner.rotation.y = CAMERA_YAW + edge;
+    figure.update(.2);
+    let changes = 0, shown = firstU(figure);
+    for (let i = 0; i < 120; i++) {
+      owner.rotation.y = CAMERA_YAW + edge + (i % 2 ? wobble : -wobble);
+      figure.update(1 / 60);
+      if (firstU(figure) !== shown) { changes++; shown = firstU(figure); }
     }
-  } finally {
-    if (prevCols === undefined) delete SPRITES["char-a"]!.cols;
-    else SPRITES["char-a"]!.cols = prevCols;
+    expect(changes).toBeLessThanOrEqual(1);
+  }
+});
+
+it.each(["char-a", "char-b", "char-c", "char-d"])("gives %s a single speaking gesture with no cue once silent", key => {
+  for (const side of [-1, 1]) {
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+    const owner = new THREE.Group(), figure = new SpriteFigure(key, new THREE.Texture());
+    owner.add(figure.object);
+    owner.rotation.y = CAMERA_YAW + side * Math.PI / 4;
+    figure.update(.2);
+    const home = firstU(figure);
+    figure.play("talk"); figure.update(.2);
+    expect(firstU(figure)).toBeCloseTo(side > 0 ? 1 : 5 / 6);
+    figure.play("idle"); figure.update(.01);
+    expect(firstU(figure)).toBe(home);
+    figure.play("talk");
+    for (let i = 0; i < 120; i++) figure.update(1 / 60);
+    expect(firstU(figure)).toBe(home);
+    vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+    figure.play("idle"); figure.play("talk"); figure.update(.3);
+    expect(firstU(figure)).toBe(home);
   }
 });
 

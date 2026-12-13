@@ -34,18 +34,30 @@ export function applyFigureLook(look: FigureLook): void {
 // Coordinates are in the original cell, so they follow mirrored UVs automatically.
 // Each entry is two eyes and a pair of radii. Never paint a blink on a hidden eye.
 type Eyes = readonly [number, number, number, number, number, number];
-const EYES: Record<string, Eyes[]> = {
+const EYES: Record<string, (Eyes | undefined)[]> = {
   player: [[.324,.574,.682,.574,.077,.052], [.143,.651,.388,.572,.059,.043], [.286,.633,-1,-1,.042,.042]],
   demi: [[.417,.41,.577,.411,.032,.034], [.24,.567,.336,.473,.025,.032], [.335,.514,-1,-1,.025,.031]],
   "demi-seated": [[.427,.541,.585,.541,.031,.034], [.294,.622,.398,.543,.026,.033], [.287,.564,-1,-1,.019,.031]],
-  "char-a": [[.39,.533,.62,.533,.049,.036], [.392,.493,-1,-1,.06,.038], [.18,.52,-1,-1,.054,.035]],
-  "char-b": [[.39,.57,.608,.57,.046,.031], [.425,.566,-1,-1,.038,.029], [.334,.62,-1,-1,.031,.029]],
-  "char-c": [[.426,.545,.572,.546,.032,.018], [.49,.525,-1,-1,.036,.017], [.425,.56,-1,-1,.027,.014]],
-  "char-d": [[.372,.628,.625,.628,.057,.026], [.35,.68,-1,-1,.055,.02], [.27,.69,-1,-1,.038,.02]],
+  "char-a": [[.403,.543,.591,.543,.060,.039], [.184,.572,.316,.523,.053,.035], [.164,.542,-1,-1,.041,.035], undefined, undefined, [.251,.613,.376,.563,.051,.034]],
+  "char-b": [[.403,.589,.599,.589,.035,.035], [.321,.660,.460,.595,.035,.032], [.323,.623,-1,-1,.026,.032], undefined, undefined, [.316,.678,.458,.606,.035,.035]],
+  "char-c": [[.430,.605,.582,.605,.039,.028], [.375,.606,.500,.591,.034,.026], [.395,.585,-1,-1,.029,.026], undefined, undefined, [.376,.605,.502,.586,.038,.026]],
+  "char-d": [[.388,.734,.612,.734,.051,.037], [.299,.755,.483,.726,.055,.036], [.281,.738,-1,-1,.039,.033], undefined, undefined, [.279,.785,.453,.738,.049,.034]],
   "resident-postman": [[.401,.636,.608,.636,.065,.068], [.253,.646,.446,.586,.057,.058], [.342,.573,-1,-1,.06,.06]],
 };
 
+// Fixed to something the illustration owns: a diadem, sprout, lens, or brass fitting.
+// The last column belongs to its speaking pose. No gameplay state drives the light.
+const JEWELS: Record<string, [number, number][]> = {
+  "char-a": [[.494,.649], [.240,.633], [.141,.656], [.440,.646], [.495,.637], [.319,.689]],
+  "char-b": [[.502,.330], [.342,.361], [.271,.417], [.367,.524], [.402,.544], [.330,.472]],
+  "char-c": [[.351,.639], [.334,.646], [.330,.626], [.634,.216], [.586,.208], [.354,.648]],
+  "char-d": [[.107,.326], [.838,.254], [.804,.486], [.394,.378], [.526,.428], [.834,.563]],
+  "resident-postman": [[.50,.34], [.40,.34], [.30,.33]],
+  "resident-books": [[.49,.34], [.36,.358], [.25,.355]],
+};
+
 export class FaceLight {
+  readonly jewel = { value: new THREE.Vector4() };
   readonly eyes = { value: new THREE.Vector4() };
   readonly lid = { value: new THREE.Vector4() };
   readonly core = { value: new THREE.Vector4() };
@@ -60,6 +72,12 @@ export class FaceLight {
   }
 
   update(key: string, view: number, t: number, still: boolean, walking: boolean): void {
+    const point = JEWELS[key]?.[view];
+    if (point) {
+      const steady = key === "char-b" || key === "resident-postman";
+      const pulse = still ? .34 : Math.pow(.5 + .5 * Math.sin(t * (steady ? 2.38 : 1.7) + .63), steady ? 1 : 10);
+      this.jewel.value.set(point[0], point[1], (steady ? .24 : .065) + pulse * .72, key === "char-c" || key === "resident-books" ? 1 : 0);
+    } else this.jewel.value.z = 0;
     const anchors = EYES[key]?.[view];
     if (!anchors || still || walking) { this.lid.value.set(0, 0, 0, 0); return; }
     const [ax, ay, bx, by, w, h] = anchors;
@@ -89,8 +107,9 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: 
     shader.uniforms.uEyes = face.eyes;
     shader.uniforms.uLid = face.lid;
     shader.uniforms.uCore = face.core;
+    shader.uniforms.uJewel = face.jewel;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir; uniform vec2 uAtlasGrid; uniform float uShell; uniform vec4 uEyes; uniform vec4 uLid; uniform vec4 uCore;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir; uniform vec2 uAtlasGrid; uniform float uShell; uniform vec4 uEyes; uniform vec4 uLid; uniform vec4 uCore; uniform vec4 uJewel;")
       .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
         #ifdef USE_MAP
         float cardEdge(vec2 cell, vec2 offset) {
@@ -125,6 +144,13 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: 
               lid = mix(vec3(.025,.012,.065), lid, smoothstep(.09,.36,abs(curve)));
               diffuseColor.rgb = mix(diffuseColor.rgb, lid, closed * edge * smoothstep(0., .36, uLid.z));
             }
+          }
+          if (uJewel.z > 0.) {
+            vec2 p = abs(cell - uJewel.xy) * vec2(12.,15.);
+            float star = 1. - smoothstep(.30, 1., p.x + p.y + 9. * p.x * p.y);
+            float glow = exp(-1.4 * dot(p,p));
+            vec3 ray = mix(vec3(1.,.61,.21),vec3(.45,.68,1.),uJewel.w);
+            diffuseColor.rgb += ray * (star * 1.25 + glow * .40) * uJewel.z;
           }
           if (uCore.z > 0.) {
             vec2 heart = (cell-uCore.xy)*vec2(.73,1.);

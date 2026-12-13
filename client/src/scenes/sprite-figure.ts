@@ -17,10 +17,10 @@ import { angleBetween, turnToward } from "./motion";
  */
 export const SPRITES: Record<string, { file: string; height: number; aspect: number; cols?: 3 | 5; gestures?: boolean; walk?: { sole: number }; seated?: boolean }> = {
   player: { file: "player", height: .884, aspect: .6533, cols: 5, gestures: true, walk: { sole: .0367 } },
-  "char-a": { file: "sola", height: 1.054, aspect: .7463, cols: 5 },
-  "char-b": { file: "pomu", height: .893, aspect: .9073, cols: 5 },
-  "char-c": { file: "selen", height: .9, aspect: .9838, cols: 5 },
-  "char-d": { file: "tors", height: .928, aspect: .7823, cols: 5 },
+  "char-a": { file: "sola", height: 1.054, aspect: .7964, cols: 5, gestures: true },
+  "char-b": { file: "pomu", height: .893, aspect: .9805, cols: 5, gestures: true },
+  "char-c": { file: "selen", height: .900, aspect: .8889, cols: 5, gestures: true },
+  "char-d": { file: "tors", height: .928, aspect: .9097, cols: 5, gestures: true },
   "resident-postman": { file: "wisp", height: .731, aspect: .8783, cols: 5 },
   "resident-stage": { file: "garland", height: .686, aspect: .8231, cols: 5 },
   "resident-tasting": { file: "hearth", height: .636, aspect: .7704, cols: 5 },
@@ -140,6 +140,7 @@ export class SpriteFigure {
   private viewFacing = 0;
   private heading = 0;
   private talkAmount = 0;
+  private speakingFor = 0;
   private jolt = 0;
   private wasWalking = false;
   private readonly shell = { value: -1 };
@@ -180,7 +181,10 @@ export class SpriteFigure {
     this.mesh.visible = !!texture.image;
   }
 
-  play(state: FigureState): void { this.state = state; }
+  play(state: FigureState): void {
+    if (state !== this.state) this.speakingFor = 0;
+    this.state = state;
+  }
 
   /** Use the actual path length this frame. A slide along a wall still plants a foot on the sound cue. */
   move(distance: number): void { this.travel = (this.travel ?? 0) + distance; }
@@ -227,11 +231,16 @@ export class SpriteFigure {
     const seated = !walking && this.seated && this.rows > 1 + WALK_FRAMES;
     const gesture = this.key === "player" && !walking ? this.gesture : null;
     if (gesture) { view = FRONT; mirrored = false; this.viewFacing = CAMERA_YAW; }
-    if (gesture === "rising" || (this.showingGesture && !gesture)) this.jolt = .65;
+    if (this.state === "talk") this.speakingFor += dt;
+    // One short illustrative beat after turning into the three-quarter view.
+    // The regular view returns immediately when voice stops, including all choices.
+    const acting = !still && this.columns > this.cols && this.rows === 1 && view === 1 && this.sinceView > .065
+      && this.speakingFor > .12 && this.speakingFor < 1.44;
+    if (this.key === "player" && (gesture === "rising" || (this.showingGesture && !gesture))) this.jolt = .65;
     if (seated !== (this.pose > WALK_FRAMES)) this.jolt = .52;
-    this.setFrame(view, mirrored, gesture ? GESTURES[gesture] : seated ? this.rows - 1 : stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND, !!gesture);
+    this.setFrame(view, mirrored, gesture ? GESTURES[gesture] : seated ? this.rows - 1 : stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND, !!gesture || acting);
     this.shell.value = this.key === "player" && view >= this.cols - 2 ? (still ? 0 : t * 2.2) : -1;
-    this.face.update(gesture ? "player-" + gesture : seated ? "demi-seated" : this.key, view, t, still, stepping);
+    this.face.update(gesture ? "player-" + gesture : seated ? "demi-seated" : this.key, acting ? this.columns - 1 : view, t, still, stepping);
     if (this.key === "player") this.face.heart(view, gesture, t, still);
     this.talkAmount = still ? 0 : THREE.MathUtils.damp(this.talkAmount, this.state === "talk" ? 1 : 0, 16, dt);
     let lift = 0, sway = 0, breath = 1, lean = 0;

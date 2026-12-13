@@ -10,13 +10,15 @@ const RIG: Record<string, Joint> = {
   player: { neck: .46, head: .69, profile: .06, mass: 1 },
   demi: { neck: .24, head: .54, profile: .2, mass: .68 },
   "char-a": { neck: .36, head: .55, profile: .21, mass: 1.1 },
-  "char-b": { neck: .41, head: .61, profile: .08, mass: .84 },
-  "char-c": { neck: .36, head: .59, profile: .18, mass: .94 },
-  "char-d": { neck: .42, head: .67, profile: .16, mass: 1.55 },
+  "char-b": { neck: .45, head: .64, profile: .15, mass: .84 },
+  "char-c": { neck: .42, head: .64, profile: .09, mass: .94 },
+  "char-d": { neck: .5, head: .72, profile: .19, mass: 1.55 },
   "resident-postman": { neck: .38, head: .63, profile: .12, mass: .82 },
 };
 const SMALL: Joint = { neck: .32, head: .59, profile: .08, mass: .9 };
 const TAIL = [[.5, .88], [.78, .69], [.82, .64], [.62, .46], [.5, .43]] as const;
+// The silk flag swaps antlers in the two rear paintings.
+const FLAG = [[.82,.87],[.67,.76],[.55,.75],[.17,.82],[.17,.82]] as const;
 const TILT = Math.tan(35 * Math.PI / 180);
 const smooth = THREE.MathUtils.smoothstep;
 const lobe = (x: number, y: number) => Math.max(0, 1 - x * x - y * y);
@@ -38,7 +40,7 @@ export class FigureRig {
   private readonly child: boolean;
   private readonly fox: boolean;
 
-  constructor(key: string, geometry: THREE.PlaneGeometry, sole: number) {
+  constructor(private readonly key: string, geometry: THREE.PlaneGeometry, sole: number) {
     this.dog = key === "demi"; this.child = key === "player"; this.fox = key === "char-c";
     this.joint = RIG[key] ?? SMALL;
     this.position = geometry.getAttribute("position") as THREE.BufferAttribute;
@@ -67,17 +69,35 @@ export class FigureRig {
       // even when a nod and the downward swing of the ear coincide.
       const live = this.dog ? smooth(v, .25, .365) : smooth(v, .2, .32);
       // The far side of Selen's tail changes sides at the front pose.
-      const tail = seated ? 0 : this.dog ? 1 - smooth((u - tailX) ** 2 + (v - tailY) ** 2, .002, .047)
+      const tail = seated ? 0 : this.dog ? 1 - smooth((u - tailX) ** 2 + (v - tailY) ** 2, .002, .088)
         : this.fox ? lobe(((view === 0 ? 1 - u : u) - .83) / .32, (v - .38) / .34) : 0;
-      const skull = smooth(v, neck - .09, neck + .13) * (1 - tail);
+      // The puppy's ear and raised tail overlap in projection. Localize the head
+      // turn and share the base of the curl, rather than bending one triangle twice.
+      const headWeight = this.dog ? .85 * (1 - .33 * tail) * (1 - smooth(Math.abs(u - cx), .16, .51))
+        : (1 - tail * .65) * (1 - .55 * smooth(Math.abs(u - cx), .22, .55));
+      const skull = smooth(v, neck - .09, neck + .13) * headWeight;
       const dome = lobe((u - cx) / .44, (v - head) / .32);
       const chest = lobe((u - .5) / .39, (v - .31) / .28);
       const index = i * 4;
       this.bind[index] = skull * live;
       this.bind[index + 1] = (tail * live);
       this.bind[index + 2] = this.height * live * (.09 * dome * skull + .064 * chest * (1 - skull));
-      this.bind[index + 3] = this.child ? smooth(Math.abs(u - .5), .07, .42) * lobe(0, (v - .29) / .19) * live
-        : this.dog ? lobe(0, (v - .38) / .23) * smooth(Math.abs(u - cx), .09, .25) * (1 - tail) * live : 0;
+      let secondary = 0;
+      if (this.child) secondary = smooth(Math.abs(u - .5), .07, .42) * lobe(0, (v - .29) / .19);
+      else if (this.dog) secondary = lobe(0, (v - .38) / .23) * smooth(Math.abs(u - cx), .09, .25) * (1 - tail) * (1 - smooth(Math.abs(u - cx), .28, .46));
+      else if (this.key === "char-a") {
+        const [fx, fy] = FLAG[view]!;
+        secondary = lobe((u - fx) / .21, (v - fy) / .13);
+      } else if (this.key === "char-b" && view < 3) {
+        secondary = lobe((u - (.5 - .15 * view)) / .34, (v - .35) / .21);
+      } else if (this.fox) {
+        secondary = smooth(v, .71, .98) * THREE.MathUtils.clamp((u - cx) * 6, -1, 1);
+      } else if (this.key === "char-d" && view < 3) {
+        secondary = lobe((u - (view === 0 ? .37 : .20)) / .21, (v - .43) / .20);
+      } else if (this.key === "resident-postman") {
+        secondary = smooth(Math.abs(u - cx), .19, .45) * lobe(0, (v - .5) / .25);
+      }
+      this.bind[index + 3] = secondary * live;
     }
   }
 
@@ -95,8 +115,23 @@ export class FigureRig {
     const yaw = turn * .24 + attention * .12 + Math.sin(beat * .95) * .035;
     const c = Math.cos(cant), s = Math.sin(cant), cn = Math.cos(nod), sn = Math.sin(nod);
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
-    const follow = .009 * Math.sin(beat * 2.1 - .4) + motion * .031 * Math.sin(2 * stride - 1.2) - .012 * motion;
-    const wag = this.dog ? Math.sin(time * 15) * (.64 + .36 * motion + .28 * Math.sin(time * 2)) : Math.sin(beat * 2.25);
+    let follow = .009 * Math.sin(beat * 2.1 - .4) + motion * .031 * Math.sin(2 * stride - 1.2) - .012 * motion;
+    // Delayed motion of the pennant, seed, ear tips, tool hand and owl wings.
+    let drift = 0;
+    switch (this.key) {
+      case "char-a": follow = .018 * Math.sin(time * 4.8) + .008 * Math.sin(time * 7.5 + .52); break;
+      case "char-b": follow = (.013 + .009 * speech) * Math.sin(beat * 1.9 - .45); break;
+      case "char-c": {
+        const twitch = Math.sin(beat * 13) * Math.pow(.5 + .5 * Math.sin(beat * 1.8), 18);
+        drift = (.032 * twitch - .009 * Math.sin(beat * 1.51)) * (mirror ? -1 : 1);
+        follow = -.4 * drift;
+        break;
+      }
+      case "char-d": follow = (.008 + .02 * speech) * Math.sin(beat * 3.45 + .2); break;
+      case "resident-postman": follow = (.041 + .021 * speech) * Math.sin(beat * 4.4 - .32); break;
+    }
+    if (this.dog) follow *= .43;
+    const wag = this.dog ? Math.sin(time * 15) * .69 * (.64 + .36 * motion + .28 * Math.sin(time * 2)) : Math.sin(beat * 2.25);
     const tailX = .041 * wag * Math.cos(view * Math.PI / 4);
     const tailZ = .045 * wag * Math.sin(view * Math.PI / 4) * (mirror ? -1 : 1);
     const rest = this.rest, weights = this.bind;
@@ -110,7 +145,7 @@ export class FigureRig {
       const dx = (swivelX * c - pitchY * s - x) * skull;
       const dy = (swivelX * s + pitchY * c - y) * skull;
       const dz = (pitchZ * cy - x * sy - z) * skull;
-      this.position.setXYZ(i, rest[k]! + dx + tailX * tail + hem * x * motion * .055,
+      this.position.setXYZ(i, rest[k]! + dx + tailX * tail + hem * (x * motion * .055 + drift),
         rest[k + 1]! + z * TILT + dy + hem * follow + (this.fox ? tail * wag * .024 : 0),
         z + dz + tail * tailZ - hem * follow * .45);
     }

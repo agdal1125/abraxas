@@ -56,3 +56,19 @@ Post-processing (`build_cards.py`):
 - `WORLD_SCALE_ADJ["sola"] = 1.10` (plan range 1.08–1.12): the tall antlers made the body read small next to the others. Card height .830 → .912 world units; pixel cell unchanged at 250x335 (≤ 384).
 - Detached alpha islands after the build: none.
 - Build: `python build_cards.py sola` → cols 5, cell 250x335, atlas 1250x335, `sola.webp` 78,830 B. `SPRITES`: `"char-a": { file: "sola", height: .912, aspect: .7463, cols: 5 }`.
+
+## 2026-12-13 · 신수의 몸짓
+
+`acting.png`는 이 프로젝트에서 쓰던 `sprites/sola.webp`를 참조해 OpenAI ImageGen으로 다시 그린 투명 원화다. 앞줄은 정면·왼쪽 사선·왼쪽 옆, 뒷줄은 왼쪽 뒤 사선·뒤·말을 건네는 사선 순서다. 솔라가 앞발을 가볍게 들고, 뿔의 깃발이 늦게 따라온다. 목소리가 멎거나 선택지가 뜨면 기본 자세로 돌아간다. 응답 내용과 무관하다.
+
+저장소 루트에서 `python assets/source/concepts/characters-v3/build_cards.py --no-preview sola`으로 묶는다. 한 칸은 266×334px, 여섯 칸을 한 줄에 둔다. 이전 초록 배경 원본은 제작 기록으로 남겼다. 참조한 이전 스프라이트가 필요하면 `0f30f14`를 본다.
+
+<details><summary>생성 프롬프트</summary>
+
+```text
+Paint a production-quality, transparent full-body 3D game character turnaround sprite sheet of our very same original sun deer Sola, matching the attached reference. Wide landscape aspect ratio 3:2, exactly SIX isolated WHOLE figures of THIS SAME small coral-red baby deer in a precise 3-column 2-row grid, even gutters with generous transparent margins, no touching or cropping, equal scale. NO shadows on the ground, absolutely no floor, text, numbers, lines, etc. Each invisible square cell has one whole complete full-height character with both feet and head fully inside the cell. Fixed elevated orthographic 3/4 game camera from 25 degrees ABOVE eye level, see top of head and tops of the feet. Beautiful painterly miniatures with tactile materials, soft bright key light from above, a fine cool rim light and high contrast.
+ The sprite in the attached original reference is a miniature four-legged fawn, anatomically like a young muntjac. Match its proportions, stance, and all accessories faithfully. Fine short velvety coral peach fur, cream muzzle and chest, big dark amber open eyes with a lively gold catchlight, calm curious expression, a collar made of many little orange marigold petals, tiny bright gold 5-point star spots on the forehead and back, four slim legs with dark little hooves and a tiny tail. A pair of graceful tall golden antlers with clearly defined branches, a SINGLE small fluttering deep indigo-purple pennant with tiny stars on the viewer's RIGHT antler like the reference. Keep these very recognisable details identical throughout. No other clothing, ornaments, text or backgrounds. The gaze is attentive, relaxed, and gentle. Rich warm lit gold antlers and star motifs.
+Read in ROW order. Top row 3 full views with all four feet on the ground. 1 full FRONT facing us. 2 FRONT THREE QUARTER turned 45 degrees to the viewer's LEFT, both eyes visible, flank visible on the viewer's RIGHT. 3 strict SIDE PROFILE facing LEFT at 90 degrees, tail on our RIGHT. Bottom row 3 views. 4 REAR THREE QUARTER at 135 degrees looking away from us to the LEFT, showing back of the head, neck, back and flanks. 5 pure BACK view at 180 degrees, no face visible. 6 Greeting pose, turned 45 degrees to viewer's LEFT just like number 2. One front hoof delicately raised off the ground with one bent knee, tilting the head just a little in a graceful and friendly greeting. Eyes still open. All SIX same scale and proportions. Allow transparent padding between all six. All antlers, tails and feet entirely inside their 6 cells, plenty of space at the top.
+```
+
+</details>
