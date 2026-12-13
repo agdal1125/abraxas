@@ -30,6 +30,7 @@ import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-f
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
 import { LightFlower } from "./light-flower";
+import { GROUND_COVER, GroundCover } from "./ground-cover";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
@@ -86,6 +87,7 @@ export class Village {
   private propObjects = new Map<string, THREE.Object3D>();
   private characters: Character[] = [];
   private blobs = new BlobShadows(this.scene);
+  private groundCover = new GroundCover(this.scene);
   private player = new THREE.Group();
   private demi = new Demi(map.spawn);
   private demiMode: DemiMode = "hidden";
@@ -219,6 +221,7 @@ export class Village {
     const modelsReady = Promise.all(loading).then(() => { performance.mark("village:models-ready"); });
     const effectsReady = this.effects.whenReady.then(() => { performance.mark("village:effects-ready"); });
     this.whenReady = Promise.all([modelsReady, effectsReady]).then(async () => {
+      this.groundCover.build();
       this.updateCamera(0, true);
       this.effects?.update(0, this.player.position, this.camera);
       await this.renderer.compileAsync(this.scene, this.camera);
@@ -750,7 +753,7 @@ export class Village {
   private async place(placement: Placement): Promise<THREE.Object3D> {
     const gltf = await this.load(placement.asset); const object = gltf.scene.clone();
     const terrain = placement.asset === map.terrain.asset;
-    const castsShadow = !terrain && !/^(flower-cluster-|grass-|mushroom$|pebbles$)/.test(placement.asset);
+    const cover = GROUND_COVER.test(placement.asset), castsShadow = !terrain && !cover;
     object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = castsShadow; child.receiveShadow = terrain || castsShadow; } });
     object.position.set(placement.x, terrain ? 0 : this.nature.heightAt(placement.x, placement.z), placement.z); object.rotation.y = placement.rot ?? 0;
     if (!terrain) this.nature.dress(object, placement.asset);
@@ -759,10 +762,12 @@ export class Village {
       // Keep door widths and collision footprints fixed across squat lodges and tall archive towers.
       object.scale.y *= placement.x < 0 ? 1.34 : placement.z < 4 ? .79 : placement.x < 6 ? 1.08 : .9;
     }
-    this.scene.add(object);
     // Placed props never move (wind and sway run in shaders), so their matrices are computed once instead of every frame.
     // The lake plants are the exception: the water bobs them by writing their transforms.
+    // Ground cover is drawn instanced; the placed object stays out of the scene and only supplies its hit box.
+    if (!cover) this.scene.add(object);
     if (!/^water-/.test(placement.asset)) { object.updateMatrixWorld(true); this.freeze(object, true); }
+    if (cover) this.groundCover.add(object);
     return object;
   }
   private async character(key: string, parent: THREE.Group): Promise<Character> {
@@ -960,6 +965,7 @@ export class Village {
     for (const actor of this.actors.values()) if (actor.character && !actor.character.far && actor.object.visible) figures.push(actor.object.position);
     for (const id of this.available) { const object = this.propObjects.get(id); if (object?.visible && object.position.distanceToSquared(this.player.position) < 64) figures.push(object.position); }
     this.nature.update(dt, this.player.position, this.camera, figures);
+    this.groundCover.update(this.camera);
     const every = QUALITY_STEPS[this.qualityStep]!.shadowEvery;
     if (every > 1) this.renderer.shadowMap.needsUpdate = this.frameCount % every === 0;
     this.frameCount++;
