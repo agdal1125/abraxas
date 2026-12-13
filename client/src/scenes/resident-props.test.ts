@@ -15,6 +15,21 @@ const view = (patch: Partial<ResidentView<"lumi">> = {}): ResidentView<"lumi"> =
 const model = async (key: string): Promise<GLTF> => { const scene = new THREE.Group(); scene.name = key; return { scene } as GLTF; };
 
 describe("resident props", () => {
+  it("lifts only the world copies and seats both cards above the flowers on the same brasswork", async () => {
+    const scene = new THREE.Scene(), player = new THREE.Group(); scene.add(player);
+    const props = await ResidentProps.load("lumi", scene, player, map.props, model);
+    const [left, right] = ["lumi-card-new", "lumi-card-traditional"].map(id => props.objects.get(id)!);
+    const tray = (card: THREE.Object3D) => card.getObjectByName("lumi-tray") as THREE.Mesh;
+    expect(tray(left!).geometry).toBe(tray(right!).geometry);
+    const box = new THREE.Box3().setFromObject(left!);
+    expect(box.min.y).toBeCloseTo(0, 3);
+    expect(left!.position.y).toBeGreaterThan(.18);
+    expect(props.objects.get("lumi-mailbox")!.position.y).toBe(0);
+    props.setView(view({ choices: ["a", "b", "b"], objects: { notice: "player", material: "source", score: "source" } }));
+    expect(player.getObjectByName("prop-lumi-notice")).toBeDefined();
+    expect(player.getObjectByName("lumi-tray")).toBeUndefined();
+  });
+
   it("restores Lumi notice from the authoritative player and rest positions", async () => {
     const scene = new THREE.Scene(), player = new THREE.Group(); scene.add(player);
     const props = await ResidentProps.load("lumi", scene, player, map.props.filter(p => p.id.startsWith("lumi-")), model);

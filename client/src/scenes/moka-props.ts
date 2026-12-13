@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { raiseErrand } from "./errand-stands";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { MokaView, SlotId } from "../core/moka-errand";
@@ -19,6 +20,7 @@ export class MokaProps {
       if (placement.id === "moka-basket-source" || !models.has(placement.asset)) continue;
       const object = this.make(placement.asset);
       object.position.set(placement.x, 0, placement.z); object.rotation.y = placement.rot ?? 0;
+      raiseErrand(object, placement.asset);
       this.group.add(object); this.objects.set(placement.id, object);
     }
     const source = this.point("moka-basket-source");

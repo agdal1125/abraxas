@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { raiseErrand } from "./errand-stands";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { ResidentView } from "../core/residents";
@@ -30,6 +31,7 @@ export class ResidentProps {
     for (const p of placements) {
       const object = this.make(p.asset);
       object.position.set(p.x, 0, p.z); object.rotation.y = p.rot ?? 0; object.scale.setScalar(p.scale ?? 1);
+      raiseErrand(object, p.asset);
       this.group.add(object); this.objects.set(p.id, object);
     }
     const carriedKeys = npc === "lumi" ? extraKeys.lumi.slice(0, 4) : npc === "or" ? extraKeys.or.slice(0, 3) : [];
