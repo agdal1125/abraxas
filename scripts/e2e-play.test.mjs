@@ -133,13 +133,16 @@ test("only the exact known stderr diagnostics become warnings", () => {
 test("Edge profile diagnostics never suppress game, rendering or other pipe failures", () => {
   const pipe = "[20420:23124:1213/201752.549:ERROR:components\\named_mojo_ipc_server\\named_mojo_server_endpoint_connector_win.cc:200] Failed to claim pipe name plugin_browser_pipe_Default_; another process may already own it: The operation completed successfully. (0x0)";
   const model = "[20420:56068:1213/201916.418:ERROR:components\\segmentation_platform\\internal\\execution\\processing\\feature_processor_state.cc:48] Processing error occured: model EdgeClientSignals failed with UmaValidationError, message: ";
-  for (const line of [pipe, model]) {
+  const busy = pipe.replace("The operation completed successfully. (0x0)", "액세스가 거부되었습니다. (0x5)");
+  for (const line of [pipe, busy, busy.replace("액세스가 거부되었습니다", "Access is denied"), model]) {
     assert.equal(stderrClassifier("browser", line), "warning");
     assert.equal(stderrClassifier("browser", line.replace("ERROR:", "FATAL:")), "error");
     assert.equal(stderrClassifier("vite", line), "error");
   }
   assert.equal(stderrClassifier("browser", pipe.replace("(0x0)", "(0x5)")), "error");
   assert.equal(stderrClassifier("browser", pipe.replace("plugin_browser_pipe_Default_", "game")), "error");
+  assert.equal(stderrClassifier("browser", busy.replace("plugin_browser_pipe_Default_", "game")), "error");
+  assert.equal(stderrClassifier("browser", busy + " context lost"), "error");
   assert.equal(stderrClassifier("browser", model.replace("EdgeClientSignals", "WebGL")), "error");
   assert.equal(stderrClassifier("browser", model + "context lost"), "error");
 });
