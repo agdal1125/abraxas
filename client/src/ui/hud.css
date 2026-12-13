@@ -202,3 +202,13 @@
   .discovery-note i { animation: none; }
   .discovery-note i + i { display: none; }
 }
+
+.demi-name {
+  position: absolute; transform: translate(-50%, -114%); padding: 3px 16px 4px;
+  background: linear-gradient(100deg, #211942d9, #422d62f2, #211942d9);
+  border: 1px solid #ffdd91; border-radius: 24px;
+  box-shadow: 0 0 15px #ffba5666;
+  font-size: max(15px, var(--body-size)); font-weight: 700; color: #fff1c7;
+  pointer-events: none;
+}
+.demi-name::before, .demi-name::after { content: "✦"; color: #ffe09d; font-size: .7em; margin-inline: 5px; }

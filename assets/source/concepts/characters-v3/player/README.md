@@ -91,3 +91,19 @@ Lighting: key light from upper-left front, soft lavender fill from right, matchi
 
 - `python build_cards.py player` → cols 5, cell 196x300, atlas 980x1500 (5 rows), `player.webp` 254,054 B. `SPRITES` row unchanged except `cols: 5`: `height .743`, `aspect .6533`, `walk.sole .0367`.
 - `build_cards.py` change: side90/back34 walk strips are sized from the standing cell's pixel height × the guide's walk/stand ratio (`match_idle`). Without it the raw guide density made the side90 walk frames ~8% taller than the height-clamped standing cell and pushed the feet below the baseline (cell 314 px, height .778, sole .0796).
+
+## 깨어나는 동작과 별을 건네는 동작
+
+2026-12-13. 이 캐릭터의 정면 원화 `player.jpg`를 참조해 OpenAI ImageGen에서 투명 배경의 다섯 자세를 새로 그렸다. `wake.png`의 순서는 눈을 감고 앉기, 눈뜨기, 일어서기, 두 손을 모으기, 별 건네기다. 첫 대사와 선택이 모두 끝난 뒤의 고백 장면에서만 쓴다. 답에 따라 표정을 바꾸지 않는다.
+
+기존 빌드 도구가 이 다섯 자세를 마지막 열에 패킹한다. 폭 1176, 높이 1500이며 셀은 196×300이다. 발 기준선과 기존 다섯 방향, 네 보행 프레임은 공유한다. 화면에서는 현재 마을에 맞춘 주인공 높이 0.884를 쓴다.
+
+```sh
+python assets/source/concepts/characters-v3/build_cards.py player
+```
+
+### 생성 지시문
+
+Create a high-end game sprite animation strip of our exact original pearl egg mascot from the provided reference. One single landscape horizontal row of FIVE clean fully separate complete figures with transparent space in between, each with the same front-facing camera and same scale. Wide 3.6:1 frame. Each of the five sprites is a different pose of the FRONT VIEW ONLY of the same character (leftmost character in reference). This is NOT a turnaround: ALL look straight towards us. Orthographic view from 28 degrees above so we see the top of the big round hood and the tops of the tiny feet. Fixed camera, feet aligned along a common ground baseline with transparent padding. No floor, no shadows outside the characters, no background, no text, numbers, labels or grid.
+This is a little NONHUMAN fantasy creature. Match the reference completely. Same giant round ivory eggshell hood with two little smooth pearl ears on top, jagged face opening with tiny gold kintsugi cracks, a deep indigo night-sky face surrounded by a thin gold trim, very subtle tiny nose and mouth, enormous dark honey amber eyes with 4-point golden star catchlights when open, deep violet belly full of tiny stars and a lavender nebula, miniature ivory cracked eggshell scalloped cape, tiny pearl mitten-like arms, two tiny cream paws, no fingers. Soft painterly three dimensional finish with gentle studio lighting from upper left, luxurious warm porcelain and luminous galaxy, lavender shadow. No skin or hair. Same hood width and same head proportions on every pose, the head is HALF the entire standing body height.
+Five distinct key poses for a heartfelt cinematic. From left to right. 1. WAKING. Seated on ground, little feet out in front, hands resting low, head dipped slightly down, BOTH EYES FULLY CLOSED like two soft dark curved lines. 2. AWAKE. Same sitting pose, feet out, raising head a little, both big amber eyes now OPEN, starry sparkle. 3. RISING. Crouched with head slightly bowed and arms reaching down beside legs to stand, both eyes open, feet flat, knees bent, between sitting and standing. 4. A WISH. Standing fully, two little ivory mitten hands held TOGETHER in front over the violet glow in the belly, eyes closed peacefully. 5. OFFERING. Standing fully with both eyes open, the two hands extend gently forward, palms up and cradling a single very small glowing four-point golden star between them, still in front of belly. Keep the star inside the silhouette. No scattered sparkles outside the figures. Beautiful clean and consistent cutouts of all FIVE FULL characters at equal horizontal intervals, no cropping.

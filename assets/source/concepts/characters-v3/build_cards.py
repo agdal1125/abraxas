@@ -4,7 +4,7 @@ Reads `guides/guides.json` for `sprite_key`, `pixels_per_unit`, and per-view gui
 character renders at the exact same world scale. Outputs `<out_dir>/<id>.webp`:
 - 3 columns (`front`, `three-quarter`, `back`) when only `<id>.{jpg,png}` exists
 - 5 columns (`front`, `front34`, `side90`, `back34`, `back`) when `<id>-extra.{jpg,png}` also exists
-1 standing row, or 5 rows with a walk strip. Demi also has a sixth seated row.
+1 standing row, or 5 rows with a walk strip. Demi has a seated row. The player's sixth column is a front-facing performance.
 Prints `SPRITES` rows for `client/src/scenes/sprite-figure.ts`, and writes medium-blue `#2855A8`
 cutout QA sheets to `characters-v3/_check/`.
 
@@ -417,16 +417,17 @@ def walk_rows(char_dir: str, char_id: str, idle_cells: list[dict], guides: dict,
     return [list(row) for row in zip(*columns)]
 
 
-def seated_row(path: str, standing: list[dict]) -> list[dict]:
-    """Pack the five hand-aligned views from the transparent seated turnaround."""
+def acting_strip(path: str, standing: list[dict], seated: bool) -> list[dict]:
+    """Pack either five seated views or five front-facing story gestures."""
     rgba = np.asarray(Image.open(path).convert("RGBA"), dtype=np.float32)
     rgb, alpha = rgba[..., :3], rgba[..., 3] / 255.0
     cells = []
     # Centre the hips and front paws, not the loose tail or the hanging ears.
-    centres = [.50, .47, .49, .55, .50]
-    target = max(c["ground"] - c["top"] + 1 for c in standing) * .885
-    for (mask, box), centre in zip(split_figures(alpha, 5), centres, strict=True):
-        scale = target / (box[3] - box[1] + 1)
+    centres = [.50, .47, .49, .55, .50] if seated else [.5] * 5
+    target = max(c["ground"] - c["top"] + 1 for c in standing)
+    ratios = [.885] * 5 if seated else [.862, .874, .918, .968, .968]
+    for (mask, box), centre, ratio in zip(split_figures(alpha, 5), centres, ratios, strict=True):
+        scale = target * ratio / (box[3] - box[1] + 1)
         color, opacity = resize_figure(rgb, alpha, mask, box, scale)
         _, x = np.nonzero(opacity > 0.4)
         anchor = float(x.min() + centre * (x.max() - x.min()))
@@ -560,7 +561,12 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
             # In the standing turnaround the middle cell shows a second three-quarter.
             # The planted passing frame shares the same ground line and has a true profile.
             rows[0][2] = rows[2][2]
-            rows.append(seated_row(os.path.join(char_dir, "sit.png"), idle))
+            rows.append(acting_strip(os.path.join(char_dir, "sit.png"), idle, True))
+        if char_id == "player":
+            # A column, not another row: stay inside a 2048px texture on mobile.
+            poses = acting_strip(os.path.join(char_dir, "wake.png"), idle, False)
+            for row, cell in zip(rows, poses, strict=True):
+                row.append(cell)
         every = [c for row in rows for c in row]
         half = max(max(c["anchor"] - c["left"], c["right"] - c["anchor"]) for c in every)
         above = max(c["ground"] - c["top"] + 1 for c in every)
@@ -576,6 +582,8 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
         effective_ppu = TARGET_PX_PER_UNIT * cap
         rows, cell_w, cell_h, above, below = scale_standing(scale * cap)
 
+    views = cols
+    cols = len(rows[0])
     atlas = np.zeros((cell_h * len(rows), cell_w * cols, 4), np.float32)
     for r, row in enumerate(rows):
         for i, c in enumerate(row):
@@ -604,7 +612,9 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
     key_ts = sprite_key if sprite_key.isidentifier() else f'"{sprite_key}"'
     world_h = (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE * WORLD_SCALE_ADJ.get(char_id, 1.0)
     aspect = cell_w / cell_h
-    cols_ts = f", cols: {cols}" if cols != 3 else ""
+    cols_ts = f", cols: {views}" if views != 3 else ""
+    if cols > views:
+        cols_ts += ", gestures: true"
     walk_ts = f", walk: {{ sole: {number(below / cell_h, 4)} }}" if len(rows) > 1 else ""
     if char_id == "demi":
         walk_ts += ", seated: true"

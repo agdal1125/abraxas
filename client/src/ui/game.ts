@@ -231,8 +231,14 @@ export class Game {
       root.addEventListener("click", done);
     });
   }
+  private nameLight?: HTMLElement;
   private updateDirection = (): void => {
     requestAnimationFrame(this.updateDirection);
+    if (this.nameLight?.isConnected) {
+      const at = this.village.demiNamePoint();
+      this.nameLight.hidden = !at;
+      if (at) { this.nameLight.style.left = at.x + "%"; this.nameLight.style.top = at.y + "%"; }
+    }
     const positions = this.exploring && this.settingsMenu.hidden
       ? this.targets.map(id => ({ id, pos: this.worldApi.targetScreenPos?.(id) })) : [];
     if (!positions.length) { this.direction.hidden = true; return; }
@@ -478,6 +484,8 @@ export class Game {
             if (knot === "festival_intro" && !story.canContinue) break;
             beat++;
             if (knot === "ending_shell" || knot === "ending_cards" || knot === "ending_walk") this.village.skyBeat?.(beat + (knot === "ending_cards" ? 6 : 0));
+            if (knot === "demi_follow" && beat <= 2) this.village.storyGesture?.(beat === 1 ? "sleep" : "rise");
+            if (knot === "confession_send") this.village.storyGesture?.(beat === 1 ? "wish" : "offer");
             if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
             // Pair the wisp's short consecutive sentences on the same card in both languages.
@@ -485,8 +493,15 @@ export class Game {
               line += " " + (story.Continue() ?? "").trim().replace(/^[^:]+:\s*/, "");
             }
             if (knot === "demi_reveal" && beat === 2) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
-            this.panel(line, [[this.ui.next, next]]); return;
+            this.panel(line, [[this.ui.next, next]]);
+            if (knot === "demi_reveal" && beat >= 2 && this.village.demiNamePoint?.()) {
+              const name = this.nameLight = document.createElement("span");
+              name.className = "demi-name"; name.hidden = true; name.textContent = this.ui.names.demi;
+              this.overlay.append(name);
+            }
+            return;
           }
+          if (knot === "confession_send") this.village.storyGesture?.(null);
           this.reloadDialogue = null; resolve(arrival);
         };
         next();

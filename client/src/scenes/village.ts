@@ -21,7 +21,8 @@ import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
 import type { ResidentView } from "../core/residents";
 import quest from "../../../content/quests/moka-errand.json";
-import { Demi, type DemiMode } from "./demi";
+import { hatchlingShell } from "./hatching";
+import { Demi, flankSpot, type DemiMode } from "./demi";
 import { BlobShadows } from "./blob-shadows";
 import { measureQuiet, setAmbience, setMeasureQuiet, sfx } from "../ui/sfx";
 import { STONE_YARD_ZONES, surfaceAt, type FootingMap } from "./footing";
@@ -100,6 +101,9 @@ export class Village {
   private sanctuary: Sanctuary;
   private sky?: Becoming | Homeward;
   private postman = new THREE.Group();
+  private cradle = hatchlingShell(map.spawn);
+  private gesture: "sleep" | "rise" | "wish" | "offer" | null = null;
+  private gestureTime = 0;
   private openingWalk?: { from: Vec2; to: Vec2; duration: number; elapsed: number; done: () => void };
   private cameraTarget = new THREE.Vector3();
   private cameraVelocity = new THREE.Vector3();
@@ -192,7 +196,7 @@ export class Village {
     for (const shape of this.sanctuary.colliders) { this.colliders.push(shape); this.colliderOwners.push(undefined); }
     const loading: Promise<unknown>[] = [this.ground()];
     this.scene.add(this.nearbyMarker, this.tapMarker, this.destinationMarker);
-    this.player.position.set(map.spawn.x, 0, map.spawn.z); this.cameraTarget.copy(this.player.position); this.scene.add(this.player, this.demi.object, this.postman);
+    this.player.position.set(map.spawn.x, 0, map.spawn.z); this.cameraTarget.copy(this.player.position); this.scene.add(this.player, this.demi.object, this.postman, this.cradle);
     this.postman.visible = false;
     this.postman.position.set(4.04, 0, 8.36);
     this.postman.rotation.y = 1.75;
@@ -260,7 +264,13 @@ export class Village {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
     this.stopDemiPlay();
-    if (mode === "follow" && !this.postman.visible) this.demi.reset(this.player.position);
+    if (mode === "follow" && this.demi.object.position.distanceTo(this.player.position) > 1.5) {
+      // Keep a nearby companion where the player just saw it. At a distant
+      // scene change, use a clear flank instead of spawning the dog inside the child.
+      const at = this.player.position, clear = walkable(this.colliders, map.bounds, .12);
+      const spot = [flankSpot(at, -1), flankSpot(at, 1)].find(p => clear(at, p));
+      this.demi.reset(spot ?? at);
+    }
     this.demiMode = mode; this.demi.setMode(mode, this.player.position); this.demiPath = undefined;
     if (mode === "ending") {
       this.puppyStride = 0;
@@ -272,12 +282,46 @@ export class Village {
       }
     }
   }
+  storyGesture(name: "sleep" | "rise" | "wish" | "offer" | null): void {
+    this.gesture = name; this.gestureTime = 0;
+    if (name === "sleep") {
+      this.cradle.visible = true;
+      this.demi.face(this.player.position);
+      this.setDemiMode("sit");
+    }
+    if (name === "offer" && !reducedMotion?.matches) this.motes.burst(this.player.position.clone().setY(.31), .85);
+  }
+
+  private actGesture(dt: number): void {
+    if (!this.playerCharacter) return;
+    const figure = this.playerCharacter.figure, gesture = this.gesture;
+    if (!gesture && !figure.gesture) return;
+    this.gestureTime += dt;
+    const quiet = reducedMotion?.matches;
+    if (gesture === "sleep") {
+      const waking = quiet || this.gestureTime >= .44;
+      if (waking && !quiet && figure.gesture === "sleep") this.motes.burst(this.player.position.clone().setY(.33), .7);
+      figure.gesture = waking ? "awake" : "sleep";
+    } else if (gesture === "rise") {
+      const up = quiet || this.gestureTime >= .25;
+      figure.gesture = up ? null : "rising";
+    } else figure.gesture = gesture;
+  }
+
+  demiNamePoint(): { x: number; y: number } | null {
+    if (!this.demi.named) return null;
+    const at = this.demi.object.position;
+    const anchor = new THREE.Vector3(at.x, at.y + .56, at.z).project(this.camera);
+    return { x: (anchor.x + 1) * 50, y: (1 - anchor.y) * 50 };
+  }
+
   walkOpening(stop: OpeningStop, snap = false): Promise<void> {
     const to = OPENING_STOPS[stop];
     if (this.openingWalk?.to === to) return Promise.resolve();
     const { x, z } = this.player.position;
     const distance = Math.hypot(to.x - x, to.z - z);
     if (distance < .01) return Promise.resolve();
+    this.storyGesture(null);
     this.setDemiMode("lead");
     return new Promise(done => {
       this.openingWalk = { from: { x, z }, to, duration: distance / 1.45 + .35, elapsed: 0, done };
@@ -311,6 +355,8 @@ export class Village {
   }
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
+    this.storyGesture(null);
+    this.cradle.visible = false;
     const wasGathered = this.gathered;
     this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
     this.postman.visible = scene === "entrance";
@@ -318,6 +364,7 @@ export class Village {
       this.player.position.set(map.spawn.x, 0, map.spawn.z);
       this.player.rotation.y = Math.PI / 4;
       this.demi.reset({ x: map.spawn.x + .32, z: map.spawn.z - .32 });
+      this.demi.face(this.player.position);
       this.cameraTarget.copy(this.player.position);
     }
     this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
@@ -895,12 +942,14 @@ export class Village {
       this.lights.resize(this.wideShadow ? 2.65 : this.viewHalfHeight, this.viewAspect, this.lights.sun.shadow.mapSize.x);
     }
     const naming = this.gathered && this.demi.named;
-    const zoom = this.briefing ? .71 : choices ? 1 : naming ? .68 : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
+    const closeUp = !choices && !!this.gesture;
+    const zoom = this.briefing ? .71 : choices ? 1 : closeUp ? .55 : naming ? .68 : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
     const base = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
     const desired = THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
     this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, 5, dt);
     const focus = this.briefing ? this.cameraTarget
       : portal > 0 ? this.player.position.clone().addScaledVector(VIEW_UP, .13 * this.viewHalfHeight + portal * .26)
+      : closeUp ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight)
       : naming ? dialogueFocus(this.player.position, this.demi.object.position, this.cameraHalfHeight)
       : this.gathered && !choices ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight).addScaledVector(VIEW_UP, .45)
       : together ? dialogueFocus(this.player.position, partner, this.cameraHalfHeight, choices)
@@ -973,6 +1022,7 @@ export class Village {
     this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
     const voice = !this.enabled && this.choicesTop === null ? this.voice : null;
     this.animate(this.postmanCharacter, voice === "wisp" ? "talk" : "idle");
+    this.actGesture(dt);
     this.animate(this.playerCharacter, moving ? "walk" : voice === "player" ? "talk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
     if (moving) {

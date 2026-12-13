@@ -15,8 +15,8 @@ import { angleBetween, turnToward } from "./motion";
  * A walker has a standing row, four steps and, for Demi, a seated row. `sole` is the share of
  * a cell's height under the line the figure stands on (a foot stepping toward the camera lands below that line).
  */
-export const SPRITES: Record<string, { file: string; height: number; aspect: number; cols?: 3 | 5; walk?: { sole: number }; seated?: boolean }> = {
-  player: { file: "player", height: .884, aspect: .6533, cols: 5, walk: { sole: .0367 } },
+export const SPRITES: Record<string, { file: string; height: number; aspect: number; cols?: 3 | 5; gestures?: boolean; walk?: { sole: number }; seated?: boolean }> = {
+  player: { file: "player", height: .884, aspect: .6533, cols: 5, gestures: true, walk: { sole: .0367 } },
   "char-a": { file: "sola", height: 1.054, aspect: .7463, cols: 5 },
   "char-b": { file: "pomu", height: .893, aspect: .9073, cols: 5 },
   "char-c": { file: "selen", height: .9, aspect: .9838, cols: 5 },
@@ -43,6 +43,8 @@ const SUN_YAW = Math.atan2(SUN_DIRECTION.x, SUN_DIRECTION.z);
 export const CARD_NARROW = Math.cos(THREE.MathUtils.degToRad(35));
 const FRONT = 0, SIDE = 1, BACK = 2;
 const STAND = 0, WALK_FRAMES = 4;
+const GESTURES = { sleep: 0, awake: 1, rising: 2, wish: 3, offer: 4 } as const;
+export type StoryPose = keyof typeof GESTURES;
 const textures = new Map<string, THREE.Texture>();
 
 /** Loads (once) the atlas for a sprite key. Resolves when the image is ready, so the first frame never shows a blank card. */
@@ -111,6 +113,9 @@ export class SpriteFigure {
   tilt = 0;
   hop = 0;
   seated = false;
+  gesture: StoryPose | null = null;
+  private showingGesture = false;
+  private readonly columns: number;
   private state: FigureState = "idle";
   private time = Math.random() * 10;
   private stride = 0;
@@ -144,6 +149,7 @@ export class SpriteFigure {
     const sprite = SPRITES[key];
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
     this.cols = sprite.cols ?? 3; this.height = sprite.height;
+    this.columns = this.cols + (sprite.gestures ? 1 : 0);
     this.rows = sprite.walk ? 1 + WALK_FRAMES + (sprite.seated ? 1 : 0) : 1;
     const segments = sprite.walk || key.startsWith("char-") ? 16 : 8;
     const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height, segments, segments).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
@@ -152,7 +158,7 @@ export class SpriteFigure {
     // The chapter tint, rim and foot bounce come from the shared figure light (see figure-light.ts), not from scene lights.
     // Alpha to coverage gives the cut-out edge the same multisample anti-aliasing as the meshes around it.
     const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, alphaToCoverage: true, toneMapped: false, side: THREE.DoubleSide });
-    lightFigureMaterial(material, this.cols, this.rows, this.shell, this.face);
+    lightFigureMaterial(material, this.columns, this.rows, this.shell, this.face);
     if (key === "char-d" || key === "resident-books") material.color.setRGB(1.15, 1.32, 1.38);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.name = `sprite-${key}`;
@@ -219,10 +225,14 @@ export class SpriteFigure {
     const stride = this.stride;
     const stepping = walking && !still && this.rows > 1;
     const seated = !walking && this.seated && this.rows > 1 + WALK_FRAMES;
+    const gesture = this.key === "player" && !walking ? this.gesture : null;
+    if (gesture) { view = FRONT; mirrored = false; this.viewFacing = CAMERA_YAW; }
+    if (gesture === "rising" || (this.showingGesture && !gesture)) this.jolt = .65;
     if (seated !== (this.pose > WALK_FRAMES)) this.jolt = .52;
-    this.setFrame(view, mirrored, seated ? this.rows - 1 : stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
+    this.setFrame(view, mirrored, gesture ? GESTURES[gesture] : seated ? this.rows - 1 : stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND, !!gesture);
     this.shell.value = this.key === "player" && view >= this.cols - 2 ? (still ? 0 : t * 2.2) : -1;
-    this.face.update(seated ? "demi-seated" : this.key, view, t, still, stepping);
+    this.face.update(gesture ? "player-" + gesture : seated ? "demi-seated" : this.key, view, t, still, stepping);
+    if (this.key === "player") this.face.heart(view, gesture, t, still);
     this.talkAmount = still ? 0 : THREE.MathUtils.damp(this.talkAmount, this.state === "talk" ? 1 : 0, 16, dt);
     let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
@@ -262,13 +272,15 @@ export class SpriteFigure {
     mesh.scale.set(CARD_NARROW, breath, 1);
   }
 
-  private setFrame(frame: number, mirrored: boolean, pose: number): void {
+  private setFrame(frame: number, mirrored: boolean, pose: number, gesture = false): void {
     mirrored = frame > 0 && frame < this.cols - 1 && mirrored;
-    if (frame === this.frame && mirrored === this.mirrored && pose === this.pose) return;
+    if (frame === this.frame && mirrored === this.mirrored && pose === this.pose && gesture === this.showingGesture) return;
+    this.showingGesture = gesture;
     this.frame = frame; this.mirrored = mirrored; this.pose = pose;
     const uv = this.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
     // Atlas row 0 is at the top of the image.
-    const left = frame / this.cols, right = (frame + 1) / this.cols, [a, b] = mirrored ? [right, left] : [left, right];
+    const column = gesture ? this.columns - 1 : frame;
+    const left = column / this.columns, right = (column + 1) / this.columns, [a, b] = mirrored ? [right, left] : [left, right];
     const top = 1 - pose / this.rows, bottom = 1 - (pose + 1) / this.rows;
     const n = this.mesh.geometry.parameters.widthSegments;
     for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) {

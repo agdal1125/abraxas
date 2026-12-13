@@ -48,6 +48,16 @@ const EYES: Record<string, Eyes[]> = {
 export class FaceLight {
   readonly eyes = { value: new THREE.Vector4() };
   readonly lid = { value: new THREE.Vector4() };
+  readonly core = { value: new THREE.Vector4() };
+
+  /** A quiet pulse in the painted nebula. The glint warms only during the offering. */
+  heart(view: number, pose: string | null, t: number, still: boolean): void {
+    const pulse = still ? .55 : .5 + .5 * Math.sin(2.54 * t - .45);
+    const core = this.core.value;
+    if (pose === "offer") core.set(.5, .351, .67 + .55 * pulse, 1);
+    else if (view === 0 || view === 1) core.set(view === 1 ? .248 : .5, pose === "sleep" || pose === "awake" ? .216 : .278, .09 + .32 * pulse, 0);
+    else core.z = 0;
+  }
 
   update(key: string, view: number, t: number, still: boolean, walking: boolean): void {
     const anchors = EYES[key]?.[view];
@@ -78,8 +88,9 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: 
     shader.uniforms.uShell = shell;
     shader.uniforms.uEyes = face.eyes;
     shader.uniforms.uLid = face.lid;
+    shader.uniforms.uCore = face.core;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir; uniform vec2 uAtlasGrid; uniform float uShell; uniform vec4 uEyes; uniform vec4 uLid;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir; uniform vec2 uAtlasGrid; uniform float uShell; uniform vec4 uEyes; uniform vec4 uLid; uniform vec4 uCore;")
       .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
         #ifdef USE_MAP
         float cardEdge(vec2 cell, vec2 offset) {
@@ -115,13 +126,18 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: 
               diffuseColor.rgb = mix(diffuseColor.rgb, lid, closed * edge * smoothstep(0., .36, uLid.z));
             }
           }
+          if (uCore.z > 0.) {
+            vec2 heart = (cell-uCore.xy)*vec2(.73,1.);
+            float glow = exp(-143.*dot(heart,heart));
+            diffuseColor.rgb += mix(vec3(.55,.27,1.),vec3(1.,.56,.12),uCore.w)*glow*uCore.z;
+          }
           // Pick out the painted gold thread on the back of the hood. The hem catches a cool shadow.
           if ( uShell >= 0. ) {
             vec3 paint = diffuseColor.rgb;
             float gold = smoothstep(.0, .055, paint.r * .78 - paint.g) * smoothstep(.0, .04, paint.g * .78 - paint.b);
             float glint = max(0., cos(uShell - cell.x * 4. - cell.y * 3.));
             // Scalloped silk, a stitched gold border and a small light at the cape pin.
-            bool back = vMapUv.x > .8;
+            bool back = floor(vMapUv.x * uAtlasGrid.x) == 4.;
             float centre = back ? .50 : .61;
             float x = cell.x - centre;
             float hem = .154 + .51*x*x + .012*cos(x*41.);

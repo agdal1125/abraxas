@@ -208,7 +208,7 @@ it("draws every card at the proportions of its painted atlas", () => {
   expect(readdirSync(folder).sort()).toEqual(listed);
   for (const sprite of Object.values(SPRITES)) {
     const { width, height } = webpSize(readFileSync(new URL(`${sprite.file}.webp`, folder)));
-    const cols = sprite.cols ?? 3;
+    const cols = (sprite.cols ?? 3) + (sprite.gestures ? 1 : 0);
     const rows = sprite.seated ? 6 : sprite.walk ? 5 : 1;
     expect([width % cols, height % rows], sprite.file).toEqual([0, 0]);
     expect(Math.abs(width / cols / (height / rows) - sprite.aspect), sprite.file).toBeLessThan(.002);
@@ -229,4 +229,23 @@ it("casts the figure's silhouette toward the sun from a twin the view camera nev
     // Same geometry, so the shadow shows the painted view, mirroring and walk frame the camera sees.
     expect(figure.shadow.geometry).toBe(figure.mesh.geometry);
   }
+});
+
+it("keeps the five story poses away from movement and returns to the standing portrait", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  const owner = new THREE.Group(), actor = new SpriteFigure("player");
+  owner.rotation.y = CAMERA_YAW;
+  owner.add(actor.object);
+  const uv = actor.mesh.geometry.getAttribute("uv");
+  const poses = ["sleep", "awake", "rising", "wish", "offer"] as const;
+  poses.forEach((gesture, row) => {
+    actor.gesture = gesture; actor.update(1 / 60);
+    expect(uv.getX(0)).toBeCloseTo(5 / 6);
+    expect(uv.getY(0)).toBeCloseTo(1 - row / 5);
+  });
+  actor.gesture = "sleep"; actor.update(1 / 60);
+  actor.gesture = null; actor.update(1 / 60);
+  expect(uv.getX(0)).toBe(0);
+  actor.gesture = "offer"; actor.play("walk"); actor.update(.05);
+  expect(uv.getX(0)).toBe(0);
 });
