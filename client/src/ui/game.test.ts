@@ -305,6 +305,19 @@ test("dialogue focuses the actor named by the speaker", () => {
     expect(setVoice.mock.calls).toEqual([["B"], ["v1j2"], ["s1j2"], ["B"], ["player"], ["demi"], [null]]);
     expect(focusSpeaker.mock.calls).toEqual([["B"], ["v1j2"], ["s1j2"], ["B"]]);
     expect(elements.filter(node => node.className === "speaker").map(node => node.textContent)).toEqual(["포무", "온기 정령", "빛줄 정령", "포무", "주인공", "???"]);
+
+    for (const [lang, little, shore, player] of [["ko", "작은 정령", "물가 정령", "주인공"], ["en", "Little Sprite", "Shore Sprite", "You"]] as const) {
+      focusSpeaker.mockClear(); setVoice.mockClear();
+      game.state.lang = lang; game.playerName = shore;
+      game.panel(little + ": …", []);
+      game.panel(little + ": …", [], "dialogue", undefined, undefined, "little-b");
+      game.panel(shore + ": …", []);
+      game.panel(player + ": …", []);
+      game.panel("…", []);
+      const actors = [["lumi-neighbor-1"], ["lumi-neighbor-2"], ["or-fisher"]];
+      expect(focusSpeaker.mock.calls).toEqual(actors);
+      expect(setVoice.mock.calls).toEqual([...actors, ["player"], [null]]);
+    }
   } finally { vi.unstubAllGlobals(); }
 });
 

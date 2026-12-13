@@ -205,7 +205,11 @@ export class SpriteFigure {
     const facing = this.object.parent?.rotation.y ?? 0;
     this.object.rotation.y = CAMERA_YAW - facing;
     // The owner may face a new way in one frame; the painted view turns through the views in between.
-    this.viewFacing = !this.placed || still ? facing : turnToward(this.viewFacing, facing, dt);
+    // The little spirits' eyes sit very low on their cheeks and disappear in profile.
+    // Turn the painting toward us during their line. The rig still leans toward the listener.
+    const headOn = this.state === "talk" && this.key.startsWith("resident-villager-");
+    const heading = headOn ? CAMERA_YAW : facing;
+    this.viewFacing = !this.placed || still ? heading : turnToward(this.viewFacing, heading, dt);
     const relative = angleBetween(CAMERA_YAW, this.viewFacing);
     // relative > 0 means the owner looks toward screen-right; painted side/three-quarter views look left, so they are mirrored.
     let view = pickView(relative, this.frame, this.cols), mirrored = view > 0 && view < this.cols - 1 && relative > 0;

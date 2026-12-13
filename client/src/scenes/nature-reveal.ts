@@ -7,8 +7,9 @@ export const REVEAL_SLOTS = 12;
 const MIDDLE = .41;
 const HALF_WIDTH = .5;
 const HALF_HEIGHT = .71;
-// At most this share of the foliage fragments in front of a character is dropped, so a crown still reads as a crown.
-const OPACITY_CUT = .72;
+// Keep more of the outer crown than of a solid wall, but clear the face completely in either case.
+const CROWN_EDGE = .72;
+const TILT = Math.tan(THREE.MathUtils.degToRad(35));
 
 // View-space centre of each revealed character (xyz) and whether the slot is in use (w). Shared by every patched material.
 export const reveal = { uReveal: { value: Array.from({ length: REVEAL_SLOTS }, () => new THREE.Vector4()) } };
@@ -26,12 +27,15 @@ const revealBody = (basic: boolean, opacity: number) => /* glsl */`
   for (int i = 0; i < ${REVEAL_SLOTS}; i++) {
     vec4 c = uReveal[i];
     if (c.w < .5) continue;
-    vec2 d = (vp.xy - c.xy) / vec2(${HALF_WIDTH.toFixed(2)}, ${HALF_HEIGHT.toFixed(2)});
-    // Only what stands between the character and the camera opens up; foliage behind it stays solid.
-    see = max(see, (1. - smoothstep(.6, 1., length(d))) * smoothstep(.1, .4, vp.z - c.z));
+    vec2 delta = vp.xy - c.xy;
+    vec2 d = delta / vec2(${HALF_WIDTH.toFixed(2)}, ${HALF_HEIGHT.toFixed(2)});
+    // Upright cards lean in view space. Measure from the plane at this pixel,
+    // not its centre, so foliage at the feet clears without erasing the backdrop.
+    float front = vp.z - c.z - delta.y * ${TILT.toFixed(5)};
+    see = max(see, (1. - smoothstep(.68, 1., length(d))) * smoothstep(-.025, .025, front));
   }
   float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-  if (see * ${opacity.toFixed(2)} > dither) discard;
+  if (see * mix(${opacity.toFixed(2)}, 1., smoothstep(.76, 1., see)) > dither) discard;
 }
 `;
 
@@ -43,7 +47,7 @@ export function applyReveal(material: THREE.Material, foreground = false): void 
   // Basic materials don't expose vViewPosition. Carry the same position through
   // for unlit pinwheels and jewels so only their foreground pixels disappear.
   const basic = material instanceof THREE.MeshBasicMaterial;
-  const opacityCut = foreground ? 1 : OPACITY_CUT;
+  const opacityCut = foreground ? 1 : CROWN_EDGE;
   const base = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey.bind(material);
   material.customProgramCacheKey = () => `${key()}-reveal-${opacityCut}`;
   material.onBeforeCompile = (shader, renderer) => {

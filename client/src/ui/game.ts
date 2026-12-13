@@ -330,12 +330,16 @@ export class Game {
     const residentNames = Object.values(this.ui.npc), questNames = Object.values(this.ui.questNpc);
     const residentIndex = !isPlayer && speakerName ? Math.max(residentNames.indexOf(speakerName), "ABCD".split("").indexOf(speakerName)) : -1;
     const questIndex = !isPlayer && speakerName ? Math.max(questNames.indexOf(speakerName), quests.indexOf(speakerName)) : -1;
+    // Resolve the two speakers sharing the Little Sprite tag from the same Ink variant as the portrait.
+    // Match the raw tag, so naming the player after a resident never hands the resident a line.
+    const partner = residentIndex >= 0 ? "ABCD"[residentIndex]! : questIndex >= 0 ? quests[questIndex]!
+      : rawSpeaker === this.ui.names.shoreSprite ? "or-fisher"
+      : rawSpeaker === this.ui.names.littleSprite ? (portraitVariant === "little-b" ? "lumi-neighbor-2" : "lumi-neighbor-1") : null;
     const voice = isPlayer ? "player" : rawSpeaker === "데미" || rawSpeaker === "Demi" ? "demi"
-      : rawSpeaker === this.ui.names.postman ? "wisp"
-      : residentIndex >= 0 ? "ABCD"[residentIndex]! : questIndex >= 0 ? quests[questIndex]! : null;
+      : rawSpeaker === this.ui.names.postman ? "wisp" : partner;
     this.village.setVoice?.(voice);
-    if (this.hubActive) this.village.focusSpeaker(residentIndex >= 0 ? "ABCD"[residentIndex]! : null, true);
-    else if (residentIndex >= 0 || questIndex >= 0) this.worldApi.focusSpeaker?.(residentIndex >= 0 ? "ABCD"[residentIndex]! : quests[questIndex]!);
+    if (this.hubActive) this.village.focusSpeaker(residentIndex >= 0 ? partner : null, true);
+    else if (partner) this.worldApi.focusSpeaker?.(partner);
     let portrait: PortraitFile | null = null;
     if (speakerName && (match || residentIndex >= 0 || questIndex >= 0)) { const name = document.createElement("span"); name.className = "speaker"; name.textContent = residentNames[residentIndex] ?? questNames[questIndex] ?? speakerName; portrait = portraitFor(isPlayer ? this.ui.names.player : name.textContent, this.ui, portraitVariant); name.style.backgroundColor = ["var(--char-a)", "var(--char-b)", "var(--char-c)", "var(--char-d)"][residentIndex] ?? "var(--char-npc)"; if (residentIndex < 0) name.style.color = "var(--paper)"; panel.append(name); }
     else panel.classList.add("narration");

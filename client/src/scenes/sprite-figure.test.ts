@@ -195,7 +195,20 @@ it("selects all 5 views + mirroring with hysteresis across 360° for 8-direction
   }
 });
 
-it.each(["char-a", "char-b", "char-c", "char-d"])("gives %s a single speaking gesture with no cue once silent", key => {
+it.each(["resident-villager-a", "resident-villager-b"])("keeps both eyes visible while %s speaks, then follows the passer-by again", key => {
+  const owner = new THREE.Group(), figure = new SpriteFigure(key);
+  owner.add(figure.object);
+  for (const side of [-1, 1]) {
+    owner.rotation.y = CAMERA_YAW + side * Math.PI / 4;
+    for (const state of ["idle", "talk", "idle"] as const) {
+      figure.play(state);
+      for (let i = 0; i < 24; i++) figure.update(1 / 60);
+      expect(firstU(figure)).toBeCloseTo(state === "talk" ? 0 : side > 0 ? .4 : .2);
+    }
+  }
+});
+
+it.each(["char-a", "char-b", "char-c", "char-d", "resident-stage", "resident-tasting"])("gives %s a single speaking gesture with no cue once silent", key => {
   for (const side of [-1, 1]) {
     vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
     const owner = new THREE.Group(), figure = new SpriteFigure(key, new THREE.Texture());
