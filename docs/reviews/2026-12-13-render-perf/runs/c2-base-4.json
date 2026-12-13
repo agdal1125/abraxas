@@ -1,0 +1,140 @@
+{
+  "label": "base",
+  "throttle": 4,
+  "gl": "hardware",
+  "seconds": 6,
+  "runs": [
+    {
+      "run": 1,
+      "gpu": "ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Ti (0x00002489) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+      "zones": {
+        "entrance": {
+          "frames": 720,
+          "frameMean": 8.344722222222222,
+          "frameP95": 8.400000000000546,
+          "over25": 0,
+          "tickMean": 4.14396671303929,
+          "main": {
+            "calls": 52,
+            "triangles": 83684
+          },
+          "shadow": {
+            "calls": 29,
+            "triangles": 31254
+          },
+          "programs": 46,
+          "geometries": 47,
+          "textures": 12,
+          "systems": {},
+          "mainCpu": 1.1979708333333332,
+          "gpuCpu": 0.8749597222222222
+        },
+        "plaza": {
+          "frames": 716,
+          "frameMean": 8.391480446927376,
+          "frameP95": 8.400000000001455,
+          "over25": 0,
+          "tickMean": 4.314644351954906,
+          "main": {
+            "calls": 57,
+            "triangles": 70110
+          },
+          "shadow": {
+            "calls": 34,
+            "triangles": 27838
+          },
+          "programs": 46,
+          "geometries": 62,
+          "textures": 14,
+          "systems": {},
+          "mainCpu": 1.243641061452514,
+          "gpuCpu": 0.9066606145251397
+        },
+        "bakery": {
+          "frames": 480,
+          "frameMean": 12.53479166666666,
+          "frameP95": 33.30000000000291,
+          "over25": 0.07083333333333333,
+          "tickMean": 9.813721413981641,
+          "main": {
+            "calls": 41,
+            "triangles": 80960
+          },
+          "shadow": {
+            "calls": 29,
+            "triangles": 35410
+          },
+          "programs": 46,
+          "geometries": 64,
+          "textures": 14,
+          "systems": {},
+          "mainCpu": 2.1078229166666667,
+          "gpuCpu": 1.3474916666666668
+        },
+        "library": {
+          "frames": 712,
+          "frameMean": 8.426966292134832,
+          "frameP95": 8.400000000001455,
+          "over25": 0.0014044943820224719,
+          "tickMean": 6.340953716054705,
+          "main": {
+            "calls": 48,
+            "triangles": 85724
+          },
+          "shadow": {
+            "calls": 27,
+            "triangles": 35460
+          },
+          "programs": 46,
+          "geometries": 68,
+          "textures": 16,
+          "systems": {},
+          "mainCpu": 1.846571629213483,
+          "gpuCpu": 1.2077120786516853
+        },
+        "lake": {
+          "frames": 721,
+          "frameMean": 8.33314840499306,
+          "frameP95": 8.400000000001455,
+          "over25": 0,
+          "tickMean": 4.647783933749159,
+          "main": {
+            "calls": 48,
+            "triangles": 67074
+          },
+          "shadow": {
+            "calls": 32,
+            "triangles": 31072
+          },
+          "programs": 46,
+          "geometries": 73,
+          "textures": 17,
+          "systems": {},
+          "mainCpu": 1.346382801664355,
+          "gpuCpu": 0.9733411927877947
+        },
+        "gate": {
+          "frames": 721,
+          "frameMean": 8.333148404993072,
+          "frameP95": 8.400000000001455,
+          "over25": 0,
+          "tickMean": 5.218005540587235,
+          "main": {
+            "calls": 45,
+            "triangles": 92914
+          },
+          "shadow": {
+            "calls": 24,
+            "triangles": 42958
+          },
+          "programs": 46,
+          "geometries": 75,
+          "textures": 17,
+          "systems": {},
+          "mainCpu": 1.5002718446601941,
+          "gpuCpu": 1.0241442441054092
+        }
+      }
+    }
+  ]
+}
