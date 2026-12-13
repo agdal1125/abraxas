@@ -277,7 +277,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 
 /* The background and the reflection are framed together. All controls live on the quiet shore. */
-.title, #app .loading-screen {
+.title, :is(#app, body) > .loading-screen {
   --pool-width: min(46vw, 620px);
   --bank: max(3vw, 26vw - 310px);
   --water: linear-gradient(90deg, #0a0d22a8, #11153182 23%, transparent 55%), var(--reflection-art, radial-gradient(ellipse at 72% 51%, #60416b, #201c43 55%, #10132c));
@@ -286,7 +286,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   justify-content: safe center;
   padding-inline-start: max(env(safe-area-inset-left, 0px), var(--bank));
 }
-#app .loading-screen {
+:is(#app, body) > .loading-screen {
   align-items: center;
   padding-right: max(51vw, 100vw - var(--bank) - var(--pool-width));
   text-align: center;
@@ -385,7 +385,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   .title-controls .is-primary { margin-bottom: 0; }
 }
 @media (max-aspect-ratio: 4 / 3) {
-  .title, #app .loading-screen { background-position: 76% center; --pool-width: 45vw; --bank: 2vw; }
+  .title, :is(#app, body) > .loading-screen { background-position: 76% center; --pool-width: 45vw; --bank: 2vw; }
   .title { background-image: linear-gradient(90deg, #0a0d22d9, #111531b0 39%, transparent 66%), var(--reflection-art); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -407,7 +407,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 /* On a tall or square screen the quiet bank has been cropped away. Place the
    name above the shell and keep the controls below the travellers' feet. */
 @media (min-height: 540px) and (max-aspect-ratio: 5/4) {
-  .title, #app .loading-screen {
+  .title, :is(#app, body) > .loading-screen {
     --pool-width: min(86vw, 590px);
     --pool-height: min(82vh, 112vw);
     --sky: #10132c;
@@ -420,7 +420,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
     padding: max(env(safe-area-inset-top, 0px), 4vh) 16px max(env(safe-area-inset-bottom, 0px), 4vh);
     box-sizing: border-box;
   }
-  #app .loading-screen { justify-content: flex-end; padding-bottom: 10vh; }
+  :is(#app, body) > .loading-screen { justify-content: flex-end; padding-bottom: 10vh; }
   .title { gap: clamp(8px, 1.4vh, 18px); }
   .title > .panel { max-width: none; }
   .title h1 { width: min(76vw, 47vh, 510px); }
@@ -491,7 +491,8 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
     radial-gradient(circle, #000 2.6px, transparent 3.6px) left center / 20% 100% repeat-x,
     linear-gradient(#000, #000) center / 80% 1px no-repeat;
 }
-.loading-screen.load-failed::after { display: none; }
+.loading-screen.recovering { position: fixed; }
+.loading-screen.recovering::after, .loading-screen.load-failed::after { display: none; }
 .loading-screen.load-failed::before { animation: none; }
 .loading-screen.load-failed button { padding-inline: 20px; color: var(--astral); background: var(--star); }
 @media (prefers-reduced-motion: no-preference) {

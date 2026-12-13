@@ -23,13 +23,16 @@ function localizeViewport(lang: Language): void {
   rotate.textContent = lang === "ko" ? "기기를 가로로 돌려 주세요" : "Turn your device sideways";
   toolbarLanguage?.(lang);
 }
+let recovery: HTMLElement | undefined;
 const updateViewport = () => {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
-  Object.assign(app.style, { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` });
+  const frame = { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` };
+  Object.assign(app.style, frame);
+  if (recovery) Object.assign(recovery.style, frame);
   const portrait = Math.min(width, height) < 600 && height > width;
-  app.inert = portrait; rotate.hidden = !portrait;
-  Object.assign(rotate.style, { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` });
+  app.inert = portrait || !!recovery; rotate.hidden = !portrait;
+  Object.assign(rotate.style, frame);
   window.dispatchEvent(new CustomEvent("abraxas:viewport", { detail: { portrait, width, height } }));
 };
 let resizeFrame = 0;
@@ -50,12 +53,52 @@ if (fullscreenSupported()) {
 }
 localizeViewport(preferredLanguage());
 
+function showLoadFailure(host: HTMLElement): void {
+  const copy = translations(document.documentElement.lang === "en" ? "en" : "ko").ui.hud;
+  host.setAttribute("role", "alert");
+  host.classList.add("load-failed");
+  host.textContent = copy.loadFailed;
+  const reload = document.createElement("button");
+  reload.type = "button";
+  reload.textContent = copy.reload;
+  reload.addEventListener("click", () => window.location.reload());
+  host.append(reload);
+}
+
+// Three restores GPU resources itself. Hold the player's place while the world
+// is invisible and give them a way back if the browser never restores it.
+function watchGraphics(): void {
+  let retry: ReturnType<typeof setTimeout>;
+  app.addEventListener("webglcontextlost", event => {
+    event.preventDefault();
+    if (recovery) return;
+    const wait = document.createElement("div");
+    wait.className = "loading-screen recovering";
+    wait.setAttribute("role", "status");
+    wait.style.setProperty("--reflection-art", `url("${reflection.href}")`);
+    wait.textContent = loading.textContent;
+    document.body.append(wait);
+    recovery = wait;
+    updateViewport();
+    retry = setTimeout(() => showLoadFailure(wait), 6000);
+  }, true);
+  app.addEventListener("webglcontextrestored", () => {
+    if (!recovery) return;
+    clearTimeout(retry);
+    const wait = recovery;
+    recovery = undefined;
+    updateViewport();
+    requestAnimationFrame(() => wait.remove());
+  }, true);
+}
+
 watchErrors(window);
 async function start(): Promise<void> {
   const village = new Village(app, (completed, total) => {
     loading.style.setProperty("--prepared", `${100 * completed / total}%`);
   });
   await village.whenReady;
+  watchGraphics();
   let source: Promise<Awaited<ReturnType<typeof import("./net/select-auth").createAuthSource>>> | undefined;
   configurePlayTransport({ auth: { getIdToken: async forceRefresh => {
     const config = await (source ??= import("./net/select-auth").then(({ createAuthSource }) => createAuthSource()).then(config => {
@@ -73,13 +116,5 @@ async function start(): Promise<void> {
 void start().catch(error => {
   // Keep the shore and a way back even if WebGL fails before the first asset request.
   console.error("Sanctuary could not start", error);
-  const copy = translations(preferredLanguage()).ui.hud;
-  loading.setAttribute("role", "alert");
-  loading.classList.add("load-failed");
-  loading.textContent = copy.loadFailed;
-  const reload = document.createElement("button");
-  reload.type = "button";
-  reload.textContent = copy.reload;
-  reload.addEventListener("click", () => window.location.reload());
-  loading.append(reload);
+  showLoadFailure(loading);
 });

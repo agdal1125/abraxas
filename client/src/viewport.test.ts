@@ -82,3 +82,46 @@ it("keeps an English way back if WebGL creation fails synchronously", async () =
   expect(loading.children[0]?.textContent).toBe("Reload");
   expect(win.location.reload).not.toHaveBeenCalled();
 });
+
+it("freezes the journey through WebGL loss and leaves portrait protection in charge on recovery", async () => {
+  vi.useFakeTimers();
+  try {
+    const { app, body, win } = await start(undefined);
+    Object.assign(win, { innerWidth: 844, innerHeight: 390 });
+    win.dispatchEvent(new Event("resize"));
+    expect(app.inert).toBe(false);
+    const lost = new Event("webglcontextlost", { cancelable: true });
+    app.dispatchEvent(lost);
+    expect(lost.defaultPrevented).toBe(true);
+    expect(app.inert).toBe(true);
+    const wait = body.children.at(-1)!;
+    expect(wait.textContent).toContain("성소");
+    app.dispatchEvent(new Event("webglcontextlost"));
+    expect(body.children.at(-1)).toBe(wait);
+    Object.assign(win, { innerWidth: 390, innerHeight: 844 });
+    app.dispatchEvent(new Event("webglcontextrestored"));
+    expect(wait.removed).toBe(true);
+    expect(app.inert).toBe(true);
+    vi.advanceTimersByTime(10000);
+    expect(wait.children).toHaveLength(0);
+    expect(win.location.reload).not.toHaveBeenCalled();
+  } finally { vi.useRealTimers(); }
+});
+
+it("offers a manual reload after a persistent graphics loss, without replacing the game on restore", async () => {
+  vi.useFakeTimers();
+  try {
+    const { app, body, win } = await start(undefined, true, "en");
+    Object.assign(win, { innerWidth: 844, innerHeight: 390 });
+    app.dispatchEvent(new Event("webglcontextlost"));
+    const wait = body.children.at(-1)!;
+    expect(wait.textContent).toContain("Loading");
+    vi.advanceTimersByTime(10000);
+    expect(wait.children[0]?.textContent).toBe("Reload");
+    expect(win.location.reload).not.toHaveBeenCalled();
+    app.dispatchEvent(new Event("webglcontextrestored"));
+    expect(app.inert).toBe(false);
+    expect(wait.removed).toBe(true);
+    expect(state.games).toBe(1);
+  } finally { vi.useRealTimers(); }
+});

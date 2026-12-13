@@ -68,7 +68,7 @@ export class Controls {
     }, true);
     window.addEventListener("keyup", event => { if (directions.has(event.code)) { this.movement.keys.delete(event.code); this.send(); } }, true);
     window.addEventListener("blur", () => this.clear());
-    window.addEventListener("abraxas:viewport", event => { this.blocked = (event as CustomEvent<{ portrait: boolean }>).detail.portrait; this.clear(); });
+    window.addEventListener("abraxas:viewport", event => { this.blocked = app.inert || (event as CustomEvent<{ portrait: boolean }>).detail.portrait; this.clear(); });
     document.addEventListener("visibilitychange", () => { if (document.hidden) this.clear(); });
     this.setActive(false, "ko");
   }
