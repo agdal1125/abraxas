@@ -12,6 +12,7 @@ export type CommandResult = { receipt: CommandReceipt; snapshot: PlaySnapshot; p
 
 export class PlayApiError extends Error {
   constructor(public status: number, public code: string, public snapshot?: PlaySnapshot) { super(code); }
+  get versionUnavailable(): boolean { return this.status === 409 && this.code === "content_version_unavailable"; }
 }
 export class ResponseValidationError extends Error {
   constructor() { super("invalid_response"); }
@@ -164,7 +165,7 @@ export async function createPlay(key: string, replayOf?: string): Promise<PlaySn
     if (replayOf !== undefined && (play.playId === replayOf || !play.firstPlayId)) throw new ResponseValidationError();
     return remember(play);
   } catch (error) {
-    if (error instanceof PlayApiError && error.status === 409) error.snapshot = await loadCurrentPlay();
+    if (error instanceof PlayApiError && error.status === 409 && !error.versionUnavailable) error.snapshot = await loadCurrentPlay();
     throw error;
   }
 }
@@ -198,7 +199,7 @@ export async function sendCommand(playId: string, pending: PendingCommand): Prom
     try { clearPending(playId, key); } catch { pendingCleared = false; }
     return { receipt: result.receipt as CommandReceipt, snapshot: remember(snapshot), pendingCleared };
   } catch (error) {
-    if (error instanceof PlayApiError && error.status === 409) error.snapshot = await loadPlay(playId);
+    if (error instanceof PlayApiError && error.status === 409 && !error.versionUnavailable) error.snapshot = await loadPlay(playId);
     throw error;
   }
 }

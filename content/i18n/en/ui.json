@@ -314,6 +314,8 @@
     "goal": { "hub": "Find a guardian preparing the Night of Constellations", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Head to the Gate of Memory" },
     "resonanceChime": "✦ A quiet resonance settles in the stars",
     "settings": "Settings", "close": "Close", "language": "Language", "largeText": "Large text", "sound": "Sound", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title? Your journey will be saved.", "cancel": "Cancel", "share": "Share",
+    "reload": "Reload",
+    "unavailableJourney": "This version can’t open your journey. Your saved progress is still there.",
     "loadFailed": "Couldn't load the sanctum. Please refresh the page.",
     "howTo": "How to play", "credits": "Credits", "creditsMusic": "Music: The Day We Smiled (60s Edit) — HoneyTune, Internet Archive", "creditsSounds": "Sound effects use CC0 materials.", "creditsList": "Full sound effects list", "back": "Back",
     "fragments": "Memory fragments {n}/{max}", "fragmentFound": "Found a memory fragment ({n}/{max})", "fragmentsGate": "Memory fragments gathered so far", "fragmentsContinue": "Tap to continue"

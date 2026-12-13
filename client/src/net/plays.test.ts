@@ -51,6 +51,14 @@ test("conflict reloads the owned play and retains the pending command", async ()
   expect(loadPending()).toEqual({ playId: "play", pending });
 });
 
+test("a version no longer served cannot be repaired by reading the same play again", async () => {
+  const fetcher = vi.fn().mockResolvedValueOnce(response({ error: "content_version_unavailable" }, 409));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(sendCommand("play", pending)).rejects.toMatchObject({ status: 409, code: "content_version_unavailable" });
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});
+
 test("rejects missing fields and unknown phases", async () => {
   const fetcher = vi.fn().mockResolvedValueOnce(response({ ...snapshot, moka: { ...snapshot.moka, phase: "unknown" } })).mockResolvedValueOnce(response({ ...snapshot, answers: undefined })).mockResolvedValueOnce(response({ ...snapshot, segment: "unknown" }));
   vi.stubGlobal("fetch", fetcher);

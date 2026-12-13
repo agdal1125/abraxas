@@ -445,8 +445,17 @@ export class Game {
   /** Tells the camera where the choices box starts so the speaking pair stays above it. */
   private choicesBox: HTMLElement | null = null;
   private syncChoicesFocus(): void { const box = this.choicesBox; this.worldApi.setChoicesTop?.(box?.isConnected ? box.getBoundingClientRect().top : null); }
+  private versionNotice(unavailable: boolean): void {
+    // Leave pending commands intact. A different content version cannot acknowledge a choice.
+    this.reloadDialogue = () => this.versionNotice(unavailable);
+    const { ui, moka } = translations(this.state.lang);
+    this.panel(unavailable ? ui.hud.unavailableJourney : moka.status.version, [
+      [ui.hud.reload, () => window.location.reload()],
+      [ui.hud.restart, () => this.restart()],
+    ]);
+  }
   private applySnapshot(snapshot: PlaySnapshot): boolean {
-    if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.panel(translations(this.state.lang).moka.status.version, []); return false; }
+    if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.versionNotice(false); return false; }
     this.snapshot = snapshot;
     this.state = { ...this.state, playId: snapshot.playId, log: snapshot.answers, completed: snapshot.completedEpisodes, segment: snapshot.segment };
     trackSegment(snapshot.segment, this.state.lang);
@@ -481,7 +490,7 @@ export class Game {
         }
       }
       if (this.token !== token) return;
-      if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.panel(status.version, []); return; }
+      if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.versionNotice(false); return; }
       const recovered = await recoverPending(snapshot.playId);
       if (this.token !== token) return;
       if (recovered) {
@@ -508,6 +517,7 @@ export class Game {
       if (this.token === token) this.world();
     } catch (error) {
       if (this.token !== token) return;
+      if (error instanceof PlayApiError && error.versionUnavailable) { this.versionNotice(true); return; }
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot) {
         this.panel(status.otherTab, [[this.ui.next, () => void this.startServer()]]);
         return;
@@ -545,6 +555,7 @@ export class Game {
     } catch (error) {
       if (source !== this.snapshot) return;
       if (error instanceof ResponseValidationError) { status("invalidResponse"); return; }
+      if (error instanceof PlayApiError && error.versionUnavailable) { this.versionNotice(true); return; }
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot) {
         try {
           const record = loadPending();

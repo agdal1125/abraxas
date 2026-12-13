@@ -481,6 +481,47 @@ test.each(["receipt", "failure"])("leaving during a save ignores a late %s and t
   expect(after).not.toHaveBeenCalled();
 });
 
+test.each(["client", "server", "sending"])("version mismatch at %s offers a safe exit without advancing", async stage => {
+  const stored = { playId: "walk", revision: 3, contentVersion: "other" } as PlaySnapshot;
+  const load = vi.spyOn(plays, "loadCurrentPlay");
+  const send = vi.spyOn(plays, "sendCommand");
+  const error = new plays.PlayApiError(409, "content_version_unavailable");
+  const reload = vi.fn(), restart = vi.fn(), after = vi.fn(), panel = vi.fn();
+  vi.stubGlobal("window", { location: { reload } });
+  onTestFinished(() => { load.mockRestore(); send.mockRestore(); vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, snapshot: null, token: 1, panel, restart,
+  });
+  if (stage === "sending") {
+    game.snapshot = { ...stored, contentVersion: __CONTENT_VERSION__ };
+    send.mockRejectedValueOnce(error);
+    await game.command({ kind: "open_episode", npcId: "or" }, after);
+    expect(game.snapshot.revision).toBe(3);
+  } else {
+    if (stage === "client") load.mockResolvedValueOnce(stored);
+    else load.mockRejectedValueOnce(error);
+    await game.startServer();
+    expect(game.snapshot).toBeNull();
+  }
+  expect(after).not.toHaveBeenCalled();
+  for (const lang of ["ko", "en"]) {
+    game.state.lang = lang;
+    if (lang === "en") game.reloadDialogue();
+    const { ui, moka } = translations(lang);
+    const [message, buttons] = panel.mock.calls.at(-1)!;
+    expect(message).toBe(stage === "client" ? moka.status.version : ui.hud.unavailableJourney);
+    expect(buttons.map(([label]: [string]) => label)).toEqual([ui.hud.reload, ui.hud.restart]);
+    expect(reload).not.toHaveBeenCalled();
+  }
+  const actions = panel.mock.calls.at(-1)![1];
+  actions[0][1]();
+  expect(reload).toHaveBeenCalledOnce();
+  actions[1][1]();
+  expect(restart).toHaveBeenCalledOnce();
+  expect(send.mock.calls.length).toBe(stage === "sending" ? 1 : 0);
+  expect(load.mock.calls.length).toBe(stage === "sending" ? 0 : 1);
+});
+
 test("a reconnect button cannot execute a newer tab's pending command with the old continuation", async () => {
   const pending = { playId: "walk", pending: { key: crypto.randomUUID(), expectedRevision: 3, command: { kind: "open_episode", npcId: "or" } } };
   vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(pending) });

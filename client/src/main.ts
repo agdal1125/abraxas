@@ -73,13 +73,13 @@ async function start(): Promise<void> {
 void start().catch(error => {
   // Keep the shore and a way back even if WebGL fails before the first asset request.
   console.error("Sanctuary could not start", error);
-  const lang = preferredLanguage();
+  const copy = translations(preferredLanguage()).ui.hud;
   loading.setAttribute("role", "alert");
   loading.classList.add("load-failed");
-  loading.textContent = translations(lang).ui.hud.loadFailed;
+  loading.textContent = copy.loadFailed;
   const reload = document.createElement("button");
   reload.type = "button";
-  reload.textContent = lang === "ko" ? "다시 불러오기" : "Reload";
+  reload.textContent = copy.reload;
   reload.addEventListener("click", () => window.location.reload());
   loading.append(reload);
 });
