@@ -375,9 +375,16 @@ export class Game {
       if (!response.ok) throw new Error("ink_unavailable");
       const { Story } = await import("inkjs");
       const content = await response.text(); await loadDialogueFonts(content);
-      const story = new Story(content); story.ChoosePathString(knot);
       if (token !== this.token) return;
-      if (choice) { this.story = story; this.lastLine = ""; await new Promise<void>(resolve => { this.openingDone = () => { this.reloadDialogue = null; resolve(); }; this.reloadDialogue = () => { void this.narrative(file, knot, true).then(resolve); }; this.advance(); }); return; }
+      const story = new Story(content);
+      // The first festival prompt ends the intro. Read it from the current locale even on a direct resume.
+      let prompt = "";
+      if (knot === "festival_01") {
+        story.ChoosePathString("festival_intro");
+        while (story.canContinue) prompt = (story.Continue() ?? "").trim() || prompt;
+      }
+      story.ChoosePathString(knot);
+      if (choice) { this.story = story; this.lastLine = prompt; await new Promise<void>(resolve => { this.openingDone = () => { this.reloadDialogue = null; resolve(); }; this.reloadDialogue = () => { void this.narrative(file, knot, true).then(resolve); }; this.advance(); }); return; }
       await new Promise<void>(resolve => {
         this.reloadDialogue = () => { void this.narrative(file, knot).then(resolve); };
         let beat = 0, arrival: Promise<void> | undefined;
@@ -385,6 +392,7 @@ export class Game {
           while (story.canContinue) {
             let line = (story.Continue() ?? "").trim();
             if (!line) continue;
+            if (knot === "festival_intro" && !story.canContinue) break;
             beat++;
             if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
@@ -655,7 +663,7 @@ export class Game {
           const line = (this.story.Continue() ?? "").trim();
           if (!line) continue;
           this.lastLine = line;
-          if (segment === "prologue" && this.story.currentChoices.length) break;
+          if (this.story.currentChoices.length) break;
           this.panel(line, [[this.ui.next, () => this.advance()]]); return;
         }
         if (this.story.currentChoices.length) { const choices = this.story.currentChoices; this.panel(this.lastLine, choices.map(choice => [choice.text, () => { const id = choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim(); const pick = choice.tags?.find(tag => tag.startsWith("pick:"))?.slice(5).trim(); const item = (segment === "gate" ? data.tiebreakers : data.items.filter(candidate => candidate.segment === segment)).find(candidate => candidate.id === id); if ((id || pick) && (!item || !pick || !item.picks[pick] || this.state.log.some(entry => entry.id === id))) { this.story = null; this.advance(); return; } const proceed = () => { try { this.story?.ChooseChoiceIndex(choice.index); } catch { this.story = null; } }; if (item && pick) this.choose(item, pick, proceed); else { proceed(); this.advance(); } }, choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim()])); return; }
