@@ -64,6 +64,7 @@ export class Demi {
   private following = false;
   /** Seconds the player has stood still with Demi caught up. */
   private rest = 0;
+  private waiting = 0;
   private flank: Vec2 | null = null;
   /** How fast Demi is walking, 0 standing .. 1 full speed; it climbs and brakes instead of jumping. */
   private pace = 0;
@@ -77,7 +78,7 @@ export class Demi {
 
   reset(position: Vec2): void {
     this.object.position.set(position.x, 0, position.z); this.last = { ...position }; this.trail = []; this.seen = { ...position }; this.following = false;
-    this.rest = 0; this.flank = null; this.pace = 0;
+    this.rest = 0; this.waiting = 0; this.flank = null; this.pace = 0;
   }
 
   // While held the village moves Demi directly, so the follow trail stays out of the way.
@@ -126,6 +127,11 @@ export class Demi {
     this.seen = { x: at.x, z: at.z };
     const walking = distance > 1e-4 && dt > 0 && !this.gesture;
     if (walking) this.figure.move(distance);
+    // Wait through brief pauses between steps. Sit sooner at a story stop, and
+    // stand on the very first moving frame, including the scripted lead.
+    const stopping = this.mode === "sit" || this.mode === "gate";
+    this.waiting = walking || this.held || this.mode === "hidden" || this.mode === "lead" ? 0 : this.waiting + dt;
+    this.figure.seated = this.waiting > (stopping ? .28 : 1.7);
     this.figure.play(walking ? "walk" : speaking ? "talk" : "idle");
     if (this.mode !== "hidden") this.figure.update(dt);
   }

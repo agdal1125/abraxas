@@ -129,3 +129,21 @@ it("keeps the side it is on and takes the other side only when its own is blocke
   const nowhere = settle({ x: -.2, z: .2 }, () => false);
   expect(nowhere.x).toBeCloseTo(-.2, 6); expect(nowhere.z).toBeCloseTo(.2, 6);
 });
+
+it("settles onto the sixth row only after a stop and steps out of it when leading", () => {
+  const start = { x: 0, z: 0 }, demi = new Demi(start);
+  const card = demi.object.getObjectByName("sprite-demi") as THREE.Mesh;
+  const row = () => Math.round((1 - card.geometry.getAttribute("uv").getY(0)) * 6);
+  demi.setMode("sit", start);
+  demi.update(start, .18);
+  expect(row()).toBe(0);
+  demi.update(start, .14);
+  expect(row()).toBe(5);
+  demi.setMode("lead", start);
+  demi.walkTo({ x: .05, z: .04 });
+  demi.update(start, 1 / 30);
+  expect(row()).toBeGreaterThan(0);
+  expect(row()).toBeLessThan(5);
+  demi.update(start, .1);
+  expect(row()).toBe(0);
+});

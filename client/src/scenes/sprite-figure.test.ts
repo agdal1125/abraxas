@@ -90,6 +90,7 @@ it("steps through its four walk frames while walking, and shows the standing fra
   };
   expect(rowsSeen("player")).toEqual({ standing: 0, walking: [1, 2, 3, 4], after: 0, rows: 5 });
   expect(rowsSeen("player", true).walking).toEqual([0]);
+  expect(rowsSeen("demi")).toEqual({ standing: 0, walking: [1, 2, 3, 4], after: 0, rows: 6 });
   expect(rowsSeen("char-a")).toEqual({ standing: 0, walking: [0], after: 0, rows: 1 });
 });
 
@@ -204,9 +205,8 @@ it("draws every card at the proportions of its painted atlas", () => {
   expect(readdirSync(folder).sort()).toEqual(listed);
   for (const sprite of Object.values(SPRITES)) {
     const { width, height } = webpSize(readFileSync(new URL(`${sprite.file}.webp`, folder)));
-    // A figure with walk frames has four more rows of them under the standing row.
     const cols = sprite.cols ?? 3;
-    const rows = sprite.walk ? 5 : 1;
+    const rows = sprite.seated ? 6 : sprite.walk ? 5 : 1;
     expect([width % cols, height % rows], sprite.file).toEqual([0, 0]);
     expect(Math.abs(width / cols / (height / rows) - sprite.aspect), sprite.file).toBeLessThan(.002);
   }

@@ -33,6 +33,7 @@ export class FigureRig {
   private view = -1;
   private mirror = false;
   private resting = true;
+  private seated = false;
   private readonly dog: boolean;
   private readonly child: boolean;
   private readonly fox: boolean;
@@ -52,10 +53,10 @@ export class FigureRig {
   }
 
   /** Recompute weights only when the painted direction, hence the skeleton, changes. */
-  private bindView(view: number, mirror: boolean): void {
-    this.view = view; this.mirror = mirror;
+  private bindView(view: number, mirror: boolean, seated: boolean): void {
+    this.view = view; this.mirror = mirror; this.seated = seated;
     const { neck, head, profile } = this.joint;
-    const cx = .5 - Math.sin(view * Math.PI / 4) * profile;
+    const cx = .5 - Math.sin(view * Math.PI / 4) * (seated ? .085 : profile);
     this.pivot = (cx - .5) * this.width * (mirror ? -1 : 1);
     const [tailX, tailY] = TAIL[view]!;
     const side = Math.round(Math.sqrt(this.position.count));
@@ -64,7 +65,7 @@ export class FigureRig {
       const v = 1 - Math.floor(i / side) / (side - 1);
       const live = smooth(v, .2, .32);
       // The far side of Selen's tail changes sides at the front pose.
-      const tail = this.dog ? 1 - smooth((u - tailX) ** 2 + (v - tailY) ** 2, .002, .047)
+      const tail = seated ? 0 : this.dog ? 1 - smooth((u - tailX) ** 2 + (v - tailY) ** 2, .002, .047)
         : this.fox ? lobe(((view === 0 ? 1 - u : u) - .83) / .32, (v - .38) / .34) : 0;
       const skull = smooth(v, neck - .09, neck + .13) * (1 - tail);
       const dome = lobe((u - cx) / .44, (v - head) / .32);
@@ -78,15 +79,15 @@ export class FigureRig {
     }
   }
 
-  pose(view: number, mirror: boolean, time: number, stride: number, motion: number, speech: number, attention: number, turn: number, still: boolean): void {
+  pose(view: number, mirror: boolean, time: number, stride: number, motion: number, speech: number, attention: number, turn: number, still: boolean, seated = false): void {
     if (still) {
       if (!this.resting) { this.position.copyArray(this.rest); this.position.needsUpdate = true; this.resting = true; }
       return;
     }
     this.resting = false;
-    if (view !== this.view || mirror !== this.mirror) this.bindView(view, mirror);
+    if (view !== this.view || mirror !== this.mirror || seated !== this.seated) this.bindView(view, mirror, seated);
     const beat = time / this.joint.mass;
-    const nod = Math.sin(beat * 2.1) * .024 + speech * .115 * Math.sin(beat * 6.1)
+    const nod = (seated ? -.044 : 0) + Math.sin(beat * 2.1) * .024 + speech * .115 * Math.sin(beat * 6.1)
       + motion * (.062 * Math.sin(2 * stride - .6) - .025);
     const cant = Math.sin(beat * 1.38 + .4) * .026 - attention * .12 + motion * .048 * Math.sin(stride - .35);
     const yaw = turn * .24 + attention * .12 + Math.sin(beat * .95) * .035;

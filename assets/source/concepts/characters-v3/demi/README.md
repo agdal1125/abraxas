@@ -95,3 +95,19 @@ Lighting: key light from upper-left front, soft lavender fill from right, matchi
 
 - `python build_cards.py demi` → cols 5, cell 258x213, atlas 1290x1065 (5 rows), `demi.webp` 173,906 B. `SPRITES`: `height .443`, `aspect 1.2113`, `cols 5`, `walk.sole .0516`.
 - side90/back34 walk frames are sized to the standing cell (`match_idle`, see `../player/README.md`).
+
+## 2026-12-13 앉은 자세와 옆모습
+
+`demi.jpg`와 `demi-extra.jpg`의 캐릭터를 참조해 OpenAI ImageGen으로 `sit.png`(2172×724, 투명 배경)를 만들었다. 정면에서 뒤까지 45도씩 다섯 자세가 기존 네 걸음 아래 여섯째 행에 들어간다. 기존 두 번째 사선 그림을 쓰던 정측면은 `walk-side90.jpg`에서 발을 모은 두 번째 프레임으로 교체했다. 아래 명령으로 데미만 다시 묶는다.
+
+```sh
+python assets/source/concepts/characters-v3/build_cards.py demi --no-preview
+```
+
+스프라이트 한 칸은 258×213, 전체 1290×1278이다. 화면에서 보이는 크기는 현재 카메라에 맞춰 월드 높이 0.516을 사용한다. 표정의 눈 좌표는 서 있는 자세와 앉은 자세를 따로 측정했다.
+
+### 생성 지시 원문
+
+Produce a new, original PRODUCTION GAME SPRITE SHEET for the exact tiny white puppy character in these two reference sheets. This is an additional seated turnaround for a three.js game. Match the reference identity and fur rendering scrupulously, but change pose. Ultra wide landscape image, transparent alpha background, one horizontal row, exactly FIVE separate images of the SAME PUPPY. Five evenly spaced full-body centered cutouts in five equal-width columns. Consistent scale, same bottom baseline and air around every puppy, no overlap, no cropped paws or tails, lots of space between. No words or labels anywhere.
+In ALL five cells the dog is SITTING on its fluffy little rump, straight side-by-side front paws planted in front, hind legs tucked at sides, looking up a little attentively and calmly as if waiting for its friend. One small soft plumed white tail loosely curls beside the rump on the ground. Character is a miniature white Maltese puppy with a very large round ball head, tiny body, delicate fine smooth white fur, long straight silky floppy rounded ears hanging down, round black bead eyes with one tiny pinlight and tiny black button nose, short muzzle. No collar, accessories, decoration, markings or pink ears. Pearl white in light, delicate cool lavender-grey shadows. Original high quality soft 3D animated film toy-like render matching reference lighting from top left, no outline and no floor, no drop shadows, alpha cut out. Camera is the same for all, ORTHOGRAPHIC from 30 degrees above, so one sees the top of the head and the top of paws.
+Rotate only the seated dog 45 degrees to image LEFT between adjacent sprites, an exact turntable. From left to right: 1. Straight FRONT, looking towards us, symmetrical two eyes. 2. FRONT-LEFT three quarter view, nose towards lower left, both eyes. 3. Exact SIDE PROFILE facing left, only ONE eye and one long hanging ear visible, nose silhouette on left, tail on right. 4. REAR-LEFT three quarter, looking away towards upper left, back of head and ears, haunches and tail, ZERO eyes. 5. Straight BACK view, facing away from us, two symmetrical ears, rounded back and rump with tail curled low across the floor. All seated and at matching scale. Do not include standing versions.

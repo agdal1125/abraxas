@@ -12,10 +12,10 @@ import { angleBetween, turnToward } from "./motion";
  * cell the feet are centred and stand on one line (assets/source/concepts/characters-v3/build_cards.py), so a
  * card stays put when it changes view or mirrors. The rows below are printed by that script.
  * `height` is the card height in world units; `aspect` is one cell's width over its height.
- * An atlas with `walk` has five rows: the standing figure, then the four frames of a walk cycle. `sole` is the share of
+ * A walker has a standing row, four steps and, for Demi, a seated row. `sole` is the share of
  * a cell's height under the line the figure stands on (a foot stepping toward the camera lands below that line).
  */
-export const SPRITES: Record<string, { file: string; height: number; aspect: number; cols?: 3 | 5; walk?: { sole: number } }> = {
+export const SPRITES: Record<string, { file: string; height: number; aspect: number; cols?: 3 | 5; walk?: { sole: number }; seated?: boolean }> = {
   player: { file: "player", height: .884, aspect: .6533, cols: 5, walk: { sole: .0367 } },
   "char-a": { file: "sola", height: 1.054, aspect: .7463, cols: 5 },
   "char-b": { file: "pomu", height: .893, aspect: .9073, cols: 5 },
@@ -30,7 +30,7 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
   "resident-merchant": { file: "drifter", height: .716, aspect: 1.1349, cols: 5 },
   "resident-villager-a": { file: "little-a", height: .626, aspect: .9912, cols: 5 },
   "resident-villager-b": { file: "little-b", height: .66, aspect: .6747, cols: 5 },
-  demi: { file: "demi", height: .516, aspect: 1.2113, cols: 5, walk: { sole: .0516 } },
+  demi: { file: "demi", height: .516, aspect: 1.2113, cols: 5, walk: { sole: .0516 }, seated: true },
 };
 
 // The fixed village camera sits on the +x+z diagonal.
@@ -110,6 +110,7 @@ export class SpriteFigure {
   /** Extra screen tilt (radians) and hop (world units) a caller can add, such as Demi's gestures. */
   tilt = 0;
   hop = 0;
+  seated = false;
   private state: FigureState = "idle";
   private time = Math.random() * 10;
   private stride = 0;
@@ -143,7 +144,7 @@ export class SpriteFigure {
     const sprite = SPRITES[key];
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
     this.cols = sprite.cols ?? 3; this.height = sprite.height;
-    this.rows = sprite.walk ? 1 + WALK_FRAMES : 1;
+    this.rows = sprite.walk ? 1 + WALK_FRAMES + (sprite.seated ? 1 : 0) : 1;
     const segments = sprite.walk || key.startsWith("char-") ? 16 : 8;
     const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height, segments, segments).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
     this.rig = new FigureRig(key, geometry, sprite.walk?.sole ?? 0);
@@ -217,9 +218,11 @@ export class SpriteFigure {
     this.gait += ((walking ? 1 : 0) - this.gait) * (1 - Math.exp(-dt * 19));
     const stride = this.stride;
     const stepping = walking && !still && this.rows > 1;
-    this.setFrame(view, mirrored, stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
+    const seated = !walking && this.seated && this.rows > 1 + WALK_FRAMES;
+    if (seated !== (this.pose > WALK_FRAMES)) this.jolt = .52;
+    this.setFrame(view, mirrored, seated ? this.rows - 1 : stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
     this.shell.value = this.key === "player" && view >= this.cols - 2 ? (still ? 0 : t * 2.2) : -1;
-    this.face.update(this.key, view, t, still, stepping);
+    this.face.update(seated ? "demi-seated" : this.key, view, t, still, stepping);
     this.talkAmount = still ? 0 : THREE.MathUtils.damp(this.talkAmount, this.state === "talk" ? 1 : 0, 16, dt);
     let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
@@ -253,7 +256,7 @@ export class SpriteFigure {
       lean = leanTilt(this.heading, this.attentionNow);
     }
     const turn = THREE.MathUtils.clamp(angleBetween(this.viewFacing, facing), -.75, .75);
-    this.rig.pose(view, mirrored, t, stride, this.gait, this.talkAmount, this.attentionNow, turn, still);
+    this.rig.pose(view, mirrored, t, stride, this.gait, this.talkAmount, this.attentionNow, turn, still, seated);
     mesh.position.y = still ? 0 : lift + this.hop;
     mesh.rotation.z = still ? 0 : sway + lean + this.tilt;
     mesh.scale.set(CARD_NARROW, breath, 1);
