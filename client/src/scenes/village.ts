@@ -1090,7 +1090,12 @@ export class Village {
     if (!nearest(playerPosition, [{ id, ...target }]) || !this.visible(id, targetPosition)) {
       this.input = { x: 0, z: 0 };
       const route = id === "moka-workshop-dropoff" && this.mokaView?.basket === "player" ? this.mokaView.route : null;
-      const waypoints = route ? quest.routes[route === "shortcut" ? "a" : "b"].waypoints.map(key => map.zones[key]!) : [];
+      // Both delivery routes close in on the stand at each turn. A player may
+      // walk part of it by hand, set down the basket or tap again mid-route.
+      const remaining = Math.hypot(playerPosition.x - target.x, playerPosition.z - target.z);
+      const waypoints = route ? quest.routes[route === "shortcut" ? "a" : "b"].waypoints
+        .map(key => map.zones[key]!)
+        .filter(point => Math.hypot(point.x - target.x, point.z - target.z) + NEARBY_RANGE < remaining) : [];
       // On delivery, approach the free side of the counter so neither face
       // hides behind the basket in this fixed diagonal view.
       const clear = (point: Vec2) => this.visible(id, targetPosition, point) &&

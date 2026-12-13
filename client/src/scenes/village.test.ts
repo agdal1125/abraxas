@@ -289,4 +289,20 @@ it.each(["gentle", "shortcut"])("lands beside the counter on the %s route, inclu
   expect((at.x - dropoff.x) - (at.z - dropoff.z)).toBeLessThan(-.8);
   expect(Math.hypot(at.x - guide.object.position.x, at.z - guide.object.position.z)).toBeLessThan(1.8);
   expect(village.visible(id, new THREE.Vector3(dropoff.x, 0, dropoff.z), at)).toBe(true);
+
+  // The first leg still reflects the original choice when leaving the hearth.
+  const corner = map.zones[route === "gentle" ? "moka-route-gentle" : "moka-route-shortcut"];
+  expect(village.auto.path.some((p: THREE.Vector3) => Math.hypot(p.x - corner.x, p.z - corner.z) <= .85)).toBe(true);
+
+  // Crossing the last fork on foot and then tapping the recipient must not
+  // send the child all the way back to the hearth, even after tapping twice.
+  for (const target of [id, "v1j2"]) {
+    village.player.position.set(11.2, 0, 7.12);
+    village.interactTarget(target);
+    expect(village.auto.id).toBe(id);
+    const points = village.auto.path as THREE.Vector3[];
+    expect(Math.min(...points.map(p => p.z))).toBeGreaterThan(5);
+    const last = points.at(-1)!;
+    expect(village.visible(id, new THREE.Vector3(dropoff.x, 0, dropoff.z), last)).toBe(true);
+  }
 });
