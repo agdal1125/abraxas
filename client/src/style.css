@@ -206,6 +206,33 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .dialogue.has-choices .panel { grid-row: 3; align-self: end; max-height: calc(40vh - 12px); overflow: auto; }
 .dialogue.has-choices .panel p { flex: none; max-height: none; overflow: visible; }
 .dialogue.has-choices .choices { grid-row: 2; max-height: calc(60vh - 40px); grid-auto-rows: 1fr; overflow-y: auto; }
+/* The one unscored handoff sits with the line it finishes, clear of the
+   actors. Preserve the gap above the area used to advance the last line. */
+.dialogue.has-choices[data-scene="errand-finish"] {
+  grid-template-rows: minmax(0, 1fr) auto auto;
+  row-gap: clamp(12px, 4.6vh, 34px);
+}
+.dialogue.has-choices[data-scene="errand-finish"] .choices {
+  justify-items: end;
+  overflow: visible;
+  max-height: none;
+}
+.dialogue.has-choices[data-scene="errand-finish"] button {
+  width: auto;
+  max-width: 100%;
+  padding-inline: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.dialogue.has-choices[data-scene="errand-finish"] button::before {
+  content: "";
+  flex: none;
+  width: .86em;
+  height: .86em;
+  background: var(--star);
+  clip-path: var(--star-shape);
+}
 /* Over measured choices the portrait shares the situation's grid cell and never moves (no entrance, no motion). */
 .dialogue.has-choices .speaker-portrait { --panel-width: min(calc(var(--body-size) * 29), 100%); position: absolute; grid-area: 3 / 1 / 4 / 2; bottom: 0; left: calc(50% - var(--panel-width) / 2 - 8px - var(--size)); margin: 0; animation: none; }
 

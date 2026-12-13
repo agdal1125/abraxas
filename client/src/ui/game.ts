@@ -410,6 +410,11 @@ export class Game {
     const hasChoices = buttons.length > 0 && !(buttons.length === 1 && buttons[0]![0] === this.ui.next);
     // Over a measured choice the face stays only in its own episode; elsewhere it could hint at an expected answer.
     const measuredId = hasChoices ? buttons.find(entry => entry[2])?.[2] : undefined;
+    // The last errand action belongs to the line below it. Keep every
+    // measured question on the original centred grid, in either language.
+    if (hasChoices && buttons.length === 1 && !measuredId && buttons[0]![0] === this.ui.finishErrand) {
+      this.overlay.dataset.scene = "errand-finish";
+    }
     if (measuredId) { const measured = [...data.items, ...data.tiebreakers].find(candidate => candidate.id === measuredId); if (measured) portrait = measuredPortrait(portrait, "npc" in measured ? measured.npc : null); }
     // The speaker's face sits beside the dialogue. It pops in only when the speaker changes and stays still over choices.
     // A private thought gets the same still, faceless shell for either answer.
