@@ -74,19 +74,22 @@
   animation: mirror-mote-in 700ms ease-out calc(240ms + var(--i) * 45ms) both, mirror-twinkle 3.2s ease-in-out calc(1.2s + var(--i) * .29s) infinite alternate;
 }
 
-.overlay.result .emblem .em-frame, .overlay.result .emblem .em-star, .overlay.result .emblem .em-bright { transform-box: fill-box; transform-origin: center; }
-.overlay.result .emblem .em-frame { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) 80ms both; }
-.overlay.result .emblem .em-orbit { animation: emblem-fade 420ms ease-out 160ms both; }
-.overlay.result .emblem .em-line { stroke-dasharray: 1; animation: emblem-draw 420ms cubic-bezier(.2, .7, .2, 1) calc(200ms + var(--i) * 26ms) both; }
-.overlay.result .emblem .em-star { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) calc(240ms + var(--i) * 28ms) both; }
-.overlay.result .emblem .em-bright { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) calc(560ms + var(--i) * 18ms) both; }
-.overlay.result .emblem .em-dust { animation: emblem-fade 600ms ease-out calc(300ms + var(--i) * 30ms) both; }
+@media (prefers-reduced-motion: no-preference) {
+  .overlay.result .emblem .em-frame, .overlay.result .emblem .em-star, .overlay.result .emblem .em-bright { transform-box: fill-box; transform-origin: center; }
+  .overlay.result .emblem .em-frame { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) 80ms both; }
+  .overlay.result .emblem .em-orbit { animation: emblem-fade 420ms ease-out 160ms both; }
+  .overlay.result .emblem .em-line { stroke-dasharray: 1; animation: emblem-draw 420ms cubic-bezier(.2, .7, .2, 1) calc(200ms + var(--i) * 26ms) both; }
+  .overlay.result .emblem .em-star { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) calc(240ms + var(--i) * 28ms) both; }
+  .overlay.result .emblem .em-bright { animation: emblem-pop 200ms cubic-bezier(.34, 1.56, .64, 1) calc(560ms + var(--i) * 18ms) both; }
+  .overlay.result .emblem .em-dust { animation: emblem-fade 600ms ease-out calc(300ms + var(--i) * 30ms) both; }
+}
 
 /* Text column: label and pager, one large name, then small supporting lines. */
 .overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: 100%; min-height: 0; box-sizing: border-box; overflow: hidden auto; padding-bottom: 3px; scrollbar-width: thin; touch-action: pan-y; }
 .overlay.result .mirror-text > * { margin: 0; flex: none; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
 .overlay.result .mirror-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--focus-ink); font-size: var(--label-size); font-weight: 800; letter-spacing: .08em; }
-.overlay.result .mirror-pager { display: inline-flex; gap: 6px; }
+/* Each 7px diamond reaches 1.45px beyond its layout box after the turn. */
+.overlay.result .mirror-pager { display: inline-flex; gap: 6px; padding-inline: 2px; }
 .overlay.result .mirror-pager i { width: 7px; height: 7px; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px var(--slate-edge); }
 .overlay.result .mirror-pager i.is-current { background: #FFE082; box-shadow: inset 0 0 0 1.5px var(--star-edge); }
 
@@ -195,7 +198,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .overlay.result .panel.mirror-card, .overlay.result .mirror-glass, .overlay.result .mirror-glass::after, .overlay.result .mirror-mote,
-  .overlay.result .emblem *, .overlay.result .mirror-text > *, .overlay.result .mirror-actions { animation: none; }
+  .overlay.result .mirror-text > *, .overlay.result .mirror-actions { animation: none; }
   .overlay.result .mirror-glass::after { display: none; }
 }
 

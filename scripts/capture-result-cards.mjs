@@ -52,7 +52,7 @@ const setup = `(async () => {
 const measure = `(() => {
   const card = document.querySelector(".mirror-card"), text = document.querySelector(".mirror-text"), actions = [...document.querySelectorAll(".mirror-actions button")];
   const r = card.getBoundingClientRect();
-  return { card: [Math.round(r.top), Math.round(r.bottom)], textOverflow: Math.max(0, text.scrollHeight - text.clientHeight), actionsVisible: actions.every(b => { const a = b.getBoundingClientRect(); return a.top >= 0 && a.bottom <= innerHeight && a.height >= 47.9; }), viewport: [innerWidth, innerHeight, devicePixelRatio] };
+  return { card: [Math.round(r.top), Math.round(r.bottom)], textOverflow: Math.max(0, text.scrollHeight - text.clientHeight), overflowX: text.scrollWidth - text.clientWidth, actionsVisible: actions.every(b => { const a = b.getBoundingClientRect(); return a.top >= 0 && a.bottom <= innerHeight && a.height >= 47.9; }), viewport: [innerWidth, innerHeight, devicePixelRatio] };
 })()`;
 
 try {
@@ -86,12 +86,18 @@ try {
       }
       await sleep(frames.at(-1));
       await shot(`${lang}-${width}x${height}-card${card}`);
-      report.cards.push({ width, height, card, ...await evaluate(measure) });
+      const layout = await evaluate(measure);
+      report.cards.push({ width, height, index: card, ...layout });
+      if (layout.overflowX || !layout.actionsVisible) throw new Error("Clipped mirror " + card + " at " + width + "×" + height);
     }
     // The same first card with reduced motion: everything is in its final place at once.
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
     await evaluate(`window.__abraxas.game.result(0)`);
-    await sleep(60);
+    const still = await evaluate(`(() => {
+      const badge = document.querySelector(".mirror-card .emblem");
+      return !!badge?.querySelector(".em-star") && !badge.getAnimations({ subtree: true }).length;
+    })()`);
+    if (!still) throw new Error("Reduced motion must show the full constellation on its first frame");
     await shot(`${lang}-${width}x${height}-card0-reduced-motion`);
   }
   writeFileSync(join(out, `${lang}-${pattern}-report.json`), JSON.stringify(report, null, 2));
