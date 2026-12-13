@@ -177,9 +177,9 @@ export class Homeward {
     this.camera.updateProjectionMatrix();
   }
 
-  render(renderer: THREE.WebGLRenderer, dt: number, still: boolean): void {
+  render(renderer: THREE.WebGLRenderer, dt: number, still: boolean, aspect: number): void {
     const size = renderer.getDrawingBufferSize(this.light.view.value);
-    this.pose(dt, still, size.x, size.y);
+    this.pose(dt, still, aspect * size.y, size.y);
     renderer.render(this.scene, this.camera);
   }
 

@@ -51,3 +51,28 @@ export class QualityGovernor {
   /** Drop the partial window, for example when the page comes back from the background. */
   resetWindow(): void { this.sum = 0; this.count = 0; this.slowWindows = 0; }
 }
+
+export type RenderSurface = { width: number; height: number; ratio: number };
+
+/**
+ * On the Windows port of WebKit, resizing even a plain WebGL2 canvas by one
+ * pixel stops compositing it. The context, draw calls and readPixels still
+ * succeed. Keep that buffer and fit the camera to the CSS viewport instead.
+ * Other ports, including iOS, retain native resizing and adaptive resolution.
+ */
+export function fixedDrawingBuffer(browser: Pick<Navigator, "platform" | "vendor">): boolean {
+  return browser.platform === "Win32" && browser.vendor === "Apple Computer, Inc.";
+}
+
+/**
+ * The rotation notice covers the game. Keep the last playable buffer behind it, even
+ * if the phone reports several intermediate dimensions. On a cold portrait start
+ * prepare the landscape frame once. A large portrait tablet can play without the notice.
+ */
+export function renderSurface(view: Pick<HTMLElement, "clientWidth" | "clientHeight" | "inert">, ratio: number, last?: RenderSurface): RenderSurface {
+  if (view.inert && last) return last;
+  const width = view.inert ? view.clientHeight : view.clientWidth;
+  const height = view.inert ? view.clientWidth : view.clientHeight;
+  if (last && width === last.width && height === last.height && ratio === last.ratio) return last;
+  return { width, height, ratio };
+}

@@ -32,7 +32,7 @@ import { BlobShadows } from "./blob-shadows";
 import { measureQuiet, setAmbience, setMeasureQuiet, sfx } from "../ui/sfx";
 import { STONE_YARD_ZONES, surfaceAt, type FootingMap } from "./footing";
 import { assetUrl } from "../asset-url";
-import { QualityGovernor, QUALITY_STEPS } from "./quality";
+import { QualityGovernor, QUALITY_STEPS, fixedDrawingBuffer, renderSurface, type RenderSurface } from "./quality";
 import { createDestinationRing, createTapRing, destinationFade, setDestinationFade, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
 import { FOOT_SPACING, loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
@@ -148,6 +148,7 @@ export class Village {
   private destinationMarker = createDestinationRing();
   private tapAge = Infinity;
   private portrait = false;
+  private surface?: RenderSurface;
   private storyPaused = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
   private lastTime = 0;
@@ -260,7 +261,10 @@ export class Village {
       performance.measure("village:prepare", "village:start", "village:ready");
       if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
     });
-    window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
+    window.addEventListener("abraxas:viewport", () => {
+      if (app.inert) { this.input = { x: 0, z: 0 }; this.auto = undefined; }
+      this.resize();
+    });
     document.addEventListener("visibilitychange", () => {
       cancelAnimationFrame(this.frame);
       if (this.ready && !document.hidden) { this.lastTime = 0; this.governor.resetWindow(); this.frame = requestAnimationFrame(() => this.tick()); }
@@ -1256,15 +1260,26 @@ export class Village {
     return Math.max(1, Math.hypot(size.x, size.z) / .6);
   }
   private resize(keepCamera = false): void {
-    const w = this.renderer.domElement.parentElement!.clientWidth, h = this.renderer.domElement.parentElement!.clientHeight;
-    if (!w || !h) return;
-    this.viewAspect = w / h; this.portrait = h > w; if (!keepCamera) this.choicesTop = null;
-    const mobile = navigator.maxTouchPoints > 0 || Math.min(w, h) < 600;
+    const canvas = this.renderer.domElement, view = canvas.parentElement!;
+    this.portrait = view.inert;
+    if (!view.clientWidth || !view.clientHeight) return;
+    const mobile = navigator.maxTouchPoints > 0 || Math.min(view.clientWidth, view.clientHeight) < 600;
     const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2, QUALITY_STEPS[this.qualityStep]!.pixelRatio);
+    const surface = renderSurface(view, ratio, this.surface);
+    if (this.portrait && surface === this.surface) return;
+    const { width: w, height: h } = surface;
+    this.viewAspect = w / h;
+    if (surface !== this.surface) {
+      // Changing the WebGL backing store after a hidden rotation can leave the
+      // compositor showing only the CSS sky. Set size and density in one pass.
+      if (!this.surface || !fixedDrawingBuffer(navigator)) this.renderer.setDrawingBufferSize(w, h, ratio);
+      canvas.style.width = w + "px"; canvas.style.height = h + "px";
+      this.surface = surface;
+    }
+    if (!keepCamera) this.choicesTop = null;
     const shadowSize = Math.min(mobile ? 1024 : 2048, Math.max(512, 2 ** Math.ceil(Math.log2(Math.max(w, h) * ratio))));
-    this.renderer.setPixelRatio(ratio);
     this.effects?.resize(mobile, this.renderer.getPixelRatio()); this.motes.resize(this.renderer.getPixelRatio()); this.lightFlower?.resize(this.renderer.getPixelRatio(), QUALITY_STEPS[this.qualityStep]!.flora); this.nature.resize(mobile, QUALITY_STEPS[this.qualityStep]!.flora);
-    this.camera.near = .1; this.camera.far = 100; this.renderer.setSize(w, h);
+    this.camera.near = .1; this.camera.far = 100;
     if (!keepCamera) this.updateCamera(0, true);
     // After updateCamera, which measures the view height for the new size.
     this.lights.resize(this.wideShadow ? 2.65 : this.viewHalfHeight, this.viewAspect, shadowSize);
@@ -1353,11 +1368,11 @@ export class Village {
     if (document.hidden) return;
     // Resume on the first uncovered frame after the film, even if it was skipped.
     if (this.covered || this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic, .intent-card, .overlay.title");
-    if (this.covered) { setAmbience(false); this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
+    if (this.covered || this.portrait) { setAmbience(false); this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
-    const paused = this.portrait || this.storyPaused;
+    const paused = this.storyPaused;
     if (this.sky) {
-      this.sky.render(this.renderer, paused ? 0 : Math.min(.15, elapsed), !!reducedMotion?.matches);
+      this.sky.render(this.renderer, paused ? 0 : Math.min(.15, elapsed), !!reducedMotion?.matches, this.viewAspect);
       this.frame = requestAnimationFrame(() => this.tick());
       return;
     }

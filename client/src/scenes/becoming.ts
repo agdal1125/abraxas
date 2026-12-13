@@ -186,9 +186,9 @@ export class Becoming {
     }
   }
 
-  render(renderer: THREE.WebGLRenderer, dt: number, still: boolean): void {
+  render(renderer: THREE.WebGLRenderer, dt: number, still: boolean, aspect: number): void {
     renderer.getDrawingBufferSize(this.resolution);
-    this.pose(dt, still, this.resolution.width, this.resolution.height);
+    this.pose(dt, still, aspect * this.resolution.height, this.resolution.height);
     renderer.render(this.scene, this.camera);
   }
 
