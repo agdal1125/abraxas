@@ -62,10 +62,6 @@
           "targetId": "echo-kind-note"
         },
         {
-          "kind": "deliver",
-          "targetId": "echo-borrower"
-        },
-        {
           "kind": "choice",
           "itemId": "echo_02",
           "pick": "a"
@@ -73,10 +69,6 @@
         {
           "kind": "act",
           "targetId": "echo-history-shelf"
-        },
-        {
-          "kind": "deliver",
-          "targetId": "echo-reading-desk"
         },
         {
           "kind": "choice",
@@ -185,10 +177,6 @@
           "targetId": "echo-rules-note"
         },
         {
-          "kind": "deliver",
-          "targetId": "echo-borrower"
-        },
-        {
           "kind": "choice",
           "itemId": "echo_02",
           "pick": "b"
@@ -196,10 +184,6 @@
         {
           "kind": "act",
           "targetId": "echo-attic-door"
-        },
-        {
-          "kind": "deliver",
-          "targetId": "echo-reading-desk"
         },
         {
           "kind": "choice",
@@ -286,14 +270,14 @@
     },
     {
       "name": "finish cannot skip",
-      "after": 21,
+      "after": 19,
       "command": {
         "kind": "finish_segment"
       }
     },
     {
       "name": "final action required",
-      "after": 21,
+      "after": 19,
       "command": {
         "kind": "complete",
         "targetId": "C"
@@ -301,7 +285,7 @@
     },
     {
       "name": "unknown puzzle IDs",
-      "after": 11,
+      "after": 9,
       "command": {
         "kind": "place_piece",
         "pieceId": "toString",

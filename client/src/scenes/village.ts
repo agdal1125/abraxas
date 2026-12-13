@@ -14,6 +14,7 @@ import { Becoming } from "./becoming";
 import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
+import { LittlePost } from "./little-post";
 import { LightRig } from "./light-rig";
 import { pairFrame, conversationYaw, dialogueFocus, VIEW_UP } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
@@ -163,6 +164,7 @@ export class Village {
   private governor = new QualityGovernor();
   private frame = 0;
   private motes = new MoteBursts(this.scene);
+  private post = new LittlePost(this.scene, this.motes);
   private pops = new Pops();
   private lightFlower?: LightFlower;
   /** Whether the player holds an errand object, as last shown; undefined until the first view arrives. */
@@ -589,6 +591,15 @@ export class Village {
         const point = map.zones[zone]; if (!point) throw new Error(`Missing actor zone: ${zone}`);
         actor.object.position.set(point.x, 0, point.z); this.addColliders({ ...point, asset: WALK_ON_ASSET[id]! }, id);
       }
+    }
+  }
+  sendLetter(from: string, to: string): void {
+    if (!this.ready || reducedMotion?.matches || measureQuiet()) return;
+    const location = (id: string) => this.actors.get(id)?.object.position ?? map.props.find(p => p.id === id) ?? map.zones[id];
+    const origin = location(from), target = location(to);
+    if (origin && target) {
+      this.post.send(origin, target);
+      sfx.place();
     }
   }
   /** A pickup or a set-down the server just confirmed gets a burst of motes, a hop from the player and a sound. */
@@ -1101,6 +1112,7 @@ export class Village {
     this.nearbyMarker.visible = !!nearby;
     if (nearby) { const target = this.target(nearby)!; this.nearbyMarker.position.set(target.x, .04, target.z); }
     this.tapAge += dt; updateTapRing(this.tapMarker, this.tapAge);
+    this.post.update(dt, !!reducedMotion?.matches || measureQuiet());
     this.motes.update(dt); this.pops.update(dt);
     // The ring eases out when a walk ends or a drag takes over, and keeps its last spot while it does.
     const destination = this.auto?.path.at(-1);

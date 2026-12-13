@@ -25,9 +25,8 @@ func (e *Engine) lumi(s *Snapshot, c Command, at string) error {
 	branches := map[string]string{"table": "lumi_01", "card": "lumi_02", "notice_first": "lumi_03", "notice_second": "lumi_03", "welcome": "lumi_05"}
 	selected := func(kind string) bool { return residentTarget(s, q, st, c, kind, branches[p]) }
 	switch {
-	case p == "notice_first" && st.Objects["notice"] == "player" && ((answer(s, "lumi_03") == "a" && selected("talk")) || (answer(s, "lumi_03") == "b" && selected("act"))):
-		st.Phase = "notice_second"
-	case p == "notice_second" && st.Objects["notice"] == "player" && ((answer(s, "lumi_03") == "a" && selected("talk")) || (answer(s, "lumi_03") == "b" && selected("act"))):
+	// The first recipient relays the message. Keep accepting a saved second stop.
+	case (p == "notice_first" || p == "notice_second") && st.Objects["notice"] == "player" && ((answer(s, "lumi_03") == "a" && selected("talk")) || (answer(s, "lumi_03") == "b" && selected("act"))):
 		st.Objects["notice"] = "delivered"
 		st.Phase = "stagekeeper"
 	case (p == "material_delivery" || p == "score_delivery") && st.Objects[object] == "player" && selected("deliver"):

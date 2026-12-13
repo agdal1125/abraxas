@@ -2,10 +2,10 @@
   "objective": {
     "locked": "Talk to Selen",
     "choose_01": "Choose what to send with the dream stone",
-    "enclose": "Enclose what you chose",
+    "enclose": "Send the stone with your enclosure",
     "book_delivery": "Return the dream stone to its borrower",
     "choose_02": "Choose where to look for the tablet",
-    "search": "Search the shelf or attic",
+    "search": "Find the tablet and send it to the desk",
     "record_delivery": "Bring the tablet to the reading desk",
     "choose_03": "Choose where to place the song stone",
     "notebook_delivery": "Place the song stone where you chose",

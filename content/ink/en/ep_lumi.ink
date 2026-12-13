@@ -50,7 +50,7 @@ Sola: Which song should open the night?
 -> END
 
 === lumi_notice_first_a ===
-Little Sprite: Thanks for telling me. I'll come when it starts.
+Little Sprite: Thanks for telling me. I'll pass it on to my friend over there.
 -> END
 
 === lumi_notice_second_a ===
@@ -59,7 +59,7 @@ Little Sprite: News of the Night! I'll remember.
 -> END
 
 === lumi_notice_first_b ===
-You post a notice on the sanctum stone.
+You post the notice on the stone. A second copy unfolds and flies to the lane lantern.
 -> END
 
 === lumi_notice_second_b ===

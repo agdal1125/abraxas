@@ -247,12 +247,16 @@ test("recovery loads the server state before resending the saved command", async
   expect(fetcher.mock.calls[1]![1].headers["Idempotency-Key"]).toBe(pending.key);
 });
 
-test("concurrent recovery clears the same pending command for both responses", async () => {
+test.each(["current", "legacy"])("concurrent recovery clears the same pending command for both responses (%s)", async version => {
   const retry = { ...pending, expectedRevision: 10, command: { kind: "talk" as const, targetId: "lumi-neighbor-1" } };
   const talked = lumiFixture.success[0]!.commands.findIndex(command => command.kind === "talk" && command.targetId === "lumi-neighbor-1");
   const state = errandSnapshots.lumi[0]![talked] as PlaySnapshot;
   const current = { ...state, playId: "play", revision: 11 };
-  expect(current.lumi.objects.notice).toBe("player");
+  expect(current.lumi.objects.notice).toBe("delivered");
+  expect(current.lumi.phase).toBe("stagekeeper");
+  if (version === "legacy") {
+    current.lumi = { ...current.lumi, phase: "notice_second", objects: { ...current.lumi.objects, notice: "player" } };
+  }
   const original = { ...receipt, appliedRevision: 11, reaction: null };
   savePending("play", retry);
   const fetcher = vi.fn().mockImplementation((_url: string, init: RequestInit) => Promise.resolve(response(init.method === "GET" ? current : { receipt: original, snapshot: current })));

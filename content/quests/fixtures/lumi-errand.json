@@ -81,10 +81,6 @@
         },
         {
           "kind": "talk",
-          "targetId": "lumi-neighbor-2"
-        },
-        {
-          "kind": "talk",
           "targetId": "s1j2"
         },
         {
@@ -199,10 +195,6 @@
           "targetId": "lumi-board"
         },
         {
-          "kind": "act",
-          "targetId": "lumi-mailbox"
-        },
-        {
           "kind": "talk",
           "targetId": "s1j2"
         },
@@ -278,14 +270,14 @@
     },
     {
       "name": "finish cannot skip",
-      "after": 20,
+      "after": 19,
       "command": {
         "kind": "finish_segment"
       }
     },
     {
       "name": "final action required",
-      "after": 20,
+      "after": 19,
       "command": {
         "kind": "complete",
         "targetId": "A"
@@ -293,7 +285,7 @@
     },
     {
       "name": "unknown puzzle IDs",
-      "after": 11,
+      "after": 10,
       "command": {
         "kind": "place_piece",
         "pieceId": "toString",

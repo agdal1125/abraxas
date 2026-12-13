@@ -1,6 +1,6 @@
 {
   "seed": 7,
-  "result": "ILKC",
+  "result": "ILVC",
   "commands": [
     {
       "kind": "choice",
@@ -140,30 +140,22 @@
       "targetId": "echo-rules-note"
     },
     {
-      "kind": "deliver",
-      "targetId": "echo-borrower"
-    },
-    {
       "kind": "choice",
       "itemId": "echo_02",
-      "pick": "a"
+      "pick": "b"
     },
     {
       "kind": "act",
-      "targetId": "echo-history-shelf"
-    },
-    {
-      "kind": "deliver",
-      "targetId": "echo-reading-desk"
+      "targetId": "echo-attic-door"
     },
     {
       "kind": "choice",
       "itemId": "echo_03",
-      "pick": "b"
+      "pick": "a"
     },
     {
       "kind": "deliver",
-      "targetId": "echo-story-table"
+      "targetId": "echo-cooking-shelf"
     },
     {
       "kind": "talk",
@@ -176,8 +168,13 @@
     },
     {
       "kind": "place_piece",
-      "pieceId": "plant-1",
-      "slotId": "plant-2"
+      "pieceId": "stars-2",
+      "slotId": "stars-2"
+    },
+    {
+      "kind": "place_piece",
+      "pieceId": "plant-2",
+      "slotId": "plant-1"
     },
     {
       "kind": "auto_arrange"
@@ -216,7 +213,116 @@
     {
       "kind": "choice",
       "itemId": "interlude_2_02",
+      "pick": "b"
+    },
+    {
+      "kind": "finish_segment"
+    },
+    {
+      "kind": "open_episode",
+      "npcId": "lumi"
+    },
+    {
+      "kind": "choice",
+      "itemId": "lumi_01",
+      "pick": "b"
+    },
+    {
+      "kind": "act",
+      "targetId": "lumi-table-together"
+    },
+    {
+      "kind": "choice",
+      "itemId": "lumi_02",
+      "pick": "b"
+    },
+    {
+      "kind": "act",
+      "targetId": "lumi-card-traditional"
+    },
+    {
+      "kind": "choice",
+      "itemId": "lumi_03",
       "pick": "a"
+    },
+    {
+      "kind": "talk",
+      "targetId": "lumi-neighbor-1"
+    },
+    {
+      "kind": "talk",
+      "targetId": "s1j2"
+    },
+    {
+      "kind": "choice",
+      "itemId": "lumi_04",
+      "pick": "b"
+    },
+    {
+      "kind": "deliver",
+      "targetId": "lumi-stage-workbench"
+    },
+    {
+      "kind": "place_piece",
+      "pieceId": "square-2",
+      "slotId": "square-1"
+    },
+    {
+      "kind": "place_piece",
+      "pieceId": "triangle-1",
+      "slotId": "triangle-1"
+    },
+    {
+      "kind": "place_piece",
+      "pieceId": "circle-2",
+      "slotId": "circle-1"
+    },
+    {
+      "kind": "place_piece",
+      "pieceId": "square-1",
+      "slotId": "square-2"
+    },
+    {
+      "kind": "place_piece",
+      "pieceId": "triangle-2",
+      "slotId": "triangle-2"
+    },
+    {
+      "kind": "place_piece",
+      "pieceId": "circle-1",
+      "slotId": "circle-2"
+    },
+    {
+      "kind": "choice",
+      "itemId": "lumi_05",
+      "pick": "a"
+    },
+    {
+      "kind": "act",
+      "targetId": "lumi-welcome-postcard"
+    },
+    {
+      "kind": "choice",
+      "itemId": "lumi_06",
+      "pick": "b"
+    },
+    {
+      "kind": "deliver",
+      "targetId": "lumi-musician-stand"
+    },
+    {
+      "kind": "complete",
+      "targetId": "A"
+    },
+    {
+      "kind": "choice",
+      "itemId": "interlude_3_01",
+      "pick": "b"
+    },
+    {
+      "kind": "choice",
+      "itemId": "interlude_3_02",
+      "pick": "b"
     },
     {
       "kind": "finish_segment"
@@ -246,7 +352,7 @@
     {
       "kind": "choice",
       "itemId": "moka_03",
-      "pick": "b"
+      "pick": "a"
     },
     {
       "kind": "place",
@@ -255,18 +361,13 @@
     },
     {
       "kind": "place",
-      "breadId": "walnut-1",
-      "slotId": "walnut-left"
-    },
-    {
-      "kind": "place",
       "breadId": "flower-1",
       "slotId": "flower-right"
     },
     {
       "kind": "place",
-      "breadId": "walnut-2",
-      "slotId": "walnut-right"
+      "breadId": "walnut-1",
+      "slotId": "walnut-left"
     },
     {
       "kind": "place",
@@ -274,9 +375,7 @@
       "slotId": "flower-left"
     },
     {
-      "kind": "place",
-      "breadId": "roll-1",
-      "slotId": "roll-left"
+      "kind": "auto_arrange"
     },
     {
       "kind": "choice",
@@ -299,102 +398,11 @@
     {
       "kind": "choice",
       "itemId": "moka_06",
-      "pick": "b"
+      "pick": "a"
     },
     {
       "kind": "complete",
       "targetId": "B"
-    },
-    {
-      "kind": "choice",
-      "itemId": "interlude_3_01",
-      "pick": "b"
-    },
-    {
-      "kind": "choice",
-      "itemId": "interlude_3_02",
-      "pick": "a"
-    },
-    {
-      "kind": "finish_segment"
-    },
-    {
-      "kind": "open_episode",
-      "npcId": "lumi"
-    },
-    {
-      "kind": "choice",
-      "itemId": "lumi_01",
-      "pick": "a"
-    },
-    {
-      "kind": "act",
-      "targetId": "lumi-table-alone"
-    },
-    {
-      "kind": "choice",
-      "itemId": "lumi_02",
-      "pick": "b"
-    },
-    {
-      "kind": "act",
-      "targetId": "lumi-card-traditional"
-    },
-    {
-      "kind": "choice",
-      "itemId": "lumi_03",
-      "pick": "a"
-    },
-    {
-      "kind": "talk",
-      "targetId": "lumi-neighbor-1"
-    },
-    {
-      "kind": "talk",
-      "targetId": "lumi-neighbor-2"
-    },
-    {
-      "kind": "talk",
-      "targetId": "s1j2"
-    },
-    {
-      "kind": "choice",
-      "itemId": "lumi_04",
-      "pick": "b"
-    },
-    {
-      "kind": "deliver",
-      "targetId": "lumi-stage-workbench"
-    },
-    {
-      "kind": "place_piece",
-      "pieceId": "triangle-2",
-      "slotId": "triangle-2"
-    },
-    {
-      "kind": "auto_arrange"
-    },
-    {
-      "kind": "choice",
-      "itemId": "lumi_05",
-      "pick": "b"
-    },
-    {
-      "kind": "act",
-      "targetId": "lumi-welcome-plaza"
-    },
-    {
-      "kind": "choice",
-      "itemId": "lumi_06",
-      "pick": "a"
-    },
-    {
-      "kind": "deliver",
-      "targetId": "lumi-musician-stand"
-    },
-    {
-      "kind": "complete",
-      "targetId": "A"
     },
     {
       "kind": "choice",
@@ -409,7 +417,7 @@
     {
       "kind": "choice",
       "itemId": "festival_03",
-      "pick": "b"
+      "pick": "a"
     },
     {
       "kind": "choice",
@@ -419,7 +427,7 @@
     {
       "kind": "choice",
       "itemId": "festival_05",
-      "pick": "a"
+      "pick": "b"
     },
     {
       "kind": "festival_companion",
@@ -453,10 +461,10 @@
     },
     {
       "kind": "confess",
-      "npcId": "moka",
-      "idealAura": "shelter",
-      "idealBond": "mirror",
-      "reason": "similar"
+      "npcId": "or",
+      "idealAura": "spark",
+      "idealBond": "horizon",
+      "reason": "drawn"
     }
   ]
 }

@@ -29,9 +29,14 @@ func (e *Engine) echo(s *Snapshot, c Command, at string) error {
 		st.Objects[object] = "delivered"
 		st.Phase = map[string]string{"book_delivery": "choose_02", "record_delivery": "choose_03", "notebook_delivery": "organizer", "legend_delivery": "report"}[p]
 	case (p == "enclose" || p == "search") && selected("act") && !carrying(st.Objects):
-		held := map[string]string{"enclose": "book", "search": "record"}[p]
-		st.Objects[held] = "player"
-		st.Phase = held + "_delivery"
+		// The archive dispatches these two finds directly. Saves mid-delivery
+		// continue through the explicit delivery branch above.
+		found := map[string]string{"enclose": "book", "search": "record"}[p]
+		if st.Objects[found] != "source" {
+			return ErrTransition
+		}
+		st.Objects[found] = "delivered"
+		st.Phase = map[string]string{"enclose": "choose_02", "search": "choose_03"}[p]
 	case (p == "reading" || p == "bookmark") && selected("act"):
 		st.Phase = map[string]string{"reading": "choose_05", "bookmark": "choose_06"}[p]
 	case p == "organizer" && selected("talk"):

@@ -733,6 +733,10 @@ export class Game {
     const pick = snapshot.answers.find(answer => answer.id === choiceId)?.pick;
     const branch = (npc === "lumi" && (phase === "notice_first" || phase === "notice_second")) || (npc === "or" && ["find_sand", "review", "finish"].includes(phase));
     const finished = (_result: CommandResult) => {
+      // Show a physical relay only for a confirmed interaction, never on restore.
+      if (npc === "lumi" && phase === "notice_first") this.village.sendLetter(id, pick === "a" ? "lumi-neighbor-2" : "lumi-mailbox");
+      if (npc === "echo" && phase === "enclose") this.village.sendLetter(id, "echo-borrower");
+      if (npc === "echo" && phase === "search") this.village.sendLetter(id, "echo-reading-desk");
       const done = () => { if (command.kind !== "complete") { this.world(); return; } playMotif(npc, "ritualDone"); void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); };
       if (branch && pick) void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, done); else done();
     };

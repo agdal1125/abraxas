@@ -50,7 +50,7 @@
 -> END
 
 === lumi_notice_first_a ===
-작은 정령: 알려 줘서 고마워. 시작할 때 갈게.
+작은 정령: 알려 줘서 고마워. 저기 오는 친구한테도 전해 줄게.
 -> END
 
 === lumi_notice_second_a ===
@@ -59,7 +59,7 @@
 -> END
 
 === lumi_notice_first_b ===
-성소 게시석에 안내문을 붙였다.
+게시석에 안내문을 붙이자 한 장이 더 피어나 길목 등롱으로 날아갔다.
 -> END
 
 === lumi_notice_second_b ===

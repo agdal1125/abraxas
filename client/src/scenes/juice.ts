@@ -70,24 +70,24 @@ export class MoteBursts {
   resize(pixelRatio: number): void { this.material.uniforms.uPixel!.value = pixelRatio; }
 
   /** Starts a burst at `at` (world units), spreading upward; `spread` widens the ring. */
-  burst(at: THREE.Vector3, spread = 1): void {
+  burst(at: THREE.Vector3, spread = 1, count = PER_BURST): void {
     if (this.still) return;
     const geometry = this.points.geometry;
     const position = geometry.getAttribute("position") as THREE.BufferAttribute, velocity = geometry.getAttribute("aVelocity") as THREE.BufferAttribute;
     const start = geometry.getAttribute("aStart") as THREE.BufferAttribute, size = geometry.getAttribute("aSize") as THREE.BufferAttribute;
     const first = this.next;
-    for (let i = 0; i < PER_BURST; i++) {
-      const k = (first + i) % POOL, angle = (i / PER_BURST + this.random() * .3) * Math.PI * 2, out = (.35 + this.random() * .5) * spread;
+    for (let i = 0; i < count; i++) {
+      const k = (first + i) % POOL, angle = (i / count + this.random() * .3) * Math.PI * 2, out = (.35 + this.random() * .5) * spread;
       position.setXYZ(k, at.x + Math.cos(angle) * .08, at.y + this.random() * .1, at.z + Math.sin(angle) * .08);
       velocity.setXYZ(k, Math.cos(angle) * out, .8 + this.random() * .9, Math.sin(angle) * out);
       start.setX(k, this.time + this.random() * .06); size.setX(k, 7 + this.random() * 5);
     }
-    this.next = (first + PER_BURST) % POOL;
+    this.next = (first + count) % POOL;
     for (const attribute of [position, velocity, start, size]) {
       attribute.clearUpdateRanges();
       const width = attribute.itemSize;
-      if (first + PER_BURST <= POOL) attribute.addUpdateRange(first * width, PER_BURST * width);
-      else { attribute.addUpdateRange(first * width, (POOL - first) * width); attribute.addUpdateRange(0, (first + PER_BURST - POOL) * width); }
+      if (first + count <= POOL) attribute.addUpdateRange(first * width, count * width);
+      else { attribute.addUpdateRange(first * width, (POOL - first) * width); attribute.addUpdateRange(0, (first + count - POOL) * width); }
       attribute.needsUpdate = true;
     }
   }

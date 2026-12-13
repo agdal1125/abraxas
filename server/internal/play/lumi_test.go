@@ -194,3 +194,52 @@ func TestResidentRestAndCorruptPlacements(t *testing.T) {
 		})
 	}
 }
+
+// Old sessions can still have a note or a stone in hand or on the rest.
+// The next real stop is identical regardless of which client began the trip.
+func TestResumeBeforeErrandShortcut(t *testing.T) {
+	e, err := Load("../../../content", "fixture-version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		npc, phase, object, kind, target, next, pick string
+	}{
+		{"lumi", "notice_second", "notice", "talk", "lumi-neighbor-2", "stagekeeper", "a"},
+		{"lumi", "notice_second", "notice", "act", "lumi-mailbox", "stagekeeper", "b"},
+		{"echo", "book_delivery", "book", "deliver", "echo-borrower", "choose_02", "a"},
+		{"echo", "record_delivery", "record", "deliver", "echo-reading-desk", "choose_03", "b"},
+	} {
+		t.Run(tc.phase+"/"+tc.pick, func(t *testing.T) {
+			s := NewSnapshot("play", "fixture-version")
+			s.Segment = "ep_" + tc.npc
+			if tc.npc == "lumi" {
+				s.Lumi.Phase, s.Lumi.Objects[tc.object] = tc.phase, "lumi-rest"
+				s.Answers = append(s.Answers, scoring.Answer{ID: "lumi_03", Pick: tc.pick})
+			} else {
+				s.Echo.Phase, s.Echo.Objects[tc.object] = tc.phase, "echo-rest"
+			}
+			d := NewDoc(s)
+			drop := Command{Kind: tc.kind, TargetID: tc.target}
+			const now = "2026-12-13T00:00:00Z"
+			if _, err := e.Apply(&d, drop, now); err == nil {
+				t.Fatal("cannot deliver from rest")
+			}
+			for _, c := range []Command{{Kind: "pickup", TargetID: tc.npc + "-rest"}, drop} {
+				if _, err := e.Apply(&d, c, now); err != nil {
+					t.Fatal(err)
+				}
+			}
+			st := d.Snapshot.Echo
+			if tc.npc == "lumi" {
+				st = d.Snapshot.Lumi
+			}
+			if st.Phase != tc.next || st.Objects[tc.object] != "delivered" || len(d.Snapshot.Answers) != len(s.Answers) {
+				t.Fatalf("unexpected delivery %+v", st)
+			}
+			if _, err := e.Apply(&d, drop, now); err == nil {
+				t.Fatal("duplicate delivery")
+			}
+		})
+	}
+}
