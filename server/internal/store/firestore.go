@@ -73,6 +73,9 @@ func (s *Firestore) Create(ctx context.Context, uid, key string, doc play.Doc) (
 		if err != nil && status.Code(err) != codes.NotFound {
 			return err
 		}
+		var active *play.Doc
+		known := ""
+		keys := player.Collection("creates").Doc(key)
 		if err == nil && p.Exists() {
 			id, ok := p.Data()["currentPlayId"].(string)
 			if !ok || id == "" {
@@ -86,26 +89,39 @@ func (s *Firestore) Create(ctx context.Context, uid, key string, doc play.Doc) (
 			if err != nil {
 				return err
 			}
-			create, err := tx.Get(player.Collection("creates").Doc(key))
+			active = &result
+			record, err := tx.Get(keys)
 			if err != nil && status.Code(err) != codes.NotFound {
 				return err
 			}
-			if result.Snapshot.Segment == "result" && (err != nil || !create.Exists()) {
-				return ErrReplay
+			if err == nil && record.Exists() {
+				known, ok = record.Data()["playId"].(string)
+				if !ok || known == "" {
+					return errors.New("invalid creation record")
+				}
 			}
-			return tx.Set(player.Collection("creates").Doc(key), map[string]interface{}{"playId": id})
+		}
+		create, err := prepareCreate(active, known, &doc)
+		if err != nil {
+			return err
+		}
+		if !create {
+			if known != "" {
+				return nil
+			}
+			return tx.Set(keys, map[string]interface{}{"playId": result.Snapshot.PlayID})
 		}
 		data, err := firestoreData(doc)
 		if err != nil {
 			return err
 		}
-		if err = tx.Set(s.play(uid, doc.Snapshot.PlayID), data); err != nil {
+		if err = tx.Create(s.play(uid, doc.Snapshot.PlayID), data); err != nil {
 			return err
 		}
-		if err = tx.Set(player, map[string]interface{}{"currentPlayId": doc.Snapshot.PlayID}); err != nil {
+		if err = tx.Set(player, map[string]interface{}{"currentPlayId": doc.Snapshot.PlayID}, firestore.MergeAll); err != nil {
 			return err
 		}
-		if err = tx.Set(player.Collection("creates").Doc(key), map[string]interface{}{"playId": doc.Snapshot.PlayID}); err != nil {
+		if err = tx.Set(keys, map[string]interface{}{"playId": doc.Snapshot.PlayID}); err != nil {
 			return err
 		}
 		result, created = copyDoc(doc), true

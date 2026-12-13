@@ -37,19 +37,65 @@ func copyDoc(d play.Doc) play.Doc {
 	_ = json.Unmarshal(raw, &c)
 	return c
 }
+
+// prepareCreate is run inside each store's transaction. The active ID is
+// always read under the caller's UID. A replay has to name the exact finished
+// play, so a late tap or a second tab cannot roll over the next journey.
+func prepareCreate(active *play.Doc, known string, next *play.Doc) (bool, error) {
+	next.Snapshot.FirstPlayID = ""
+	if active == nil {
+		if next.ReplayOf != "" || known != "" {
+			return false, ErrReplay
+		}
+		return true, nil
+	}
+	before := active.Snapshot
+	if known != "" {
+		if known != before.PlayID || (next.ReplayOf != "" && next.ReplayOf != active.ReplayOf) {
+			return false, ErrReplay
+		}
+		return false, nil
+	}
+	if next.ReplayOf == "" {
+		if before.Segment == "result" {
+			return false, ErrReplay
+		}
+		return false, nil
+	}
+	if before.PlayID != next.ReplayOf || before.Segment != "result" || before.Result == nil || before.Confession == nil {
+		return false, ErrReplay
+	}
+	next.Snapshot.FirstPlayID = before.FirstPlayID
+	if next.Snapshot.FirstPlayID == "" {
+		next.Snapshot.FirstPlayID = before.PlayID
+	}
+	return true, nil
+}
+
 func (m *Memory) Create(ctx context.Context, uid, key string, doc play.Doc) (play.Doc, bool, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	if err := ctx.Err(); err != nil {
 		return play.Doc{}, false, err
 	}
+	var active *play.Doc
 	if id := m.current[uid]; id != "" {
-		d := m.docs[uid][id]
-		if d.Snapshot.Segment == "result" && m.creates[uid][key] == "" {
-			return play.Doc{}, false, ErrReplay
+		d, ok := m.docs[uid][id]
+		if !ok {
+			return play.Doc{}, false, ErrNotFound
 		}
-		m.creates[uid][key] = id
-		return copyDoc(d), false, nil
+		active = &d
+	}
+	create, err := prepareCreate(active, m.creates[uid][key], &doc)
+	if err != nil {
+		return play.Doc{}, false, err
+	}
+	if !create {
+		m.creates[uid][key] = active.Snapshot.PlayID
+		return copyDoc(*active), false, nil
+	}
+	if _, exists := m.docs[uid][doc.Snapshot.PlayID]; exists {
+		return play.Doc{}, false, ErrConflict
 	}
 	if m.docs[uid] == nil {
 		m.docs[uid] = map[string]play.Doc{}

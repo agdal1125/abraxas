@@ -32,6 +32,7 @@ type EpisodeEnd struct {
 }
 type Snapshot struct {
 	PlayID            string           `json:"playId"`
+	FirstPlayID       string           `json:"firstPlayId,omitempty"`
 	ContentVersion    string           `json:"contentVersion"`
 	Revision          int64            `json:"revision"`
 	Segment           string           `json:"segment"`
@@ -70,6 +71,8 @@ type StoredReceipt struct {
 	Command     Command
 }
 type Doc struct {
+	// ReplayOf is a precondition for creating a new play, never an answer or a score.
+	ReplayOf         string `json:"replayOf,omitempty"`
 	Snapshot         Snapshot
 	CompletedErrands []string
 	Events           map[string]bool

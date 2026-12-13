@@ -37,11 +37,16 @@
 | 요청 | 본문 | 성공 |
 | --- | --- | --- |
 | `POST /v1/plays` | `{}` | `201` 새 회차 또는 `200` 기존 활성 회차의 스냅샷 |
+| `POST /v1/plays` | `{ "replayOf": "<방금 마친 회차 UUID>" }` | `201` 빈 새 회차 또는 같은 키로 재시도한 경우 `200` |
 | `GET /v1/plays/current` | 없음 | `200` 현재 회차의 스냅샷 |
 | `GET /v1/plays/{playId}` | 없음 | `200` 소유 회차의 스냅샷 |
 | `POST /v1/plays/{playId}/commands` | `{ "expectedRevision": 7, "command": { "kind": "choice", "itemId": "moka_01", "pick": "a" } }` | `200` 영수증과 최신 스냅샷 |
 
-명령 응답 형식은 `{ "receipt": { "key": "<UUID>", "appliedRevision": 8, "reaction": "empathy" }, "snapshot": { ... } }`다. NPC 측정 선택의 `reaction`은 `empathy` 또는 `thinking`, 그 외 명령은 `null`이다. GET과 회차 생성은 영수증 없이 스냅샷 객체를 직접 반환한다. 회차 생성은 uid별 최초 서버 회차만 무료이며 이후 재플레이 권한이 없으면 거부한다. 기존 로컬 기록은 별도 보존하며 서버의 공식 답으로 가져오지 않는다.
+명령 응답 형식은 `{ "receipt": { "key": "<UUID>", "appliedRevision": 8, "reaction": "empathy" }, "snapshot": { ... } }`다. NPC 측정 선택의 `reaction`은 `empathy` 또는 `thinking`, 그 외 명령은 `null`이다. GET과 회차 생성은 영수증 없이 스냅샷 객체를 직접 반환한다. 기존 로컬 기록은 별도 보존하며 서버의 공식 답으로 가져오지 않는다.
+
+다시 걷기는 엔딩 뒤 명시적 요청으로만 시작한다. 서버는 인증한 uid의 현재 회차가 요청한 `replayOf`와 같은지, 고백과 결과가 확정됐는지 한 트랜잭션 안에서 확인한다. 횟수 제한은 없다. 응답을 잃으면 같은 `Idempotency-Key`와 같은 본문으로 재시도한다. 다른 탭에서 이미 다음 회차가 시작됐으면 새 키의 이전 요청은 거절하고 현재 회차를 다시 읽는다. 빈 본문 `{}`은 완료한 회차를 교체하지 않는다.
+
+다시 시작한 회차의 `firstPlayId`는 서버가 정한 첫 회차 ID다. 플레이어가 여러 번 다시 걸어도 첫 회차가 바뀌지 않는다. 첫 회차의 답과 결과는 본인 인증을 거친 GET으로만 다시 읽는다. 다른 버전의 내용을 현재 문항에 대입하지 않는다. 새 회차를 만드는 요청에는 답, 점수, 첫 회차 ID를 받지 않는다.
 
 오류 본문은 `{ "error": "<code>" }`다. 타인의 playId와 존재하지 않는 playId는 같은 응답이다.
 
@@ -55,7 +60,7 @@
 | 409 | `idempotency_conflict` | 같은 키에 다른 경로·본문·기대 revision |
 | 409 | `choice_locked` | 이미 확정된 문항에 다른 답 |
 | 409 | `content_version_unavailable` | 서버가 해당 회차의 버전을 지원하지 않음 |
-| 409 | `replay_not_ready` | 새 회차 개설 권한 없음 |
+| 409 | `replay_not_ready` | 현재 회차 미완료, 이전 회차 불일치 또는 재사용할 수 없는 키 |
 | 422 | `invalid_transition` | 현재 단계에서 허용되지 않는 문항·행동·대상·배치 |
 | 413 | `request_too_large` | 본문 크기 초과 |
 | 429 | `rate_limited` | 요청 제한 |

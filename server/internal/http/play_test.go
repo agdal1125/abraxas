@@ -444,3 +444,48 @@ func TestClientEventsAreStrictAndAnonymous(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+func TestReplayRequiresCurrentCompletedPlayInSameAccount(t *testing.T) {
+	const id = "11111111-1111-4111-8111-111111111111"
+	engine, err := play.Load("../../../content", "fixture-version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem := store.NewMemory()
+	doc := play.NewDoc(play.NewSnapshot(id, "fixture-version"))
+	doc.Snapshot.Segment = "result"
+	doc.Snapshot.Result, doc.Snapshot.Confession = &play.EndingResult{}, &play.Confession{}
+	if _, _, err = mem.Create(context.Background(), "one", "old-key", doc); err != nil {
+		t.Fatal(err)
+	}
+	router := httpapi.NewPlayRouter(nil, httpapi.PlayConfig{Store: mem, Engine: engine, Auth: &fakeVerifier{tokens: map[string]string{"one": "one", "two": "two"}}, AllowMissingAppCheck: true})
+	post := func(user, data string, want int) play.Snapshot {
+		t.Helper()
+		r := httptest.NewRequest("POST", "/v1/plays", strings.NewReader(data))
+		r.Header.Set("Authorization", "Bearer "+user)
+		r.Header.Set("Idempotency-Key", "22222222-2222-4222-8222-222222222222")
+		w := httptest.NewRecorder()
+		router.ServeHTTP(w, r)
+		if w.Code != want {
+			t.Fatalf("got %d, want %d: %s", w.Code, want, w.Body)
+		}
+		var s play.Snapshot
+		if want < 300 && json.Unmarshal(w.Body.Bytes(), &s) != nil {
+			t.Fatal("missing snapshot")
+		}
+		return s
+	}
+	body := fmt.Sprintf(`{"replayOf":"%s"}`, id)
+	post("two", body, 409)
+	post("one", `{}`, 409)
+	for _, bad := range []string{`{"replayOf":"bad"}`, `{"replayOf":null}`, `{"firstPlayId":"fake"}`, `{"replayOf":"11111111-1111-4111-8111-111111111111","answers":[]}`} {
+		post("one", bad, 400)
+	}
+	fresh := post("one", body, 201)
+	if fresh.PlayID == id || fresh.FirstPlayID != id || fresh.Segment != "prologue" || fresh.Result != nil || len(fresh.Answers) > 0 {
+		t.Fatalf("invalid new play: %+v", fresh)
+	}
+	if duplicate := post("one", body, 200); duplicate.PlayID != fresh.PlayID {
+		t.Fatal("lost response created two plays")
+	}
+}

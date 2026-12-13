@@ -68,7 +68,8 @@ func (f *fakeTransactions) Rollback(context.Context, *pb.RollbackRequest) (*empt
 	return &emptypb.Empty{}, nil
 }
 
-func TestFirestoreTransactionRetryAndAtomicWrites(t *testing.T) {
+func transactionStore(t *testing.T) (*Firestore, *fakeTransactions) {
+	t.Helper()
 	ctx := context.Background()
 	listener := bufconn.Listen(1024 * 1024)
 	fake := &fakeTransactions{docs: map[string]*pb.Document{}}
@@ -86,7 +87,17 @@ func TestFirestoreTransactionRetryAndAtomicWrites(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = client.Close() })
-	s := NewFirestore(client)
+	return NewFirestore(client), fake
+}
+
+func TestFirestoreRepeatsOnlyAfterACompletedRun(t *testing.T) {
+	s, _ := transactionStore(t)
+	playAgainContract(t, s, "first-owner")
+}
+
+func TestFirestoreTransactionRetryAndAtomicWrites(t *testing.T) {
+	ctx := context.Background()
+	s, fake := transactionStore(t)
 	ref := s.play("user", "play")
 	doc := play.NewDoc(play.NewSnapshot("play", "version"))
 	data, err := json.Marshal(doc)

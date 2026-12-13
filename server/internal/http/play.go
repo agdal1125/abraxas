@@ -168,7 +168,8 @@ func (h *playHandler) create(w http.ResponseWriter, r *http.Request) {
 	if DecodeJSON(w, r, &body) != nil {
 		return
 	}
-	if len(body) != 0 {
+	var prior string
+	if body == nil || (len(body) != 0 && (len(body) != 1 || json.Unmarshal(body["replayOf"], &prior) != nil || !uuidPattern.MatchString(prior))) {
 		WriteError(w, 400, "invalid_request")
 		return
 	}
@@ -178,7 +179,9 @@ func (h *playHandler) create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	uid, _ := UIDFromContext(r.Context())
-	d, created, err := h.config.Store.Create(r.Context(), uid, key, play.NewDoc(play.NewSnapshot(id, h.config.Engine.Version)))
+	candidate := play.NewDoc(play.NewSnapshot(id, h.config.Engine.Version))
+	candidate.ReplayOf = prior
+	d, created, err := h.config.Store.Create(r.Context(), uid, key, candidate)
 	if err != nil {
 		fail(w, err)
 		return
