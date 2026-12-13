@@ -57,55 +57,130 @@ export function presentMemory(overlay: HTMLElement, book: MemoryBook, back: () =
     return star;
   });
   let pairIndex = 0, scene = 0, together = pairs.length > 0;
-  const flip = action("view", "", () => { together = !together; scene = 0; draw(); });
+  const flip = action("view", "", () => {
+    if (together) scene = 0;
+    together = !together;
+    draw();
+  });
+  function revisit(index: number) {
+    // The two excerpts and the stars lead to the same scene. Keep the pair
+    // the reader came from so they can go back and open its other half.
+    together = false; scene = index;
+    draw();
+    story.focus({ preventScroll: true });
+  }
   function change(delta: number) {
     if (together) pairIndex = (pairIndex + pairs.length + delta) % pairs.length;
     else scene = (scene + entries.length + delta) % entries.length;
     draw();
   }
+  const quoteFor = (entry: MomentText) => book.lang === "ko" ? `‘${entry.choice}’` : `“${entry.choice}”`;
   function draw() {
+    const wasReading = story.contains(document.activeElement);
     const pair = together ? pairs[pairIndex] : undefined;
     const selected = pair ? [pair.earlier, pair.gate] : [scene];
     thread.setAttribute("d", pair ? line(pair.earlier, pair.gate) : "");
-    jewels.forEach((star, index) => star.classList.toggle("is-lit", selected.includes(index)));
+    jewels.forEach((star, index) => {
+      star.classList.remove("is-traced");
+      star.classList.toggle("is-lit", selected.includes(index));
+    });
     story.replaceChildren(); story.scrollTop = 0;
     flip.textContent = pair ? copy.day : copy.pairs;
-    if (pair) {
-      const question = copy.prompts[pair.axis][pair.apart ? "apart" : "same"];
-      story.append(node("h2", "", question));
-    }
+    const question = pair ? copy.prompts[pair.axis][pair.apart ? "apart" : "same"] : "";
+    art.classList.toggle("has-pair", !!pair);
+    caption.textContent = question;
+    if (pair) story.append(node("h2", "memory-question", question));
     for (const i of selected) {
       const entry = entries[i]!;
-      const block = node("div", "memory-quote");
-      block.append(node("span", "", entry.label || copy.walk));
-      if (!pair) block.append(node("p", "", entry.situation));
-      block.append(node("blockquote", "", book.lang === "ko" ? `‘${entry.choice}’` : `“${entry.choice}”`));
-      story.append(block);
+      const place = node("span", "memory-place", entry.label || copy.walk);
+      const quote = quoteFor(entry);
+      if (pair) {
+        const visit = action("revisit", "", () => revisit(i));
+        visit.className = "memory-quote memory-visit";
+        visit.append(place, node("span", "memory-answer", quote));
+        const trace = () => jewels[i]!.classList.toggle("is-traced", visit.matches(":focus-visible, :hover"));
+        for (const event of ["pointerenter", "pointerleave", "focus", "blur"]) visit.addEventListener(event, trace);
+        story.append(visit);
+      } else {
+        const block = node("div", "memory-quote");
+        block.append(place, node("p", "", entry.situation), node("blockquote", "", quote));
+        story.append(block);
+      }
     }
     if (pair?.boundary) story.append(node("p", "memory-coda", copy.boundary));
+    if (wasReading) story.focus({ preventScroll: true });
   }
-  plot.addEventListener("click", event => {
+  // A fingertip can cover several nearby stars. The page previews the one
+  // under it, leaving the plot fixed until release. Cancel restores the pair.
+  const preview = node("div", "memory-scenes memory-preview");
+  preview.setAttribute("aria-hidden", "true");
+  const place = node("span", "memory-place"), situation = node("p", ""), answer = node("blockquote", "");
+  const excerpt = node("div", "memory-quote");
+  excerpt.append(place, situation, answer); preview.append(excerpt);
+  let tracking: number | null = null, aimed = -1;
+  function pointAt(event: PointerEvent) {
     const rect = plot.getBoundingClientRect();
     const x = 100 * (event.clientX - rect.left) / rect.width, y = 100 * (event.clientY - rect.top) / rect.height;
     let distance = 10, nearest = -1;
     points.forEach((star, i) => {
-      const d = Math.hypot(star.x-x,star.y-y);
+      const d = Math.hypot(star.x - x, star.y - y);
       if (d < distance) { nearest = i; distance = d; }
     });
-    if (nearest >= 0) { together = false; scene = nearest; draw(); }
+    if (nearest === aimed) return;
+    jewels[aimed]?.classList.remove("is-aimed");
+    aimed = nearest;
+    jewels[aimed]?.classList.add("is-aimed");
+    const entry = entries[aimed];
+    preview.classList.toggle("is-open", !!entry);
+    if (!entry) return;
+    place.textContent = entry.label || copy.walk;
+    situation.textContent = entry.situation;
+    answer.textContent = quoteFor(entry);
+    preview.scrollTop = 0;
+  }
+  function cancel() {
+    tracking = null;
+    jewels[aimed]?.classList.remove("is-aimed");
+    aimed = -1;
+    preview.classList.remove("is-open");
+    place.textContent = situation.textContent = answer.textContent = "";
+  }
+  plot.addEventListener("pointerdown", event => {
+    if (!event.isPrimary || event.button !== 0 || tracking !== null) return;
+    event.preventDefault();
+    tracking = event.pointerId;
+    plot.setPointerCapture(tracking);
+    pointAt(event);
   });
+  plot.addEventListener("pointermove", event => { if (tracking === event.pointerId) pointAt(event); });
+  plot.addEventListener("pointerup", event => {
+    if (event.pointerId !== tracking) return;
+    pointAt(event);
+    const index = aimed;
+    cancel();
+    if (index >= 0) revisit(index);
+  });
+  plot.addEventListener("lostpointercapture", event => { if (tracking === event.pointerId) cancel(); });
+  plot.addEventListener("pointercancel", event => { if (tracking === event.pointerId) cancel(); });
   dlg.addEventListener("keydown", event => {
+    if (tracking !== null) return;
     if (event.key === "ArrowLeft" || event.key === "ArrowRight") { event.preventDefault(); change(event.key === "ArrowLeft" ? -1 : 1); }
   });
   const close = action("back", copy.back, () => dlg.close());
   dlg.addEventListener("close", () => { dlg.remove(); back(); }, { once: true });
   nav.append(action("prev", copy.previous, () => change(-1)), action("next", copy.next, () => change(1)), close);
   const name = node("h2", "memory-sky-name", copy.title);
+  // On a short phone the question sits above the stars, leaving both quotes
+  // visible together. The live article is its only accessibility announcement.
+  const caption = node("h2", "memory-caption");
+  caption.setAttribute("aria-hidden", "true");
   const space = node("div", "memory-window");
   space.append(plot);
-  art.append(name, space, node("p", "", copy.hint));
+  art.append(name, caption, space, node("p", "", copy.hint));
   if (pairs.length) art.append(flip);
-  page.append(story, nav, node("p", "memory-private", copy.privacy));
+  const reader = node("div", "memory-reader");
+  reader.append(story, preview);
+  page.append(reader, nav, node("p", "memory-private", copy.privacy));
   dlg.append(art, page); overlay.append(dlg); draw(); dlg.showModal();
   story.focus({ preventScroll: true });
 }

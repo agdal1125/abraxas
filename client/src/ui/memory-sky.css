@@ -56,7 +56,7 @@
   cursor: pointer;
   border-radius: 50%;
   background: radial-gradient(closest-side, #7f65ca38 60%, #f3c77924 94%, transparent 100%);
-  touch-action: manipulation;
+  touch-action: pinch-zoom; user-select: none; -webkit-touch-callout: none;
 }
 .memory-plot svg { display: block; width: 100%; height: 100%; fill: none; stroke: #edc98dad; stroke-width: .26; }
 .memory-plot path { stroke: #d1c4f893; stroke-width: .38; }
@@ -70,7 +70,7 @@
 .memory-jewel.is-lit { width: 8%; filter: drop-shadow(0 0 5px #ffbd59); }
 .memory-jewel.is-lit::before { background: #ffde8b; }
 .memory-jewel.is-lit::after { content: ""; position: absolute; inset: -17%; border-radius: 50%; border: 1px solid #ffe4a4b0; }
-.memory-page { color: #261939; text-align: start; background: linear-gradient(160deg, #fffbf4, #ece9fa); }
+.memory-page { position: relative; color: #261939; text-align: start; background: linear-gradient(160deg, #fffbf4, #ece9fa); }
 .memory-scenes {
   width: 100%; min-height: 0; flex: 1; overflow-y: auto;
   scrollbar-width: thin; touch-action: pan-y; overscroll-behavior: contain;
@@ -82,7 +82,7 @@
 .memory-scenes > * { flex: none; }
 .memory-scenes:focus-visible { outline: 2px solid #665283; outline-offset: 2px; }
 .memory-quote { padding-inline-start: 13px; border-left: 2px solid #b09ad9; }
-.memory-quote span { color: #59427c; font-size: .86em; font-weight: 700; }
+.memory-quote .memory-place { color: #59427c; font-size: .86em; font-weight: 700; }
 .memory-quote p { color: #52406c; margin: .25em 0 .7em; }
 .memory-quote blockquote { font-weight: 550; }
 .memory-sky .memory-coda { font-size: max(14px, .89em); color: #594473; }
@@ -90,7 +90,7 @@
 .memory-private { text-align: center; color: #5a4b70; }
 .memory-sky-art p { color: #e7defd; }
 .memory-nav { align-self: stretch; display: flex; align-items: center; gap: 7px; }
-.overlay.result .memory-sky button { min-height: 44px; font-size: max(14px, .87em); padding: 6px clamp(10px,1.7vw,21px); }
+.overlay.result .memory-sky button { min-height: 48px; min-width: 48px; margin-top: 0; font-size: max(14px, .87em); padding: 6px clamp(10px,1.7vw,21px); }
 .overlay.result .memory-sky .memory-nav button:last-child { margin-inline-start: auto; background: #3f356c; color: white; box-shadow: inset 0 -3px #2c2352; }
 .overlay.result .memory-sky .memory-nav button:last-child:focus-visible { outline-color: var(--focus); }
 @media (max-height: 420px) {
@@ -110,8 +110,73 @@
   .memory-nav { flex-wrap: wrap; gap: 4px; }
   .overlay.result .memory-sky button { padding: 5px 7px; font-size: 14px; }
 }
+/* Both quotes can be read in context without trying to hit a particular
+   star in a dense constellation. The same two stars stay lit on return. */
+.memory-jewel.is-lit.is-traced { width: 10%; filter: drop-shadow(0 0 7px #ffdb92); }
+.memory-jewel.is-traced::after { border-width: 2px; border-color: #ffefbd; }
+.overlay.result .memory-sky .memory-visit {
+  position: relative;
+  display: block;
+  margin: 0; padding: 3px 24px 4px 16px;
+  text-align: start;
+  overflow-wrap: anywhere;
+  word-break: keep-all;
+  white-space: normal;
+  clip-path: none; border-radius: 4px;
+  background: linear-gradient(to right, #ddceef52, #f3eff488);
+  border: 0;
+  box-shadow: inset 2px 0 #aa92cb;
+  font: inherit;
+  color: inherit;
+  transition: background-color .16s;
+}
+.memory-visit::before, .memory-visit::after { content: ""; position: absolute; top: 50%; transform: translateY(-50%); }
+.memory-visit::before { left: -4px; width: 10px; height: 15px; background: #76569c; clip-path: var(--star-shape); }
+.memory-visit::after {
+  right: 10px; width: 7px; height: 7px;
+  border: solid #644986; border-width: 2px 2px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.overlay.result .memory-sky .memory-visit:is(:hover, :focus-visible) { background-color: #dbd0f5; }
+.memory-visit .memory-place { display: block; }
+.memory-answer { font-weight: 550; }
+@media (max-height: 420px) {
+  .memory-scenes { padding-inline: 5px; }
+  .overlay.result .memory-sky .memory-visit { padding: 3px 19px 3px 10px; }
+  .memory-visit::after { right: 7px; width: 6px; height: 6px; }
+  .memory-visit .memory-place { display: inline; margin-right: .4em; }
+  .memory-visit .memory-place::after { content: " ·"; }
+}
+.memory-sky .memory-caption { display: none; }
+.overlay.result .memory-sky h2 { margin: 0; }
+@media (max-height: 380px) {
+  .memory-sky-art.has-pair .memory-sky-name, .memory-sky-art.has-pair p { display: none; }
+  .memory-sky-art.has-pair .memory-caption {
+    display: block; margin-inline: 3px; font-weight: 650;
+    font-size: clamp(16px, 2.6vw, 19px); line-height: 1.32; word-break: keep-all; overflow-wrap: anywhere;
+  }
+  .memory-question { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); overflow: hidden; }
+  .memory-page { padding: 5px 9px; }
+  .memory-scenes { padding-block: 2px; gap: 5px; line-height: 1.27; }
+  .memory-sky .memory-coda { line-height: 1.25; }
+}
+.memory-reader { position: relative; display: flex; width: 100%; min-height: 0; flex: 1; }
+.memory-preview { display: none; pointer-events: none; }
+.memory-preview.is-open {
+  display: flex; position: absolute; inset: 0; z-index: 2;
+  background: linear-gradient(160deg, #fffbf4, #edeafa); border-radius: 5px;
+}
+.memory-preview .memory-quote { border-color: #8e65b0; }
+.memory-jewel.is-aimed { z-index: 1; width: 10%; filter: drop-shadow(0 0 5px #ffc757); }
+.memory-jewel.is-aimed::before { background: #fff3bf; }
+.memory-jewel.is-aimed::after {
+  content: ""; position: absolute; inset: -35%; border-radius: 50%;
+  border: 2px solid #ffe290; box-shadow: 0 0 0 3px #16133faa;
+}
+.memory-plot:has(.is-aimed) .memory-jewel.is-lit:not(.is-aimed) { opacity: .56; }
 @media (prefers-reduced-motion:no-preference) {
-  .memory-sky[open] { animation: memory-enter .28s ease-out; }
+  /* Moving the whole chart during entry could move a neighbouring star under the fingertip. */
+  .memory-sky[open] { animation: memory-enter .18s ease-out; }
   .memory-jewel { transition: width .25s ease-out; }
-  @keyframes memory-enter { from { opacity: .24; transform: translateY(8px); } }
+  @keyframes memory-enter { from { opacity: .24; } }
 }

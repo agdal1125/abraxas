@@ -2,8 +2,9 @@ import { Movement, type VillageInput } from "./movement";
 
 const directions = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "KeyW", "KeyA", "KeyS", "KeyD"]);
 const typing = "input, textarea, select, [contenteditable=true]";
-const pressable = `button, [role=button], ${typing}`;
-const within = (target: EventTarget | null, selector: string) => target instanceof HTMLElement && !!target.closest(selector);
+// A touch can land on an SVG child or a bare part of a modal, not just its button.
+const pressable = `button, [role=button], dialog, [role=dialog], a[href], ${typing}`;
+const within = (target: EventTarget | null, selector: string) => target instanceof Element && !!target.closest(selector);
 
 export class Controls {
   private root = document.createElement("div");

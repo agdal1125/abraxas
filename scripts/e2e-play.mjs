@@ -137,6 +137,7 @@ const pointerEvidence = Object.fromEntries(residents.map(id => [id, 0]));
 const touchEvidence = Object.fromEntries(residents.map(id => [id, 0]));
 const interactionEvidence = { direct: 0, pointer: 0, touch: 0, mouse: 0, walked: 0 };
 const captures = new Set();
+const memoryEvidence = [];
 const viewportEvidence = { language: lang, count: 0, results: [], keyboard: {} };
 const renderStats = {};
 const useGPU = process.env.ABRAXAS_E2E_GPU === "1";
@@ -348,6 +349,45 @@ try {
     }
     throw new Error(`Action unavailable: ${name}`);
   }
+  // Read each phrase from the live dialog and compare it with the server journey,
+  // including the archive. Record counts only; keep the player's text out of logs.
+  async function readMemories(journey, name) {
+    await press("result-moments");
+    await frames();
+    const expected = journey.answers.map(({ id, pick }) => itemText[id].picks[pick]);
+    const check = await evaluate(`(() => {
+      const root = document.querySelector('dialog.memory-sky[open]'), expected = ${JSON.stringify(expected)};
+      if (!root) return null;
+      const select = selector => root.querySelector(selector);
+      const action = key => select('[data-action="result-moments-' + key + '"]').click();
+      const visible = () => select('.memory-scenes:not(.memory-preview) blockquote')?.textContent.slice(1, -1);
+      const visits = () => [...root.querySelectorAll('.memory-visit')];
+      let pairs = 0, scenes = 0;
+      for (let p = 0; p < 4; p++) {
+        const quoted = () => visits().map(b => b.querySelector('.memory-answer')?.textContent);
+        const before = quoted();
+        if (before.length !== 2) return null;
+        for (let i = 0; i < 2; i++) {
+          visits()[i].click();
+          if (visible() !== before[i].slice(1, -1)) return null;
+          action('view');
+          if (!quoted().every((line, n) => line === before[n])) return null;
+        }
+        pairs++; action('next');
+      }
+      action('view');
+      for (const text of expected) {
+        if (visible() !== text || root.querySelectorAll('.memory-jewel.is-lit').length !== 1) return null;
+        scenes++; action('next');
+      }
+      return { pairs, scenes, stars: root.querySelectorAll('.memory-jewel').length };
+    })()`);
+    if (!check || check.stars !== expected.length || check.scenes !== expected.length) throw new Error("Mirror did not preserve the journey: " + name);
+    await press("result-moments-back");
+    await frames();
+    if (await evaluate("!!document.querySelector('.memory-sky')")) throw new Error("Moment dialog did not close");
+    memoryEvidence.push({ name, ...check });
+  }
   async function restartFromEnding(before) {
     const createsBefore = createdPlays;
     await press("result-restart");
@@ -373,6 +413,7 @@ try {
     if (!await evaluate(label)) throw new Error("First journey label missing");
     await frames();
     await shot("archive-first");
+    await readMemories(first, "archive");
     await press("result-next"); await press("result-next"); await press("result-continue");
     await frames();
     if (await evaluate(label) || !await evaluate(`!!${actionSelector("result-moments")}`)) throw new Error("Did not return to this journey's mirror");
@@ -436,6 +477,8 @@ try {
       }
       const resultCard = await evaluate(`(() => { const overlay = document.querySelector('.overlay[data-scene="result-card"]'); if (!overlay) return null; const hasMoments = !!overlay.querySelector('button[data-action="result-moments"]'); const hasNext = !!overlay.querySelector('button[data-action="result-next"]'); const hasBack = !!overlay.querySelector('button[data-action="result-moments-back"]'); if (hasBack) return null; return hasMoments ? 0 : hasNext ? 1 : 2; })()`);
       if (resultCard !== null && !captures.has(`result-card-${resultCard}`)) { await shot(`result-card-${resultCard}`); captures.add(`result-card-${resultCard}`); }
+      const memoryName = firstJourney ? "replay" : "first";
+      if (resultCard === 0 && !memoryEvidence.some(row => row.name === memoryName)) await readMemories(snapshot, memoryName);
       // The gate opens with a fragment tally that a player taps away (it also closes itself on a timer that a long headless run can throttle).
       if (await evaluate("(() => { const reveal = document.querySelector('.fragment-reveal'); if (!reveal) return false; reveal.click(); return true; })()")) { stuck = 0; await sleep(250); continue; }
       action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(residents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${pickIndex}] : buttons.find(b => b.dataset.action === 'skip') ?? buttons.find(b => /^result-(experiment-close|next|continue)$/.test(b.dataset.action)) ?? buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
@@ -477,7 +520,7 @@ finally {
   await sleep(500);
   try { rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { errors.push(`Temporary cleanup: ${error.message}`); }
   if (!reached && browserLog) errors.push(`Browser stderr: ${browserLog}`);
-  const summary = { language: lang, scenario, renderer, reached, replay, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(residents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
+  const summary = { language: lang, scenario, renderer, reached, replay, memoryEvidence, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(residents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
   const serialize = () => JSON.stringify(summary, (_key, value) => typeof value === "string" ? value.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/\bdev-[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/(bearer\s+)[^\s]+/ig, "$1[redacted]") : value, 2);
   try { mkdirSync(output, { recursive: true }); writeFileSync(join(output, "run-summary.json"), serialize()); } catch (error) { errors.push(`Summary write: ${error.message}`); }
   console.log(serialize());

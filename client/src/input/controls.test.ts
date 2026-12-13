@@ -7,7 +7,7 @@ class Element extends EventTarget {
   style = { setProperty: vi.fn() };
   classList = { add: vi.fn(), remove: vi.fn() };
   append(...children: Element[]) { this.children.push(...children); }
-  setAttribute() {} closest() { return null; }
+  setAttribute() {} closest(_selector: string): Element | null { return null; }
   getBoundingClientRect() { return { left: 0, top: 0, width: 1000, height: 500 }; }
   setPointerCapture() {} hasPointerCapture() { return false; } releasePointerCapture() {}
 }
@@ -17,6 +17,7 @@ function setup() {
   vi.stubGlobal("window", windowTarget);
   vi.stubGlobal("document", Object.assign(documentTarget, { createElement: () => new Element(), hidden: false }));
   vi.stubGlobal("HTMLElement", Element);
+  vi.stubGlobal("Element", Element);
   const village = { setMoveInput: vi.fn(), walkToGround: vi.fn(), hitTargetAt: vi.fn((): string | null => "target"), interactTarget: vi.fn(), interactNearby: vi.fn() };
   const controls = new Controls(app as unknown as HTMLElement, village);
   controls.setActive(true, "ko");
@@ -38,6 +39,22 @@ it("takes focus off a HUD button when the player taps the world", () => {
   Object.assign(documentTarget, { activeElement: button });
   pointer("pointerdown", 700, 200, 0);
   expect(button.blur).toHaveBeenCalledOnce();
+});
+
+it("leaves touches on the memory dialog and a button's SVG to those controls", () => {
+  const { app, village, pointer } = setup();
+  vi.stubGlobal("HTMLElement", class extends Element {});
+  const stop = vi.spyOn(Event.prototype, "stopPropagation");
+  try {
+    const closest = vi.spyOn(app, "closest");
+    for (const selector of ["dialog", "button"]) {
+      closest.mockImplementation(query => query.includes(selector) ? app : null);
+      pointer("pointerdown", 210, 240, 40);
+      pointer("pointerup", 210, 240, 50);
+    }
+    expect(stop).not.toHaveBeenCalled();
+    expect(village.hitTargetAt).not.toHaveBeenCalled();
+  } finally { stop.mockRestore(); }
 });
 
 it("walks to empty ground inside the pad on tap but not drag", () => {
