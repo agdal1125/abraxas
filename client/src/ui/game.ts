@@ -1,3 +1,4 @@
+import { preferredLanguage, rememberLanguage, type Language as Lang } from "../language";
 import { moveHintKey, showIntent, showMoveHint } from "./intro-hints";
 import { mapLegend, renderVillageMap } from "./village-map";
 import { currentDisplayEnv, installGuideFor, openInstallGuide } from "./install-guide";
@@ -38,7 +39,6 @@ import { trackSegment } from "../net/events";
 
 declare const __CONTENT_VERSION__: string;
 
-type Lang = "ko" | "en";
 type Save = { lang: Lang; playId: string; log: Input["log"]; completed: string[]; segment: string; festivalCompanion?: EndingNPC; confession?: PlaySnapshot["confession"] };
 type Item = typeof data.items[number] | typeof data.tiebreakers[number];
 const ids = ["lumi", "moka", "echo", "or"];
@@ -96,7 +96,7 @@ export class Game {
   private targets: string[] = [];
   private visiting = visitor(window);
   private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
-  constructor(app: HTMLElement, private village: Village) {
+  constructor(app: HTMLElement, private village: Village, private onLanguage?: (language: Lang) => void) {
     // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
     window.addEventListener("abraxas:viewport", () => requestAnimationFrame(() => { this.syncChoicesFocus(); fitPortrait(this.portraitFrame, this.overlay); }));
     this.controls = new Controls(app, village as Village & VillageInput);
@@ -111,7 +111,7 @@ export class Game {
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
     let saved: Save | null = null; try { saved = JSON.parse(localStorage.getItem(storageKey) || "null") as Save | null; } catch { /* Storage may be unavailable. */ }
     this.localSave = saved?.playId && Array.isArray(saved.log) && Array.isArray(saved.completed) ? saved : null;
-    this.state = { lang: this.localSave?.lang ?? "ko", playId: this.newId(), log: [], completed: [], segment: "title" };
+    this.state = { lang: preferredLanguage(), playId: this.newId(), log: [], completed: [], segment: "title" };
     village.onInteract = id => this.interact(id);
     village.onPathBlocked = () => { this.notice.textContent = this.ui.pathBlocked; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, 2400); };
     this.title();
@@ -156,7 +156,7 @@ export class Game {
       add(this.ui.hud.back, () => this.settings());
     }
     else {
-      add(`${this.ui.hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.state.lang = this.state.lang === "ko" ? "en" : "ko"; this.save(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
+      add(`${this.ui.hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.save(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
       add(`${this.ui.hud.largeText}: ${this.largeText ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setTextSize(!this.largeText); this.settings(); });
       add(`${this.ui.hud.autoAdvance}: ${this.autoAdvance ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setAutoAdvance(!this.autoAdvance); this.settings(); });
       add(`${this.ui.hud.sound}: ${soundOn() ? this.ui.hud.on : this.ui.hud.off}`, () => { setSound(!soundOn()); this.settings(); });
@@ -467,11 +467,16 @@ export class Game {
       this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]);
     }
   }
+  private toggleLanguage(): void {
+    this.state.lang = this.state.lang === "ko" ? "en" : "ko";
+    rememberLanguage(this.state.lang);
+    this.onLanguage?.(this.state.lang);
+  }
   private title(): void {
     this.worldApi.focusSpeaker?.(null); this.state.segment = "title";
-    const buttons: [string, () => void][] = [[this.ui.title.language, () => { this.state.lang = this.state.lang === "ko" ? "en" : "ko"; this.title(); }], [this.ui.title.start, () => void this.startServer()]];
+    const buttons: [string, () => void][] = [[this.ui.title.language, () => { this.toggleLanguage(); this.title(); }], [this.ui.title.start, () => void this.startServer()]];
     buttons.push([this.ui.localExperience, () => { this.local = true; this.snapshot = null; this.clearViews(); this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" }; this.resumed = false; this.lastWorldSegment = ""; this.playerName = ""; this.demiRevealed = false; this.save(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]); }]);
-    if (this.localSave && this.localSave.segment !== "title") buttons.push([this.ui.continueLocal, () => { this.local = true; this.snapshot = null; this.clearViews(); this.state = structuredClone(this.localSave!); this.resumed = true; this.loadDisplay(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]); }]);
+    if (this.localSave && this.localSave.segment !== "title") buttons.push([this.ui.continueLocal, () => { this.local = true; this.snapshot = null; this.clearViews(); this.state = { ...structuredClone(this.localSave!), lang: this.state.lang }; this.resumed = true; this.loadDisplay(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]); }]);
     this.panel(`${this.ui.title.name}\n\n${this.ui.title.subtitle}`, buttons, "title");
   }
   private world(): void {

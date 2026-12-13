@@ -1,3 +1,4 @@
+import { preferredLanguage, type Language } from "./language";
 import { assetUrl } from "./asset-url";
 import { Village } from "./scenes/village";
 import { Game } from "./ui/game";
@@ -11,10 +12,17 @@ const app = document.querySelector<HTMLElement>("#app")!;
 app.style.setProperty("--reflection-art", `url("${assetUrl("assets/abraxas/pool.webp")}")`);
 const loading = document.createElement("div");
 loading.className = "loading-screen"; loading.setAttribute("role", "status");
-loading.textContent = "성소를 불러오는 중이에요"; app.append(loading);
+app.append(loading);
 const rotate = document.createElement("div");
 rotate.className = "rotate-notice"; rotate.setAttribute("role", "status");
-rotate.textContent = "기기를 가로로 돌려 주세요"; document.body.append(rotate);
+document.body.append(rotate);
+let toolbarLanguage: ((lang: Language) => void) | undefined;
+function localizeViewport(lang: Language): void {
+  document.documentElement.lang = lang;
+  loading.textContent = lang === "ko" ? "성소를 불러오는 중이에요" : "Loading the sanctuary…";
+  rotate.textContent = lang === "ko" ? "기기를 가로로 돌려 주세요" : "Turn your device sideways";
+  toolbarLanguage?.(lang);
+}
 const updateViewport = () => {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
@@ -38,8 +46,9 @@ updateViewport();
 if (fullscreenSupported()) {
   enterFullscreenOnTouch();
 } else if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(display-mode: standalone)").matches && !window.matchMedia("(display-mode: fullscreen)").matches && !(navigator as Navigator & { standalone?: boolean }).standalone) {
-  offerSwipeToHideToolbar();
+  toolbarLanguage = offerSwipeToHideToolbar();
 }
+localizeViewport(preferredLanguage());
 
 watchErrors(window);
 const village = new Village(app);
@@ -52,7 +61,7 @@ void ((village as { whenReady?: Promise<void> }).whenReady ?? Promise.resolve())
     }).catch(error => { source = undefined; throw error; }));
     return config.auth.getIdToken(forceRefresh);
   } } });
-  const game = new Game(app, village);
+  const game = new Game(app, village, localizeViewport);
   updateViewport();
   if (import.meta.env.DEV) Object.assign(window, { __abraxas: { village, game } });
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) loading.remove();

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import { preferredLanguage } from "../language";
 import { step, walkable } from "../core/world/move";
 import { approachActor, findPath, findPathVia, followPath } from "../core/world/autowalk";
 import { arrivalPace, paceToward, pathLength, smoothDamp } from "./motion";
@@ -47,11 +48,6 @@ const OPENING_STOPS = {
   slate: { x: 1.45, z: 2.51 },
 };
 type OpeningStop = keyof typeof OPENING_STOPS;
-/** The language the game saved, else the browser's; used where no game state exists yet, such as a failed load. */
-function savedLang(): "ko" | "en" {
-  try { const saved = JSON.parse(localStorage.getItem("abraxas-prototype") || "null") as { lang?: string } | null; if (saved?.lang === "ko" || saved?.lang === "en") return saved.lang; } catch { /* Storage may be unavailable. */ }
-  return typeof navigator !== "undefined" && navigator.language?.startsWith("en") ? "en" : "ko";
-}
 const reducedMotion = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
@@ -255,7 +251,7 @@ export class Village {
       performance.measure("village:prepare", "village:start", "village:ready");
     }).catch(error => {
       console.error("Village assets failed to load", error); this.enabled = false;
-      const message = document.createElement("div"); message.textContent = translations(savedLang()).ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
+      const message = document.createElement("div"); message.textContent = translations(preferredLanguage(typeof navigator !== "undefined" && navigator.language?.startsWith("en") ? "en" : "ko")).ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
       throw error;
     });
     window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
