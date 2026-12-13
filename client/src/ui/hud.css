@@ -149,9 +149,40 @@
 .discovery-book strong { color: var(--focus-ink); }
 .discovery-book ul:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: -3px; }
 .discovery-book button:focus-visible { outline-color: var(--focus); }
-.overlay.dialogue[data-scene="ending-done"] { grid-template-rows: minmax(0, 1fr) auto; }
-.overlay.dialogue[data-scene="ending-done"] .panel { grid-row: 1; max-height: 100%; }
-.overlay.dialogue[data-scene="ending-done"] .choices button { text-align: center; }
+.overlay.dialogue.has-choices[data-scene="ending-done"] {
+  display: flex;
+  gap: clamp(6px, 2vh, 14px);
+  align-items: center;
+  justify-content: flex-end;
+  background: linear-gradient(transparent 53%, rgb(11 10 36 / .34) 68%, rgb(11 10 36 / .92));
+}
+.overlay.dialogue.has-choices[data-scene="ending-done"] .panel {
+  width: min(890px, 96%);
+  max-width: none;
+  max-height: 30%;
+  background: transparent;
+  box-shadow: none;
+  clip-path: none;
+  color: #fff5dd;
+  text-align: center;
+  text-shadow: 0 1px 4px #0d0c29, 0 0 10px #0d0c29;
+  padding: 1px;
+  overflow: auto;
+}
+.overlay.dialogue[data-scene="ending-done"] .panel::before { content: none; }
+.overlay.dialogue[data-scene="ending-done"] .panel p { line-height: 1.36; font-weight: 600; }
+.overlay.dialogue[data-scene="ending-done"] small { display: block; margin-top: 3px; font-size: .8em; line-height: 1.28; color: #ebe4ff; }
+.overlay.dialogue.has-choices[data-scene="ending-done"] .choices {
+  display: flex; max-width: min(96%, 920px); max-height: 38%; width: fit-content;
+  gap: clamp(6px, 1.3vw, 16px); justify-content: center;
+}
+.overlay.dialogue.has-choices[data-scene="ending-done"] .choices button {
+  width: auto; min-height: 44px; padding: 8px clamp(12px, 2.55vw, 32px);
+  text-align: center; text-wrap: balance; line-height: 1.22; font-size: max(15px, .95em);
+}
+.overlay.dialogue[data-scene="ending-done"] [data-action="result-revisit"] {
+  color: #352447; background: linear-gradient(#fff1c8, #f4bf70); box-shadow: inset 0 -3px #bf7b37;
+}
 
 .discovery-note {
   display: flex; gap: 10px; align-items: center; padding: 4px 14px; margin-bottom: 6px;

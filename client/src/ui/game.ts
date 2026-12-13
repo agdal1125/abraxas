@@ -477,7 +477,7 @@ export class Game {
             if (!line) continue;
             if (knot === "festival_intro" && !story.canContinue) break;
             beat++;
-            if (knot === "ending_shell" || knot === "ending_cards") this.village.shellBeat?.(beat + (knot === "ending_cards" ? 6 : 0));
+            if (knot === "ending_shell" || knot === "ending_cards" || knot === "ending_walk") this.village.skyBeat?.(beat + (knot === "ending_cards" ? 6 : 0));
             if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
             // Pair the wisp's short consecutive sentences on the same card in both languages.
@@ -931,7 +931,10 @@ export class Game {
   }
   private async finalWalk(): Promise<void> {
     this.village.setStoryScene("ending"); this.village.setDemiMode("ending");
+    const sky = constellation(this.confirmedInput().log, data);
+    if (sky) this.village.showSky?.(sky, true);
     await this.narrative("ending", "ending_walk");
+    this.village.skyBeat?.(5);
     this.endPanel();
   }
   private endPanel(): void {
@@ -945,7 +948,9 @@ export class Game {
       if (previous) void this.startServer(crypto.randomUUID(), previous);
       else this.restart();
     }, "result-restart"]);
-    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, actions);
+    this.panel(this.discoveries.ending(this.state.lang), actions);
+    const note = document.createElement("small"); note.textContent = this.ui.result.disclaimer;
+    this.overlay.querySelector(".panel")?.append(note);
     this.markResultPanel();
     this.overlay.dataset.scene = "ending-done";
     this.reloadDialogue = () => this.endPanel();

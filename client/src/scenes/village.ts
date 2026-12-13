@@ -11,6 +11,7 @@ import { translations } from "../content";
 import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
 import { Becoming } from "./becoming";
+import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
@@ -97,7 +98,7 @@ export class Village {
   private demiPlay: DemiPlay = DEMI_FOLLOW;
   private demiRoute?: { path: Vec2[]; target: Vec2; best: number; stalled: number };
   private sanctuary: Sanctuary;
-  private sky?: Becoming;
+  private sky?: Becoming | Homeward;
   private postman = new THREE.Group();
   private openingWalk?: { from: Vec2; to: Vec2; duration: number; elapsed: number; done: () => void };
   private cameraTarget = new THREE.Vector3();
@@ -337,12 +338,13 @@ export class Village {
     }
     if (!this.gathered) this.demi.revealName(false);
   }
-  showSky(drawing: Sky | null): void {
+  showSky(drawing: Sky | null, returning = false): void {
     this.sky?.dispose();
-    this.sky = drawing ? new Becoming(drawing) : undefined;
+    if (drawing && !returning) void prepareShore();
+    this.sky = drawing ? (returning ? new Homeward(drawing) : new Becoming(drawing)) : undefined;
     this.lastTime = 0; this.governor.resetWindow();
   }
-  shellBeat(beat: number): void { this.sky?.cue(beat); }
+  skyBeat(beat: number): void { this.sky?.cue(beat); }
 
   revealDemi(on: boolean): void { this.demi.revealName(on); }
   setChoicesTop(top: number | null): void { this.choicesTop = top; }
