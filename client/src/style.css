@@ -193,7 +193,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   vertical-align: -.28em;
   margin-right: .35em;
   border-radius: 50%;
-  background: url("/icons/star-egg.svg") center / cover;
+  background: url("/icons/icon-192.png") center / cover;
 }
 .speaker-portrait.is-new { animation: appear 200ms cubic-bezier(.34, 1.56, .64, 1); }
 @media (min-height: 421px) { .speaker-portrait { --size: 88px; } }
@@ -348,7 +348,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 
 .game-controls { position: absolute; inset: 0; pointer-events: none; }
 .game-controls[hidden] { display: none; }
-.world-notice { box-sizing: border-box; max-width: 34%; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--facets), var(--grain-pale), var(--slate); box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px var(--hi); pointer-events: none; text-align: center; animation: notice-in 200ms ease-out; }
+.world-notice { box-sizing: border-box; max-width: 34%; text-wrap: balance; word-break: keep-all; overflow-wrap: anywhere; position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--slate); border-image: url("./ui/slate/pearl.webp") 33 fill / 11px; pointer-events: none; text-align: center; animation: notice-in 200ms ease-out; }
 .world-notice:empty { display: none; }
 /* A notice opens with a constellation drawing itself along its top edge. Every notice gets the same one, whatever brought it up. */
 .world-notice::after {
@@ -358,16 +358,12 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   right: 14px;
   top: 2px;
   height: 5px;
-  background:
-    radial-gradient(circle, var(--star-edge) 0 1.6px, transparent 2.2px) left center / 5px 5px no-repeat,
-    radial-gradient(circle, var(--star-edge) 0 1.6px, transparent 2.2px) right center / 5px 5px no-repeat,
-    linear-gradient(90deg, transparent, var(--slate-edge) 12%, var(--slate-edge) 88%, transparent) center / 100% 1px no-repeat;
-  opacity: .75;
+  border-image: url("./ui/slate/line.webp") 0 18 fill / 0 6px;
   transform-origin: left center;
   animation: constellation-draw 520ms cubic-bezier(.22, .9, .3, 1) 80ms both;
 }
 @keyframes notice-in { from { opacity: 0; } }
-@keyframes constellation-draw { from { transform: scaleX(0); opacity: 0; } 30% { opacity: .75; } }
+@keyframes constellation-draw { from { transform: scaleX(0); opacity: 0; } 30% { opacity: 1; } }
 .move-pad {
   position: absolute;
   left: clamp(calc(48px + env(safe-area-inset-left, 0px)), var(--pad-x, 48px), calc(100% - 48px - env(safe-area-inset-right, 0px)));

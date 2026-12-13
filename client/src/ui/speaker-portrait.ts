@@ -51,7 +51,7 @@ export function portraitElement(file: PortraitFile | "star-egg", fresh: boolean)
   frame.setAttribute("aria-hidden", "true");
   const img = document.createElement("img");
   img.alt = ""; img.decoding = "async"; img.draggable = false;
-  img.src = file === "star-egg" ? `${import.meta.env.BASE_URL}icons/star-egg.svg`
+  img.src = file === "star-egg" ? `${import.meta.env.BASE_URL}icons/icon-192.png`
     : assetUrl(file === "player" ? "assets/abraxas/sprites/player.webp" : `assets/abraxas/portraits/${file}.webp`);
   frame.append(img);
   return frame;

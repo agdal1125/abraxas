@@ -1036,12 +1036,21 @@ export class Village {
     character.pending = 0;
     character.figure.play(name as "idle" | "walk" | "talk"); character.current = name;
   }
+  // Markers need independent transforms and visibility but all show the same exclamation mark.
+  private markerMaterial?: THREE.SpriteMaterial;
   private label(): THREE.Sprite {
+    const marker = new THREE.Sprite(this.markerMaterial ??= this.makeMarkerMaterial());
+    marker.visible = false;
+    return marker;
+  }
+  private makeMarkerMaterial(): THREE.SpriteMaterial {
     const canvas = document.createElement("canvas"); canvas.width = canvas.height = 128; const ctx = canvas.getContext("2d")!;
     // Design-system tokens: `marker` star gold with its `star-edge` rim, and the `ink` glyph (12.6:1 on the gold).
     ctx.fillStyle = "#FFE082"; ctx.strokeStyle = "#C79A2E"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#231C35"; ctx.font = "bold 96px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", 64, 68);
-    const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, toneMapped: false })); marker.visible = false; return marker;
+    const map = new THREE.CanvasTexture(canvas);
+    this.renderer.initTexture(map);
+    return new THREE.SpriteMaterial({ map, transparent: true, toneMapped: false });
   }
   private ring(color: string, opacity: number): THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> {
     const ring = new THREE.Mesh(new THREE.RingGeometry(.25, .3, 32), new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }));

@@ -34,7 +34,7 @@ describe("speaker portraits", () => {
     expect(still.classList.contains("is-new")).toBe(false);
     expect(portraitElement("player", false).querySelector("img")?.src).toContain("sprites/player.webp");
     const emblem = portraitElement("star-egg", false);
-    expect(emblem.querySelector("img")?.src).toContain("icons/star-egg.svg");
+    expect(emblem.querySelector("img")?.src).toContain("icons/icon-192.png");
     expect(emblem.getAttribute("aria-hidden")).toBe("true");
     expect(emblem.classList.contains("is-new")).toBe(false);
     expect(fresh.classList.contains("is-new")).toBe(true);
