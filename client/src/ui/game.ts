@@ -872,7 +872,7 @@ export class Game {
   private resident(): Resident | null { const id = this.state.segment.slice(3); return this.state.segment.startsWith("ep_") && (id === "lumi" || id === "echo" || id === "or") ? id : null; }
   private residentView(npc: Resident) { return residentView(this.snapshot!, npc); }
   private residentNarrative(npc: Resident | "moka", knot: string, after: () => void, choice = false, finalLabel?: () => string): Promise<void> {
-    if (choice) this.village.setDemiMode("sit");
+    if (choice || finalLabel) this.village.setDemiMode("sit");
     const cursor = { seen: 0 };
     const closing = !choice && knot === `${npc}_completed`;
     let rang = false;

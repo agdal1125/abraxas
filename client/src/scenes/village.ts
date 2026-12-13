@@ -328,8 +328,14 @@ export class Village {
       if (actor?.character && actor.object.position.distanceToSquared(p) < 1.12 ** 2) {
         const a = actor.object.position, dog = this.demi.object.position;
         const side = screenSide(a.x - p.x, a.z - p.z) < 0 ? 1 : -1;
-        const target = flankSpot(p, side);
-        if (Math.hypot(target.x - dog.x, target.z - dog.z) < 1.4 && walkable(this.colliders, map.bounds)(dog, target)) {
+        // If a flower or the shop counter takes up the outside seat,
+        // sit just in front of the gap, leaving both pairs of feet clear.
+        const seats = [flankSpot(p, side)];
+        if (Math.abs((a.x - p.x) - (a.z - p.z)) > .86)
+          seats.push({ x: (p.x + a.x) / 2 + .145, z: (p.z + a.z) / 2 + .145 });
+        const clear = walkable(this.colliders, map.bounds);
+        const target = seats.find(at => Math.hypot(at.x - dog.x, at.z - dog.z) < 1.4 && clear(dog, at));
+        if (target) {
           if (reducedMotion?.matches) { this.demi.reset(target); this.demi.face(p); }
           else this.demiPath = { path: [target], target, best: Infinity, stalled: 0 };
         }
@@ -596,8 +602,14 @@ export class Village {
     if (this.enabled || this.choicesTop !== null || !actor?.character) return;
     if (this.speaker !== id) this.focusSpeaker(id);
     const p = this.player.position, a = actor.object.position;
+    // Let the child turn their open side towards the keepsake as it appears.
+    this.player.rotation.y = conversationYaw(a.x - p.x, a.z - p.z, true);
     this.keepsake ??= new GuardianAside();
     this.keepsake.show(id, actor.character.figure, p.x - a.x > p.z - a.z, page);
+    if (this.demiMode === "sit" && !this.demiPath) {
+      const dog = this.demi.object;
+      dog.rotation.y = conversationYaw(a.x - dog.position.x, a.z - dog.position.z, true);
+    }
   }
   clearKeepsake(): void { this.keepsake?.clear(); }
   setChoicesTop(top: number | null): void {

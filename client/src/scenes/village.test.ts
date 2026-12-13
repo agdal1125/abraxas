@@ -48,6 +48,21 @@ it("walks past the bell stand to see Tors's hand instead of stopping in front of
   expect(Math.abs((end.x - x) - (end.z - z)) * Math.SQRT1_2).toBeGreaterThan(.64);
 });
 
+it("finds a seat between Sola and the child when the light flower fills the flank", () => {
+  const village = stageOpening(), actor = new THREE.Group();
+  village.actors = new Map([["A", { object: actor, character: {} }]]);
+  village.speaker = "A";
+  village.player.position.set(.726, 0, -.372);
+  village.demi.reset({ x: 1.034, z: -.178 });
+  village.demiMode = "follow";
+  village.setDemiMode("sit");
+  const seat = village.demiPath.target, player = village.player.position;
+  const across = (seat.x - seat.z) * Math.SQRT1_2;
+  expect(across).toBeGreaterThan(.31);
+  expect((player.x - player.z) * Math.SQRT1_2 - across).toBeGreaterThan(.31);
+  expect(walkable(village.colliders, map.bounds)(village.demi.object.position, seat)).toBe(true);
+});
+
 it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
   const village = stageOpening();
   const player = village.player.position, dog = village.demi.object.position;
