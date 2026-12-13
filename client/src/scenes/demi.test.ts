@@ -95,6 +95,22 @@ it("uses follow hysteresis (0.50 start / 0.36 stop) without flickering walk/idle
 const depth = (p: { x: number; z: number }) => (p.x + p.z) * Math.SQRT1_2;
 const across = (p: { x: number; z: number }) => (p.x - p.z) * Math.SQRT1_2;
 
+it("keeps the puppy in sight on a vertical walk and rejoins the trail at a narrow crossing", () => {
+  const start = { x: 0, z: 0 }, demi = new Demi(start);
+  demi.setMode("follow", start);
+  const clear = (_a: typeof start, b: typeof start) => b.x + b.z > -5 || Math.abs(b.x - b.z) < .01;
+  for (let i = 1; i <= 160; i++) {
+    const player = { x: -.032 * i, z: -.032 * i };
+    const old = demi.object.position.clone();
+    demi.update(player, .032, clear);
+    const p = demi.object.position;
+    expect(p.distanceTo(old)).toBeLessThan(.062);
+    if (i >= 44 && i <= 76) expect(Math.abs(p.x - p.z) * Math.SQRT1_2).toBeCloseTo(.39, 1);
+    if (i >= 131) expect(p.x).toBeCloseTo(p.z, 3);
+    expect(Math.hypot(p.x - player.x, p.z - player.z)).toBeLessThan(1.26);
+  }
+});
+
 it("steps to the player's screen side, a little behind, once the player has stood still", () => {
   const demi = new Demi({ x: 0, z: 0 });
   demi.setMode("follow", { x: 0, z: 0 });

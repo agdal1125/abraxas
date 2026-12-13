@@ -143,7 +143,24 @@ export class Demi {
     const distance = Math.hypot(position.x - this.last.x, position.z - this.last.z);
     if (distance > 2) { this.reset(position); return; }
     const walking = distance > .025;
-    if (walking) { this.trail.push({ ...position }); this.last = { ...position }; this.rest = 0; this.flank = null; }
+    if (walking) {
+      const previous = this.trail.at(-1) ?? this.object.position;
+      const dx = position.x - this.last.x, dz = position.z - this.last.z;
+      const lateral = Math.abs(dx - dz) * Math.SQRT1_2 / distance;
+      // On a walk into or out of the frame Demi would disappear behind the cloak.
+      // Record a parallel trail only where every point can reconnect to the player's.
+      const offset = ((previous.x - this.last.x) - (previous.z - this.last.z)) * Math.SQRT1_2;
+      const desire = (offset > .01 ? 1 : -1) * .39 * (1 - THREE.MathUtils.smoothstep(lateral, .12, .64));
+      const across = THREE.MathUtils.clamp(offset + THREE.MathUtils.clamp(desire - offset, -distance, distance), -.42, .42);
+      const beside = { x: position.x + across * Math.SQRT1_2, z: position.z - across * Math.SQRT1_2 };
+      if (clear && Math.abs(across) > .01 && clear(position, beside) && clear(previous, beside)) this.trail.push(beside);
+      else {
+        // In a tight corner return via the last tested, clear segment; never cut the corner.
+        if (clear && Math.abs(offset) > .01 && !clear(previous, position) && clear(previous, this.last)) this.trail.push(this.last);
+        this.trail.push({ x: position.x, z: position.z });
+      }
+      this.last = { x: position.x, z: position.z }; this.rest = 0; this.flank = null;
+    }
     if (this.chase(position, dt)) { this.rest = 0; return; }
     if (walking) return;
     this.rest += dt;
@@ -161,7 +178,8 @@ export class Demi {
     this.pace = paceToward(this.pace, want ? 1 : 0, dt);
     // Letting go does not stop Demi on the spot: it carries on along the trail while the pace runs out.
     if (this.pace <= 0 || this.trail.length < 2) { this.pace = want ? this.pace : 0; return want; }
-    let remaining = dt * 1.4 * this.pace;
+    // Pay back the short extra distance around bends without snapping to the player.
+    let remaining = dt * 1.4 * this.pace * (1 + .32 * THREE.MathUtils.smoothstep(dist, .74, 1.4));
     while (remaining > 0 && this.trail.length > 1) {
       const next = this.trail[0]!;
       const dx = next.x - this.object.position.x, dz = next.z - this.object.position.z, length = Math.hypot(dx, dz);

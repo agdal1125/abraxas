@@ -94,6 +94,7 @@ export class Village {
   private demi = new Demi(map.spawn);
   private demiMode: DemiMode = "hidden";
   private puppyStride = 0;
+  private puppyClearance?: { source: Collider[]; size: number; clear: ReturnType<typeof walkable> };
   private demiPath?: { path: Vec2[]; target: Vec2; best: number; stalled: number };
   private demiPlay: DemiPlay = DEMI_FOLLOW;
   private demiRoute?: { path: Vec2[]; target: Vec2; best: number; stalled: number };
@@ -1077,7 +1078,9 @@ export class Village {
       if (!this.demiPath) this.demi.face(this.player.position);
     }
     // Demi is smaller than the player, so its flank step checks a narrower clearance.
-    this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b), voice === DEMI_ID);
+    if (this.puppyClearance?.source !== this.colliders || this.puppyClearance.size !== this.colliders.length)
+      this.puppyClearance = { source: this.colliders, size: this.colliders.length, clear: walkable(this.colliders, map.bounds, .12) };
+    this.demi.update(this.player.position, dt, this.puppyClearance.clear, voice === DEMI_ID);
     this.updateDemiPlay(dt, moving);
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
     if (moving) this.playerCharacter?.figure.move(distance);
