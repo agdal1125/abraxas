@@ -102,6 +102,28 @@ function webpSize(file: Buffer): { width: number; height: number } {
   return { width: 1 + (bits & 0x3fff), height: 1 + ((bits >> 14) & 0x3fff) };
 }
 
+it("swings Demi's tail in depth in profile without displacing the paws, and resets under reduced motion", () => {
+  let reduce = false;
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: reduce }) });
+  const owner = new THREE.Group(), figure = new SpriteFigure("demi");
+  owner.add(figure.object); owner.rotation.y = CAMERA_YAW + Math.PI / 2;
+  figure.play("walk");
+  const position = figure.mesh.geometry.getAttribute("position"), uv = figure.mesh.geometry.getAttribute("uv");
+  let maxDepth = 0;
+  for (let frame = 0; frame < 20; frame++) {
+    figure.update(1 / 60);
+    for (let i = 0; i < position.count; i++) {
+      maxDepth = Math.max(maxDepth, Math.abs(position.getZ(i)));
+      if (position.getY(i) <= .08) expect(Math.abs(position.getZ(i))).toBe(0);
+      expect(uv.getX(i)).toBeGreaterThanOrEqual(.399);
+      expect(uv.getX(i)).toBeLessThanOrEqual(.601);
+    }
+  }
+  expect(maxDepth).toBeGreaterThan(.025);
+  reduce = true; figure.update(.016);
+  for (let i = 0; i < position.count; i++) expect(Math.abs(position.getZ(i))).toBe(0);
+});
+
 it("does not jump walk phase or vertical hop when setPace() changes after t = 60s", () => {
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
   const owner = new THREE.Group(), figure = new SpriteFigure("player", new THREE.Texture());

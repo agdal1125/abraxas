@@ -10,6 +10,8 @@ test("movement hint follows the pointer type", () => {
   expect(moveHintKey()).toBe("moveTouch");
   vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
   expect(moveHintKey()).toBe("moveKeys");
+  vi.stubGlobal("window", { navigator: { maxTouchPoints: 5 }, matchMedia: () => ({ matches: false }) });
+  expect(moveHintKey()).toBe("moveTouch");
   vi.stubGlobal("window", {});
   expect(moveHintKey()).toBe("moveKeys");
 });

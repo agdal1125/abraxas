@@ -9,10 +9,10 @@ const matrix = new THREE.Matrix4();
 function paint(canvas: HTMLCanvasElement, bounce: THREE.Color): void {
   canvas.width = canvas.height = 64; const ctx = canvas.getContext("2d")!;
   const halo = ctx.createRadialGradient(32, 32, 10, 32, 32, 32), hex = bounce.getHexString(), rgb = [0, 2, 4].map(i => parseInt(hex.slice(i, i + 2), 16)).join(",");
-  halo.addColorStop(0, `rgba(${rgb},0)`); halo.addColorStop(.62, `rgba(${rgb},.22)`); halo.addColorStop(1, `rgba(${rgb},0)`);
+  halo.addColorStop(0, `rgba(${rgb},0)`); halo.addColorStop(.62, `rgba(${rgb},.10)`); halo.addColorStop(1, `rgba(${rgb},0)`);
   ctx.fillStyle = halo; ctx.fillRect(0, 0, 64, 64);
   // Radius 27 of 32 anchors the dark contact pool under feet across both pale star-sand paths and dark moss.
-  const pool = ctx.createRadialGradient(32, 32, 2, 32, 32, 27); pool.addColorStop(0, "rgba(22,16,42,.48)"); pool.addColorStop(.52, "rgba(22,16,42,.26)"); pool.addColorStop(1, "rgba(22,16,42,0)");
+  const pool = ctx.createRadialGradient(32, 32, 2, 32, 32, 27); pool.addColorStop(0, "rgba(22,16,42,.68)"); pool.addColorStop(.52, "rgba(22,16,42,.37)"); pool.addColorStop(1, "rgba(22,16,42,0)");
   ctx.fillStyle = pool; ctx.fillRect(0, 0, 64, 64);
 }
 
@@ -22,7 +22,7 @@ function paint(canvas: HTMLCanvasElement, bounce: THREE.Color): void {
  */
 export class BlobShadows {
   readonly mesh: THREE.InstancedMesh;
-  private owners: THREE.Object3D[] = [];
+  private owners: { owner: THREE.Object3D; local: THREE.Matrix4 }[] = [];
   private canvas = document.createElement("canvas");
   private painted = "";
 
@@ -50,21 +50,23 @@ export class BlobShadows {
     if (material?.map) material.map.needsUpdate = true;
   }
 
-  add(owner: THREE.Object3D): void {
+  add(owner: THREE.Object3D, size = 1): void {
     if (this.owners.length === this.mesh.instanceMatrix.count) {
       const parent = this.mesh.parent!, grown = this.build(this.owners.length * 2);
       parent.remove(this.mesh); this.mesh.dispose(); parent.add(grown);
       (this as { mesh: THREE.InstancedMesh }).mesh = grown;
     }
-    this.owners.push(owner); this.mesh.count = this.owners.length;
+    const local = size === 1 ? LOCAL : LOCAL.clone().scale(new THREE.Vector3(size, size, 1));
+    this.owners.push({ owner, local }); this.mesh.count = this.owners.length;
   }
 
-  /** Call after the owners' world matrices are current for this frame. */
+  /** Movement is applied before the renderer refreshes world matrices. */
   update(): void {
-    this.owners.forEach((owner, i) => {
+    this.owners.forEach(({ owner, local }, i) => {
       let shown = true;
       for (let node: THREE.Object3D | null = owner; node && shown; node = node.parent) shown = node.visible;
-      this.mesh.setMatrixAt(i, shown ? matrix.multiplyMatrices(owner.matrixWorld, LOCAL) : HIDDEN);
+      if (shown) owner.updateWorldMatrix(true, false);
+      this.mesh.setMatrixAt(i, shown ? matrix.multiplyMatrices(owner.matrixWorld, local) : HIDDEN);
     });
     this.mesh.instanceMatrix.needsUpdate = true;
   }

@@ -5,6 +5,15 @@ import * as THREE from "three";
 vi.stubGlobal("document", { createElement: () => ({ getContext: () => ({ createRadialGradient: () => ({ addColorStop() {} }), fillRect() {} }) }) });
 const { BlobShadows } = await import("./blob-shadows");
 
+it("anchors the small contact shadow on the current step, even before a render", () => {
+  const scene = new THREE.Scene(), blobs = new BlobShadows(scene), dog = new THREE.Group();
+  scene.add(dog); blobs.add(dog, .64);
+  dog.position.set(2, .1, -1); blobs.update();
+  const at = new THREE.Matrix4(); blobs.mesh.getMatrixAt(0, at);
+  expect(new THREE.Vector3().setFromMatrixPosition(at).distanceTo(new THREE.Vector3(2, .112, -1))).toBeLessThan(1e-6);
+  expect(at.determinant()).toBeCloseTo(.64 ** 2);
+});
+
 it("draws one disc per owner where its own child mesh used to be, and hides it with any hidden ancestor", () => {
   const scene = new THREE.Scene(), blobs = new BlobShadows(scene, 2), owners = [0, 1, 2].map(i => { const g = new THREE.Group(); g.position.set(i, 0, i * 2); g.rotation.y = i; scene.add(g); blobs.add(g); return g; });
   owners[1]!.visible = false; scene.updateMatrixWorld(true); blobs.update();

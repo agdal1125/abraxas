@@ -139,9 +139,9 @@ const FALLBACK_PATH_TEX = (() => {
   return tex;
 })();
 
-const PATH_CENTER_LINEAR = new THREE.Color("#E6D9C8");
-const PATH_EDGE_LINEAR = new THREE.Color("#D6C8DC");
-const PATH_BASE_LINEAR = new THREE.Color("#DECFC8");
+const PATH_CENTER_LINEAR = new THREE.Color("#CEB8A6");
+const PATH_EDGE_LINEAR = new THREE.Color("#928491");
+const PATH_BASE_LINEAR = new THREE.Color("#AD9799");
 const MOSS_BASE_LINEAR = new THREE.Color("#557082");
 
 /**
@@ -185,8 +185,12 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
             float onTop = step(-.012, vFieldPos.y);
             vec2 pathUv = clamp((vFieldPos.xz - uPathOrigin) / uPathSize, 0., 1.);
             float pathD = texture2D(uPathField, pathUv).r * uPathRange;
-            // Feather ~0.09 world units across the path edge (halfWidth=0.45 -> 0.20*0.45 = 0.09u).
-            float pathMask = (1. - smoothstep(.84, 1.04, pathD)) * onTop;
+            vec2 soil = vFieldPos.xz;
+            float wear = sin(soil.x * 6. + 2. * sin(soil.y * 4.)) * sin(soil.y * 8. + soil.x * 3.);
+            vec2 silt = soil + .07 * sin(soil.yx * 9. + wear);
+            float grit = sin(dot(silt, vec2(39., -17.))) * sin(dot(silt, vec2(19., 51.)));
+            pathD += .105 * wear + .06 * grit;
+            float pathMask = (1. - smoothstep(.63, 1.24, pathD)) * onTop;
             {
               float grassy = smoothstep(1.08, 1.22, max(vColor.g, vColor.b) / max(vColor.r, .01)) * (1. - smoothstep(.38, .46, max(vColor.r, max(vColor.g, vColor.b)))) * onTop;
               // The field alone draws paths, door landings, and thinning ends; sand baked into the terrain vertices anywhere
@@ -216,7 +220,8 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
               vec2 fleckCell = floor(p * 6.);
               float fh = fract(sin(dot(fleckCell, vec2(41.3, 289.1))) * 43758.5453);
               vec2 fleckAt = vec2(fract(fh * 13.7), fract(fh * 29.3)) * .6 + .2;
-              float fleck = (1. - smoothstep(.12, .2, length(fract(p * 6.) - fleckAt))) * step(.55, fh) * patchKind.z;
+              float grain = length((fract(p * 6.) - fleckAt) * vec2(1., 1.4));
+              float fleck = (1. - smoothstep(.12, .2, grain)) * step(.55, fh) * patchKind.z;
               shifted = mix(shifted, accent * .85, fleck * .7);
               // Worn verge: the moss just past the sand is trodden darker, so the path edge reads as a step, not a line.
               float verge = smoothstep(1., 1.1, pathD) * (1. - smoothstep(1.25, 2.2, pathD));
@@ -226,7 +231,9 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
               float pathWave = sin(p.x * .42 + sin(p.y * .31) * 1.4) * cos(p.y * .37 - p.x * .19 + .8);
               vec3 pathCol = mix(uPathEdge, uPathCenter, 1. - smoothstep(.35, 1., pathD));
               pathCol = mix(pathCol, uPathBase, .2 * (.5 + .5 * sin(p.x * .35 - p.y * .29)));
-              pathCol *= 1. + pathWave * .035;
+              pathCol *= 1. + pathWave * .08 + wear * .09 + grit * .055;
+              float gravel = (1. - smoothstep(.09, .23, grain)) * step(.68, fh);
+              pathCol = mix(pathCol, mix(uPathEdge * .54, uPathCenter * 1.55, step(.82, fh)), gravel * (.22 + .74 * smoothstep(.2, .82, pathD)));
 
               diffuseColor.rgb = mix(groundRgb, pathCol, pathMask);
             }`)

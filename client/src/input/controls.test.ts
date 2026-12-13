@@ -17,7 +17,7 @@ function setup() {
   vi.stubGlobal("window", windowTarget);
   vi.stubGlobal("document", Object.assign(documentTarget, { createElement: () => new Element(), hidden: false }));
   vi.stubGlobal("HTMLElement", Element);
-  const village = { setMoveInput: vi.fn(), hitTargetAt: vi.fn(() => "target"), interactTarget: vi.fn(), interactNearby: vi.fn() };
+  const village = { setMoveInput: vi.fn(), walkToGround: vi.fn(), hitTargetAt: vi.fn((): string | null => "target"), interactTarget: vi.fn(), interactNearby: vi.fn() };
   const controls = new Controls(app as unknown as HTMLElement, village);
   controls.setActive(true, "ko");
   const pointer = (type: string, x: number, y: number, time: number, id = 1) => { const event = Object.assign(new Event(type, { cancelable: true }), { pointerId: id, pointerType: "touch", button: 0, clientX: x, clientY: y }); Object.defineProperty(event, "timeStamp", { value: time }); app.dispatchEvent(event); };
@@ -38,6 +38,15 @@ it("takes focus off a HUD button when the player taps the world", () => {
   Object.assign(documentTarget, { activeElement: button });
   pointer("pointerdown", 700, 200, 0);
   expect(button.blur).toHaveBeenCalledOnce();
+});
+
+it("walks to empty ground inside the pad on tap but not drag", () => {
+  const { pointer, village } = setup();
+  village.hitTargetAt.mockReturnValue(null);
+  pointer("pointerdown", 100, 300, 0); pointer("pointerup", 102, 300, 60);
+  pointer("pointerdown", 100, 300, 100); pointer("pointermove", 142, 300, 130); pointer("pointerup", 100, 300, 160);
+  expect(village.walkToGround).toHaveBeenCalledExactlyOnceWith(102, 300);
+  expect(village.interactTarget).not.toHaveBeenCalled();
 });
 
 it("interacts on a short tap but not a drag or a long press", () => {

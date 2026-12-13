@@ -1,4 +1,5 @@
 import { expect, test, vi } from "vitest";
+import { readFileSync } from "node:fs";
 import { Game } from "./game";
 import { configurePlayTransport } from "../net/plays";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
@@ -21,6 +22,42 @@ test.each(["pending", "failed"])("dialogue continues when font loading is %s", a
     expect(panel.mock.calls[0]![0]).toContain("살펴뒀어");
     expect(load).toHaveBeenCalledWith("400 17px 'Pretendard Variable'", ink);
   } finally { vi.unstubAllGlobals(); }
+});
+
+test.each(["ko", "en"])("the %s puppy and departure cues stay in sync with the script", async lang => {
+  const script = readFileSync(new URL(`../../../content/ink/${lang}/prologue.ink`, import.meta.url), "utf8");
+  const ink = new Compiler(script).Compile().ToJson()!;
+  vi.stubGlobal("fetch", async () => new Response(ink));
+  const events: string[] = [];
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang }, token: 0, village: { walkOpening: (stop: string) => events.push(stop) },
+    panel: (line: string, buttons: [string, () => void][]) => { events.push(line); buttons[0]![1](); },
+  });
+  try {
+    await game.narrative("prologue", "demi_follow");
+    await game.narrative("prologue", "postman_named");
+    expect(events[events.indexOf("wisp") + 1]).toMatch(/강아지|puppy/);
+    expect(events[events.indexOf("fork") + 1]).toMatch(/성좌의 밤|Night of Constellations/);
+  } finally { vi.unstubAllGlobals(); }
+});
+
+test("resuming the opening restores the first unanswered stop and walks onward before each prompt", async () => {
+  const events: string[] = [];
+  const game = Object.assign(Object.create(Game.prototype), {
+    resumed: true, state: { segment: "prologue", log: [{ id: "prologue_01", pick: "a" }] },
+    display: () => ({ name: "" }), overlay: { replaceChildren: vi.fn() }, finish: vi.fn(),
+    village: {
+      setStoryScene: vi.fn(), setDemiMode: (mode: string) => events.push(mode),
+      walkOpening: async (stop: string, snap: boolean) => events.push(snap ? "restore " + stop : stop),
+    },
+    narrative: async (_file: string, knot: string, choice: boolean) => {
+      events.push(knot);
+      if (choice) game.state.log.push({ id: knot, pick: "b" });
+    },
+  });
+  await game.opening();
+  expect(events).toEqual(["sit", "restore fork", "sit", "prologue_02", "slate", "sit", "prologue_03", "follow", "prologue_outro"]);
+  expect(game.finish).toHaveBeenCalledOnce();
 });
 
 test("interlude resumes at each unanswered knot with Demi seated", async () => {

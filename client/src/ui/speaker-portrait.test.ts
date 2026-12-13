@@ -11,8 +11,8 @@ describe("speaker portraits", () => {
       expect([ui.questNpc.s1j2, ui.questNpc.v1j2, ui.questNpc.t1p2, ui.questNpc.s2j2].map(name => portraitFor(name, ui))).toEqual(["garland", "hearth", "archive", "anvil"]);
       expect([ui.names.postman, ui.names.demi, ui.names.dogUnknown, ui.names.shoreSprite, ui.names.littleSprite].map(name => portraitFor(name, ui))).toEqual(["wisp", "demi", "demi", "shore", "little-a"]);
     });
-    it(`leaves the ${lang} player and unknown names without a portrait`, () => {
-      expect(portraitFor(ui.names.player, ui)).toBeNull();
+    it(`recognizes the ${lang} player and leaves unknown names without a portrait`, () => {
+      expect(portraitFor(ui.names.player, ui)).toBe("player");
       expect(portraitFor("Abraxas", ui)).toBeNull();
       expect(portraitFor("toString", ui)).toBeNull();
     });
@@ -27,6 +27,7 @@ describe("speaker portraits", () => {
     expect(still.querySelector("img")?.alt).toBe("");
     expect(still.querySelector("img")?.src).toContain("assets/abraxas/portraits/sola.webp");
     expect(still.classList.contains("is-new")).toBe(false);
+    expect(portraitElement("player", false).querySelector("img")?.src).toContain("sprites/player.webp");
     expect(fresh.classList.contains("is-new")).toBe(true);
     expect(new Set(PORTRAIT_FILES).size).toBe(PORTRAIT_FILES.length);
   });
@@ -71,7 +72,7 @@ describe("portraits beside measured choices", () => {
         const speaker = portraitFor(line.match(/^([^:]+):/)?.[1]?.trim() ?? "", ui);
         const shown = measuredPortrait(speaker, npcOf(id));
         if (npcOf(id) === null) expect(shown, id).toBeNull();
-        if (speaker && !shown) hidden.push(id);
+        if (speaker && speaker !== "player" && !shown) hidden.push(id);
       }
       expect(hidden.sort()).toEqual(["festival_02", "festival_03", "festival_04"]);
     });
