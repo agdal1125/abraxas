@@ -192,7 +192,25 @@ test("festival skips a companion command already confirmed by the server", async
   expect(events).toContain("festival_companion_echo");
 });
 
+test("the invitation stays beside all four companions, including after switching languages", async () => {
+  const { game, panel, card, language } = switchableDialogue("festival");
+  game.overlay = { querySelectorAll: () => [] };
+  game.command = vi.fn((_command: unknown, after: () => void) => after());
+  const result = game.companion();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  expect(card()[0]).toContain("성좌의 밤");
+  expect(card()[0]).toContain("마당 둘레");
+  language("en");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(2));
+  expect(card()[0]).toContain("Choose a guardian");
+  expect(card()[1].map((entry: string[]) => entry[2])).toEqual(["companion-lumi", "companion-moka", "companion-echo", "companion-or"]);
+  card()[1][3][1]();
+  await expect(result).resolves.toBe("or");
+  expect(game.command).toHaveBeenCalledOnce();
+});
+
 test("a double click sends the festival companion command once", async () => {
+  switchableDialogue("festival");
   const nodes: { textContent: string; dataset: Record<string, string>; listeners: Record<string, () => void> }[] = [];
   const element = () => { const node = { textContent: "", className: "", dataset: {} as Record<string, string>, listeners: {} as Record<string, () => void>, style: {}, classList: { add: vi.fn() }, append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; }, querySelectorAll: () => nodes.filter(value => value.dataset.itemId?.startsWith("companion-")) }; nodes.push(node); return node; };
   vi.stubGlobal("document", { createElement: element });
@@ -200,6 +218,7 @@ test("a double click sends the festival companion command once", async () => {
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, snapshot: {}, token: 0, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() }, updateHud: vi.fn(), command });
   try {
     const result = game.companion();
+    await vi.waitFor(() => expect(nodes.some(node => node.dataset.action === "companion-lumi")).toBe(true));
     const button = nodes.find(node => node.dataset.action === "companion-lumi")!;
     button.listeners.click!(); button.listeners.click!();
     await expect(result).resolves.toBe("lumi");

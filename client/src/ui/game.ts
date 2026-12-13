@@ -696,21 +696,22 @@ export class Game {
   private companion(): Promise<NonNullable<Save["festivalCompanion"]>> {
     return new Promise(resolve => {
       const npcs = ["lumi", "moka", "echo", "or"] as const;
-      const show = () => {
-        this.reloadDialogue = show;
-        this.panel("", npcs.map(npc => [this.ui.festival.companion[npc], () => {
+      void this.loadKnot("festival", "festival_companion_intro", story => {
+        // Keep the invitation on screen while all four options are visible.
+        const lines: string[] = [];
+        while (story.canContinue) lines.push((story.Continue() ?? "").trim());
+        this.panel(lines.filter(Boolean).join(" "), npcs.map(npc => [this.ui.festival.companion[npc], () => {
           this.reloadDialogue = null;
           if (this.snapshot) void this.command({ kind: "festival_companion", npcId: npc }, () => resolve(npc));
           else {
             const next = { ...this.state, festivalCompanion: npc };
             try { localStorage.setItem(storageKey, JSON.stringify(next)); }
-            catch { const status = translations(this.state.lang).moka.status; this.panel(status.retry, [[status.reconnect, show]]); return; }
+            catch { const status = translations(this.state.lang).moka.status; this.panel(status.retry, [[status.reconnect, () => void this.companion().then(resolve)]]); return; }
             this.state = next; this.localSave = next; resolve(npc);
           }
         }, `companion-${npc}`]));
         this.overlay.querySelectorAll<HTMLElement>("[data-item-id^='companion-']").forEach(button => { button.dataset.action = button.dataset.itemId; delete button.dataset.itemId; });
-      };
-      show();
+      });
     });
   }
   private async lateScene(): Promise<void> {
@@ -725,7 +726,6 @@ export class Game {
       await this.question(segment, item.id, item.id);
     }
     if (segment === "festival") {
-      await this.narrative(segment, "festival_companion_intro");
       const npc = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion ?? await this.companion();
       await this.narrative(segment, `festival_companion_${npc}`);
     }
