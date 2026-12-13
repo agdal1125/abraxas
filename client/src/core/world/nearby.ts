@@ -2,6 +2,11 @@ import type { Collider, Vec2 } from './types';
 
 export const INTERACTION_RANGE = 0.85;
 
+/** The optional shelf stays interactive. It only becomes a destination once something is left there. */
+export function destinations(ids: string[]): string[] {
+  return ids.length > 1 ? ids.filter(id => !id.endsWith('-rest')) : ids;
+}
+
 type Target = { id: string; x: number; z: number; colliders?: Collider[] };
 
 /** Distance from a position to a target: to the nearest collision edge when the target has colliders, otherwise to its center. */

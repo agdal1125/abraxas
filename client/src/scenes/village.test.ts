@@ -210,6 +210,43 @@ it("projects targets into canvas CSS coordinates and detects off-screen targets"
   expect(village.targetScreenPos("missing")).toBeNull();
 });
 
+it("lets a fingertip choose the errand above a flower bed without changing what the bed does", () => {
+  const id = "lumi-card-traditional", flower = "prop-118", rest = "lumi-rest";
+  const card = new THREE.Mesh(new THREE.BoxGeometry(.25, .06, .18)); card.position.y = .03;
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(.52, .18, .25)); bed.position.y = .18;
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.set(0, 0, 5); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const v = Object.assign(Object.create(Village.prototype), {
+    scene: new THREE.Scene(), camera, enabled: true, ready: true, actors: new Map(), choicesTop: null,
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400 }) } },
+    props: new Map([id, flower, rest].map(key => [key, { id: key, x: 0, z: 0 }])),
+    propObjects: new Map<string, THREE.Object3D>([[id, card], [flower, bed], [rest, new THREE.Group()]]),
+    label: () => new THREE.Sprite(), colliders: [], colliderOwners: [], demiMode: "hidden",
+    lumiView: { phase: "card", activeTargetIds: [id, rest] }, residentProps: { lumi: {} }, onNearbyChange: () => {},
+  });
+  v.setAvailable([id, rest]);
+  v.placeMarkers(.005, 0);
+  expect(v.propMarker.sprite.parent).toBe(v.scene);
+  expect(v.propMarker.sprite.visible).toBe(true);
+  expect(v.propMarker.id).toBe(id);
+  expect(v.propMarker.sprite.scale.x).toBeCloseTo(.12);
+  const point = v.propMarker.sprite.position.clone().project(camera);
+  const x = 10 + (point.x + 1) * 400, y = 20 + (1 - point.y) * 200;
+  expect(v.hitTargetAt(x, y)).toBe(id);
+  expect(v.hitTargetAt(x + 20, y)).toBe(id);
+  expect(v.hitTargetAt(x + 43, y)).toBe(flower);
+  v.setEnabled(false);
+  expect(v.propMarker.sprite.visible).toBe(false);
+  expect(v.hitTargetAt(x, y)).toBeNull();
+  v.setEnabled(true);
+  v.setAvailable([]);
+  expect(v.propMarker.sprite.visible).toBe(false);
+  expect(v.hitTargetAt(x, y)).toBe(flower);
+  v.lumiView.activeTargetIds = [rest]; v.setAvailable([rest]);
+  expect(v.propMarker.id).toBe(rest);
+  expect(v.scene.children).toHaveLength(1);
+});
+
 it("hides the current speaker marker during dialogue and restores available markers afterward", () => {
   const village = Object.create(Village.prototype) as any;
   const first = { object: new THREE.Group(), marker: new THREE.Sprite() };

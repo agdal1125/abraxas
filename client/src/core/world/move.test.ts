@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { step, walkable } from './move';
-import { nearest } from './nearby';
+import { destinations, nearest } from './nearby';
 import type { Bounds, Collider, Vec2 } from './types';
 
 const rect = (x1: number, z1: number, x2: number, z2: number): Vec2[] => [
@@ -57,6 +57,13 @@ describe('world movement', () => {
     expect(crossed.x).toBeGreaterThan(1.5);
     const extending: Bounds = { ...area, bridges: [{ points: rect(-6, -0.5, 6, 0.5) }] };
     expect(walk({ x: 4, z: 0 }, { x: 1, z: 0 }, 30, [], extending).x).toBeLessThanOrEqual(4.820001);
+  });
+
+  it('points to the errand rather than an optional shelf, then back to the shelf for pickup', () => {
+    expect(destinations(['A', 'D'])).toEqual(['A', 'D']);
+    expect(destinations(['moka-workshop-dropoff', 'moka-rest'])).toEqual(['moka-workshop-dropoff']);
+    expect(destinations(['echo-rest'])).toEqual(['echo-rest']);
+    expect(destinations([])).toEqual([]);
   });
 
   it('chooses the nearest target with deterministic ties and hysteresis', () => {

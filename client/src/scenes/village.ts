@@ -5,7 +5,7 @@ import { step, walkable } from "../core/world/move";
 import { approachActor, findPath, findPathVia, followPath } from "../core/world/autowalk";
 import { arrivalPace, paceToward, pathLength, smoothDamp } from "./motion";
 import { DEMI_FOLLOW, DEMI_RESTED, pickDemiSpot, stepDemiPlay, tapDemi, type DemiPlay, type DemiSpot } from "../core/world/demi-play";
-import { nearest, targetDistance } from "../core/world/nearby";
+import { destinations, nearest, targetDistance } from "../core/world/nearby";
 import type { Bounds, Collider, Vec2 } from "../core/world/types";
 import { translations } from "../content";
 import { DreamEffects } from "./dream-effects";
@@ -131,6 +131,7 @@ export class Village {
   /** Open choices put the sound in measurement quiet (see sfx.ts), whatever closes them. */
   private set choicesTop(value: number | null) { this.choicesTopValue = value; setMeasureQuiet(value !== null); }
   private available = new Set<string>();
+  private propMarker?: { sprite: THREE.Sprite; id: string; top: number };
   private mokaView: MokaView | null = null;
   private guideFlight?: number;
   private mokaProps?: MokaProps;
@@ -734,7 +735,35 @@ export class Village {
     const { x, z } = this.player.position;
     return { player: { x, z }, targets: ids.flatMap(id => { const target = this.target(id); return target ? [{ x: target.x, z: target.z }] : []; }) };
   }
-  setAvailable(ids: string[]): void { this.available = new Set(ids); for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (id !== "v1j2" || this.guideFlight === undefined) && (this.enabled || id !== this.speaker); }
+  setAvailable(ids: string[]): void {
+    this.available = new Set(ids);
+    for (const [id, actor] of this.actors)
+      actor.marker.visible = this.available.has(id) && (id !== "v1j2" || this.guideFlight === undefined) && (this.enabled || id !== this.speaker);
+
+    // A confirmed errand has one destination, even while carrying an object.
+    // Keep its marker outside the GLB so it never changes the object's bounds.
+    if (this.propMarker) this.propMarker.sprite.visible = false;
+    if (!this.enabled || this.talking) return;
+    const id = destinations(ids).find(key => !this.actors.has(key) && this.props.has(key) && this.activeTargets(key));
+    const object = id && this.propObjects.get(id);
+    if (!id || !object || !object.visible) return;
+    if (!this.propMarker) {
+      const sprite = this.label();
+      sprite.material = sprite.material.clone();
+      sprite.material.depthTest = sprite.material.depthWrite = false;
+      sprite.renderOrder = 11;
+      this.scene.add(sprite);
+      this.propMarker = { sprite, id, top: 0 };
+    }
+    const marker = this.propMarker;
+    // The extra tiers and the resting basket are siblings of their counter.
+    const tiers = id === "moka-display" && this.mokaView?.display === "high";
+    const basket = id === "moka-rest" && this.mokaView?.basket === "moka-rest";
+    marker.id = id;
+    marker.top = Math.max(0, new THREE.Box3().setFromObject(object).max.y, tiers || basket ? .92 : 0);
+    marker.sprite.position.copy(object.position);
+    marker.sprite.visible = true;
+  }
   /** The warm little bird stays at the workshop through the acknowledgement.
    * A restored reservation starts directly at the hearth, with no replayed flight. */
   private receivingBasket(): boolean {
@@ -799,7 +828,7 @@ export class Village {
         }
         this.mokaProps = props;
         for (const [id, object] of props.objects) this.propObjects.set(id, object);
-        this.setMokaView(this.mokaView);
+        this.setMokaView(this.mokaView); this.setAvailable([...this.available]);
       }).catch(error => {
         console.error("Moka assets failed to load", error);
         for (const key of this.models.keys()) if (key.startsWith("prop-moka-")) this.models.delete(key);
@@ -1131,6 +1160,14 @@ export class Village {
     for (const id of [...this.actors.keys(), ...this.props.keys(), DEMI_ID]) {
       const target = this.target(id); if (!target || ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id))) continue;
       const actor = this.actors.get(id), object = actor?.character?.object ?? this.propObjects.get(id) ?? (id === DEMI_ID ? this.demi.object : undefined);
+      // The visible seal is another fingertip-sized target. Never stretch the
+      // prop's hit box across the space between its silhouette and the seal.
+      const marker = actor?.marker ?? (this.propMarker?.id === id ? this.propMarker.sprite : undefined);
+      if (marker?.visible && this.available.has(id)) {
+        const point = marker.getWorldPosition(new THREE.Vector3()).project(this.camera);
+        const distance = Math.hypot(clientX - rect.left - (point.x + 1) * rect.width / 2, clientY - rect.top - (1 - point.y) * rect.height / 2);
+        if (distance <= 24) candidates.push({ id, distance, available: true });
+      }
       const box = object ? new THREE.Box3().setFromObject(object) : new THREE.Box3();
       if (box.isEmpty()) box.set(new THREE.Vector3(target.x, 0, target.z), new THREE.Vector3(target.x, .6, target.z));
       let left = Infinity, right = -Infinity, top = Infinity, bottom = -Infinity;
@@ -1353,15 +1390,23 @@ export class Village {
     const pixel = 2 * this.cameraHalfHeight / this.renderer.domElement.clientHeight;
     // Every marker floats on the same slow beat (design system: progress marker drifts up and down); still under reduced motion.
     const bob = reducedMotion?.matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
+    this.placeMarkers(pixel, bob);
+    // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
+    this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
+  }
+  private placeMarkers(pixel: number, bob: number): void {
+    const size = MARKER_SIZE_PX * pixel, lift = (8 + bob + MARKER_SIZE_PX / 2) * pixel / VIEW_UP.y;
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
       // Height follows the painted silhouette, independent of the yaw of its invisible shadow twin.
       const height = actor.character?.figure.standingHeight ?? .6;
-      actor.marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
-      actor.marker.position.set(0, height + (8 + bob + MARKER_SIZE_PX / 2) * pixel / VIEW_UP.y, 0);
+      actor.marker.scale.set(size, size, 1);
+      actor.marker.position.set(0, height + lift, 0);
     }
-    // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
-    this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
+    if (this.propMarker?.sprite.visible) {
+      this.propMarker.sprite.scale.set(size, size, 1);
+      this.propMarker.sprite.position.y = this.propMarker.top + lift;
+    }
   }
   /** Moves to a lower quality step chosen by the frame-time governor. */
   private applyQuality(step: number): void {
