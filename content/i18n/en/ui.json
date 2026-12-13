@@ -169,7 +169,29 @@
     "share": { "text": "In Abraxas my universe was “{type}”. What shape is yours?", "copyLink": "Copy link", "copied": "Link copied", "manual": "Copy this link", "save": "Save image" },
     "values": "What you held on to",
     "valueNames": { "자율": "Independence", "자극": "Excitement", "즐거움": "Enjoyment", "성취": "Achievement", "영향력": "Influence", "안전": "Security", "조화": "Harmony", "전통": "Tradition", "박애": "Caring", "보편": "Fairness" },
-    "moments": { "open": "The moments behind this", "title": "The moments you chose", "boundary": "Both sides showed, so this choice at the Gate decided it.", "back": "Back" },
+    "moments": { "open": "Your choices", "title": "The moments you chose", "boundary": "Both sides showed, so this choice at the Gate decided it.", "back": "Back" },
+    "experiment": {
+      "open": "Experiment",
+      "title": "A small experiment for today",
+      "ideas": {
+        "OHVG": "When you make plans with a friend, suggest something new you’ve wanted to try together.",
+        "OHVC": "When you share a new song with a friend, mention the part that made you think of them.",
+        "OHKG": "When you finish a task together, thank someone for a specific way they helped.",
+        "OHKC": "When you catch up with someone, bring up a moment that made you both laugh.",
+        "OLVG": "When you’re trading ideas, suggest a quick way to test one of them.",
+        "OLVC": "When you arrange to meet somewhere new, pick a sign you can both spot.",
+        "OLKG": "When you split up a task, agree on where to mark what each of you has finished.",
+        "OLKC": "When you set a time to meet, agree on how to get in touch if either of you runs late.",
+        "IHVG": "When you listen to music on your own, start a playlist with a song that fits your mood.",
+        "IHVC": "When you turn out the light, give a title to a moment from today that stayed with you.",
+        "IHKG": "When you review today’s list, draw a star beside something you’d like to keep doing tomorrow.",
+        "IHKC": "When you sip a warm drink, recall a few words that put you at ease today.",
+        "ILVG": "When you look something up, jot down your best guess before you read the answer.",
+        "ILVC": "When you browse your photos, find a detail shared by two pictures taken on different days.",
+        "ILKG": "When you pause a task, jot down the first thing you can do when you come back.",
+        "ILKC": "When you get ready for tomorrow, give one thing you often look for a regular spot."
+      }
+    },
     "change": {
       "deepened": "{name} today: “{from}” grew even deeper.",
       "steady": "{name} today: still “{from}.”",
