@@ -27,6 +27,23 @@ it("gives every confirmed choice one equal star without exposing the actual word
   });
 });
 
+it("keeps each of the 42 stars distinct on the flat map for either choice at either end", () => {
+  const layouts = ["a", "b"].map(pick => constellation(log.map(({ id }) => ({ id, pick })), data)!.stars);
+  // A node depends only on its own pick. Testing the four endpoint combinations
+  // per pair covers mixed answers too, for any rotation of a guardian's petal.
+  let closest = Infinity;
+  for (const first of layouts) {
+    for (const second of layouts) {
+      first.forEach((p, i) => {
+        for (const q of second.slice(0, i)) closest = Math.min(closest, Math.hypot(p.x - q.x, p.y - q.y));
+      });
+    }
+  }
+  // The reader projects one sky unit to 39% of the disc. Lit stars are 8% wide.
+  expect(closest * 39).toBeGreaterThan(9);
+  expect(Math.max(...layouts.flat().map(({ x, y }) => Math.hypot(x, y))) * 39).toBeLessThan(45);
+});
+
 it("arranges the petals in the order in which the guardians were visited", () => {
   const order = ["or", "lumi", "moka", "echo"];
   const reordered = [...log].sort((a, b) => order.indexOf(a.id.split("_")[0]!) - order.indexOf(b.id.split("_")[0]!));

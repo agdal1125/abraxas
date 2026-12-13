@@ -349,6 +349,41 @@ try {
     }
     throw new Error(`Action unavailable: ${name}`);
   }
+  // The browser can redirect a fingertip just below a star to the button
+  // under the chart. DOM click() and elementFromPoint() miss that adjustment.
+  async function tapMemoryStars(expected) {
+    const resize = (width, height) => send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
+    const dialog = "document.querySelector('dialog.memory-sky[open]')";
+    try {
+      await resize(568, 320);
+      await evaluate(dialog + ".style.setProperty('--body-size', '20px')");
+      await frames();
+      for (let index = 0; index < expected.length; index++) {
+        await press("result-moments-view");
+        await frames();
+        const point = await evaluate(`(() => {
+          const b = ${dialog}.querySelectorAll('.memory-jewel')[${index}].getBoundingClientRect();
+          return { x: b.left + b.width / 2, y: b.top + b.height / 2 + 5 };
+        })()`);
+        await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [point] });
+        await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+        await frames();
+        const matched = await evaluate(`(() => {
+          const root = ${dialog};
+          const stars = [...root.querySelectorAll('.memory-jewel')];
+          const quote = root.querySelector('.memory-scenes:not(.memory-preview) blockquote');
+          return stars[${index}].classList.contains('is-lit') && !root.querySelector('.memory-visit')
+            && quote?.textContent.slice(1, -1) === ${JSON.stringify(expected[index])};
+        })()`);
+        if (!matched) throw new Error("Memory touch missed star " + (index + 1));
+      }
+      return expected.length;
+    } finally {
+      await evaluate(dialog + "?.style.removeProperty('--body-size')");
+      await resize(844, 390);
+      await frames();
+    }
+  }
   // Read each phrase from the live dialog and compare it with the server journey,
   // including the archive. Record counts only; keep the player's text out of logs.
   async function readMemories(journey, name) {
@@ -383,6 +418,7 @@ try {
       return { pairs, scenes, stars: root.querySelectorAll('.memory-jewel').length };
     })()`);
     if (!check || check.stars !== expected.length || check.scenes !== expected.length) throw new Error("Mirror did not preserve the journey: " + name);
+    if (pointerInput(scenario) === "touch") check.taps = await tapMemoryStars(expected);
     await press("result-moments-back");
     await frames();
     if (await evaluate("!!document.querySelector('.memory-sky')")) throw new Error("Moment dialog did not close");

@@ -19,7 +19,10 @@ export function constellation(log: Input["log"], data: Data): Sky | null {
   if (log.length !== entries.length || new Set(log.map(row => row.id)).size !== entries.length) return null;
   const strands: number[][] = Array.from({ length: 6 }, () => []);
   const visits: string[] = [], stars: Star[] = [], edges: Sky["edges"] = [];
-  const petal = [[-.29, .33], [-.36, .58], [-.16, .86], [.11, .91], [.34, .65], [.26, .39]] as const;
+  // Three anchors on each side of a petal, from its foot to its tip.
+  // Each tuple is [angle, radius, angular bend, radial bend]. Tangential
+  // and radial motion are coupled so that neighboring stars never coincide.
+  const petal = [[.38, .45, .11, -.015], [.55, .71, .07, .04], [.215, .8, .055, .05]] as const;
   for (const [i, row] of log.entries()) {
     const item = entries.find(candidate => candidate.id === row.id);
     if (!item || !Object.hasOwn(item.picks, row.pick)) return null;
@@ -32,14 +35,16 @@ export function constellation(log: Input["log"], data: Data): Sky | null {
     let angle: number, radius: number;
     if (strand < 4) {
       if (!visits.includes(item.npc!)) visits.push(item.npc!);
-      const anchor = petal[n];
+      const side = n < 3 ? -1 : 1;
+      const anchor = petal[side < 0 ? n : 5 - n];
       if (!anchor) return null;
-      angle = visits.indexOf(item.npc!) * Math.PI / 2 + anchor[0] + .096 * bend;
-      radius = anchor[1] + .056 * bend * Math.sin(i * 1.8);
+      const [arc, distance, twist, lift] = anchor;
+      angle = visits.indexOf(item.npc!) * Math.PI / 2 + side * arc + twist * bend;
+      radius = distance + side * lift * bend;
     } else if (strand === 4) {
-      angle = n * Math.PI / 2 + bend * .22; radius = .155 + .028 * bend;
+      angle = n * Math.PI / 2 + bend * .18; radius = .21;
     } else {
-      angle = turn * (n + .18 * bend) / 14; radius = 1.085 + .064 * bend;
+      angle = turn * (n + .19 * bend) / 14; radius = 1.118 + .031 * bend;
     }
     angle += .27;
     stars.push({ x: Math.sin(angle) * radius, y: Math.cos(angle) * radius, z: .16 * Math.cos(angle * 3) + bend * .084, strand });

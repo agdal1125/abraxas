@@ -150,6 +150,9 @@
 .memory-sky .memory-caption { display: none; }
 .overlay.result .memory-sky h2 { margin: 0; }
 @media (max-height: 380px) {
+  /* When the hint is hidden, touch adjustment can otherwise redirect the
+     lowest star to the view button below it, even for taps inside the plot. */
+  .memory-window { margin-block-end: 6px; }
   .memory-sky-art.has-pair .memory-sky-name, .memory-sky-art.has-pair p { display: none; }
   .memory-sky-art.has-pair .memory-caption {
     display: block; margin-inline: 3px; font-weight: 650;
