@@ -2,6 +2,7 @@
 
 | 파일 | 씬 | 프롬프트 | 승인일 |
 | --- | --- | --- | --- |
+| [네 신수의 공예판](../../client/src/ui/minigame-art.ts) | 별꽃줄과 달잎, 화덕, 기록석, 행성 태엽 | 판 양쪽에 구역 실루엣을 그리고 네 음을 다른 모양으로 새겼다. 화덕의 불씨는 바늘을 따라 밝아지고 두 기록석은 앞뒤로 엇갈린다. 톱니에는 회전 방향을 읽을 수 있게 상아색 눈금을 붙였다. 생성 도구 없이 코드로 그린 SVG다. | 2026-12-14 작업본, 사람 확인 대기 |
 | [알림·목표용 석판](../../client/src/ui/slate/) 5장 | 조각 안내와 방향, 목표, 오른쪽 위의 세 버튼 | 원래 CSS를 3배 해상도에서 글자 없이 그려 무손실 WebP에 담았다. 밤색과 진주색 판은 240×52px, 작은 판은 142×30px, 버튼은 48×48px, 별자리 선은 200×5px를 기준으로 삼았다. | 2026-12-14 작업본, 사람 확인 대기 |
 | [별알 SVG](../../client/public/icons/star-egg.svg)와 `icons/icon-{180,192,512}.png` | 주인공이 스스로에게 던지는 질문, 브라우저 탭과 홈 화면 | 진주층과 껍질 안 별을 직접 벡터로 그렸다. Chrome에서 1536px 캔버스로 렌더링하고 고품질 보간으로 축소한 다음 FFmpeg로 RGB 픽셀을 유지하며 PNG를 압축했다. 화면 안 초상화는 192px 버전을 쓰고 브라우저 탭은 SVG를 쓴다. | 2026-12-14 작업본, 사람 확인 대기 |
 | `client/public/assets/abraxas/environment/{log,bread-crate,barrel,book-stack,tool-rack,bench,fence,streetlight,mushroom,well,signboard,smithy}.glb` | 성소 필드 전역(타이틀 배경 포함): 별광석 받침, 별모래 접시, 수정 화분, 기록석 돌무더기, 태엽 아치, 초승달 좌대, 성좌 줄, 성좌 등롱, 수정 새싹, 빛샘 제단, 별자리 비석, 시간의 모루 | 생성 모델 없음. `assets/source/environment/build_environment.py` 부분 빌드(2026-12-05). 전후 화면 `docs/reviews/2026-12-05-astral-props/` | 사람 확인 대기 (`art/astral-props`) |

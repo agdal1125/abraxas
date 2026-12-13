@@ -19,11 +19,17 @@
    Pieces stay drawings on pale slate, so the tray only frames them and adds no height. */
 .minigame-stage {
   --cut: 8px;
+  position: relative; isolation: isolate;
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 10px;
   background: linear-gradient(180deg, #ECE7F7, #E3DCF2);
   box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px rgb(158 143 199 / .55);
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
 }
+.tray-horizon { position: absolute; inset: 0; z-index: -1; pointer-events: none; display: flex; justify-content: space-between; opacity: .7; }
+.tray-horizon svg { max-width: clamp(0px, (100% - 322px) / 2, 128px); }
+.minigame-oven .tray-horizon svg { max-width: clamp(0px, (100% - 484px) / 2, 90px); }
+.tray-horizon svg:last-child { transform: scaleX(-1); }
+.minigame-note { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; white-space: nowrap; }
 .minigame-footer { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
 /* Play pieces are drawn shapes, not slate buttons. They sit on the pale slate, so their focus ring is teal ink. */
 .minigame-stage button { clip-path: none; background: none; box-shadow: none; padding: 0; min-width: 48px; min-height: 48px; }
@@ -38,15 +44,20 @@
 .pennant::after { content: ""; position: absolute; inset: 5px; background: #ECE7F7; clip-path: inherit; }
 .pennant[class*="ribbon-"] { opacity: 1; transform: scale(1.15); }
 .pennant[class*="ribbon-"]::after { background: rgb(255 246 214 / .85); }
+.pennant.listening { background: var(--astral); opacity: 1; transform: scale(1.15); }
+.pennant.listening::after { background: white; inset: 4px; }
 .garland.shake { animation: shake 300ms; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .ribbon-row { display: flex; gap: 12px; justify-content: center; }
-.ribbon { --tone: #f4a7b9; --shade: #d9768f; width: 68px; height: 68px; transition: transform 140ms, filter 140ms; }
-.ribbon .light { fill: var(--tone); } .ribbon .dark { fill: var(--shade); } .ribbon .knot { fill: var(--shade); }
-.ribbon .core { fill: #FFF6D6; } .ribbon .rim { fill: none; stroke: var(--astral); stroke-opacity: .35; stroke-width: 1.5; stroke-linejoin: round; }
-/* A lit prism rises and glows lavender: playback light is not the gold reserved for the action button. */
-.ribbon.lit { transform: translateY(-6px) scale(1.12); filter: drop-shadow(0 0 5px var(--astral-rim)) brightness(1.08); }
-.ribbon:disabled { opacity: .8; cursor: default; }
+.ribbon { width: 68px; height: 68px; transition: transform 140ms; }
+.ribbon-art { display: block; width: 100%; height: 100%; }
+.ribbon .light { fill: var(--tone); } .ribbon .dark { fill: var(--shade); }
+.ribbon .flare { fill: #fff6ff; stroke: #615397; opacity: 0; }
+.ribbon:disabled { opacity: 1; cursor: default; }
+/* The halo changes both shape and contrast, including with motion reduced. */
+.minigame-stage .ribbon.lit { transform: translateY(-4px) scale(1.08); }
+.ribbon.lit .flare { opacity: 1; stroke-width: 2.4; }
+.ribbon.lit .ribbon-art { border-radius: 50%; background: var(--astral-glow); box-shadow: 0 0 0 2px var(--astral-rim), inset 0 0 0 3px var(--astral); }
 .ribbon-pink { --tone: #f4a7b9; --shade: #d9768f; } .ribbon-yellow { --tone: #f6d77a; --shade: #d9aa3f; }
 .ribbon-mint { --tone: #9fd8c3; --shade: #5fae93; } .ribbon-lilac { --tone: #c7b2e8; --shade: #9a7fcb; }
 /* Field theme (lumi_04 = b): star pinecone and moon leaves, brown / yellow / green / red, in the same four slots and drawn with the same care. */
@@ -59,43 +70,54 @@
 .minigame-oven .minigame-stage { flex-direction: row; justify-content: center; gap: 18px; }
 .oven { display: block; width: min(180px, 40vw); height: auto; aspect-ratio: 160 / 96; flex: none; }
 .oven-controls { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(280px, 50vw); padding-top: 8px; }
-.oven .brick { fill: #7A6DA6; } .oven .brick-shade { fill: #6A5D97; } .oven .brick-line { stroke: #4A3B7A; stroke-width: 2; fill: none; stroke-linejoin: round; }
-.oven .plinth { fill: #4A3B7A; } .oven .keystone { fill: #C9B8F5; stroke: #4A3B7A; stroke-width: 2; } .oven .seam-star { fill: #C9B8F5; }
-.oven .mouth { fill: #1E1B38; }
 .oven .bread { --crust: rgb(243 227 195); }
 .oven .crust, .oven .crust > * { fill: var(--crust); stroke: rgb(0 0 0 / .18); stroke-width: 1.5; stroke-linejoin: round; }
 .oven .score { stroke: rgb(255 244 220 / .7); stroke-width: 2; fill: none; stroke-linecap: round; } .oven .score-dot { fill: rgb(255 244 220 / .8); }
-.minigame-oven.is-cleared .oven .mouth { fill: #6B3F5E; }
+.minigame-oven.is-cleared .oven .embers { opacity: 1 !important; }
 /* The warmth gauge runs from cool moonlight through the yellow band to deep amber and nebula violet, matching the sweet's colour. */
 .oven-bar { position: relative; width: 100%; height: 18px; background: linear-gradient(90deg, #E4DEF6, #FFCE62 62%, #EC9840 80%, #685280); box-shadow: inset 0 -3px 0 rgb(23 20 43 / .22), inset 0 0 0 1.5px rgb(74 59 122 / .45); }
 /* The target band is framed in night slate so it reads on every part of the bar, from cool to deep violet. */
 .oven-zone { position: absolute; top: -3px; bottom: -3px; border: 3px solid var(--astral); box-shadow: 0 0 0 2px var(--star); box-sizing: border-box; }
 .oven-needle { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; background: var(--astral-edge); box-shadow: 0 0 0 2px var(--slate); }
+.oven-needle::before { content: ""; position: absolute; width: 10px; height: 10px; top: -2px; left: -3px; background: var(--astral); box-shadow: inset 0 0 0 2px var(--slate); transform: rotate(45deg); }
+.oven-zone.in-band { background: rgb(255 250 236 / .42); }
 .minigame-stage .oven-action { clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); min-width: 160px; padding: 6px 14px; background: var(--star); color: var(--star-text); box-shadow: inset 0 -4px 0 var(--star-edge), inset 0 0 0 1.5px var(--star-edge); }
 
 /* Selen: a rack of night stone holding record stones; later marks are taller, so the sorted row steps up. */
 .bookcase { padding: 10px 12px 0; background: linear-gradient(180deg, #3D3278, #332A68); box-shadow: inset 0 0 0 6px #2C2352; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
 .shelf-row { display: flex; gap: 6px; align-items: flex-end; min-height: 110px; padding: 0 4px; border-bottom: 8px solid var(--slate-edge); }
 /* Each stone has a bright and a shadow facet, a chamfered top and a carved line near its foot. */
-.minigame-stage .book { --tone: #9fb6e6; --shade: #6a82bd; position: relative; width: 48px; height: var(--height, 88px); background: linear-gradient(90deg, var(--tone) 0 58%, var(--shade) 58%) !important; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px); transition: transform 140ms; }
+.minigame-stage .book { position: relative; width: 48px; height: var(--height, 88px); transition: transform 140ms; }
 .minigame-stage .book-0 { --tone: #9fb6e6; --shade: #6a82bd; } .minigame-stage .book-1 { --tone: #e4a3b9; --shade: #b46f88; } .minigame-stage .book-2 { --tone: #8fd0bd; --shade: #559c88; } .minigame-stage .book-3 { --tone: #e9cc8a; --shade: #b99749; }
-.book-bands { position: absolute; left: 6px; right: 6px; bottom: 10px; height: 3px; background: rgb(35 28 53 / .35); box-shadow: 0 -6px 0 rgb(255 255 255 / .35); }
-.book-plate { position: absolute; left: 7px; right: 7px; top: 30%; padding: 2px 0; background: var(--slate); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.2; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
-.book[aria-pressed="true"] { transform: translateY(-10px); outline: 3px solid var(--marker); outline-offset: -3px; }
+.book-face, .book-bands { position: absolute; inset: 0; pointer-events: none; }
+.book-plate { position: absolute; left: 6px; right: 6px; top: 45%; transform: translateY(-50%); padding: 2px 0; background: #fff8ed; color: var(--ink); box-shadow: inset 0 -2px #d9bfd0, inset 0 0 0 1px #736584; font-size: 15px; font-weight: 800; line-height: 1.16; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
+.minigame-stage .book[aria-pressed="true"] { outline: none; }
+.minigame-stage .book[aria-pressed="true"] .book-face { transform: translateY(-7px); }
+.minigame-stage .book[aria-pressed="true"] .book-face::after {
+  content: ""; position: absolute; inset: 1px; border-radius: 6px; border: 3px solid var(--star);
+}
+.minigame-stage .book[aria-pressed="true"] .book-plate { background: var(--star); }
+.minigame-stage .book:focus-visible { outline: none; }
 .minigame-shelf.is-cleared .book { filter: brightness(1.08); }
 
 /* Tors: orrery wheels whose pale, dark-rimmed key tooth must point up to the arrow. */
 .gear-row { display: flex; gap: 2px; justify-content: center; }
 .gear { position: relative; width: 76px; height: 92px; padding-top: 16px !important; }
-.gear-arrow { position: absolute; top: 0; left: 0; right: 0; font-size: 12px; line-height: 16px; color: var(--ink-soft); text-align: center; }
+.gear-arrow { position: absolute; top: 1px; left: 50%; margin-left: -10px; width: 20px; height: 13px; color: var(--ink-soft); }
 .gear-art { display: block; width: 76px; height: 76px; }
 .gear .gear-body { transform: rotate(calc(var(--turn, 0) * 90deg)); transition: transform 220ms cubic-bezier(.34, 1.56, .64, 1); }
-.gear .tooth { fill: #2F7F86; stroke: #17142B; stroke-opacity: .35; stroke-width: 1; } .gear .rim { fill: #B08D57; } .gear .face { fill: #F3D9A4; } .gear .spoke { fill: #8C6E4A; } .gear .hub { fill: #2E274D; }
-.gear .tooth.key { fill: #FFF6D6; stroke: #231C35; stroke-opacity: 1; stroke-width: 2; }
+.gear .tooth { fill: #317885; } .gear .rim { fill: #b78350; } .gear .face { fill: #f1d1a0; } .gear .spoke { fill: #a47454; }
 /* A set wheel brightens to pale crystal, with a teal-ink arrow; it does not turn gold. */
 .gear.set .tooth { fill: #8FD0BD; } .gear.set .rim { fill: #C9B8F5; } .gear.set .face { fill: #FFF6D6; } .gear.set .spoke { fill: #9E8FC7; } .gear.set .gear-arrow { color: var(--focus-ink); }
-.gear:nth-child(even) .gear-art { transform: scale(.86); }
-.minigame-gears.is-cleared .gear .gear-body { animation: spin 600ms linear; }
+.gear.set .gear-arrow path:last-child { fill: #91fce1; }
+.minigame-stage .gear:focus-visible, .minigame-stage .ribbon:focus-visible { outline-offset: -2px; border-radius: 8px; }
+.minigame-stage .book:focus-visible::after {
+  content: ""; position: absolute; inset: -1px; border: 2px solid var(--slate); box-shadow: inset 0 0 0 3px var(--focus-ink); border-radius: 6px;
+}
+
+.minigame-gears.is-cleared .gear .gear-body { animation: spin 340ms 190ms ease-in-out; }
+.minigame-oven.is-cleared .bread { animation: sweet-rise 470ms ease-in-out; }
+@keyframes sweet-rise { 50% { translate: 0 -5px; } }
 @keyframes spin { to { transform: rotate(calc(var(--turn, 0) * 90deg + 360deg)); } }
 
 /* Short landscape phones (740×360, 844×390): the board is capped at 80vh, so trim the frame and the shelf rather
@@ -117,4 +139,7 @@
   .oven { width: min(150px, 37vw); }
   .shelf-row { min-height: 90px; border-bottom-width: 4px; }
 }
-@media (prefers-reduced-motion: reduce) { .ribbon, .pennant, .book, .gear .gear-body { transition: none; } .garland.shake, .minigame-gears.is-cleared .gear .gear-body { animation: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .minigame-stage .ribbon.lit { transform: none; }
+  .ribbon, .pennant, .book, .gear .gear-body { transition: none; } .garland.shake, .minigame-gears.is-cleared .gear .gear-body, .minigame-oven.is-cleared .bread { animation: none; }
+}

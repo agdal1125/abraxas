@@ -78,6 +78,12 @@
       "Third gear",
       "Fourth gear"
     ],
+    "directions": [
+      "Pointing up, aligned",
+      "Pointing right",
+      "Pointing down",
+      "Pointing left"
+    ],
     "title": "Set the clockwork gears",
     "howto": "Tap a gear to turn it until its bright tooth points at the arrow.",
     "cleared": "The planet clockwork meshes and turns!",
