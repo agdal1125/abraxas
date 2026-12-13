@@ -28,7 +28,7 @@
 | 셀렌 | 서가 바꾸기 | 4, 5, 5권 | 라운드당 바꾸기 2~3번. 약 18초 |
 | 토르스 | 톱니 돌리기 | 2, 3, 4개 | 톱니당 평균 1.5탭. 약 12초 |
 
-재현: 글 분량은 `ink/ko`와 `i18n/ko`를 읽어 서버 모드 순서대로 세는 스크립트, 걷기는 `village.json`과 `quests/*.json`으로 직선거리를 더하는 스크립트로 냈다. 에피소드 중 `s1j2`, `t1p2`, `s2j2`, `v1j2`는 `village.ts` `positionResidents`대로 에피소드 자리로 옮겨 계산했다.
+재현: 저장소 루트에서 `node docs/reviews/2026-12-13-pacing-audit/text.mjs .`(글 분량, 탭, 구간별 하한·기대·상한, 걷기 제외)와 `node docs/reviews/2026-12-13-pacing-audit/walk.mjs .`(에피소드별 직선 이동 거리)를 실행한다. 에피소드 중 `s1j2`, `t1p2`, `s2j2`, `v1j2`는 `village.ts` `positionResidents`대로 에피소드 자리로 옮겨 계산했다.
 
 ## 2. 구간별 시간표
 
