@@ -4,48 +4,19 @@ import { LanternLight } from "./lantern-light";
 import { SceneryIndex } from "./scenery-index";
 import { applyReveal } from "./nature-reveal";
 import type { Collider, Vec2 } from "../core/world/types";
-
-const slate = "#464465", brass = "#d89b57", gold = "#ffe393", pearl = "#fff5d2";
-const face = Math.PI / 4;
-
-// Bake the little painted shapes into one draw per moving part, with no material per colour.
-function batch() {
-  const positions: number[] = [], colors: number[] = [], ends: number[] = [];
-  function add(shape: THREE.BufferGeometry, color: string, x: number, y: number, z: number, yaw = 0) {
-    const geometry = shape.index ? shape.toNonIndexed() : shape;
-    geometry.rotateY(yaw).translate(x, y, z);
-    const p = geometry.getAttribute("position"), c = new THREE.Color(color);
-    for (let i = 0; i < p.count; i++) {
-      positions.push(p.getX(i), p.getY(i), p.getZ(i));
-      colors.push(c.r, c.g, c.b);
-    }
-    ends.push(positions.length / 3);
-  }
-  function mesh(lit = true) {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-    if (lit) geometry.computeVertexNormals();
-    return new THREE.Mesh(geometry, lit ? new THREE.MeshLambertMaterial({ vertexColors: true })
-      : new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
-  }
-  return { add, mesh, ends, count: () => positions.length / 3 };
-}
+import { batch, gem, drum, box, ring, slate, brass, gold, pearl, face } from "./ornaments";
+import { addRoof, type MovingOrnament } from "./district-roofs";
 
 export class Sanctuary {
   readonly colliders: Collider[] = [];
   private glow = new LanternLight();
-  private wheels: THREE.Mesh[] = [];
+  private wheels: MovingOrnament[] = [];
   private indices: SceneryIndex[] = [];
   private lights: THREE.Mesh;
   private ends = [0];
 
   constructor(scene: THREE.Scene, height: (x: number, z: number) => number, props: (Vec2 & { asset: string })[]) {
     const stone = batch(), glass = batch(), stars = batch();
-    const gem = (r: number, h: number) => new THREE.OctahedronGeometry(r).scale(1, h, 1);
-    const drum = (top: number, base: number, h: number) => new THREE.CylinderGeometry(top, base, h, 8);
-    const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
-    const ring = (r: number, t: number, arc = Math.PI * 2) => new THREE.TorusGeometry(r, t, 5, 24, arc);
     const meridian = (x: number, y: number, z: number, r: number, color: string) => {
       stone.add(ring(r, .022), brass, x, y, z, face);
       stone.add(ring(r * .94, .014).rotateX(1.12).rotateZ(-.41), gold, x, y, z, face);
@@ -57,6 +28,7 @@ export class Sanctuary {
     // These are silhouettes, not extra obstacles. Every roof ornament stays above its original footprint.
     for (const { x, z, asset } of props) {
       const y = height(x, z);
+      addRoof(asset, x, y, z, stone, glass, this.glow, scene, this.wheels);
       switch (asset) {
         case "memory-gate": {
           // An astrolabe behind the cracked shell. Its open centre frames the path to the gate.
@@ -110,19 +82,8 @@ export class Sanctuary {
           this.glow.lamp(x, y + .74, z, 1.02, "#90d2ff", .52);
           break;
         case "entrance-house":
-          if (x < 0) {
-            stone.add(drum(.12, .49, .58), "#645498", x, y + 1.66, z);
-            stone.add(drum(.12, .22, .09), brass, x, y + 1.89, z);
-            glass.add(gem(.108, 2), "#96d9fe", x, y + 2.05, z);
-            this.glow.lamp(x, y + 2.05, z, .52, "#89beff");
-          } else if (z < 4 && x > 6) {
-            for (const side of [-1, 1]) {
-              const h = side > 0 ? .72 : .49;
-              stone.add(drum(.12, .14, h), "#a56758", x + side * .35, y + .78 + h / 2, z);
-              stone.add(drum(.16, .16, .07), brass, x + side * .35, y + .78 + h, z);
-              this.glow.ember(x + side * .35, y + .8 + h, z, gold);
-            }
-          } else if (x < 6) {
+          if (x < 0 || (z < 4 && x > 6)) break;
+          if (x < 6) {
             meridian(x, y + 1.64, z, .31, "#ffce72");
           } else {
             // A crescent cradle and a small hanging star on the eastern shore.
@@ -147,7 +108,7 @@ export class Sanctuary {
       const wheel = blades.mesh(false);
       applyReveal(wheel.material, true);
       wheel.position.set(x, y + h, z); wheel.rotation.y = face;
-      this.wheels.push(wheel); scene.add(wheel);
+      this.wheels.push({ mesh: wheel, speed: 1.2 + (x - 3) * .46 }); scene.add(wheel);
       this.glow.lamp(x, y + h, z, .29, "#9edfff", .48);
     }
     for (const [x, z, h] of [[1.14, 4.04, .49], [.97, 3.46, .35], [.49, 2.61, .72]] as const) {
@@ -189,7 +150,7 @@ export class Sanctuary {
     for (const [kind, x, z] of [
       ["sun", -.86, .64], ["sun", -.31, -2.57],
       ["moon", -2.76, .61], ["moon", -5.43, -.75], ["moon", -8.34, -2.42],
-      ["ember", 2.87, -.43], ["ember", 4.56, -2.39], ["ember", 7.23, -4.09],
+      ["ember", 2.87, -.43], ["ember", 4.56, -2.39], ["ember", 7.72, -4.62],
       ["gear", 4.86, 2.83], ["gear", 6.18, 5.36], ["gear", 9.44, 6.99],
     ] as const) {
       const y = height(x, z);
@@ -283,6 +244,6 @@ export class Sanctuary {
     for (const index of this.indices) index.update(camera);
     this.glow.update(dt, still);
     if (still) return;
-    this.wheels.forEach((wheel, i) => { wheel.rotation.z -= dt * (1.2 + i * .35); });
+    for (const { mesh, speed } of this.wheels) mesh.rotation.z -= dt * speed;
   }
 }

@@ -69,7 +69,8 @@ export class Nature {
   dress(object: THREE.Object3D, asset: string): void {
     if (asset === "water-flower" || asset === "water-reed") this.lake?.adopt(object, asset);
     const amp = SWAY.find(([pattern]) => pattern.test(asset))?.[1];
-    const reveal = /^(tree-|bush|signboard|streetlight)/.test(asset) || (LARGE_PROP.test(asset) && asset !== "bridge");
+    const solid = /^(signboard|streetlight)$/.test(asset) || (LARGE_PROP.test(asset) && asset !== "bridge");
+    const reveal = solid || /^(tree-|bush)/.test(asset);
     if (!amp && !reveal) return;
     object.traverse(child => {
       if (!(child instanceof THREE.Mesh)) return;
@@ -81,7 +82,7 @@ export class Nature {
           if (shared) shared.uHeight.value = Math.max(shared.uHeight.value, height); else applyWind(material, { amp, height });
           if (child.castShadow) child.customDepthMaterial = windDepthMaterial(material);
         }
-        if (reveal && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material); }
+        if (reveal && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material, solid); }
       }
     });
   }
