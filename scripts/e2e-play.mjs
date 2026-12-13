@@ -8,10 +8,11 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import { contentVersion } from "./content-version.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const residents = ["lumi", "moka", "echo", "or"];
 export const outputDirectory = lang => join(root, ".e2e", lang);
 export const e2eSucceeded = (reached, errors, abnormal) => reached && errors.length === 0 && abnormal === 0;
 export function loadHarnessContent(lang) {
-  const quests = Object.fromEntries(["lumi", "moka", "echo", "or"].map(id => [id, JSON.parse(readFileSync(join(root, "content", "quests", `${id}-errand.json`), "utf8"))]));
+  const quests = Object.fromEntries(residents.map(id => [id, JSON.parse(readFileSync(join(root, "content", "quests", `${id}-errand.json`), "utf8"))]));
   const scoring = JSON.parse(readFileSync(join(root, "content", "scoring", "items.json"), "utf8"));
   const path = join(root, "content", "i18n", lang, "items.json");
   const translations = existsSync(path) ? JSON.parse(readFileSync(path, "utf8")) : {};
@@ -36,13 +37,17 @@ export function viewportFailures(measured, width, height, font) {
   if (!closeVisible) failures.push("close button unreachable");
   return failures;
 }
+// The oven episode carries one basket. The other errands track a collection of objects.
+export function hasObjectAt(state, location) {
+  return "basket" in state ? state.basket === location : Object.values(state.objects).includes(location);
+}
 export function boardPair(pieces, slots, placements) {
   const slot = Object.keys(slots).find(id => !placements[id]);
   const piece = Object.keys(pieces).find(id => slot && pieces[id] === slots[slot] && !Object.values(placements).includes(id));
   return slot && piece ? [Object.keys(pieces).indexOf(piece), Object.keys(slots).indexOf(slot)] : null;
 }
 export function finalErrors(snapshot) {
-  const errors = [], residents = ["lumi", "moka", "echo", "or"];
+  const errors = [];
   if (snapshot?.segment !== "result") errors.push("Final segment is not result");
   if (!Array.isArray(snapshot?.answers) || snapshot.answers.length !== 42 || new Set(snapshot.answers.map(a => a.id)).size !== 42) errors.push("Final snapshot must contain 42 distinct answers");
   if (!Array.isArray(snapshot?.completedEpisodes) || snapshot.completedEpisodes.length !== 4 || residents.some(id => !snapshot.completedEpisodes.includes(id))) errors.push("Final snapshot must contain four completed residents");
@@ -126,10 +131,9 @@ if (!browser || !existsSync(browser)) throw new Error("Browser not found; set AB
 const temp = mkdtempSync(join(tmpdir(), "abraxas-e2e-"));
 const children = [], errors = [], warnings = [], segments = [], abnormalDetails = [];
 let abnormal = 0, socket, steps = 0, reached = false, stopping = false, browserLog = "";
-const residents = ["lumi", "echo", "or"], allResidents = ["lumi", "moka", "echo", "or"];
 const recovery = Object.fromEntries(residents.map(id => [id, { choice: false, rest: false, puzzle: false, report: false }]));
-const pointerEvidence = Object.fromEntries(allResidents.map(id => [id, 0]));
-const touchEvidence = Object.fromEntries(allResidents.map(id => [id, 0]));
+const pointerEvidence = Object.fromEntries(residents.map(id => [id, 0]));
+const touchEvidence = Object.fromEntries(residents.map(id => [id, 0]));
 const interactionEvidence = { direct: 0, pointer: 0, touch: 0, mouse: 0, walked: 0 };
 const captures = new Set();
 const viewportEvidence = { language: lang, count: 0, results: [], keyboard: {} };
@@ -376,13 +380,13 @@ try {
       for (const id of residents) {
         if (!recovery[id].report && snapshot[id].phase === "completed") checkpoint = [id, "report"];
         else if (id === npc && !recovery[id].choice && snapshot.answers.some(a => a.id.startsWith(`${id}_`))) checkpoint = [id, "choice"];
-        else if (id === npc && !recovery[id].rest && Object.values(snapshot[id].objects).includes(`${id}-rest`)) checkpoint = [id, "rest"];
+        else if (id === npc && !recovery[id].rest && hasObjectAt(snapshot[id], `${id}-rest`)) checkpoint = [id, "rest"];
         else if (id === npc && !recovery[id].puzzle && Object.keys(snapshot[id].placements).length > 0 && ["arrange", "gears"].includes(snapshot[id].phase)) checkpoint = [id, "puzzle"];
         if (checkpoint) break;
       }
       if (checkpoint) { await reloadAt(...checkpoint, snapshot); stuck = 0; continue; }
     }
-    if (await evaluate(`Boolean(document.querySelector('[data-scene="ending-done"]'))`)) { errors.push(...finalErrors(snapshot)); if (scenario === "resume") for (const id of residents) for (const [checkpoint, done] of Object.entries(recovery[id])) if (!done) errors.push(`Missing resume verification: ${id}/${checkpoint}`); for (const id of allResidents) { if (!pointerEvidence[id]) errors.push(`Missing pointer interaction: ${id}`); for (const kind of ["board", "choice", "report"]) if (!captures.has(`${kind}-${id}`)) errors.push(`Missing UI capture: ${kind}-${id}`); } if (snapshot.answers.some(a => a.pick !== (pickIndex ? "b" : "a"))) errors.push("Unexpected scenario choice"); for (const id of residents) if (snapshot.answers.filter(a => a.id.startsWith(`${id}_`)).length !== 6) errors.push(`Unexpected answer count: ${id}`);
+    if (await evaluate(`Boolean(document.querySelector('[data-scene="ending-done"]'))`)) { errors.push(...finalErrors(snapshot)); if (scenario === "resume") for (const id of residents) for (const [checkpoint, done] of Object.entries(recovery[id])) if (!done) errors.push(`Missing resume verification: ${id}/${checkpoint}`); for (const id of residents) { if (!pointerEvidence[id]) errors.push(`Missing pointer interaction: ${id}`); for (const kind of ["board", "choice", "report"]) if (!captures.has(`${kind}-${id}`)) errors.push(`Missing UI capture: ${kind}-${id}`); } if (snapshot.answers.some(a => a.pick !== (pickIndex ? "b" : "a"))) errors.push("Unexpected scenario choice"); for (const id of residents) if (snapshot.answers.filter(a => a.id.startsWith(`${id}_`)).length !== 6) errors.push(`Unexpected answer count: ${id}`);
       await shot(firstJourney ? "replay-ending-done" : "99-ending-done");
       if (testReplay && !firstJourney) {
         firstJourney = snapshot;
@@ -406,7 +410,7 @@ try {
         action = await evaluate("(() => { const target = document.querySelector(':is(.resident-board, .moka-board) [data-solve]:not(:disabled)'); if (!target) return 'waiting'; target.click(); return 'acted'; })()");
       } else action = await evaluate("(() => { const b = [...document.querySelectorAll('.resident-board button, .moka-board button')].find(x => /자동|automat/i.test(x.textContent)); if (!b || b.disabled) return 'waiting'; b.click(); return 'acted'; })()");
     } else {
-      if (allResidents.includes(npc) && (!captures.has(`choice-${npc}`) || !captures.has(`report-${npc}`))) {
+      if (residents.includes(npc) && (!captures.has(`choice-${npc}`) || !captures.has(`report-${npc}`))) {
         const visibleUI = await evaluate(`(() => { const { game } = window.__abraxas, overlay = document.querySelector('.overlay'); if (game.exploring || !game.settingsMenu.hidden || overlay.inert) return {}; const buttons = [...overlay.querySelectorAll('.choices button')].filter(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'); const texts = buttons.map(b => b.textContent.trim()); const items = ${JSON.stringify(itemText)}; const story = game.story?.currentChoices; const choice = texts.length === 2 && (Object.values(items).some(item => texts[0] === item.picks?.a && texts[1] === item.picks?.b) || (story?.length === 2 && story.every((c, i) => c.text.trim() === texts[i] && c.tags?.some(tag => tag.startsWith('item:'))))); return { choice, report: ${JSON.stringify(info.view?.phase)} === 'report' && texts.length === 1 && texts[0] === game.ui.finishErrand }; })()`);
         for (const kind of ["choice", "report"]) if (visibleUI[kind] && !captures.has(`${kind}-${npc}`)) { await shot(`${kind}-${npc}`); captures.add(`${kind}-${npc}`); }
       }
@@ -418,16 +422,16 @@ try {
       if (resultCard !== null && !captures.has(`result-card-${resultCard}`)) { await shot(`result-card-${resultCard}`); captures.add(`result-card-${resultCard}`); }
       // The gate opens with a fragment tally that a player taps away (it also closes itself on a timer that a long headless run can throttle).
       if (await evaluate("(() => { const reveal = document.querySelector('.fragment-reveal'); if (!reveal) return false; reveal.click(); return true; })()")) { stuck = 0; await sleep(250); continue; }
-      action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(allResidents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${pickIndex}] : buttons.find(b => b.dataset.action === 'skip') ?? buttons.find(b => /^result-(experiment-close|next|continue)$/.test(b.dataset.action)) ?? buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
+      action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(residents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${pickIndex}] : buttons.find(b => b.dataset.action === 'skip') ?? buttons.find(b => /^result-(experiment-close|next|continue)$/.test(b.dataset.action)) ?? buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
       // The report line opens after an ink fetch, so it can appear between the capture check and this click; shoot it here.
       if (action === "report") { await shot(`report-${npc}`); captures.add(`report-${npc}`); continue; }
       if (action === "world") {
-        const forceRest = scenario === "resume" && residents.includes(npc) && !recovery[npc].rest && Object.values(snapshot[npc].objects).includes("player");
+        const forceRest = scenario === "resume" && residents.includes(npc) && !recovery[npc].rest && hasObjectAt(snapshot[npc], "player");
         // A step with no dialogue sends its command without a click, so the game can move on between two browser calls. A pass that read an older revision waits and reads again.
         const targetInfo = await evaluate(`(() => { const { game, village: v } = window.__abraxas, ids = ${JSON.stringify(info.view?.activeTargetIds ?? null)}; if ((game.snapshot?.revision ?? null) !== ${JSON.stringify(snapshot?.revision ?? null)}) return null; const list = (ids ?? [...v.available]).filter(id => v.target(id)); const id = ${forceRest ? JSON.stringify(`${npc}-rest`) : "list.find(id => !id.endsWith('-rest')) ?? list[0]"}; if (!id || !list.includes(id)) return null; const pos = v.targetScreenPos(id); return { id, pos, hit: pos?.onScreen ? v.hitTargetAt(pos.x, pos.y) : null }; })()`);
         if (!targetInfo) action = "waiting";
         else {
-          const pointerNpc = allResidents.includes(npc) ? npc : segment === "hub" ? ({ A: "lumi", B: "moka", C: "echo", D: "or" })[targetInfo.id] : null;
+          const pointerNpc = residents.includes(npc) ? npc : segment === "hub" ? ({ A: "lumi", B: "moka", C: "echo", D: "or" })[targetInfo.id] : null;
           const wantsPointer = pointerNpc && !pointerEvidence[pointerNpc] && targetInfo.pos?.onScreen;
           if (wantsPointer && targetInfo.hit !== targetInfo.id) { const mismatch = `${targetInfo.id} -> ${targetInfo.hit ?? "none"}`; if (!pointerMismatches.includes(mismatch)) pointerMismatches.push(mismatch); }
           const usePointer = wantsPointer && targetInfo.hit === targetInfo.id;
@@ -457,7 +461,7 @@ finally {
   await sleep(500);
   try { rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { errors.push(`Temporary cleanup: ${error.message}`); }
   if (!reached && browserLog) errors.push(`Browser stderr: ${browserLog}`);
-  const summary = { language: lang, scenario, renderer, reached, replay, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(allResidents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
+  const summary = { language: lang, scenario, renderer, reached, replay, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(residents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
   const serialize = () => JSON.stringify(summary, (_key, value) => typeof value === "string" ? value.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/\bdev-[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/(bearer\s+)[^\s]+/ig, "$1[redacted]") : value, 2);
   try { mkdirSync(output, { recursive: true }); writeFileSync(join(output, "run-summary.json"), serialize()); } catch (error) { errors.push(`Summary write: ${error.message}`); }
   console.log(serialize());

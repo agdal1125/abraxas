@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as harness from "./e2e-play.mjs";
-import { demoEnv, javaEnv, e2eSucceeded, outputDirectory, responseClassifier, consoleClassifier, stderrClassifier, canInteract, parseArgs, choiceIndex, boardPair, finalErrors } from "./e2e-play.mjs";
+import { demoEnv, javaEnv, hasObjectAt, e2eSucceeded, outputDirectory, responseClassifier, consoleClassifier, stderrClassifier, canInteract, parseArgs, choiceIndex, boardPair, finalErrors } from "./e2e-play.mjs";
 
 test("board viewport measurements reject clipped boards, overflow, small buttons and unreachable close", () => {
   const measured = { viewport: { width: 740, height: 360 }, fontSize: 15, board: { left: 10, top: 10, right: 730, bottom: 350 }, horizontalOverflow: 0, buttonHeights: [48, 52], closeVisible: true };
@@ -55,6 +55,14 @@ test("final snapshot requires all answers and completed residents", () => {
   assert.ok(finalErrors({ ...snapshot, answers: snapshot.answers.slice(1) }).length);
   assert.ok(finalErrors({ ...snapshot, completedEpisodes: ["lumi", "moka", "echo", "echo"] }).length);
   assert.ok(finalErrors({ ...snapshot, or: { phase: "report" } }).length);
+});
+
+test("resume visits the rest point for the dream seed basket and other carried objects", () => {
+  assert.ok(hasObjectAt({ basket: "player" }, "player"));
+  assert.ok(hasObjectAt({ basket: "moka-rest" }, "moka-rest"));
+  assert.ok(!hasObjectAt({ basket: "delivered" }, "moka-rest"));
+  assert.ok(hasObjectAt({ objects: { stone: "lumi-rest" } }, "lumi-rest"));
+  assert.ok(!hasObjectAt({ objects: {} }, "player"));
 });
 
 test("Firebase keeps the system search path when JAVA_HOME is stale", () => {
