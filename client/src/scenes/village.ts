@@ -14,6 +14,7 @@ import { Becoming } from "./becoming";
 import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
+import { farewellLeg, type Visit } from "./farewell";
 import { LittlePost } from "./little-post";
 import { LightRig } from "./light-rig";
 import { pairFrame, conversationYaw, dialogueFocus, VIEW_UP } from "./feedback";
@@ -105,6 +106,8 @@ export class Village {
   private cradle = hatchlingShell(map.spawn);
   private gesture: "sleep" | "rise" | "wish" | "offer" | null = null;
   private gestureTime = 0;
+  private visiting?: Visit;
+  private farewell?: { leg: ReturnType<typeof farewellLeg>; done: () => void };
   private openingWalk?: { from: Vec2; to: Vec2; duration: number; elapsed: number; done: () => void };
   private cameraTarget = new THREE.Vector3();
   private cameraVelocity = new THREE.Vector3();
@@ -375,10 +378,55 @@ export class Village {
     }
     return distance;
   }
+  /** Each pair crosses the plaza while the next two lines are being read. */
+  visitGuest(id: Visit): Promise<void> {
+    if (!this.gathered) return Promise.resolve();
+    this.farewell?.done();
+    this.visiting = id;
+    this.demiPath = undefined;
+    this.focusSpeaker(id === "home" ? null : id);
+    return new Promise(done => {
+      this.farewell = { leg: farewellLeg(id, this.player.position, this.demi.object.position), done };
+      if (reducedMotion?.matches) this.stepFarewell(Infinity);
+    });
+  }
+  private stepFarewell(dt: number): number {
+    const { leg, done } = this.farewell!;
+    const arrived = leg.step(dt);
+    const player = this.player, p = player.position;
+    const dx = leg.hero.x - p.x, dz = leg.hero.y - p.z;
+    p.set(leg.hero.x, 0, leg.hero.y);
+    player.rotation.y = Math.atan2(dx, dz);
+    this.demi.walkTo({ x: leg.dog.x, z: leg.dog.y });
+    const guest = this.actors.get(leg.id)?.object;
+    if (guest) {
+      guest.rotation.y = conversationYaw(p.x - guest.position.x, p.z - guest.position.z, true);
+      if (arrived) player.rotation.y = conversationYaw(guest.position.x - p.x, guest.position.z - p.z, false);
+    }
+    if (arrived) {
+      this.demi.face(p);
+      this.farewell = undefined;
+      if (leg.id === "home") {
+        this.visiting = undefined;
+        player.rotation.y = Math.PI / 4;
+        this.faceGuests();
+      }
+      done();
+    }
+    return Math.hypot(dx, dz);
+  }
+  private faceGuests(): void {
+    const at = this.player.position;
+    for (const id of ["A", "B", "C", "D"]) {
+      const guest = this.actors.get(id)!.object;
+      guest.rotation.y = guest.position.x - guest.position.z > at.x - at.z ? 0 : Math.PI / 2;
+    }
+  }
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
     this.storyGesture(null);
     this.cradle.visible = false;
+    this.farewell?.done(); this.farewell = undefined; this.visiting = undefined;
     const wasGathered = this.gathered;
     this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
     this.postman.visible = scene === "entrance";
@@ -400,10 +448,7 @@ export class Village {
       this.player.position.set(spot.x, 0, spot.z); this.player.rotation.y = Math.PI / 4;
       this.demi.reset({ x: spot.x - .41, z: spot.z + .24 }); this.demi.face(this.player.position);
       this.cameraTarget.copy(this.player.position); this.cameraVelocity.set(0, 0, 0);
-      for (const id of ["A", "B", "C", "D"]) {
-        const guardian = this.actors.get(id)!.object;
-        guardian.rotation.y = guardian.position.x - guardian.position.z > spot.x - spot.z ? 0 : Math.PI / 2;
-      }
+      this.faceGuests();
     }
     if (!this.gathered) this.demi.revealName(false);
   }
@@ -993,12 +1038,13 @@ export class Village {
       this.lights.resize(this.wideShadow ? 2.65 : this.viewHalfHeight, this.viewAspect, this.lights.sun.shadow.mapSize.x);
     }
     const naming = this.gathered && this.demi.named;
+    const visit = this.visiting && this.visiting !== "home" && !choices && this.actors.get(this.visiting)?.object;
     const closeUp = !choices && !!this.gesture;
-    const zoom = choices ? 1 : closeUp ? .55 : naming ? .68 : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
+    const zoom = choices ? 1 : closeUp ? .55 : naming ? .68 : visit ? .68 + .32 * THREE.MathUtils.smoothstep(spread, 1.08, 2.16) : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
     const base = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
     const playerHeight = this.playerCharacter?.figure.standingHeight ?? .85;
     const speakerHeight = (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
-    const conversation = !this.enabled && !!speakerActor?.character && !this.gathered && !closeUp && spread < 1.2 && !this.briefing;
+    const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < 1.2 && !this.briefing;
     const near = reducedMotion?.matches ? base : Math.min(1.24, this.viewHalfHeight * .62);
     const framed = choices && !this.briefing
       ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
@@ -1010,6 +1056,7 @@ export class Village {
       : portal > 0 ? this.player.position.clone().addScaledVector(VIEW_UP, .13 * this.viewHalfHeight + portal * .26)
       : closeUp ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight)
       : naming ? dialogueFocus(this.player.position, this.demi.object.position, this.cameraHalfHeight)
+      : visit ? dialogueFocus(this.player.position, visit.position, this.cameraHalfHeight)
       : this.gathered && !choices ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight).addScaledVector(VIEW_UP, .45)
       : together ? dialogueFocus(this.player.position, partner, this.cameraHalfHeight)
       : this.enabled ? this.player.position.clone().addScaledVector(VIEW_UP, this.viewHalfHeight * .13)
@@ -1051,7 +1098,10 @@ export class Village {
     }
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
-    if (this.openingWalk && this.ready && !this.portrait) {
+    if (this.farewell && this.ready && !this.portrait) {
+      distance = this.stepFarewell(reducedMotion?.matches ? Infinity : Math.min(.1, elapsed));
+      moving = distance > 1e-6 && !reducedMotion?.matches;
+    } else if (this.openingWalk && this.ready && !this.portrait) {
       distance = this.stepOpening(elapsed);
       moving = distance > 1e-6;
     } else if (this.enabled && this.ready && !this.portrait && this.auto) {
@@ -1088,7 +1138,7 @@ export class Village {
       this.stride += distance;
       if (this.stride >= FOOT_SPACING) {
         this.stride %= FOOT_SPACING;
-        if (!reducedMotion?.matches && this.enabled) this.sanctuary.footfall(this.player.position, this.player.rotation.y);
+        if (!reducedMotion?.matches && (this.enabled || this.farewell)) this.sanctuary.footfall(this.player.position, this.player.rotation.y);
         sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute());
       }
     } else this.stride = 0;

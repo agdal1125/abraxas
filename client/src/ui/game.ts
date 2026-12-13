@@ -856,7 +856,13 @@ export class Game {
   private async lastWalk(): Promise<void> {
     const changes = npcChanges(this.confirmedInput(), data);
     await this.narrative("last_walk", "walk_intro");
-    for (const id of ids) await this.narrative("last_walk", walkKnot(id, changes[id]!));
+    const guests = ["A", "B", "C", "D"] as const;
+    for (const [i, id] of ids.entries()) {
+      await Promise.all([
+        this.village.visitGuest(guests[i]!),
+        this.narrative("last_walk", walkKnot(id, changes[id]!)),
+      ]);
+    }
   }
   private async ending(): Promise<void> {
     this.village.setStoryScene("confession"); this.village.setDemiMode("sit");
@@ -868,7 +874,7 @@ export class Game {
     let confession = this.snapshot?.confession ?? this.state.confession;
     if (!confession) {
       await this.lastWalk();
-      await this.narrative("confession", "confession_intro");
+      await Promise.all([this.village.visitGuest("home"), this.narrative("confession", "confession_intro")]);
       const idealAura = await this.selectEnding(this.ui.confession.auraPrompt, ["shelter", "spark"] as const, value => this.ui.confession.aura[value], "confess-aura");
       const idealBond = await this.selectEnding(this.ui.confession.bondPrompt, ["mirror", "horizon"] as const, value => this.ui.confession.bond[value], "confess-bond");
       const npcId = await this.selectEnding(this.ui.confession.targetPrompt, ["lumi", "moka", "echo", "or"] as const, npc => this.ui.npc[npc], "confess-target");

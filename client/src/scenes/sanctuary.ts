@@ -150,7 +150,7 @@ export class Sanctuary {
     for (const [kind, x, z] of [
       ["sun", -.86, .64], ["sun", -.31, -2.57],
       ["moon", -2.76, .61], ["moon", -5.43, -.75], ["moon", -8.34, -2.42],
-      ["ember", 2.87, -.43], ["ember", 4.56, -2.39], ["ember", 7.72, -4.62],
+      ["ember", 3.73, .23], ["ember", 4.56, -2.39], ["ember", 7.72, -4.62],
       ["gear", 4.86, 2.83], ["gear", 6.18, 5.36], ["gear", 9.44, 6.99],
     ] as const) {
       const y = height(x, z);
