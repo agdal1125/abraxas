@@ -51,6 +51,10 @@ it.each(["ko", "en"])("compares only the first mirror without an attraction, ran
   for (const self of ARCHETYPE_CODES) for (const other of ARCHETYPE_CODES) {
     const line = compareUniverses(ui, self, other, moments);
     expect(line).toContain(ui.result.archetypes[other]);
+    // The link discloses only the name. Identical names say nothing about
+    // the shape of a friend's constellation or which scenes they chose.
+    expect(line.includes(ui.result.friends.same)).toBe(self === other);
+    expect(line).not.toMatch(/같은 별자리|다른 모양의 별자리|same constellation|different constellations/i);
     expect(line).not.toMatch(/\d|%|[OI][HL][VK][GC]|\{\w+\}|undefined/);
     const boundary = compareUniverses(ui, self, other, moments.map(m => ({ ...m, boundary: true })));
     expect(boundary).toContain(ui.result.friends.both);

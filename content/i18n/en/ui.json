@@ -220,25 +220,25 @@
       "explain": "This link carries just the name of your universe. Anyone with the link can find out that result. Your name, individual choices and the guardian you chose stay private.",
       "hint": "When your friend finishes the journey, your two stories can meet in their first mirror.",
       "from": "Your friend’s universe is “{name}”.",
-      "same": "You found the same constellation. Could different moments have brought you to the same feeling?",
-      "apart": "Two different constellations. What is one moment each of you would like to remember?",
-      "both": "You went both ways at times. When did each of you feel most at ease?",
+      "same": "Your universes share a name. Did the same scene stay with you both?",
+      "apart": "Your universes have different names. Is there a scene you both hold dear?",
+      "both": "Your own story has room for both sides. When did each of you feel most at ease?",
       "alike": {
         "A": [
-          "You both find energy in company.",
-          "You both recharge in solitude."
+          "Company brings a spark to both universes.",
+          "Both universes make room for quiet time alone."
         ],
         "B": [
-          "You both tend to consider feelings first.",
-          "You both tend to look at what happened first."
+          "Both portraits put feelings first.",
+          "Both portraits start with a look at what happened."
         ],
         "C": [
-          "You both feel the pull of a new path.",
-          "You both find joy in the familiar."
+          "Curiosity about a new path connects these two universes.",
+          "The comfort of a familiar place connects these two universes."
         ],
         "D": [
-          "You both tend to see what you might gain first.",
-          "You both tend to see what you want to protect first."
+          "Both portraits carry a sense of what there is to gain.",
+          "Both portraits hold a wish to protect something dear."
         ]
       },
       "different": {
