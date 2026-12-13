@@ -65,5 +65,9 @@ Pomu: That's everything for today. You gave me room to breathe.
 
 === moka_completed ===
 Pomu: Thank you so much. The warmth will reach the court.
+Pomu sneaks a peek at a dream seed deep in the cloud fleece.
+Pomu: This one's mine. It's the one I never give away.
+Pomu: Give things out all day and you want one of your own.
+Pomu puts the seed back into the fleece, looking a bit sheepish.
 Pomu: I'll save you a freshly warmed one for the Night.
 -> END

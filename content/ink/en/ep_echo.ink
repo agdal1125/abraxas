@@ -73,5 +73,10 @@ Selen: The shelves have found their places.
 
 === echo_completed ===
 Selen: The stones seem to breathe again. Thanks to you.
+Selen lowers the floating lens and points at a star past the window.
+Selen: That star has no name in the records yet.
+Selen: So I have a name I call it, just me. "Achoo."
+Selen: ...I happened to sneeze the first time I saw it.
+Selen: That one's not going on any tablet.
 Selen: I'll carve tonight into a tablet too. Every bit of it.
 -> END
