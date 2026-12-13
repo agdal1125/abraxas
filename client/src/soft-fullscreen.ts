@@ -12,7 +12,11 @@ const COPY: Record<Language, Copy> = {
   en: { title: "Swipe up", detail: "The address bar folds away and the screen gets bigger", skip: "Skip" },
 };
 
-export function offerSwipeToHideToolbar(win: Window = window, doc: Document = document): (lang: Language) => void {
+export function offerSwipeToHideToolbar(
+  win: Window = window,
+  doc: Document = document,
+  onVisibility?: (prompt: HTMLElement) => void,
+): (lang: Language) => void {
   doc.documentElement.classList.add("soft-fullscreen");
   const spacer = doc.createElement("div"), hint = doc.createElement("div");
   const title = doc.createElement("strong"), detail = doc.createElement("span"), skip = doc.createElement("button");
@@ -28,7 +32,14 @@ export function offerSwipeToHideToolbar(win: Window = window, doc: Document = do
 
   let skipped = false;
   // Scrolled at all means the browser has folded its bars; back at the very top means they are showing again.
-  const update = () => { hint.hidden = skipped || win.scrollY > 0; };
+  let hidden: boolean | undefined;
+  const update = () => {
+    const next = skipped || win.scrollY > 0;
+    if (next === hidden) return;
+    hidden = next;
+    hint.hidden = next;
+    onVisibility?.(hint);
+  };
   skip.addEventListener("click", () => { skipped = true; update(); });
   win.addEventListener("scroll", update, { passive: true });
   win.addEventListener("resize", update);

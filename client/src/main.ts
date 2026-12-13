@@ -11,7 +11,7 @@ import { watchErrors } from "./net/events";
 const app = document.querySelector<HTMLElement>("#app")!;
 // CSS variables resolve relative URLs against the consuming stylesheet in dist/assets/.
 const reflection = document.querySelector<HTMLLinkElement>("#reflection-art")!;
-app.style.setProperty("--reflection-art", `url("${reflection.href}")`);
+document.body.style.setProperty("--reflection-art", `url("${reflection.href}")`);
 const loading = document.querySelector<HTMLElement>(".loading-screen")!;
 const rotate = document.createElement("div");
 rotate.className = "rotate-notice"; rotate.setAttribute("role", "status");
@@ -23,7 +23,7 @@ function localizeViewport(lang: Language): void {
   rotate.textContent = lang === "ko" ? "기기를 가로로 돌려 주세요" : "Turn your device sideways";
   toolbarLanguage?.(lang);
 }
-let recovery: HTMLElement | undefined;
+let recovery: HTMLElement | undefined, toolbarPrompt: HTMLElement | undefined;
 const updateViewport = () => {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
@@ -31,7 +31,10 @@ const updateViewport = () => {
   Object.assign(app.style, frame);
   if (recovery) Object.assign(recovery.style, frame);
   const portrait = Math.min(width, height) < 600 && height > width;
-  app.inert = portrait || !!recovery; rotate.hidden = !portrait;
+  const blocked = portrait || !!recovery;
+  if (toolbarPrompt) toolbarPrompt.inert = blocked;
+  app.inert = blocked || (!!toolbarPrompt && !toolbarPrompt.hidden);
+  rotate.hidden = !portrait;
   Object.assign(rotate.style, frame);
   window.dispatchEvent(new CustomEvent("abraxas:viewport", { detail: { portrait, width, height } }));
 };
@@ -49,7 +52,10 @@ updateViewport();
 if (fullscreenSupported()) {
   enterFullscreenOnTouch();
 } else if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(display-mode: standalone)").matches && !window.matchMedia("(display-mode: fullscreen)").matches && !(navigator as Navigator & { standalone?: boolean }).standalone) {
-  toolbarLanguage = offerSwipeToHideToolbar();
+  toolbarLanguage = offerSwipeToHideToolbar(window, document, prompt => {
+    toolbarPrompt = prompt;
+    updateViewport();
+  });
 }
 localizeViewport(preferredLanguage());
 
@@ -75,7 +81,6 @@ function watchGraphics(): void {
     const wait = document.createElement("div");
     wait.className = "loading-screen recovering";
     wait.setAttribute("role", "status");
-    wait.style.setProperty("--reflection-art", `url("${reflection.href}")`);
     wait.textContent = loading.textContent;
     document.body.append(wait);
     recovery = wait;

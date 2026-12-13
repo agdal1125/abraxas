@@ -277,7 +277,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 
 /* The background and the reflection are framed together. All controls live on the quiet shore. */
-.title, :is(#app, body) > .loading-screen {
+.title, :is(#app, body) > .loading-screen, body > .swipe-hint {
   --pool-width: min(46vw, 620px);
   --bank: max(3vw, 26vw - 310px);
   --water: linear-gradient(90deg, #0a0d22a8, #11153182 23%, transparent 55%), var(--reflection-art, radial-gradient(ellipse at 72% 51%, #60416b, #201c43 55%, #10132c));
@@ -286,7 +286,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   justify-content: safe center;
   padding-inline-start: max(env(safe-area-inset-left, 0px), var(--bank));
 }
-:is(#app, body) > .loading-screen {
+:is(#app, body) > .loading-screen, body > .swipe-hint {
   align-items: center;
   padding-right: max(51vw, 100vw - var(--bank) - var(--pool-width));
   text-align: center;
@@ -368,10 +368,23 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 .title-controls button:not(.is-primary) { text-decoration: underline; text-decoration-color: #c0b8f066; text-underline-offset: 6px; }
 .title-options button {
+  flex: none;
+  white-space: nowrap;
   min-width: 46px;
   box-shadow: inset 0 0 0 1px #aaaff458;
   background: #17193266;
   --cut: 4px;
+}
+.title-options [aria-pressed] + button {
+  flex-shrink: 1;
+  min-width: 76px;
+  line-height: 1.3;
+  white-space: normal;
+  text-wrap: balance;
+}
+@media (max-width: 740px) {
+  .title-options { gap: 5px; }
+  .title-options button { padding-inline: 6px; font-size: clamp(14px, 2.64vw, 17px); }
 }
 @media (hover:hover) {
   .title button:hover { filter: brightness(1.13); }
@@ -385,7 +398,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   .title-controls .is-primary { margin-bottom: 0; }
 }
 @media (max-aspect-ratio: 4 / 3) {
-  .title, :is(#app, body) > .loading-screen { background-position: 76% center; --pool-width: 45vw; --bank: 2vw; }
+  .title, :is(#app, body) > .loading-screen, body > .swipe-hint { background-position: 76% center; --pool-width: 45vw; --bank: 2vw; }
   .title { background-image: linear-gradient(90deg, #0a0d22d9, #111531b0 39%, transparent 66%), var(--reflection-art); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -407,7 +420,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 /* On a tall or square screen the quiet bank has been cropped away. Place the
    name above the shell and keep the controls below the travellers' feet. */
 @media (min-height: 540px) and (max-aspect-ratio: 5/4) {
-  .title, :is(#app, body) > .loading-screen {
+  .title, :is(#app, body) > .loading-screen, body > .swipe-hint {
     --pool-width: min(86vw, 590px);
     --pool-height: min(82vh, 112vw);
     --sky: #10132c;
@@ -420,7 +433,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
     padding: max(env(safe-area-inset-top, 0px), 4vh) 16px max(env(safe-area-inset-bottom, 0px), 4vh);
     box-sizing: border-box;
   }
-  :is(#app, body) > .loading-screen { justify-content: flex-end; padding-bottom: 10vh; }
+  :is(#app, body) > .loading-screen, body > .swipe-hint { justify-content: flex-end; padding-bottom: 10vh; }
   .title { gap: clamp(8px, 1.4vh, 18px); }
   .title > .panel { max-width: none; }
   .title h1 { width: min(76vw, 47vh, 510px); }
@@ -550,10 +563,44 @@ input,textarea{-webkit-user-select:text;user-select:text;touch-action:manipulati
 html.soft-fullscreen,html.soft-fullscreen body{height:auto;overflow:visible}
 html.soft-fullscreen{overflow-y:auto}
 .soft-fullscreen-spacer{height:200vh;height:200lvh;pointer-events:none}
-.swipe-hint{position:fixed;inset:0;z-index:95;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:calc(16px + env(safe-area-inset-top,0px)) calc(24px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(24px + env(safe-area-inset-left,0px));background:rgba(23,20,43,.9);color:#fff;text-align:center;touch-action:pan-y}
-.swipe-hint[hidden]{display:none}
-.swipe-hint::before{content:'';width:18px;height:18px;margin-bottom:6px;border-top:4px solid #fff;border-left:4px solid #fff;transform:rotate(45deg);animation:swipe-hint-rise 1.4s ease-in-out infinite}
-.swipe-hint strong{font-size:20px}
-.swipe-hint button{margin-top:10px;padding:0 18px;border:1.5px solid rgba(255,255,255,.7);background:transparent;color:#fff;font:inherit;font-size:14px;touch-action:manipulation}
+.swipe-hint {
+  position: fixed;
+  inset: 0;
+  z-index: 95;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-bottom));
+  color: var(--astral-text);
+  text-shadow: 0 2px 5px #0b0e22;
+  text-wrap: balance;
+  word-break: keep-all;
+  touch-action: pan-y;
+}
+.swipe-hint[hidden], .swipe-hint[inert] { display: none; }
+.swipe-hint::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  margin-bottom: 4px;
+  border-top: 3px solid var(--star);
+  border-left: 3px solid var(--star);
+  transform: rotate(45deg);
+  filter: drop-shadow(0 0 8px #ffd56d7a);
+  animation: swipe-hint-rise 1.4s ease-in-out infinite;
+}
+.swipe-hint strong { font-size: clamp(17px, 3.2vw, 24px); }
+.swipe-hint span { max-width: 28ch; color: #e3dff5; font-size: clamp(14px, 2.4vw, 18px); }
+.swipe-hint button {
+  margin-top: 10px;
+  padding-inline: 20px;
+  font-size: max(15px, var(--body-size) - 1px);
+  background: var(--grain-star), linear-gradient(120deg, #ecbc6e, #fff0b3 31%, #ffe697 62%, #f4c16e);
+  box-shadow: inset 0 -3px #bf8d41, inset 0 1px #fffae2;
+  color: var(--star-text);
+  touch-action: manipulation;
+}
+.swipe-hint button:focus-visible { outline-color: var(--focus-ink); }
 @keyframes swipe-hint-rise{0%,100%{transform:translateY(6px) rotate(45deg);opacity:.5}50%{transform:translateY(-6px) rotate(45deg);opacity:1}}
 @media (prefers-reduced-motion:reduce){.swipe-hint::before{animation:none}}

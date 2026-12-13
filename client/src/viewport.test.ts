@@ -20,7 +20,7 @@ class Element extends EventTarget {
   setAttribute() {}
 }
 
-async function start(ready: Promise<void> | undefined, canDraw = true, lang = "ko") {
+async function start(ready: Promise<void> | undefined, canDraw = true, lang = "ko", mobile = false) {
   vi.resetModules(); state.ready = ready; state.games = 0; state.canDraw = canDraw;
   const app = new Element(), body = new Element(), root = new Element();
   const loading = new Element(), reflection = { href: "https://example.test/game/assets/abraxas/pool.webp?v=42" };
@@ -30,7 +30,8 @@ async function start(ready: Promise<void> | undefined, canDraw = true, lang = "k
     body, documentElement: root, fullscreenEnabled: false, createElement: () => new Element(),
     querySelector: (key: string) => key === "#reflection-art" ? reflection : key === ".loading-screen" ? loading : app,
   });
-  const win = Object.assign(new EventTarget(), { innerWidth: 390, innerHeight: 844, visualViewport: null, location: { reload: vi.fn() }, matchMedia: () => ({ matches: true }), localStorage: { getItem: () => "1", setItem: () => {} } });
+  const win = Object.assign(new EventTarget(), { innerWidth: 390, innerHeight: 844, visualViewport: null, location: { reload: vi.fn() }, scrollY: 0, matchMedia: (query: string) => ({ matches: !mobile || !query.includes("display-mode") }), localStorage: { getItem: () => "1", setItem: () => {} } });
+  if (mobile) vi.stubGlobal("navigator", { language: "ko-KR" });
   vi.stubGlobal("document", doc); vi.stubGlobal("window", win);
   vi.stubGlobal("localStorage", { getItem: (key: string) => key === "abraxas-language" ? lang : null });
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 1; });
@@ -43,7 +44,7 @@ afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks(); });
 it("waits for village readiness before opening the game and sends the current viewport", async () => {
   let resolve!: () => void;
   const ready = new Promise<void>(done => { resolve = done; });
-  const { app, win, loading } = await start(ready);
+  const { app, body, win, loading } = await start(ready);
   const events: unknown[] = [];
   win.addEventListener("abraxas:viewport", event => events.push((event as CustomEvent).detail));
   expect(state.games).toBe(0);
@@ -54,7 +55,7 @@ it("waits for village readiness before opening the game and sends the current vi
   expect(state.games).toBe(1);
   expect(app.inert).toBe(true);
   expect(loading.removed).toBe(true);
-  expect(app.style.setProperty).toHaveBeenCalledWith("--reflection-art", 'url("https://example.test/game/assets/abraxas/pool.webp?v=42")');
+  expect(body.style.setProperty).toHaveBeenCalledWith("--reflection-art", 'url("https://example.test/game/assets/abraxas/pool.webp?v=42")');
   expect(events).toContainEqual({ portrait: true, width: 390, height: 844 });
 });
 
@@ -124,4 +125,25 @@ it("offers a manual reload after a persistent graphics loss, without replacing t
     expect(wait.removed).toBe(true);
     expect(state.games).toBe(1);
   } finally { vi.useRealTimers(); }
+});
+
+it("gives the toolbar prompt exclusive input until a swipe or dismissal, including on rotation and recovery", async () => {
+  const { app, body, win } = await start(undefined, true, "ko", true);
+  const prompt = body.children.find(child => child.className === "swipe-hint")!;
+  expect(prompt.inert).toBe(true);
+  Object.assign(win, { innerWidth: 568, innerHeight: 320 });
+  win.dispatchEvent(new Event("resize"));
+  expect(prompt.inert).toBe(false);
+  expect(app.inert).toBe(true);
+  win.scrollY = 96; win.dispatchEvent(new Event("scroll"));
+  expect(app.inert).toBe(false);
+  win.scrollY = 0; win.dispatchEvent(new Event("scroll"));
+  expect(app.inert).toBe(true);
+  app.dispatchEvent(new Event("webglcontextlost"));
+  expect(prompt.inert).toBe(true);
+  app.dispatchEvent(new Event("webglcontextrestored"));
+  expect(prompt.inert).toBe(false);
+  expect(app.inert).toBe(true);
+  prompt.children.at(-1)!.dispatchEvent(new Event("click"));
+  expect(app.inert).toBe(false);
 });
