@@ -385,7 +385,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   .title-controls .is-primary { margin-bottom: 0; }
 }
 @media (max-aspect-ratio: 4 / 3) {
-  .title, #app .loading-screen { background-position: 76% center; --pool-width: 48vw; --bank: 2vw; }
+  .title, #app .loading-screen { background-position: 76% center; --pool-width: 45vw; --bank: 2vw; }
   .title { background-image: linear-gradient(90deg, #0a0d22d9, #111531b0 39%, transparent 66%), var(--reflection-art); }
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -404,6 +404,30 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 @keyframes first-lettering { from { opacity: .4; transform: translateY(4px); } }
 @keyframes first-spark { from { opacity: .08; } to { opacity: .92; } }
+/* On a tall or square screen the quiet bank has been cropped away. Place the
+   name above the shell and keep the controls below the travellers' feet. */
+@media (min-height: 540px) and (max-aspect-ratio: 5/4) {
+  .title, #app .loading-screen {
+    --pool-width: min(86vw, 590px);
+    --pool-height: min(82vh, 112vw);
+    --sky: #10132c;
+    background:
+      linear-gradient(to bottom, var(--sky) calc(50% - .5 * var(--pool-height)), transparent calc(50% - .32 * var(--pool-height)), transparent calc(50% + .15 * var(--pool-height)), var(--sky) calc(50% + .49 * var(--pool-height))),
+      linear-gradient(to right, var(--sky) calc(50% - .69 * var(--pool-height)), transparent calc(50% - .32 * var(--pool-height)), transparent calc(50% + .36 * var(--pool-height)), var(--sky) calc(50% + .47 * var(--pool-height))),
+      var(--reflection-art) calc(50% - .412 * var(--pool-height)) center / auto var(--pool-height) no-repeat, var(--sky);
+    align-items: center;
+    justify-content: flex-start;
+    padding: max(env(safe-area-inset-top, 0px), 4vh) 16px max(env(safe-area-inset-bottom, 0px), 4vh);
+    box-sizing: border-box;
+  }
+  #app .loading-screen { justify-content: flex-end; padding-bottom: 10vh; }
+  .title { gap: clamp(8px, 1.4vh, 18px); }
+  .title > .panel { max-width: none; }
+  .title h1 { width: min(76vw, 47vh, 510px); }
+  .title .panel p { margin-top: 1vh; font-size: clamp(14px, 2vh, 20px); }
+  .title-controls { margin-top: auto; }
+  .title::before { display: none; }
+}
 @media (forced-colors: active) { .title h1 { font: bold 38px serif; color: CanvasText; background: transparent; } }
 
 .result { justify-content: center; }
