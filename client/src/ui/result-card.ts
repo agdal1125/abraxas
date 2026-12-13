@@ -1,6 +1,7 @@
 // The three mirror cards at the end: one emblem in a night mirror beside a pale slate of text.
 // The card only lays out lines game.ts already wrote; every archetype and both ideal outcomes get the same frame,
 // motion and type sizes, so the screen never ranks one result above another.
+import { inviteButton, type FriendView } from "./friend-link";
 import { emblemSvg, type EmblemKey } from "./emblems";
 import "./result.css";
 
@@ -14,7 +15,8 @@ export type MirrorBlock =
   | { kind: "question"; text: string }
   | { kind: "disclaimer"; text: string };
 type Experiment = { lang: string; open: string; title: string; idea: string; close: string };
-export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; experiment?: Experiment };
+type Sharing = { open: string; note: string; close: string };
+export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; experiment?: Experiment; friend?: FriendView; sharing?: Sharing };
 
 /** The card's lines in reading order, the same text the result screen used before it had a layout. */
 export function mirrorLines(view: MirrorView): string[] {
@@ -57,6 +59,31 @@ function experimentButton(copy: Experiment, card: HTMLElement, name: string, emb
   open.addEventListener("click", () => { card.append(dialog); dialog.showModal(); });
   close.addEventListener("click", () => dialog.close());
   dialog.addEventListener("close", () => { dialog.remove(); open.focus(); });
+  return open;
+}
+
+/** Keep export controls off the reading path. A native dialog preserves keyboard
+ * focus, and each export still runs directly from its own user gesture. */
+function exportButton(copy: Sharing, card: HTMLElement, buttons: HTMLButtonElement[]): HTMLButtonElement {
+  const open = element("button", "", copy.open);
+  open.dataset.action = "result-export";
+  open.setAttribute("aria-haspopup", "dialog");
+  const dialog = element("dialog", "mirror-invitation mirror-export");
+  const title = element("h2", "", copy.open);
+  title.id = "export-title";
+  const note = element("p", "", copy.note);
+  note.id = "export-note";
+  dialog.setAttribute("aria-labelledby", title.id);
+  dialog.setAttribute("aria-describedby", note.id);
+  const close = element("button", "", copy.close);
+  close.dataset.action = "result-export-close";
+  const actions = element("div", "export-actions");
+  actions.append(close, ...buttons);
+  dialog.append(title, note, actions);
+  card.append(dialog);
+  open.addEventListener("click", () => { dialog.showModal(); close.focus(); });
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => open.focus());
   return open;
 }
 
@@ -120,15 +147,29 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
     }
     row = null;
   }
-  card.append(frame, text);
+  if (view.friend && view.index === 0) {
+    const plate = element("div", "mirror-plate");
+    plate.append(frame, inviteButton(view.friend, card));
+    if (view.friend.note) {
+      const comparison = element("div", "mirror-comparison");
+      comparison.append(element("p", "", view.friend.note));
+      const clear = element("button", "", view.friend.copy.clear);
+      clear.dataset.action = "result-friend-clear";
+      clear.addEventListener("click", view.friend.remove);
+      comparison.append(clear);
+      // Put the visit where a short landscape screen can actually see it, just below the player's name.
+      text.querySelector(".mirror-title")?.after(comparison);
+    }
+    card.append(plate, text);
+  } else card.append(frame, text);
   if (view.emblemLabel) card.setAttribute("aria-label", `${view.label} · ${view.emblemLabel}`);
 
   const bar = element("div", "mirror-actions");
-  actions.forEach((button, i) => { if (i === 0) button.classList.add("is-primary"); bar.append(button); });
-  if (view.experiment) {
-    bar.prepend(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
-    // Keep keyboard navigation in the same order as the visible row.
-    if (actions[0]) bar.append(actions[0]);
-  }
+  const [forward, ...more] = actions;
+  const exports = more.filter(button => view.sharing && /^result-(share|copy|save)$/.test(button.dataset.itemId ?? ""));
+  for (const button of more) if (!exports.includes(button)) bar.append(button);
+  if (view.experiment) bar.append(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
+  if (view.sharing && exports.length) bar.append(exportButton(view.sharing, card, exports));
+  if (forward) { forward.classList.add("is-primary"); bar.append(forward); }
   return [card, bar];
 }

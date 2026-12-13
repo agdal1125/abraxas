@@ -15,6 +15,7 @@
   position: relative;
   display: grid;
   grid-template-columns: var(--mirror) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   gap: 20px;
   width: min(780px, 100%);
@@ -82,8 +83,8 @@
 .overlay.result .emblem .em-dust { animation: emblem-fade 600ms ease-out calc(300ms + var(--i) * 30ms) both; }
 
 /* Text column: label and pager, one large name, then small supporting lines. */
-.overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: calc(100vh - 108px); max-height: calc(100dvh - 108px); overflow: hidden auto; padding-bottom: 3px; scrollbar-width: thin; }
-.overlay.result .mirror-text > * { margin: 0; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
+.overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: 100%; min-height: 0; box-sizing: border-box; overflow: hidden auto; padding-bottom: 3px; scrollbar-width: thin; touch-action: pan-y; }
+.overlay.result .mirror-text > * { margin: 0; flex: none; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
 .overlay.result .mirror-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--focus-ink); font-size: var(--label-size); font-weight: 800; letter-spacing: .08em; }
 .overlay.result .mirror-pager { display: inline-flex; gap: 6px; }
 .overlay.result .mirror-pager i { width: 7px; height: 7px; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px var(--slate-edge); }
@@ -177,9 +178,10 @@
   .overlay.result .mirror-text { gap: 4px; }
   .overlay.result .mirror-note { line-height: 1.36; }
 }
-/* The seven first-mirror actions share a row capped at 780px, even on wider screens. */
-.overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button { padding-inline: 8px; }
-.overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 18px; }
+@media (max-width: 620px) {
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button { padding-inline: 8px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 18px; }
+}
 
 /* Leave room for both lines of a trait at large text. */
 @media (min-width: 621px) and (max-width: 804px) and (max-height: 400px) {
@@ -195,4 +197,67 @@
   .overlay.result .panel.mirror-card, .overlay.result .mirror-glass, .overlay.result .mirror-glass::after, .overlay.result .mirror-mote,
   .overlay.result .emblem *, .overlay.result .mirror-text > *, .overlay.result .mirror-actions { animation: none; }
   .overlay.result .mirror-glass::after { display: none; }
+}
+
+/* Invite links and incoming comparisons exist inside the first mirror only. */
+.overlay.result .mirror-plate {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 15px;
+  max-height: 100%;
+  min-height: 0;
+}
+.overlay.result .mirror-plate .mirror-frame { width: min(var(--mirror), 36dvh); flex: none; }
+.overlay.result .mirror-export .export-actions { gap: 8px; }
+.overlay.result .mirror-export .export-actions button { padding-inline: 12px; }
+.overlay.result .mirror-invite, .overlay.result .mirror-comparison button {
+  font-size: max(13px, calc(var(--body-size) - 3px));
+  color: #4b3379;
+  font-weight: 650;
+  text-decoration: underline;
+  text-decoration-color: #aa98bb;
+  text-underline-offset: 4px;
+  min-height: 44px;
+  padding: 4px 7px;
+  box-shadow: none;
+  background: none;
+}
+.overlay.result .mirror-invite { width: 100%; }
+.overlay.result .mirror-comparison {
+  padding: 9px 12px 0;
+  background: #ede7f9;
+  border-inline-start: 2px solid #8d74b6;
+  font-size: var(--small);
+  word-break: keep-all;
+}
+.overlay.result .mirror-comparison button { margin-left: -7px; }
+.overlay.result .mirror-invitation {
+  box-sizing: border-box;
+  pointer-events: auto;
+  max-width: min(92vw, 520px);
+  max-height: 92dvh;
+  padding: clamp(14px,3vw,26px);
+  border: 1px solid #d6b986;
+  border-radius: 10px;
+  background: var(--astral);
+  color: var(--slate);
+  text-align: start;
+  line-height: 1.55;
+  overflow-y: auto;
+  touch-action: pan-y;
+}
+.mirror-invitation::backdrop { background: #0c0a209e; }
+.mirror-invitation h2 { color: var(--star); }
+.mirror-invitation p { margin: 8px 0; }
+.mirror-invitation div { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 16px; }
+.mirror-invitation span { display: block; text-align: end; color: var(--star); }
+.overlay.result .mirror-invitation button { padding: 6px 16px; }
+.overlay.result .mirror-invitation button:first-child { background: #443474; color: white; box-shadow: inset 0 0 0 1.5px #ab99d2; }
+.overlay.result .mirror-invitation button:first-child:focus-visible { outline-color: var(--star); }
+@media (max-height: 400px) {
+  .overlay.result .mirror-plate .mirror-frame { width: min(var(--mirror), 31dvh, 122px); }
+  .overlay.result .mirror-plate { gap: 8px; }
+  .overlay.result .mirror-invitation { font-size: max(15px, var(--body-size) - 2px); }
 }

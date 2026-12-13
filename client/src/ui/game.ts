@@ -3,6 +3,9 @@ import { mapLegend, renderVillageMap } from "./village-map";
 import { currentDisplayEnv, installGuideFor, openInstallGuide } from "./install-guide";
 import { fullscreenSupported, isFullscreen, setFullscreen } from "../fullscreen";
 import type { Story } from "inkjs";
+import { compareUniverses, comparisonLink, visitor } from "./friend-link";
+import { memoryBook, presentMemory } from "./memory-sky";
+import { constellation } from "../core/constellation";
 import { data, translations } from "../content";
 import { episodeStage, nextSegment } from "../core/flow";
 import { fragmentCount, MAX_FRAGMENTS, type FragmentGroups } from "../core/fragments";
@@ -88,6 +91,7 @@ export class Game {
   private settingsMenu = document.createElement("div");
   private exploring = false;
   private targets: string[] = [];
+  private visiting = visitor(window);
   private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
   constructor(app: HTMLElement, private village: Village) {
     // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
@@ -124,7 +128,11 @@ export class Game {
     this.autoTimer = window.setTimeout(() => { this.autoTimer = 0; if (pending.token === this.token && this.autoPending === pending && this.autoAdvance && this.settingsMenu.hidden) { this.autoPending = null; pending.fire(); } }, pending.ms);
   }
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
-  private restart(): void { this.local = false; this.snapshot = null; this.clearViews(); this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "title" }; this.title(); }
+  private restart(): void {
+    if (this.visiting) this.visiting = visitor(window, true);
+    this.village.showSky?.(null); this.village.revealDemi?.(false);
+    this.reloadDialogue = null; this.openingActive = false; this.hubActive = false;
+    this.local = false; this.snapshot = null; this.clearViews(); this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "title" }; this.title(); }
   private settings(page: "settings" | "confirm" | "credits" | "howTo" = "settings"): void {
     this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false; clearTimeout(this.autoTimer); this.autoTimer = 0;
     const card = document.createElement("div"); card.className = "hud-menu-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings);
@@ -326,6 +334,12 @@ export class Game {
     this.snapshot = snapshot;
     this.state = { ...this.state, playId: snapshot.playId, log: snapshot.answers, completed: snapshot.completedEpisodes, segment: snapshot.segment };
     trackSegment(snapshot.segment, this.state.lang);
+    // At the festival the plaza is a stage. A completed errand is still in
+    // the snapshot, but its temporary workbench must not stand in front of Tors.
+    if (["festival", "gate", "confession", "result"].includes(snapshot.segment)) {
+      this.clearViews();
+      return true;
+    }
     this.village.setMokaView(mokaView(snapshot));
     this.worldApi.setLumiView(residentView(snapshot, "lumi")); this.worldApi.setEchoView(residentView(snapshot, "echo")); this.worldApi.setOrView(residentView(snapshot, "or"));
     return true;
@@ -428,6 +442,7 @@ export class Game {
             if (!line) continue;
             if (knot === "festival_intro" && !story.canContinue) break;
             beat++;
+            if (knot === "ending_shell" || knot === "ending_cards") this.village.shellBeat?.(beat + (knot === "ending_cards" ? 6 : 0));
             if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
             // Pair the wisp's short consecutive sentences on the same card in both languages.
@@ -792,10 +807,14 @@ export class Game {
     }
     if (!confession) return;
     await this.narrative("confession", `confession_${confession.npcId}_${confession.outcome}`);
-    this.panel("", []); const egg = document.createElement("div"); egg.className = "ending-egg"; egg.setAttribute("aria-hidden", "true"); egg.append(document.createElement("span"), document.createElement("span")); this.overlay.append(egg);
-    await new Promise<void>(resolve => window.setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900));
-    await this.narrative("ending", "ending_shell");
-    await this.narrative("ending", "ending_cards");
+    const sky = constellation(this.confirmedInput().log, data);
+    if (sky) this.village.showSky?.(sky);
+    try {
+      await this.narrative("ending", "ending_shell");
+      await this.narrative("ending", "ending_cards");
+    } finally {
+      this.village.showSky?.(null);
+    }
     this.result(0);
   }
   private result(card = 0): void {
@@ -827,28 +846,43 @@ export class Game {
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, ...(companion ? [{ kind: "note", text: this.ui.festival.companion[companion] } as const] : []), { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
     const buttons: [string, () => void, string?][] = [];
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
-    if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, momentLines), "result-moments"]);
+    if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments), "result-moments"]);
     if (card === 2) buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
+    if (card > 0) buttons.push([this.ui.result.moments.previous, () => this.result(card - 1), "result-previous"]);
     if (card === 0) {
+      view.friend = {
+        copy: this.ui.result.friends, close: this.ui.hud.close, manual: this.ui.result.share.manual,
+        link: () => comparisonLink(result.type),
+        note: this.visiting ? compareUniverses(this.ui, result.type, this.visiting, reflected.moments) : undefined,
+        remove: () => {
+          this.visiting = visitor(window, true);
+          this.result(0);
+          this.overlay.querySelector<HTMLButtonElement>('[data-action="result-invite"]')?.focus();
+        },
+      };
       const experiment = this.ui.result.experiment;
       const idea = experiment.ideas[result.type as keyof typeof experiment.ideas];
       if (idea) view.experiment = { lang: this.state.lang, open: experiment.open, title: experiment.title, idea, close: this.ui.hud.close };
       // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
+      view.sharing = { open: sharing.open, note: sharing.note, close: this.ui.hud.close };
       const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
-      const again = (id: string) => { this.result(card); return this.overlay.querySelector<HTMLButtonElement>(`[data-action="${id}"]`); };
-      if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void shareResultCard(image, text); again("result-share")?.focus(); }, "result-share"]);
-      buttons.push([sharing.copyLink, () => { const button = again("result-copy"); button?.focus(); void copyGameLink(sharing.manual).then(copied => { if (copied) { if (button) button.textContent = sharing.copied; this.flashNotice(sharing.copied, 2000); } }); }, "result-copy"]);
-      buttons.push([sharing.save, () => { void saveResultCard(image); again("result-save")?.focus(); }, "result-save"]);
+      const again = () => { this.result(card); this.overlay.querySelector<HTMLButtonElement>('[data-action="result-export"]')?.focus(); };
+      if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void shareResultCard(image, text); again(); }, "result-share"]);
+      buttons.push([sharing.copyLink, () => { void copyGameLink(sharing.manual).then(copied => { if (copied) this.flashNotice(sharing.copied, 2000); }); again(); }, "result-copy"]);
+      buttons.push([sharing.save, () => { void saveResultCard(image); again(); }, "result-save"]);
     }
-    buttons.push([this.ui.result.restart, () => this.restart(), "result-restart"]);
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
     this.markResultPanel();
+    this.reloadDialogue = () => this.result(card);
   }
-  private moments(moments: Moment[], lines: string[]): void {
-    const copy = moments.map(({ itemId, pick, boundary }, index) => { const text = translations(this.state.lang).items[itemId]?.picks[pick] ?? [...data.items, ...data.tiebreakers].find(item => item.id === itemId)!.picks[pick]!.text; return [lines[index], `‘${text}’`, ...(boundary ? [this.ui.result.moments.boundary] : [])].join("\n"); });
-    this.panel([this.ui.result.moments.title, ...copy].join("\n\n"), [[this.ui.result.moments.back, () => this.result(0), "result-moments-back"]]);
-    this.markResultPanel();
+  private moments(moments: Moment[]): void {
+    const book = memoryBook(this.confirmedInput().log, moments, this.state.lang);
+    const back = () => {
+      this.result(0);
+      this.overlay.querySelector<HTMLButtonElement>('[data-action="result-moments"]')?.focus();
+    };
+    if (book) presentMemory(this.overlay, book, back); else back();
   }
   private markResultPanel(): void {
     if (this.overlay.dataset) this.overlay.dataset.scene = "result-card";
@@ -857,6 +891,11 @@ export class Game {
   private async finalWalk(): Promise<void> {
     this.village.setStoryScene("ending"); this.village.setDemiMode("ending");
     await this.narrative("ending", "ending_walk");
-    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [[this.ui.result.restart, () => this.restart()]]); this.overlay.dataset.scene = "ending-done";
+    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [
+      [this.ui.result.revisit, () => this.result(0), "result-revisit"],
+      [this.ui.result.restart, () => this.restart(), "result-restart"],
+    ]);
+    this.markResultPanel();
+    this.overlay.dataset.scene = "ending-done";
   }
 }

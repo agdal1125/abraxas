@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { Game } from "./game";
+import * as memorySky from "./memory-sky";
 import * as shareCard from "./share-card";
 import { configurePlayTransport } from "../net/plays";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
@@ -155,10 +156,14 @@ test("result cards present the Three Mirrors without displaying internal codes o
   const momentsButton = panel.mock.calls[0]![1].find((button: unknown[]) => button[2] === "result-moments");
   const pickText = data.items.find(item => item.axis === "A")!.picks.a!.text;
   const shown = panel.mock.calls.slice(0, 3).map(call => call[0]).join("\n");
+  const reveal = vi.spyOn(memorySky, "presentMemory").mockImplementation(() => {});
+  onTestFinished(() => reveal.mockRestore());
   momentsButton[1]();
-  const moments = panel.mock.calls[3]![0];
-  expect(moments).toContain("‘");
-  expect(moments).not.toMatch(/OHVG|IHVC|ILKC|\d/);
+  const book = reveal.mock.calls[0]![1];
+  expect(book.entries[0]?.choice).toBe(pickText);
+  expect(book.pairs).toHaveLength(4);
+  expect(book.entries.map(entry => entry.choice).join(" ")).not.toMatch(/OHVG|IHVC|ILKC/);
+  expect(panel.mock.calls.map(call => call[1].some((action: string[]) => action[2] === "result-continue"))).toEqual([false, false, true]);
   expect(shown).not.toContain(pickText);
   expect(shown).not.toContain("‘");
 });

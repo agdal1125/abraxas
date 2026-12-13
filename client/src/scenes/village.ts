@@ -10,6 +10,8 @@ import type { Bounds, Collider, Vec2 } from "../core/world/types";
 import { translations } from "../content";
 import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
+import { Becoming } from "./becoming";
+import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
 import { dialogueFocus } from "./feedback";
@@ -95,6 +97,7 @@ export class Village {
   private demiPlay: DemiPlay = DEMI_FOLLOW;
   private demiRoute?: { path: Vec2[]; target: Vec2; best: number; stalled: number };
   private sanctuary: Sanctuary;
+  private sky?: Becoming;
   private postman = new THREE.Group();
   private openingWalk?: { from: Vec2; to: Vec2; duration: number; elapsed: number; done: () => void };
   private cameraTarget = new THREE.Vector3();
@@ -308,7 +311,7 @@ export class Village {
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
     const wasGathered = this.gathered;
-    this.gathered = scene === "confession" || scene === "ending";
+    this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
     this.postman.visible = scene === "entrance";
     if (this.postman.visible) {
       this.player.position.set(map.spawn.x, 0, map.spawn.z);
@@ -333,6 +336,13 @@ export class Village {
     }
     if (!this.gathered) this.demi.revealName(false);
   }
+  showSky(drawing: Sky | null): void {
+    this.sky?.dispose();
+    this.sky = drawing ? new Becoming(drawing) : undefined;
+    this.lastTime = 0; this.governor.resetWindow();
+  }
+  shellBeat(beat: number): void { this.sky?.cue(beat); }
+
   revealDemi(on: boolean): void { this.demi.revealName(on); }
   setChoicesTop(top: number | null): void { this.choicesTop = top; }
   /** The camera can hold a two-shot through a reply or a silent pause. Only the current voice gestures. */
@@ -920,9 +930,14 @@ export class Village {
   private tick(): void {
     if (document.hidden) return;
     // Both screens cover the canvas. Pause the world and audio, but let loading and shader warmup finish.
-    if (this.ready && this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic, .overlay.title");
+    if (this.ready && this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic, .intent-card, .overlay.title");
     if (this.covered) { setAmbience(false); this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
+    if (this.sky) {
+      this.sky.render(this.renderer, Math.min(.15, elapsed), !!reducedMotion?.matches);
+      this.frame = requestAnimationFrame(() => this.tick());
+      return;
+    }
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
     if (this.openingWalk && this.ready && !this.portrait) {
