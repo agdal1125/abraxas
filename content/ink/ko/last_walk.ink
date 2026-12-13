@@ -1,9 +1,6 @@
 -> walk_intro
 
 === walk_intro ===
-성좌의 마당에 오늘 만난 신수들이 모여 있다.
-데미가 곁에서 조용히 바라본다.
-주인공: 잠깐 인사하고 갈까.
 -> END
 
 === walk_lumi_A_deepened ===

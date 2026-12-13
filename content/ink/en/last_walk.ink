@@ -1,9 +1,6 @@
 -> walk_intro
 
 === walk_intro ===
-The guardians you met today have gathered in the Starlight Court.
-Demi watches quietly at your side.
-You: Let's stop and say goodbye.
 -> END
 
 === walk_lumi_A_deepened ===
