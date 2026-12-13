@@ -333,3 +333,25 @@ test("a different tab's pending choice cannot become this journey's next answer"
   expect(loadPending()).toBeNull();
   expect(fetcher.mock.calls.map(([, options]) => options.method)).toEqual(["GET", "GET"]);
 });
+
+test("after a verified conflict, a reload can reopen the current journey without resending the losing choice", async () => {
+  const other = { ...snapshot, answers: [{ id: "moka_01", pick: "b" }] };
+  savePending("play", pending);
+  const fetcher = vi.fn().mockResolvedValueOnce(response(other))
+    .mockResolvedValueOnce(response({ error: "choice_locked" }, 409))
+    .mockResolvedValueOnce(response(other));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(recoverPending("play")).rejects.toMatchObject({ status: 409, snapshot: other });
+  expect(loadPending()).toBeNull();
+  expect(await recoverPending("play")).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(3);
+});
+
+test("an unverified conflict cannot discard the player's pending answer", async () => {
+  savePending("play", pending);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(snapshot))
+    .mockResolvedValueOnce(response({ error: "choice_locked" }, 409))
+    .mockRejectedValueOnce(Error("offline")));
+  await expect(recoverPending("play")).rejects.toThrow("offline");
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});

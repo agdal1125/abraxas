@@ -382,6 +382,23 @@ test.each(["receipt", "failure"])("leaving during a save ignores a late %s and t
   expect(after).not.toHaveBeenCalled();
 });
 
+test("a reconnect button cannot execute a newer tab's pending command with the old continuation", async () => {
+  const pending = { playId: "walk", pending: { key: crypto.randomUUID(), expectedRevision: 3, command: { kind: "open_episode", npcId: "or" } } };
+  vi.stubGlobal("localStorage", { getItem: () => JSON.stringify(pending) });
+  const send = vi.spyOn(plays, "sendCommand");
+  onTestFinished(() => { send.mockRestore(); vi.unstubAllGlobals(); });
+  const panel = vi.fn(), startServer = vi.fn(), after = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, snapshot: { playId: "walk", revision: 3 }, panel, startServer,
+  });
+  await game.command({ kind: "open_episode", npcId: "echo" }, after, crypto.randomUUID());
+  expect(send).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
+  expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").moka.status.otherTab);
+  panel.mock.calls.at(-1)![1][0][1]();
+  expect(startServer).toHaveBeenCalledOnce();
+});
+
 test("an invalid command response shows one error without a retry action", async () => {
   const data = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });

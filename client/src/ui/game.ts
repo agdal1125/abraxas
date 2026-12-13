@@ -449,7 +449,7 @@ export class Game {
       this.panel(message, [[status.reconnect, () => void this.startServer(key, replayOf)], [this.ui.hud.restart, () => this.restart()]]);
     }
   }
-  private async command(command: Command, after: (result: CommandResult) => void, retry = false): Promise<void> {
+  private async command(command: Command, after: (result: CommandResult) => void, retryKey?: string): Promise<void> {
     const source = this.snapshot;
     if (!source) return;
     // The pending command belongs to this snapshot. Its receipt may arrive
@@ -459,7 +459,8 @@ export class Game {
       this.reloadDialogue = () => status(key, action);
       this.panel(copy[key], action ? [[key === "retry" ? copy.reconnect : this.ui.next, action]] : []);
     };
-    const reconnect = () => status("retry", () => void this.command(command, after, true));
+    const key = retryKey ?? crypto.randomUUID();
+    const reconnect = () => status("retry", () => void this.command(command, after, key));
     status("saving");
     const apply = (result: CommandResult) => {
       if (source !== this.snapshot) return;
@@ -468,23 +469,24 @@ export class Game {
       if (this.applySnapshot(result.snapshot)) after(result);
     };
     try {
-      const record = retry ? loadPending() : null;
-      if (record && record.playId !== source.playId) {
+      const record = retryKey ? loadPending() : null;
+      if (record && (record.playId !== source.playId || record.pending.key !== key)) {
         status("otherTab", () => void this.startServer());
         return;
       }
-      if (record) apply(await sendCommand(record.playId, record.pending));
-      else await confirmedCommand(source, command, sendCommand, apply);
+      await confirmedCommand(source, command, sendCommand, apply, key);
     } catch (error) {
       if (source !== this.snapshot) return;
       if (error instanceof ResponseValidationError) { status("invalidResponse"); return; }
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot) {
         try {
           const record = loadPending();
-          if (record?.playId === source.playId) clearPending(record.playId, record.pending.key);
+          if (record?.playId === source.playId && record.pending.key === key) clearPending(record.playId, key);
         } catch { reconnect(); return; }
         this.reloadDialogue = null;
-        if (this.applySnapshot(error.snapshot)) status("otherTab", () => this.world());
+        // Rebuild the active scene from its saved phase. The old opening
+        // promise may still be waiting for the choice that lost the race.
+        if (this.applySnapshot(error.snapshot)) status("otherTab", () => void this.startServer());
         return;
       }
       reconnect();

@@ -143,7 +143,18 @@ export async function recoverPending(currentPlayId?: string): Promise<CommandRes
     clearPending(record.playId, record.pending.key);
     return null;
   }
-  return sendCommand(record.playId, record.pending);
+  try {
+    return await sendCommand(record.playId, record.pending);
+  } catch (error) {
+    // A tab that closed before seeing its conflict would otherwise resend
+    // the same losing choice forever. Only release this exact request after
+    // the server has returned the matching, already advanced journey.
+    if (error instanceof PlayApiError && error.status === 409 && error.snapshot?.playId === record.playId
+        && error.snapshot.revision > record.pending.expectedRevision) {
+      clearPending(record.playId, record.pending.key);
+    }
+    throw error;
+  }
 }
 
 export async function createPlay(key: string, replayOf?: string): Promise<PlaySnapshot> {
