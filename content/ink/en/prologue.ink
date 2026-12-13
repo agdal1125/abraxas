@@ -53,5 +53,4 @@ You: What should I look at first?
 
 === prologue_outro ===
 Past the slate, the court is busy readying the Night of Constellations.
-You: Until the stars wake, I'll stay here.
 -> END

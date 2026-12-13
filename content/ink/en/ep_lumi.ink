@@ -75,7 +75,6 @@ Sola: Done already? We're all set to welcome the spirits!
 -> END
 
 === lumi_completed ===
-Sola: All done! The court will sparkle brightest tonight!
 Sola shakes a tangled light ribbon loose from the star-branch antlers.
 Sola: You know, every year I've been right in the middle of the court.
 Sola: So I've never seen all the star lanterns lit from far away.

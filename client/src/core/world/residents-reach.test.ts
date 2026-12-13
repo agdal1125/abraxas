@@ -160,11 +160,11 @@ describe("resident village integration", () => {
   });
 });
 
-it("preserves both Moka delivery routes and rest access after other residents complete", () => {
+type Placement = { id: string; asset: string; x: number; z: number; scale?: number; rot?: number };
+const worldZones = map.zones as Record<string, { x: number; z: number }>;
+function placementColliders(placements: Placement[]): Collider[] {
   const assets = manifest.assets as unknown as Record<string, { scale: number; collision: Collider[] }>;
-  const guide = (map.zones as Record<string, { x: number; z: number }>)["moka-guide"]!;
-  const placements: { id: string; asset: string; x: number; z: number; scale?: number; rot?: number }[] = [...map.props, ...map.actors.map(p => p.id === "v1j2" ? { ...p, ...guide } : p)];
-  const colliders = placements.flatMap(p => {
+  return placements.flatMap(p => {
     const asset = assets[p.id === "moka-basket-source" ? "prop-moka-dropoff" : p.asset]!;
     const scale = asset.scale * (p.scale ?? 1), rot = p.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot);
     return asset.collision.map(shape => {
@@ -172,6 +172,41 @@ it("preserves both Moka delivery routes and rest access after other residents co
       return shape.type === "circle" ? { type: "circle" as const, x, z, radius: shape.radius * scale } : { type: "box" as const, x, z, halfX: shape.halfX * scale, halfZ: shape.halfZ * scale, rot };
     });
   });
+}
+const segmentDistance = (p: { x: number; z: number }, a: { x: number; z: number }, b: { x: number; z: number }) => {
+  const dx = b.x - a.x, dz = b.z - a.z, t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.z - a.z) * dz) / (dx * dx + dz * dz)));
+  return Math.hypot(p.x - a.x - t * dx, p.z - a.z - t * dz);
+};
+const colliderGap = (p: { x: number; z: number }, c: Collider) => {
+  if (c.type === "circle") return Math.hypot(p.x - c.x, p.z - c.z) - c.radius;
+  const cos = Math.cos(c.rot), sin = Math.sin(c.rot), lx = cos * (p.x - c.x) - sin * (p.z - c.z), lz = sin * (p.x - c.x) + cos * (p.z - c.z);
+  return Math.hypot(Math.max(Math.abs(lx) - c.halfX, 0), Math.max(Math.abs(lz) - c.halfZ, 0));
+};
+
+it("keeps Tors's sand on the lake shore, clear of paths, colliders and standing spots, and reachable from both search branches", () => {
+  const props = new Map(map.props.map(p => [p.id, p]));
+  const sand = props.get("or-sand")!, bench = props.get("or-grinding-bench")!, chart = props.get("or-map")!, fisher = worldZones["or-fisher"]!;
+  // The or_02 prompt says the sand lies at the waterside, so it must stay by the lake.
+  const lake = (map.bounds as Bounds).holes[0]!;
+  expect(Math.min(...lake.map((a, i) => segmentDistance(sand, a, lake[(i + 1) % lake.length]!)))).toBeLessThan(1);
+  for (const path of map.paths) for (let i = 1; i < path.points.length; i++) expect(segmentDistance(sand, path.points[i - 1]!, path.points[i]!) - path.width / 2).toBeGreaterThan(.5);
+  for (const [id, zone] of Object.entries(worldZones)) expect(Math.hypot(zone.x - sand.x, zone.z - sand.z), id).toBeGreaterThan(1);
+  const episode: Placement[] = [...map.props, ...map.actors.map(p => p.id === "s2j2" ? { ...p, ...worldZones["or-assistant"]! } : p), { id: "or-fisher", asset: "resident-fisher", ...fisher }, { id: "or-merchant", asset: "resident-merchant", ...worldZones["or-merchant"]! }];
+  const colliders = placementColliders(episode);
+  for (const c of placementColliders(episode.filter(p => p.id !== "or-sand"))) expect(colliderGap(sand, c)).toBeGreaterThan(.3);
+  const bounds = map.bounds as Bounds;
+  for (const [name, start] of [["map", chart], ["fisher", fisher]] as const) {
+    const approach = findPath(map.spawn, start, colliders, bounds);
+    expect(approach, name).not.toBeNull();
+    const toSand = findPath(approach!.at(-1) ?? start, sand, colliders, bounds);
+    expect(toSand, name).not.toBeNull();
+    expect(findPath(toSand!.at(-1) ?? sand, bench, colliders, bounds), name).not.toBeNull();
+  }
+}, 120000);
+
+it("preserves both Moka delivery routes and rest access after other residents complete", () => {
+  const guide = worldZones["moka-guide"]!;
+  const colliders = placementColliders([...map.props, ...map.actors.map(p => p.id === "v1j2" ? { ...p, ...guide } : p)]);
   const props = new Map(map.props.map(p => [p.id, p]));
   const source = props.get("moka-basket-source")!, dropoff = props.get("moka-workshop-dropoff")!, rest = props.get("moka-rest")!;
   const bounds = map.bounds as Bounds;
