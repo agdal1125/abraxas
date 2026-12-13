@@ -323,9 +323,17 @@ export class Village {
   }
 
   demiNamePoint(): { x: number; y: number } | null {
-    if (!this.demi.named) return null;
+    return this.demi.named ? this.demiPoint(.56) : null;
+  }
+  greetDemi(): void {
+    this.demi.face(this.player.position);
+    if (!reducedMotion?.matches) this.demi.greet();
+    sfx.pickup();
+  }
+  demiPoint(height = .2): { x: number; y: number } | null {
+    if (!this.demi.object.visible) return null;
     const at = this.demi.object.position;
-    const anchor = new THREE.Vector3(at.x, at.y + .56, at.z).project(this.camera);
+    const anchor = new THREE.Vector3(at.x, at.y + height, at.z).project(this.camera);
     return { x: (anchor.x + 1) * 50, y: (1 - anchor.y) * 50 };
   }
 

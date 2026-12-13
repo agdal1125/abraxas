@@ -232,8 +232,31 @@ export class Game {
     });
   }
   private nameLight?: HTMLElement;
+  private greeting?: HTMLButtonElement;
+
+  // In the first and last moments with the puppy, let the same touch advance
+  // the story. The dialogue panel and auto-advance remain available throughout.
+  private offerGreeting(): void {
+    if (!this.village.demiPoint?.()) return;
+    const panel = this.overlay.querySelector<HTMLElement>(".panel.continue");
+    if (!panel) return;
+    const touch = this.greeting = document.createElement("button");
+    touch.type = "button"; touch.className = "greet-puppy"; touch.hidden = true;
+    touch.setAttribute("aria-label", this.ui.howTo.pet);
+    touch.addEventListener("click", () => {
+      if (!panel.isConnected || !this.settingsMenu.hidden) return;
+      this.village.greetDemi();
+      panel.click();
+    });
+    this.overlay.prepend(touch);
+  }
   private updateDirection = (): void => {
     requestAnimationFrame(this.updateDirection);
+    if (this.greeting?.isConnected) {
+      const at = this.village.demiPoint();
+      this.greeting.hidden = !at || !this.settingsMenu.hidden;
+      if (at) { this.greeting.style.left = at.x + "%"; this.greeting.style.top = at.y + "%"; }
+    }
     if (this.nameLight?.isConnected) {
       const at = this.village.demiNamePoint();
       this.nameLight.hidden = !at;
@@ -494,6 +517,7 @@ export class Game {
             }
             if (knot === "demi_reveal" && beat === 2) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
             this.panel(line, [[this.ui.next, next]]);
+            if ((knot === "demi_follow" && beat <= 2) || (knot === "demi_reveal" && beat === 1)) this.offerGreeting();
             if (knot === "demi_reveal" && beat >= 2 && this.village.demiNamePoint?.()) {
               const name = this.nameLight = document.createElement("span");
               name.className = "demi-name"; name.hidden = true; name.textContent = this.ui.names.demi;

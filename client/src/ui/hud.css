@@ -212,3 +212,44 @@
   pointer-events: none;
 }
 .demi-name::before, .demi-name::after { content: "✦"; color: #ffe09d; font-size: .7em; margin-inline: 5px; }
+
+
+/* The visible puppy is the target. The little pulse stays below the paws. */
+.overlay.dialogue button.greet-puppy {
+  position: absolute;
+  width: clamp(52px, 17vh, 128px);
+  height: clamp(52px, 17vh, 128px);
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  box-shadow: none;
+  background: none;
+  clip-path: none;
+  pointer-events: auto;
+  transform: translate(-50%, -50%);
+  touch-action: manipulation;
+}
+.greet-puppy::before, .greet-puppy::after {
+  content: "";
+  position: absolute;
+  top: 65%;
+  left: 7%;
+  width: 86%;
+  height: 34%;
+  border-radius: 50%;
+  border: 1.5px solid #ffedaf;
+  box-shadow: 0 1px 5px #f1984caa, inset 0 -1px 3px #ffffd055;
+  animation: greet-ripple 2.3s infinite ease-out;
+  pointer-events: none;
+}
+.greet-puppy::after { animation-delay: -.42s; }
+.greet-puppy:focus-visible { outline-offset: 2px; }
+@keyframes greet-ripple {
+  0%, 14% { transform: scale(.62); opacity: 0; }
+  27% { opacity: .84; }
+  80%, 100% { transform: scale(1.25); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .greet-puppy::before { animation: none; opacity: .66; }
+  .greet-puppy::after { display: none; }
+}

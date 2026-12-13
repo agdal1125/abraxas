@@ -60,6 +60,12 @@ export class Demi {
     this.halo.visible = visible; this.rising = 0;
   }
   private sparkAge = SPARK_LIFE;
+  private greeting = 0;
+
+  greet(): void {
+    this.sparkAge = 0;
+    this.greeting = .58;
+  }
   private seen: Vec2 = { x: 0, z: 0 };
   private following = false;
   /** Seconds the player has stood still with Demi caught up. */
@@ -91,6 +97,7 @@ export class Demi {
     this.held = false; this.gesture = null; this.trail = []; this.last = { ...position }; this.following = false; this.rest = 0; this.flank = null; this.pace = 0;
     // End the petting mote at once so it cannot linger over a measurement choice.
     this.sparkAge = SPARK_LIFE; this.spark.visible = false;
+    this.greeting = 0;
   }
 
   walkTo(position: Vec2): void {
@@ -122,6 +129,13 @@ export class Demi {
       this.halo.material.opacity = .82 + (still ? 0 : .14 * Math.cos(3 * this.rising));
     }
     this.step(position, dt, clear);
+    // A brief response to a story touch never takes ownership of the lead path.
+    if (this.greeting > 0) {
+      this.greeting = Math.max(0, this.greeting - dt);
+      const beat = Math.PI * (1 - this.greeting / .58);
+      this.figure.hop = .067 * Math.sin(beat);
+      this.figure.tilt = .098 * Math.sin(beat * 2);
+    }
     // Walks whenever it moved since the last frame, whoever moved it (following here, or the village leading it).
     const at = this.object.position, distance = Math.hypot(at.x - this.seen.x, at.z - this.seen.z);
     this.seen = { x: at.x, z: at.z };
