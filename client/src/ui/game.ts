@@ -17,6 +17,7 @@ import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { setSound, sfx, soundOn } from "./sfx";
+import { playMotif } from "./motifs";
 import { copyGameLink, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
@@ -498,7 +499,7 @@ export class Game {
     }
     this.worldApi.focusSpeaker?.(id);
     const segment = this.state.segment;
-    if (segment === "hub") { const index = "ABCD".indexOf(id); if (index >= 0 && !this.state.completed.includes(ids[index]!)) { const npcId = ids[index]!; if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => { if (npcId === "moka") void this.openMoka(); else this.world(); }); else void this.open(`ep_${npcId}`); return; } }
+    if (segment === "hub") { const index = "ABCD".indexOf(id); if (index >= 0 && !this.state.completed.includes(ids[index]!)) { const npcId = ids[index]!; if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => { playMotif(npcId as EndingNPC, "arrive"); if (npcId === "moka") void this.openMoka(); else this.world(); }); else { playMotif(npcId as EndingNPC, "arrive"); void this.open(`ep_${npcId}`); } return; } }
     else if (segment.startsWith("ep_")) { const index = ids.indexOf(segment.slice(3)); const stage = episodeStage(this.answered(segment)); if (id === (stage === "quest" ? quests[index] : "ABCD"[index])) { void this.open(segment); return; } }
     else if ((segment.startsWith("interlude_") && id === "lake") || (segment === "festival" && id === "plaza") || (segment === "gate" && id === "gate")) { void this.lateScene(); return; }
     const idle = (this.ui as typeof this.ui & { idle?: Record<string, string> }).idle?.[id];
@@ -602,7 +603,7 @@ export class Game {
     const pick = snapshot.answers.find(answer => answer.id === choiceId)?.pick;
     const branch = (npc === "lumi" && (phase === "notice_first" || phase === "notice_second")) || (npc === "or" && ["find_sand", "review", "finish"].includes(phase));
     const finished = (_result: CommandResult) => {
-      const done = () => { if (command.kind !== "complete") { this.world(); return; } void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); };
+      const done = () => { if (command.kind !== "complete") { this.world(); return; } playMotif(npc, "ritualDone"); void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); };
       if (branch && pick) void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, done); else done();
     };
     const send = () => void this.command(command, finished);
@@ -621,7 +622,7 @@ export class Game {
     const phase = this.snapshot.moka.phase;
     if (["choose_route", "reservation", "choose_display", "share", "order", "feedback"].includes(phase)) { void this.openMoka(); return; }
     if (phase === "arrange") { void this.mokaNarrative("moka_arrange", () => this.board()); return; }
-    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, () => { void this.mokaNarrative("moka_completed", () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); }), this.ui.finishErrand); return; }
+    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, () => { playMotif("moka", "ritualDone"); void this.mokaNarrative("moka_completed", () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); }), this.ui.finishErrand); return; }
     let command: Command;
     if (phase === "deliver") command = { kind: id === "moka-rest" ? (this.snapshot.moka.basket === "player" ? "set_down" : "pickup") : "deliver", targetId: id };
     else command = { kind: "act", targetId: id };
