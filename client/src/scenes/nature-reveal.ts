@@ -19,9 +19,9 @@ uniform vec4 uReveal[${REVEAL_SLOTS}];
 
 // Screen-door transparency: no sorting, no blending, no extra pass. Interleaved gradient noise spreads the dropped
 // fragments evenly, so at phone pixel density the crown reads as see-through, not as holes.
-const BODY = /* glsl */`
+const revealBody = (basic: boolean, opacity: number) => /* glsl */`
 {
-  vec3 vp = -vViewPosition;
+  vec3 vp = ${basic ? "vRevealPosition" : "-vViewPosition"};
   float see = 0.;
   for (int i = 0; i < ${REVEAL_SLOTS}; i++) {
     vec4 c = uReveal[i];
@@ -31,7 +31,7 @@ const BODY = /* glsl */`
     see = max(see, (1. - smoothstep(.6, 1., length(d))) * smoothstep(.1, .4, vp.z - c.z));
   }
   float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-  if (see * ${OPACITY_CUT.toFixed(2)} > dither) discard;
+  if (see * ${opacity.toFixed(2)} > dither) discard;
 }
 `;
 
@@ -39,15 +39,22 @@ const BODY = /* glsl */`
  * Lets characters show through trees and bushes that stand in front of them. Chains onto the material's existing
  * `onBeforeCompile` (wind). The shadow pass keeps its own depth material, so crowns still cast whole shadows.
  */
-export function applyReveal(material: THREE.Material): void {
+export function applyReveal(material: THREE.Material, foreground = false): void {
+  // Basic materials don't expose vViewPosition. Carry the same position through
+  // for unlit pinwheels and jewels so only their foreground pixels disappear.
+  const basic = material instanceof THREE.MeshBasicMaterial;
+  const opacityCut = foreground ? 1 : OPACITY_CUT;
   const base = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${key()}-reveal`;
+  material.customProgramCacheKey = () => `${key()}-reveal-${opacityCut}`;
   material.onBeforeCompile = (shader, renderer) => {
     base(shader, renderer);
     shader.uniforms.uReveal = reveal.uReveal;
+    if (basic) shader.vertexShader = shader.vertexShader
+      .replace("#include <common>", "#include <common>\nvarying vec3 vRevealPosition;")
+      .replace("#include <project_vertex>", "#include <project_vertex>\nvRevealPosition = mvPosition.xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${PARS}`)
-      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${BODY}`);
+      .replace("#include <common>", `#include <common>\n${PARS}${basic ? "varying vec3 vRevealPosition;" : ""}`)
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${revealBody(basic, opacityCut)}`);
   };
   material.needsUpdate = true;
 }

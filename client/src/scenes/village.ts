@@ -1128,7 +1128,7 @@ export class Village {
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);
     this.lightFlower?.update(dt, this.camera, measureQuiet());
-    this.sanctuary.update(dt, !!reducedMotion?.matches || measureQuiet());
+    this.sanctuary.update(dt, this.camera, !!reducedMotion?.matches || measureQuiet());
     // Trees and bushes in front of a character, or of an errand prop that can be tapped now, turn see-through around it.
     const figures = [this.player.position];
     if (this.demi.object.visible) figures.push(this.demi.object.position);

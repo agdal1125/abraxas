@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { MAX_FRAGMENTS } from "../core/fragments";
 import { LanternLight } from "./lantern-light";
+import { SceneryIndex } from "./scenery-index";
 import { applyReveal } from "./nature-reveal";
 import type { Collider, Vec2 } from "../core/world/types";
 
@@ -9,7 +10,7 @@ const face = Math.PI / 4;
 
 // Bake the little painted shapes into one draw per moving part, with no material per colour.
 function batch() {
-  const positions: number[] = [], colors: number[] = [];
+  const positions: number[] = [], colors: number[] = [], ends: number[] = [];
   function add(shape: THREE.BufferGeometry, color: string, x: number, y: number, z: number, yaw = 0) {
     const geometry = shape.index ? shape.toNonIndexed() : shape;
     geometry.rotateY(yaw).translate(x, y, z);
@@ -18,6 +19,7 @@ function batch() {
       positions.push(p.getX(i), p.getY(i), p.getZ(i));
       colors.push(c.r, c.g, c.b);
     }
+    ends.push(positions.length / 3);
   }
   function mesh(lit = true) {
     const geometry = new THREE.BufferGeometry();
@@ -27,13 +29,14 @@ function batch() {
     return new THREE.Mesh(geometry, lit ? new THREE.MeshLambertMaterial({ vertexColors: true })
       : new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
   }
-  return { add, mesh, count: () => positions.length / 3 };
+  return { add, mesh, ends, count: () => positions.length / 3 };
 }
 
 export class Sanctuary {
   readonly colliders: Collider[] = [];
   private glow = new LanternLight();
   private wheels: THREE.Mesh[] = [];
+  private indices: SceneryIndex[] = [];
   private lights: THREE.Mesh;
   private ends = [0];
 
@@ -142,6 +145,7 @@ export class Sanctuary {
       }
       blades.add(gem(.046, 1), pearl, 0, 0, .06);
       const wheel = blades.mesh(false);
+      applyReveal(wheel.material, true);
       wheel.position.set(x, y + h, z); wheel.rotation.y = face;
       this.wheels.push(wheel); scene.add(wheel);
       this.glow.lamp(x, y + h, z, .29, "#9edfff", .48);
@@ -255,10 +259,12 @@ export class Sanctuary {
       this.glow.lamp(x, .052, z, .32, "#ffce7a", .88, i + 1);
       this.ends.push(stars.count());
     }
-    const fixtures = stone.mesh();
-    applyReveal(fixtures.material);
+    const fixtures = stone.mesh(), jewels = glass.mesh(false);
+    fixtures.name = "landmarks"; jewels.name = "inlaid-glass";
+    applyReveal(fixtures.material, true); applyReveal(jewels.material, true);
+    this.indices.push(new SceneryIndex(fixtures.geometry, stone.ends, true), new SceneryIndex(jewels.geometry, glass.ends, false));
     fixtures.castShadow = fixtures.receiveShadow = true;
-    scene.add(fixtures, glass.mesh(false));
+    scene.add(fixtures, jewels);
     this.lights = stars.mesh(false);
     this.lights.name = "memory-inlay";
     this.lights.geometry.setDrawRange(0, 0); scene.add(this.lights);
@@ -273,7 +279,8 @@ export class Sanctuary {
 
   footfall(at: THREE.Vector3, yaw: number): void { this.glow.footfall(at, yaw); }
 
-  update(dt: number, still = false): void {
+  update(dt: number, camera: THREE.OrthographicCamera, still = false): void {
+    for (const index of this.indices) index.update(camera);
     this.glow.update(dt, still);
     if (still) return;
     this.wheels.forEach((wheel, i) => { wheel.rotation.z -= dt * (1.2 + i * .35); });

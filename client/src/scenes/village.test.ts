@@ -48,8 +48,9 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
 
 it("restores the constellation from a count and clears it for a new play", () => {
   const scene = new THREE.Scene(), plaza = new Sanctuary(scene, () => 0, map.props);
-  const lights = scene.children.find(child => child instanceof THREE.Mesh && child.geometry.drawRange.count === 0) as THREE.Mesh;
+  const lights = scene.getObjectByName("memory-inlay") as THREE.Mesh;
   const geometry = lights.geometry;
+  expect(geometry.drawRange.count).toBe(0);
   let previous = 0;
   for (let i = 1; i <= 12; i++) {
     plaza.setFragments(i);
