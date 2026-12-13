@@ -96,3 +96,61 @@ it("hides the current speaker marker during dialogue and restores available mark
   expect(first.marker.visible).toBe(false);
   expect(second.marker.visible).toBe(true);
 });
+
+
+it("keeps the seed recipient at the workshop through both lines and sends the bird home once", () => {
+  const guide = { object: new THREE.Group(), marker: new THREE.Sprite() };
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map([["v1j2", guide]]), colliders: [], colliderOwners: [], available: new Set(["v1j2"]),
+    player: new THREE.Group(), mokaView: { phase: "deliver" },
+  });
+  const station = map.zones["moka-receiver"], home = map.zones["moka-guide"];
+  const point = () => ({ x: guide.object.position.x, z: guide.object.position.z });
+  village.positionGuide();
+  expect(point()).toEqual(station);
+  village.talking = "moka-workshop-dropoff";
+  village.mokaView.phase = "reservation";
+  village.positionGuide();
+  expect(point()).toEqual(station);
+  village.setEnabled(true);
+  expect(guide.marker.visible).toBe(false);
+  village.stepGuide(.65);
+  expect(guide.object.position.y).toBeGreaterThan(.6);
+  expect(village.mapMarkers(["v1j2"]).targets).toEqual([home]);
+  expect(village.colliderOwners).toEqual(["v1j2"]);
+  expect(village.colliders[0]).toMatchObject(home);
+  village.stepGuide(2);
+  expect(point()).toEqual(home);
+  expect(guide.marker.visible).toBe(true);
+  expect(guide.object.position.y).toBe(0);
+  village.positionGuide();
+  village.setEnabled(true);
+  expect(village.guideFlight).toBeUndefined();
+  expect(point()).toEqual(home);
+});
+
+
+it.each(["gentle", "shortcut"])("lands beside the counter on the %s route, including a tap on the recipient", route => {
+  const guide = { object: new THREE.Group(), marker: new THREE.Sprite() };
+  const id = "moka-workshop-dropoff";
+  const dropoff = map.props.find(prop => prop.id === id)!;
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map([["v1j2", guide]]), colliders: [], colliderOwners: [], available: new Set([id]),
+    player: new THREE.Group(), mokaView: { phase: "deliver", basket: "player", route, activeTargetIds: [id] },
+    props: new Map([[id, dropoff]]), propObjects: new Map(), tapMarker: new THREE.Group(), enabled: true, ready: true,
+    onPathBlocked: () => { throw new Error("The delivery counter is blocked"); },
+  });
+  for (const prop of [...map.props, ...map.actors]) {
+    if (prop.id !== "v1j2" && !/^(lumi|echo|or)-/.test(prop.id))
+      village.addColliders(prop.id === "moka-basket-source" ? { ...prop, asset: "prop-moka-dropoff" } : prop, prop.id);
+  }
+  village.positionGuide();
+  village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  village.player.position.set(8.29, 0, -2.75);
+  village.interactTarget("v1j2");
+  expect(village.auto.id).toBe(id);
+  const at = village.auto.path.at(-1);
+  expect((at.x - dropoff.x) - (at.z - dropoff.z)).toBeLessThan(-.8);
+  expect(Math.hypot(at.x - guide.object.position.x, at.z - guide.object.position.z)).toBeLessThan(1.8);
+  expect(village.visible(id, new THREE.Vector3(dropoff.x, 0, dropoff.z), at)).toBe(true);
+});

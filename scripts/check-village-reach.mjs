@@ -21,7 +21,7 @@ const edges = boundaries(map.bounds);
 
 function check(active, completed, variant = '') {
   const actors = map.actors.map(actor => ({ ...actor }));
-  if (active) { const [id, point] = moved[active]; Object.assign(actors.find(a => a.id === id), zone(point)); }
+  if (active) { const [id, point] = moved[active]; Object.assign(actors.find(a => a.id === id), zone(active === 'moka' && variant === 'deliver' ? 'moka-receiver' : point)); }
   for (const id of npcIds[active] ?? []) actors.push({ id, asset: 'resident-villager-a', ...zone(active === 'or' && variant === 'review' ? id.replace('or-', 'or-review-') : id) });
   if (active === 'or' && variant === 'report' || !active && completed.includes('or') && variant === 'report') Object.assign(actors.find(a => a.id === 'D'), zone('or-report'));
   const props = map.props.filter(p => !/^(moka|lumi|echo|or)-/.test(p.id) || p.id.startsWith(`${active}-`) || completed.some(npc => p.id.startsWith(`${npc}-`)));
@@ -93,6 +93,7 @@ check(null, []);
 for (const npc of ['moka', 'lumi', 'echo', 'or']) {
   check(npc, []);
   check(npc, ['moka', 'lumi', 'echo', 'or'].filter(other => other !== npc));
+  if (npc === 'moka') { check(npc, [], 'deliver'); check(npc, ['lumi', 'echo', 'or'], 'deliver'); }
   if (npc === 'or') { check(npc, [], 'review'); check(npc, [], 'report'); }
 }
 check(null, ['moka', 'lumi', 'echo', 'or'], 'report');

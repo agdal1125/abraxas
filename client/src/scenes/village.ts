@@ -135,6 +135,7 @@ export class Village {
   private set choicesTop(value: number | null) { this.choicesTopValue = value; setMeasureQuiet(value !== null); }
   private available = new Set<string>();
   private mokaView: MokaView | null = null;
+  private guideFlight?: number;
   private mokaProps?: MokaProps;
   private mokaLoading?: Promise<void>;
   public lumiView: ResidentView<"lumi"> | null = null;
@@ -264,7 +265,21 @@ export class Village {
     });
     if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
   }
-  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.choicesTop = null; this.talking = undefined; this.speaker = null; this.voice = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
+  setEnabled(value: boolean): void {
+    this.enabled = value;
+    if (value) {
+      const leaving = this.receivingBasket() && this.mokaView?.phase === "reservation";
+      this.choicesTop = null; this.talking = undefined; this.speaker = null; this.voice = null;
+      if (leaving) {
+        this.positionGuide();
+        if (!reducedMotion?.matches) { this.guideFlight = 0; this.stepGuide(0); }
+      }
+    } else {
+      this.stopDemiPlay();
+      this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null);
+    }
+    this.setAvailable([...this.available]);
+  }
   setDemiMode(mode: DemiMode): void {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
@@ -474,7 +489,9 @@ export class Village {
     const actor = id ? this.actors.get(id) : undefined;
     if (!briefing && actor?.character && actor.object.visible && !this.gathered && !this.openingWalk) {
       const p = this.player.position, a = actor.object.position;
-      if (p.distanceToSquared(a) < 1.12 ** 2) {
+      // The basket stands between these two. Include its width and the prop's interaction radius.
+      const handoff = id === "v1j2" && this.receivingBasket();
+      if (p.distanceToSquared(a) < (handoff ? 1.8 : 1.12) ** 2) {
         // Open both faces toward the audience while holding the same line of sight.
         this.player.rotation.y = conversationYaw(a.x - p.x, a.z - p.z, false);
         actor.object.rotation.y = conversationYaw(p.x - a.x, p.z - a.z, true);
@@ -559,21 +576,50 @@ export class Village {
     const { x, z } = this.player.position;
     return { player: { x, z }, targets: ids.flatMap(id => { const target = this.target(id); return target ? [{ x: target.x, z: target.z }] : []; }) };
   }
-  setAvailable(ids: string[]): void { this.available = new Set(ids); for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (this.enabled || id !== this.speaker); }
+  setAvailable(ids: string[]): void { this.available = new Set(ids); for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (id !== "v1j2" || this.guideFlight === undefined) && (this.enabled || id !== this.speaker); }
+  /** The warm little bird stays at the workshop through the acknowledgement.
+   * A restored reservation starts directly at the hearth, with no replayed flight. */
+  private receivingBasket(): boolean {
+    const phase = this.mokaView?.phase;
+    return phase === "choose_route" || phase === "deliver" || (phase === "reservation" && this.talking === "moka-workshop-dropoff");
+  }
+
+  private positionGuide(): void {
+    const guide = this.actors.get("v1j2"), original = map.actors.find(actor => actor.id === "v1j2");
+    if (!guide || !original) return;
+    const phase = this.mokaView?.phase;
+    const station = this.receivingBasket() ? map.zones["moka-receiver"]!
+      : phase && phase !== "locked" && phase !== "completed" ? map.zones["moka-guide"]! : original;
+    if (this.guideFlight !== undefined && phase === "reservation" && station === map.zones["moka-guide"]) return;
+    this.guideFlight = undefined;
+    guide.object.position.set(station.x, 0, station.z);
+    this.colliders = this.colliders.filter((_, index) => this.colliderOwners[index] !== "v1j2");
+    this.colliderOwners = this.colliderOwners.filter(owner => owner !== "v1j2");
+    this.addColliders({ ...original, ...station }, "v1j2");
+  }
+
+  /** Navigation already points to the fixed landing site. The bird takes a
+   * short arc above the roofs without moving an obstacle through the player. */
+  private stepGuide(dt: number): void {
+    if (this.guideFlight === undefined) return;
+    const bird = this.actors.get("v1j2")!.object;
+    const from = map.zones["moka-receiver"]!, to = map.zones["moka-guide"]!;
+    const t = reducedMotion?.matches ? 1 : Math.min(1, this.guideFlight + dt / 2.16);
+    const rise = Math.sin(t * Math.PI), glide = THREE.MathUtils.smoothstep(t, 0, 1);
+    const dx = to.x - from.x, dz = to.z - from.z;
+    bird.position.set(from.x + dx * glide - rise * 1.33, rise * (1.63 + .062 * Math.sin(12 * Math.PI * t)), from.z + dz * glide);
+    bird.rotation.y = Math.atan2(dx - 2.66 * Math.cos(Math.PI * t), dz);
+    this.actors.get("v1j2")!.marker.visible = t === 1 && this.available.has("v1j2");
+    if (t < 1) this.guideFlight = t;
+    else { this.guideFlight = undefined; bird.position.set(to.x, 0, to.z); bird.rotation.y = 0; }
+  }
+
   setMokaView(view: MokaView | null): void {
     this.mokaView = view;
     this.feelCarry();
     this.auto = undefined;
     this.positionResidents();
-    const guide = this.actors.get("v1j2");
-    const originalGuide = map.actors.find(actor => actor.id === "v1j2");
-    if (guide && originalGuide) {
-      const point = view && view.phase !== "locked" && view.phase !== "completed" ? map.zones["moka-guide"]! : originalGuide;
-      guide.object.position.set(point.x, 0, point.z);
-      this.colliders = this.colliders.filter((_, index) => this.colliderOwners[index] !== "v1j2");
-      this.colliderOwners = this.colliderOwners.filter(owner => owner !== "v1j2");
-      this.addColliders({ ...originalGuide, ...point }, "v1j2");
-    }
+    this.positionGuide();
     for (const prop of map.props) if (prop.id.startsWith("moka-")) this.props.delete(prop.id);
     this.mokaProps?.setView(view);
     if (!view || view.phase === "locked") {
@@ -811,6 +857,7 @@ export class Village {
     if (activeId) return activeId;
     const targets: { id: string; x: number; z: number }[] = [];
     for (const [id, actor] of this.actors) {
+      if (id === "v1j2" && this.guideFlight !== undefined) continue;
       if (!actor.object.visible || (this.residentActor(id) && !this.available.has(id))) continue;
       const target = { id, x: actor.object.position.x, z: actor.object.position.z };
       if (targetDistance(pos, target) > reach || !this.visible(id, actor.object.position)) continue;
@@ -827,6 +874,7 @@ export class Village {
     this.interactTarget(id);
   }
   private target(id: string): (Vec2 & { colliders?: Collider[] }) | undefined {
+    if (id === "v1j2" && this.guideFlight !== undefined) return map.zones["moka-guide"];
     if (id === DEMI_ID) return this.demiMode === "follow" ? { x: this.demi.object.position.x, z: this.demi.object.position.z } : undefined;
     const actor = this.actors.get(id), prop = this.props.get(id);
     if (actor && actor.object.visible !== false) return { x: actor.object.position.x, z: actor.object.position.z };
@@ -853,6 +901,7 @@ export class Village {
   interactTarget(id: string): void {
     if (!this.enabled || !this.ready || this.portrait || this.talking) return;
     if (id === DEMI_ID) { this.tapDemi(); return; }
+    if (id === "v1j2" && this.available.has("moka-workshop-dropoff")) id = "moka-workshop-dropoff";
     const target = this.target(id); if (!target) return;
     if ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id)) return;
     const actorAtTarget = this.actors.get(id);
@@ -864,7 +913,10 @@ export class Village {
       this.input = { x: 0, z: 0 };
       const route = id === "moka-workshop-dropoff" && this.mokaView?.basket === "player" ? this.mokaView.route : null;
       const waypoints = route ? quest.routes[route === "shortcut" ? "a" : "b"].waypoints.map(key => map.zones[key]!) : [];
-      const clear = (point: Vec2) => this.visible(id, targetPosition, point);
+      // On delivery, approach the free side of the counter so neither face
+      // hides behind the basket in this fixed diagonal view.
+      const clear = (point: Vec2) => this.visible(id, targetPosition, point) &&
+        (id !== "moka-workshop-dropoff" || (point.x - target.x) - (point.z - target.z) < -.8);
       let path = waypoints.length ? findPathVia(playerPosition, waypoints, target, this.colliders, map.bounds, clear)
         : findPath(playerPosition, target, this.colliders, map.bounds, clear);
       if (path && actorAtTarget?.character && !waypoints.length)
@@ -1049,7 +1101,8 @@ export class Village {
     const base = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
     const playerHeight = this.playerCharacter?.figure.standingHeight ?? .85;
     const speakerHeight = (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
-    const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < 1.2 && !this.briefing;
+    const limit = this.speaker === "v1j2" && this.receivingBasket() ? 1.8 : 1.2;
+    const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < limit && !this.briefing;
     const near = reducedMotion?.matches ? base : Math.min(1.24, this.viewHalfHeight * .62);
     const framed = choices && !this.briefing
       ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
@@ -1168,6 +1221,7 @@ export class Village {
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
     if (moving) this.playerCharacter?.figure.move(distance);
     if (this.enabled && !this.talking) this.lookAtPasserby();
+    this.stepGuide(dt);
     for (const [id, actor] of this.actors) this.animate(actor.character, voice === id ? "talk" : "idle");
     this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
