@@ -35,7 +35,7 @@ description: "화면, UI, 대사창, 결과 카드, 캐릭터·배경 아트, �
 
 - 환경·소품 3D 에셋은 Draco 압축 GLB로 `client/public/assets/abraxas/` 아래에 두고 `content/assets/manifest.json` 및 각 `asset-metadata.json`과 바이트·삼각형 수가 일치해야 한다(`node client/scripts/check-abraxas-assets.mjs`).
 - 캐릭터 스프라이트 아틀라스는 `client/public/assets/abraxas/sprites/<id>.webp`(3열×1행 또는 걷기 포함 5행, 셀 높이 ≤ 384 px)로 두고 15체 총합 **1.6 MB 이하**를 유지한다. 모든 생성 원화·프롬프트·모델·날짜·결함·후처리 내역은 소스 폴더 `README.md`와 `docs/art/asset-registry.md`에 출처를 남긴다(세부 파이프라인은 `docs/art/art-bible.md`).
-- 배포 묶음은 게임 10MB, 오프닝 영상(`prelude-v5.mp4`) 13MB를 넘지 않는다(`npm --prefix client run check:size`). 영상은 첫 화면에서 받지 않는다.
+- 배포 묶음은 게임 10MB, 오프닝 영상(`prelude-v6.mp4`) 13MB를 넘지 않는다(`npm --prefix client run check:size`). 영상은 첫 화면에서 받지 않는다.
 
 ## 측정 오염 금지 (아트·연출)
 
