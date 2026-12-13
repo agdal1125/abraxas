@@ -25,6 +25,32 @@ test.each(["pending", "failed"])("dialogue continues when font loading is %s", a
   } finally { vi.unstubAllGlobals(); }
 });
 
+test.each(["ko", "en"])("measured prompts appear once with their choices, including the split festival opening (%s)", async lang => {
+  const source = readFileSync(new URL(`../../../content/ink/${lang}/festival.ink`, import.meta.url), "utf8");
+  const story = new Compiler(source).Compile();
+  const ink = story.ToJson()!;
+  vi.stubGlobal("fetch", async () => new Response(ink));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const cards: [string, number][] = [];
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang, segment: "festival", log: [] }, token: 0,
+    panel: (line: string, buttons: [string, () => void][]) => {
+      cards.push([line, buttons.length]);
+      if (buttons.length === 1) buttons[0]![1]();
+      else game.openingDone();
+    },
+  });
+  for (const [scene, item] of [["festival_intro", "festival_01"], ["festival_02", "festival_02"]] as const) {
+    story.ChoosePathString(scene);
+    const lines: string[] = [];
+    while (story.canContinue) lines.push(story.Continue()!.trim());
+    cards.length = 0;
+    if (scene !== item) await game.narrative("festival", scene);
+    await game.narrative("festival", item, true);
+    expect.soft(cards).toEqual(lines.map((line, i) => [line, i === lines.length - 1 ? 2 : 1]));
+  }
+});
+
 test.each(["ko", "en"])("the %s puppy and departure cues stay in sync with the script", async lang => {
   const script = readFileSync(new URL(`../../../content/ink/${lang}/prologue.ink`, import.meta.url), "utf8");
   const ink = new Compiler(script).Compile().ToJson()!;
