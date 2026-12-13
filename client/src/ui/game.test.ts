@@ -591,6 +591,21 @@ test("resident interaction uses the confirmed branch and rejects inactive target
   expect(command.mock.calls[0]![0]).toEqual({ kind: "talk", targetId: "lumi-neighbor-1" });
 });
 
+test.each([
+  ["or", "b", "festival", true], ["or", "a", "festival", false],
+  ["lumi", "b", "festival", false], ["or", "b", "gate", false],
+])("the final report for %s/%s in %s keeps Tors by the delivered bell only when needed", (last, pick, segment, plaza) => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.contentVersion = __CONTENT_VERSION__;
+  snapshot.segment = segment;
+  snapshot.completedEpisodes = ["echo", "moka", last === "or" ? "lumi" : "or", last];
+  snapshot.answers = [{ id: "or_06", pick: pick as "a" | "b" }];
+  const village = { setMokaView: vi.fn(), setLumiView: vi.fn(), setEchoView: vi.fn(), setOrView: vi.fn() };
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, village });
+  expect(game.applySnapshot(snapshot)).toBe(true);
+  expect(village.setOrView).toHaveBeenCalledWith(null, plaza);
+});
+
 test("snapshot sends completed and locked resident views to the world", () => {
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
   snapshot.contentVersion = __CONTENT_VERSION__; snapshot.segment = "ep_echo";

@@ -755,7 +755,12 @@ export class Village {
   }
   setLumiView(view: ResidentView<"lumi"> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
   setEchoView(view: ResidentView<"echo"> | null): void { this.echoView = view; this.setResidentView("echo"); }
-  setOrView(view: ResidentView<"or"> | null): void { this.orView = view; this.setResidentView("or"); }
+  private bellAtPlaza = false;
+  setOrView(view: ResidentView<"or"> | null, bellAtPlaza = false): void {
+    this.bellAtPlaza = bellAtPlaza;
+    this.orView = view;
+    this.setResidentView("or");
+  }
   private activeTargets(id: string): boolean {
     return !!(this.mokaView?.activeTargetIds.includes(id) || this.lumiView?.activeTargetIds.includes(id) || this.echoView?.activeTargetIds.includes(id) || this.orView?.activeTargetIds.includes(id));
   }
@@ -784,7 +789,7 @@ export class Village {
     move("t1p2", active(this.echoView) ? "echo-organizer" : undefined);
     move("s2j2", active(this.orView) ? "or-assistant" : undefined);
     const elsewhere = active(this.lumiView) || active(this.echoView) || active(this.mokaView);
-    const plaza = !elsewhere && this.orView && ["report", "completed"].includes(this.orView.phase) && this.orView.choices[5] === "b";
+    const plaza = this.bellAtPlaza || (!elsewhere && this.orView && ["report", "completed"].includes(this.orView.phase) && this.orView.choices[5] === "b");
     // A late errand model or an acknowledgement may refresh residents during
     // the procession. The walk owns its cast until the scene changes.
     if (!this.stroll && !this.visiting) for (const id of GUESTS) {

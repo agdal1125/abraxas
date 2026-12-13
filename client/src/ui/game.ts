@@ -148,7 +148,12 @@ export class Game {
       pending.fire();
     }, pending.ms);
   }
-  private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
+  private clearViews(bellAtPlaza = false): void {
+    this.village.setMokaView(null);
+    this.worldApi.setLumiView(null);
+    this.worldApi.setEchoView(null);
+    this.village.setOrView(null, bellAtPlaza);
+  }
   private restart(): void {
     if (this.visiting) this.visiting = visitor(window, true);
     this.village.showSky?.(null); this.village.revealDemi?.(false);
@@ -428,7 +433,11 @@ export class Game {
     // At the festival the plaza is a stage. A completed errand is still in
     // the snapshot, but its temporary workbench must not stand in front of Tors.
     if (["festival", "gate", "confession", "result"].includes(snapshot.segment)) {
-      this.clearViews();
+      // A fourth report can enter the festival before the closing lines.
+      // Clear the bench, but keep Tors beside the bell he is speaking about.
+      const delivered = snapshot.segment === "festival" && snapshot.completedEpisodes.at(-1) === "or"
+        && snapshot.answers.some(item => item.id === "or_06" && item.pick === "b");
+      this.clearViews(delivered);
       return true;
     }
     this.village.setMokaView(mokaView(snapshot));

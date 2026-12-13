@@ -18,6 +18,18 @@ function stageOpening() {
   return village;
 }
 
+it("keeps Tors at the stand through the fourth farewell, then releases his place", () => {
+  const object = new THREE.Group(), village = Object.assign(stageOpening(), {
+    actors: new Map([["D", { object }]]), props: new Map(), residentProps: {},
+  });
+  const stand = map.zones["or-report"], home = map.actors.find(a => a.id === "D")!;
+  village.setOrView(null, true);
+  village.positionResidents();
+  expect(object.position.toArray()).toEqual([stand.x, 0, stand.z]);
+  village.setOrView(null);
+  expect(object.position.toArray()).toEqual([home.x, 0, home.z]);
+});
+
 it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
   const village = stageOpening();
   const player = village.player.position, dog = village.demi.object.position;
