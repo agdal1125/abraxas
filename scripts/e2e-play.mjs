@@ -34,6 +34,7 @@ export function viewportFailures(measured, width, height, font) {
   if (board.left < -0.5 || board.top < -0.5 || board.right > viewport.width + 0.5 || board.bottom > viewport.height + 0.5 || board.right <= board.left || board.bottom <= board.top) failures.push("board outside viewport");
   if (horizontalOverflow > 1) failures.push("horizontal overflow");
   if (!buttonHeights.length || buttonHeights.some(height => height < 47.95)) failures.push("button height below 48px");
+  if (measured.instructionGap < -.5) failures.push("instruction obscured by stage");
   if (!closeVisible) failures.push("close button unreachable");
   return failures;
 }
@@ -282,16 +283,31 @@ try {
       const keyboard = await evaluate("(() => { const board = document.querySelector('.resident-board, .moka-board'), first = board?.querySelector('button:not(:disabled)'); return board?.contains(document.activeElement) && document.activeElement !== first && document.activeElement?.matches('button:not(:disabled)'); })()");
       viewportEvidence.keyboard[npc] = !!keyboard;
       if (!keyboard) errors.push(`Board keyboard Tab failed: ${npc}`);
-      for (const [width, height] of [[844, 390], [740, 360], [960, 540], [1280, 720]]) for (const font of [17, 20]) {
+      if (npc === "echo") {
+        const first = "document.querySelector('.shelf-row button')";
+        await evaluate(first + ".focus()");
+        for (const pressed of [true, false]) {
+          await send("Input.dispatchKeyEvent", { type: "keyDown", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13, text: "\r" });
+          await send("Input.dispatchKeyEvent", { type: "keyUp", key: "Enter", code: "Enter", windowsVirtualKeyCode: 13, nativeVirtualKeyCode: 13 });
+          const ok = await evaluate(`document.activeElement === ${first} && ${first}.getAttribute('aria-pressed') === '${pressed}'`);
+          if (!ok) { errors.push("Shelf lost keyboard focus after selecting a stone"); break; }
+        }
+      }
+      for (const [width, height] of [[568, 320], [844, 390], [740, 360], [960, 540], [1280, 720]]) for (const font of [17, 20]) {
         await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
         await evaluate(`document.documentElement.style.setProperty('--body-size', '${font}px')`);
         await frames();
         await evaluate(`(async () => { const board = document.querySelector('.resident-board, .moka-board'); await Promise.allSettled(board.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished)); })()`);
         await evaluate("(() => { const board = document.querySelector('.resident-board, .moka-board'); board.scrollTop = board.scrollHeight; })()");
         await frames();
-        const measured = await evaluate(`(() => { const board = document.querySelector('.resident-board, .moka-board'), rect = board.getBoundingClientRect(), close = board.querySelector('.minigame-footer > button:last-child, :scope > button:last-child'), end = close.getBoundingClientRect(), vv = window.visualViewport; const x = (end.left + end.right) / 2, y = (end.top + end.bottom) / 2, hit = document.elementFromPoint(x, y); return { viewport: { width: vv.width, height: vv.height }, fontSize: parseFloat(getComputedStyle(document.body).fontSize), board: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }, horizontalOverflow: Math.max(board.scrollWidth - board.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth), buttonHeights: [...board.querySelectorAll('button')].map(b => b.getBoundingClientRect().height), closeVisible: !close.disabled && end.top >= rect.top + board.clientTop - .5 && end.bottom <= rect.top + board.clientTop + board.clientHeight + .5 && end.left >= 0 && end.right <= vv.width && end.top >= 0 && end.bottom <= vv.height && (hit === close || close.contains(hit)) }; })()`);
+        const measured = await evaluate(`(() => { const board = document.querySelector('.resident-board, .moka-board'), rect = board.getBoundingClientRect(), close = board.querySelector('.minigame-footer > button:last-child, :scope > button:last-child'), end = close.getBoundingClientRect(), vv = window.visualViewport; const x = (end.left + end.right) / 2, y = (end.top + end.bottom) / 2, hit = document.elementFromPoint(x, y);
+          // A text line can spill out of an auto-sized grid row even when the board reports no overflow.
+          const instructions = document.createRange();
+          instructions.selectNodeContents(board.querySelector('.minigame-status'));
+          const instructionGap = board.querySelector('.minigame-stage').getBoundingClientRect().top - instructions.getBoundingClientRect().bottom;
+          return { instructionGap, viewport: { width: vv.width, height: vv.height }, fontSize: parseFloat(getComputedStyle(document.body).fontSize), board: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }, horizontalOverflow: Math.max(board.scrollWidth - board.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth), buttonHeights: [...board.querySelectorAll('button')].map(b => b.getBoundingClientRect().height), closeVisible: !close.disabled && end.top >= rect.top + board.clientTop - .5 && end.bottom <= rect.top + board.clientTop + board.clientHeight + .5 && end.left >= 0 && end.right <= vv.width && end.top >= 0 && end.bottom <= vv.height && (hit === close || close.contains(hit)) }; })()`);
         const failures = viewportFailures(measured, width, height, font);
-        viewportEvidence.results.push({ npc, width, height, font, fontSize: measured.fontSize, board: measured.board, minButtonHeight: Math.min(...measured.buttonHeights), horizontalOverflow: measured.horizontalOverflow, closeVisible: measured.closeVisible, failures });
+        viewportEvidence.results.push({ npc, width, height, font, fontSize: measured.fontSize, board: measured.board, minButtonHeight: Math.min(...measured.buttonHeights), horizontalOverflow: measured.horizontalOverflow, instructionGap: measured.instructionGap, closeVisible: measured.closeVisible, failures });
         viewportEvidence.count++;
         await shot(`viewport-${npc}-${width}x${height}-${font}`);
         if (failures.length) errors.push(`Board viewport ${npc} ${width}x${height} ${font}px: ${failures.join(', ')}`);
