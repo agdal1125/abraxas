@@ -44,6 +44,18 @@ it("schedules notes on the audio clock", async () => {
   expect(oscs.map(o => o.frequency)).toContain(MOTIFS.lumi.arrive[0]!.hz);
 });
 
+it("rings the old bell one semitone flat with two partials, only when audible", async () => {
+  const muted = await load(false);
+  muted.playFirstBell(); expect(oscs).toHaveLength(0);
+  const m = await load(true);
+  m.setSound(false); m.playFirstBell(); expect(oscs).toHaveLength(0);
+  m.setSound(true); m.playFirstBell();
+  expect(oscs).toHaveLength(3);
+  expect(oscs[0]?.frequency).toBeCloseTo(415.305);
+  m.setMeasureQuiet(true); m.playFirstBell();
+  expect(oscs).toHaveLength(3);
+});
+
 it("is silent before unlock, when muted, while the context is not running, and during measurement quiet", async () => {
   let m = await load(false); m.playMotif("moka", "arrive"); expect(oscs).toHaveLength(0);
   m = await load(true); m.setSound(false); m.playMotif("moka", "arrive"); expect(oscs).toHaveLength(0);

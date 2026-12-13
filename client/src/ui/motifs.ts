@@ -1,6 +1,6 @@
 // Guardian instrument motifs: a short synthesized phrase per guardian, so a scene can be told apart by ear.
-// Call sites are limited to two cues, `arrive` and `ritualDone`. Neither takes an answer, so a motif can never differ by what was chosen,
-// and each is a no-op while measurement is quiet, sound is off, or the page has not been unlocked by a touch.
+// Arrival, ritual and story cues never take an answer. They are silent during
+// measurement, with sound off or before the first touch.
 import type { EndingNPC } from "../core/play";
 import { measureQuiet, onMeasureQuiet, readyAudio } from "./sfx";
 
@@ -81,4 +81,18 @@ export function playMotif(npcId: EndingNPC, cue: MotifCue): void {
   const start = now + .05;
   for (const entry of notes) { note(ctx, out, voice, entry, start, 1); if (voice.echo) note(ctx, out, voice, { ...entry, at: entry.at + voice.echo.delay }, start, voice.echo.gain); }
   playing = master; playingUntil = start + Math.max(...notes.map(entry => entry.at + entry.length)) + (voice.echo?.delay ?? 0);
+}
+
+/** The old bell in or_completed rings a semitone below the last note of Tors's phrase. */
+export function playFirstBell(): void {
+  if (measureQuiet()) return;
+  const ctx = readyAudio(); if (!ctx) return;
+  cut();
+  const master = ctx.createGain(), start = ctx.currentTime + .075;
+  master.connect(ctx.destination);
+  const voice: Voice = { wave: "sine", octave: 0, attack: .007, lowpass: 0, level: .091 };
+  const pitch = MOTIFS.or.ritualDone.at(-1)!.hz / 2 ** (1 / 12);
+  for (const [ratio, length, gain] of [[1, 1.9, 1], [2.03, 1.23, .36], [3.08, .62, .17]] as const)
+    note(ctx, master, voice, { hz: pitch * ratio, at: 0, length }, start, gain);
+  playing = master; playingUntil = start + 1.9;
 }

@@ -22,7 +22,7 @@ import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { setSound, sfx, soundOn } from "./sfx";
-import { playMotif } from "./motifs";
+import { playFirstBell, playMotif } from "./motifs";
 import { copyGameLink, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
@@ -874,7 +874,12 @@ export class Game {
   private residentNarrative(npc: Resident | "moka", knot: string, after: () => void, choice = false, finalLabel?: () => string): Promise<void> {
     if (choice) this.village.setDemiMode("sit");
     const cursor = { seen: 0 };
-    const done = () => { this.reloadDialogue = null; after(); };
+    const closing = !choice && knot === `${npc}_completed`;
+    let rang = false;
+    const done = () => {
+      if (closing) this.village.clearKeepsake();
+      this.reloadDialogue = null; after();
+    };
     return this.loadKnot(`ep_${npc}`, knot, story => {
       if (choice) { this.story = story; this.lastLine = ""; this.advance(cursor); return; }
       let page = 0;
@@ -886,6 +891,10 @@ export class Game {
           const portrait = story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim();
           const label = !story.canContinue && finalLabel ? finalLabel() : this.ui.next;
           this.panel(line, [[label, () => { cursor.seen = page; next(); }]], "dialogue", undefined, undefined, portrait);
+          if (closing) {
+            this.village.showKeepsake(guestId[npc], page);
+            if (npc === "or" && page === 3 && !rang) { rang = true; playFirstBell(); }
+          }
           return;
         }
         done();

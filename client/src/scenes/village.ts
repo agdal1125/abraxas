@@ -18,6 +18,7 @@ import { Sanctuary } from "./sanctuary";
 import { farewellLeg, type Visit } from "./farewell";
 import { forkWalk, OPENING_SIGHTS, OPENING_STOPS, openingFrame, type OpeningStop, type OpeningView, type Passage } from "./opening-path";
 import { COURT, GUESTS, courtFrame, festivalStroll, type Guest } from "./festival";
+import { GuardianAside } from "./guardian-aside";
 import { LittlePost } from "./little-post";
 import { LightRig } from "./light-rig";
 import { pairFrame, conversationYaw, dialogueFocus, VIEW_UP } from "./feedback";
@@ -262,6 +263,7 @@ export class Village {
   }
   pauseStory(paused: boolean): void { this.storyPaused = paused; }
   cancelStory(): void {
+    this.clearKeepsake();
     // Drop completion callbacks owned by a discarded journey, including a
     // walk whose dialogue has already closed. Never signal an arrival here.
     this.glimpse = undefined; this.openingWalk = undefined; this.farewell = undefined; this.visiting = undefined;
@@ -274,6 +276,7 @@ export class Village {
   setEnabled(value: boolean): void {
     this.enabled = value;
     if (value) {
+      this.clearKeepsake();
       const leaving = this.receivingBasket() && this.mokaView?.phase === "reservation";
       this.choicesTop = null; this.talking = undefined; this.speaker = null; this.voice = null;
       if (leaving) {
@@ -547,6 +550,7 @@ export class Village {
   }
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending", reunited = false): void {
+    this.clearKeepsake();
     this.glimpse = undefined;
     this.storyGesture(null);
     this.cradle.visible = false;
@@ -586,7 +590,20 @@ export class Village {
   skyBeat(beat: number): void { this.sky?.cue(beat); }
 
   revealDemi(on: boolean): void { this.demi.revealName(on); }
-  setChoicesTop(top: number | null): void { this.choicesTop = top; }
+  private keepsake?: GuardianAside;
+  showKeepsake(id: Guest, page: number): void {
+    const actor = this.actors.get(id);
+    if (this.enabled || this.choicesTop !== null || !actor?.character) return;
+    if (this.speaker !== id) this.focusSpeaker(id);
+    const p = this.player.position, a = actor.object.position;
+    this.keepsake ??= new GuardianAside();
+    this.keepsake.show(id, actor.character.figure, p.x - a.x > p.z - a.z, page);
+  }
+  clearKeepsake(): void { this.keepsake?.clear(); }
+  setChoicesTop(top: number | null): void {
+    this.choicesTop = top;
+    if (top !== null) this.clearKeepsake();
+  }
   /** The camera can hold a two-shot through a reply or a silent pause. Only the current voice gestures. */
   setVoice(id: string | null): void { this.voice = id; }
   focusSpeaker(id: string | null, briefing = false): void {
@@ -1233,14 +1250,15 @@ export class Village {
     const speakerHeight = atGate ? SPRITES.demi!.height : (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
     const limit = this.speaker === "v1j2" && this.receivingBasket() ? 1.8 : 1.2;
     const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < limit && !this.briefing;
-    const near = reducedMotion?.matches ? base : Math.min(1.24, this.viewHalfHeight * .62);
+    const aside = this.keepsake?.visible;
+    const near = reducedMotion?.matches ? base : aside ? .86 : Math.min(1.24, this.viewHalfHeight * .62);
     const framed = this.glimpse && !choices
       ? openingFrame(this.glimpse.view, this.glimpse.elapsed, this.viewAspect)
       : atGate && !choices && this.sanctuary.gate
       ? this.sanctuary.gate.frame(this.player.position, this.demi.object.position, near, !!reducedMotion?.matches)
       : this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, choices?.top ?? null, reducedMotion?.matches ? base : 1.16)
       : choices && !this.briefing ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
-      : conversation ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, near, { top: viewportHeight * .73, viewportHeight }) : undefined;
+      : conversation ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, near, { top: viewportHeight * (aside ? .68 : .73), viewportHeight }) : undefined;
     const desired = this.briefing ? this.briefingHeight() : framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
     this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, choices ? 12 : 5, dt);
     const focus = this.briefing ? this.cameraTarget
@@ -1403,6 +1421,7 @@ export class Village {
       character.figure.update(elapsed);
     });
     this.blobs.update();
+    if (!paused) this.keepsake?.update(dt, !!reducedMotion?.matches);
     if (!paused && this.demiMode === "gate") this.sanctuary.gate?.update(dt, !!reducedMotion?.matches, this.choicesTop !== null);
     if (this.glimpse && !paused && !reducedMotion?.matches) this.glimpse.elapsed += dt;
     this.updateCamera(this.postman.visible ? elapsed : dt);

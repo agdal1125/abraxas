@@ -114,6 +114,8 @@ export class SpriteFigure {
   hop = 0;
   seated = false;
   gesture: StoryPose | null = null;
+  /** The hand, lens or antler in a closing line must stay in the same painted view. */
+  keepsake?: { right: boolean; raised: boolean };
   private showingGesture = false;
   private readonly columns: number;
   private state: FigureState = "idle";
@@ -213,8 +215,9 @@ export class SpriteFigure {
     const relative = angleBetween(CAMERA_YAW, this.viewFacing);
     // relative > 0 means the owner looks toward screen-right; painted side/three-quarter views look left, so they are mirrored.
     let view = pickView(relative, this.frame, this.cols), mirrored = view > 0 && view < this.cols - 1 && relative > 0;
+    if (this.keepsake) { view = 1; mirrored = this.keepsake.right; }
     const turned = view !== this.frame || mirrored !== this.mirrored;
-    if (turned && this.placed && !still && this.sinceView < VIEW_REST) { view = this.frame; mirrored = this.mirrored; }
+    if (turned && this.placed && !still && !this.keepsake && this.sinceView < VIEW_REST) { view = this.frame; mirrored = this.mirrored; }
     // A card that just appeared does not step; one already on show does.
     else if (turned && this.placed) this.sinceView = 0;
     this.placed = true;
@@ -237,7 +240,7 @@ export class SpriteFigure {
     if (this.state === "talk") this.speakingFor += dt;
     // One short illustrative beat after turning into the three-quarter view.
     // The regular view returns immediately when voice stops, including all choices.
-    const acting = !still && this.columns > this.cols && this.rows === 1 && view === 1 && this.sinceView > .065
+    const acting = this.keepsake ? this.keepsake.raised : !still && this.columns > this.cols && this.rows === 1 && view === 1 && this.sinceView > .065
       && this.speakingFor > .12 && this.speakingFor < 1.44;
     if (this.key === "player" && (gesture === "rising" || (this.showingGesture && !gesture))) this.jolt = .65;
     if (seated !== (this.pose > WALK_FRAMES)) this.jolt = .52;

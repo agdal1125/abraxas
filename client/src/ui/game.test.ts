@@ -77,7 +77,10 @@ function switchableDialogue(file: string) {
   }));
   vi.stubGlobal("fetch", async (url: string) => new Response(compiled.get(url.split("/")[2]!)));
   onTestFinished(() => { vi.unstubAllGlobals(); });
-  const panel = vi.fn(), village = { walkOpening: vi.fn(), setDemiMode: vi.fn(), storyGesture: vi.fn() };
+  const panel = vi.fn(), village = {
+    walkOpening: vi.fn(), setDemiMode: vi.fn(), storyGesture: vi.fn(),
+    showKeepsake: vi.fn(), clearKeepsake: vi.fn(),
+  };
   const game = Object.assign(Object.create(Game.prototype), {
     state: { lang: "ko", segment: file, log: [] }, token: 0, panel, village, snapshot: {}, offerGreeting: vi.fn(),
   });
@@ -176,7 +179,7 @@ test("a locale change at a choice leaves the same unanswered question on screen"
 });
 
 test("Pomu's aside continues from the current line and closes once", async () => {
-  const { game, panel, card, next, language } = switchableDialogue("ep_moka");
+  const { game, panel, card, next, language, village } = switchableDialogue("ep_moka");
   const done = vi.fn();
   await game.mokaNarrative("moka_completed", done);
   next();
@@ -188,6 +191,8 @@ test("Pomu's aside continues from the current line and closes once", async () =>
   expect(card()[0]).toContain("freshly warmed");
   next();
   expect(done).toHaveBeenCalledOnce();
+  expect(village.showKeepsake.mock.calls).toEqual([1, 2, 2, 3, 4, 5].map(page => ["B", page]));
+  expect(village.clearKeepsake).toHaveBeenCalledOnce();
 });
 
 test.each([["a", "stones"], ["b", "wind"]])("resuming at the fork takes the confirmed %s route to the next prompt", async (pick, path) => {
