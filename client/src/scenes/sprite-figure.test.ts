@@ -110,16 +110,19 @@ it("swings Demi's tail in depth in profile without displacing the paws, and rese
   owner.add(figure.object); owner.rotation.y = CAMERA_YAW + Math.PI / 2;
   figure.play("walk");
   const position = figure.mesh.geometry.getAttribute("position"), uv = figure.mesh.geometry.getAttribute("uv");
-  let maxDepth = 0;
-  for (let frame = 0; frame < 20; frame++) {
+  let maxDepth = 0, pawDepth = 0, minU = 1, maxU = 0;
+  // Cover several complete strides and tail sweeps, regardless of the initial idle offset.
+  for (let frame = 0; frame < 360; frame++) {
     figure.update(1 / 60);
     for (let i = 0; i < position.count; i++) {
       maxDepth = Math.max(maxDepth, Math.abs(position.getZ(i)));
-      if (position.getY(i) <= .08) expect(Math.abs(position.getZ(i))).toBe(0);
-      expect(uv.getX(i)).toBeGreaterThanOrEqual(.399);
-      expect(uv.getX(i)).toBeLessThanOrEqual(.601);
+      if (position.getY(i) <= .08) pawDepth = Math.max(pawDepth, Math.abs(position.getZ(i)));
+      minU = Math.min(minU, uv.getX(i)); maxU = Math.max(maxU, uv.getX(i));
     }
   }
+  expect(pawDepth).toBe(0);
+  expect(minU).toBeGreaterThanOrEqual(.399);
+  expect(maxU).toBeLessThanOrEqual(.601);
   expect(maxDepth).toBeGreaterThan(.025);
   reduce = true; figure.update(.016);
   for (let i = 0; i < position.count; i++) expect(Math.abs(position.getZ(i))).toBe(0);

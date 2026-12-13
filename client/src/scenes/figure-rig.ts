@@ -63,7 +63,9 @@ export class FigureRig {
     for (let i = 0; i < this.position.count; i++) {
       const t = (i % side) / (side - 1), u = mirror ? 1 - t : t;
       const v = 1 - Math.floor(i / side) / (side - 1);
-      const live = smooth(v, .2, .32);
+      // Demi's short legs sit one grid row higher. Let that row stay planted
+      // even when a nod and the downward swing of the ear coincide.
+      const live = this.dog ? smooth(v, .25, .365) : smooth(v, .2, .32);
       // The far side of Selen's tail changes sides at the front pose.
       const tail = seated ? 0 : this.dog ? 1 - smooth((u - tailX) ** 2 + (v - tailY) ** 2, .002, .047)
         : this.fox ? lobe(((view === 0 ? 1 - u : u) - .83) / .32, (v - .38) / .34) : 0;
