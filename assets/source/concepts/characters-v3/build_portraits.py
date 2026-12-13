@@ -1,8 +1,6 @@
-"""Builds square dialogue portraits (head and shoulders) from the front figure of each v3 turnaround sheet.
-
-Uses the same green-screen key and figure split as `build_cards.py`, so a portrait is the exact painting the player
-sees walking in the sanctum, only closer. No new art is generated. Writes `<out_dir>/<sprite>.webp` (RGBA, SIZE px
-square) and a QA sheet `_check/portraits.png` (night-slate tiles at the in-game 64 px and 2x sizes).
+"""Builds square portraits from a neutral RGBA master when present, or a v3 turnaround.
+The neutral masters are already framed. Encode them with FFmpeg without running the green key.
+The optional preview shows the actual game files on a slate background at 64 and 128 pixels.
 
 Usage: python build_portraits.py [--out-dir DIR] [--no-preview] [id ...]
 """
@@ -10,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import subprocess
 import sys
 
 import numpy as np
@@ -24,7 +23,7 @@ QUALITY = 86
 # All portraits together; check-abraxas-assets.mjs asserts the same number.
 PORTRAIT_BUDGET_BYTES = 200_000
 
-# Speakers in the dialogue. The player has no portrait: the window shows who you are talking to.
+# The player window uses the standing cell in the existing walk atlas.
 SPEAKERS = ("sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b")
 
 # Framing per figure, as fractions of the front figure's height: `side` is the square's side, `top` how far above the
@@ -129,8 +128,18 @@ def main() -> None:
     os.makedirs(args.out_dir, exist_ok=True)
     built = []
     for char_id in args.ids or SPEAKERS:
-        img = build_portrait(char_id, args.cache)
-        img.save(os.path.join(args.out_dir, f"{char_id}.webp"), "WEBP", quality=QUALITY, method=6, exact=False)
+        master = os.path.join(HERE, char_id, f"{char_id}-neutral.png")
+        dest = os.path.join(args.out_dir, f"{char_id}.webp")
+        if char_id in ("selen", "tors"):
+            subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-i", master,
+                            "-vf", f"scale={SIZE}:{SIZE}:flags=lanczos,format=yuva420p",
+                            "-c:v", "libwebp", "-quality", "90", "-compression_level", "6",
+                            "-frames:v", "1", dest], check=True)
+            with Image.open(dest) as encoded:
+                img = encoded.convert("RGBA")
+        else:
+            img = build_portrait(char_id, args.cache)
+            img.save(dest, "WEBP", quality=QUALITY, method=6, exact=False)
         built.append((char_id, img))
     if not args.no_preview:
         os.makedirs(os.path.join(HERE, "_check"), exist_ok=True)

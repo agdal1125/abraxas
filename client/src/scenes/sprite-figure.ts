@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { assetUrl } from "../asset-url";
-import { lightFigureMaterial } from "./figure-light";
+import { FigureRig } from "./figure-rig";
+import { FaceLight, lightFigureMaterial } from "./figure-light";
 import { SHADOW_ONLY_LAYER, SUN_DIRECTION } from "./light-rig";
 import { angleBetween, turnToward } from "./motion";
 
@@ -15,12 +16,12 @@ import { angleBetween, turnToward } from "./motion";
  * a cell's height under the line the figure stands on (a foot stepping toward the camera lands below that line).
  */
 export const SPRITES: Record<string, { file: string; height: number; aspect: number; cols?: 3 | 5; walk?: { sole: number } }> = {
-  player: { file: "player", height: .743, aspect: .6533, cols: 5, walk: { sole: .0367 } },
-  "char-a": { file: "sola", height: .912, aspect: .7463, cols: 5 },
-  "char-b": { file: "pomu", height: .775, aspect: .9073, cols: 5 },
-  "char-c": { file: "selen", height: .765, aspect: .9838, cols: 5 },
-  "char-d": { file: "tors", height: .785, aspect: .7823, cols: 5 },
-  "resident-postman": { file: "wisp", height: .645, aspect: .8783, cols: 5 },
+  player: { file: "player", height: .884, aspect: .6533, cols: 5, walk: { sole: .0367 } },
+  "char-a": { file: "sola", height: 1.054, aspect: .7463, cols: 5 },
+  "char-b": { file: "pomu", height: .893, aspect: .9073, cols: 5 },
+  "char-c": { file: "selen", height: .9, aspect: .9838, cols: 5 },
+  "char-d": { file: "tors", height: .928, aspect: .7823, cols: 5 },
+  "resident-postman": { file: "wisp", height: .731, aspect: .8783, cols: 5 },
   "resident-stage": { file: "garland", height: .686, aspect: .8231, cols: 5 },
   "resident-tasting": { file: "hearth", height: .636, aspect: .7704, cols: 5 },
   "resident-books": { file: "archive", height: .764, aspect: .8699, cols: 5 },
@@ -29,7 +30,7 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
   "resident-merchant": { file: "drifter", height: .716, aspect: 1.1349, cols: 5 },
   "resident-villager-a": { file: "little-a", height: .626, aspect: .9912, cols: 5 },
   "resident-villager-b": { file: "little-b", height: .66, aspect: .6747, cols: 5 },
-  demi: { file: "demi", height: .443, aspect: 1.2113, cols: 5, walk: { sole: .0516 } },
+  demi: { file: "demi", height: .516, aspect: 1.2113, cols: 5, walk: { sole: .0516 } },
 };
 
 // The fixed village camera sits on the +x+z diagonal.
@@ -65,9 +66,9 @@ const HOLD_8 = .03 * Math.PI;
 // A new view stays for at least this long, and the card takes one small step as it turns.
 const VIEW_REST = .05, STEP_SECONDS = .16, STEP_HOP = .012;
 // A step bounces the card by this share of its height and rocks it side to side; a start or stop squashes it for a moment.
-const BOUNCE = .045, WADDLE = .035, JOLT = .025;
-// Tail centres in Demi's painted cells, measured from the lower left.
-const TAIL = [[.5, .88], [.78, .69], [.82, .64], [.62, .46], [.5, .43]] as const;
+const BOUNCE = .029, WADDLE = .026, JOLT = .018;
+// Distance between consecutive planted feet in the four-pose cycle.
+export const FOOT_SPACING = Math.PI * 1.4 / 11;
 const reducedMotion = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -113,6 +114,10 @@ export class SpriteFigure {
   private time = Math.random() * 10;
   private stride = 0;
   private pace = 1;
+  private travel?: number;
+  private gait = 0;
+  private readonly rig: FigureRig;
+  private readonly face = new FaceLight();
   private frame = -1;
   private mirrored = false;
   /** Atlas row on show: 0 standing, 1..4 the walk cycle. */
@@ -139,13 +144,14 @@ export class SpriteFigure {
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
     this.cols = sprite.cols ?? 3; this.height = sprite.height;
     this.rows = sprite.walk ? 1 + WALK_FRAMES : 1;
-    const segments = key === "demi" ? 12 : 1;
+    const segments = sprite.walk || key.startsWith("char-") ? 16 : 8;
     const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height, segments, segments).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
+    this.rig = new FigureRig(key, geometry, sprite.walk?.sole ?? 0);
     // Painted colors are final: no scene lighting or tone mapping on top, and alpha-tested edges so cards sort like solid meshes.
     // The chapter tint, rim and foot bounce come from the shared figure light (see figure-light.ts), not from scene lights.
     // Alpha to coverage gives the cut-out edge the same multisample anti-aliasing as the meshes around it.
     const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, alphaToCoverage: true, toneMapped: false, side: THREE.DoubleSide });
-    lightFigureMaterial(material, this.cols, this.rows, this.shell);
+    lightFigureMaterial(material, this.cols, this.rows, this.shell, this.face);
     if (key === "char-d" || key === "resident-books") material.color.setRGB(1.15, 1.32, 1.38);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.name = `sprite-${key}`;
@@ -160,12 +166,17 @@ export class SpriteFigure {
     this.setFrame(FRONT, false, STAND);
   }
 
+  get standingHeight(): number { return this.height * (1 - (SPRITES[this.key]?.walk?.sole ?? 0)); }
+
   set texture(texture: THREE.Texture) {
     for (const material of [this.mesh.material, this.shadow.material]) { material.map = texture; material.needsUpdate = true; }
     this.mesh.visible = !!texture.image;
   }
 
   play(state: FigureState): void { this.state = state; }
+
+  /** Use the actual path length this frame. A slide along a wall still plants a foot on the sound cue. */
+  move(distance: number): void { this.travel = (this.travel ?? 0) + distance; }
 
   /** Walk cadence relative to normal walking speed. */
   setPace(pace: number): void { this.pace = THREE.MathUtils.clamp(pace, .3, 2); }
@@ -199,13 +210,17 @@ export class SpriteFigure {
     const t = this.time, mesh = this.mesh, walking = this.state === "walk";
     if (walking !== this.wasWalking) { this.jolt = 1; this.wasWalking = walking; }
     this.jolt *= Math.exp(-12 * dt);
-    if (walking) this.stride += dt * 11 * this.pace;
-    else this.stride = 0;
+    const stepLength = this.key === "demi" ? FOOT_SPACING / 1.2 : FOOT_SPACING;
+    const delta = this.travel === undefined ? dt * 11 * this.pace : Math.PI * this.travel / stepLength;
+    this.stride = walking ? (this.stride + delta) % (Math.PI * 2) : 0;
+    this.travel = undefined;
+    this.gait += ((walking ? 1 : 0) - this.gait) * (1 - Math.exp(-dt * 19));
     const stride = this.stride;
     const stepping = walking && !still && this.rows > 1;
     this.setFrame(view, mirrored, stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
     this.shell.value = this.key === "player" && view >= this.cols - 2 ? (still ? 0 : t * 2.2) : -1;
-    this.talkAmount += ((this.state === "talk" && !still ? 1 : 0) - this.talkAmount) * Math.min(1, dt * 16);
+    this.face.update(this.key, view, t, still, stepping);
+    this.talkAmount = still ? 0 : THREE.MathUtils.damp(this.talkAmount, this.state === "talk" ? 1 : 0, 16, dt);
     let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
       if (this.sinceView < STEP_SECONDS) lift += Math.sin(Math.PI * this.sinceView / STEP_SECONDS) * STEP_HOP;
@@ -233,31 +248,15 @@ export class SpriteFigure {
       }
       breath -= this.jolt * JOLT;
       // Lean into the walk toward the side of the screen the card is moving to, and toward whoever it is talking with.
-      this.heading += ((walking ? Math.sin(relative) : 0) - this.heading) * Math.min(1, dt * 10);
-      this.attentionNow += (this.attention - this.attentionNow) * Math.min(1, dt * 6);
+      this.heading = THREE.MathUtils.damp(this.heading, walking ? Math.sin(relative) : 0, 10, dt);
+      this.attentionNow = THREE.MathUtils.damp(this.attentionNow, this.attention, 6, dt);
       lean = leanTilt(this.heading, this.attentionNow);
     }
-    if (this.key === "demi") this.wag(still ? 0 : Math.sin(t * 15) * (walking ? 1 : .6 + .4 * Math.sin(t * 2)));
+    const turn = THREE.MathUtils.clamp(angleBetween(this.viewFacing, facing), -.75, .75);
+    this.rig.pose(view, mirrored, t, stride, this.gait, this.talkAmount, this.attentionNow, turn, still);
     mesh.position.y = still ? 0 : lift + this.hop;
     mesh.rotation.z = still ? 0 : sway + lean + this.tilt;
     mesh.scale.set(CARD_NARROW, breath, 1);
-  }
-
-  // Swing the curl across the rump. In profile the same arc goes into depth. Feet and head stay anchored.
-  private wag(amount: number): void {
-    const geometry = this.mesh.geometry, position = geometry.getAttribute("position");
-    const { width, widthSegments } = geometry.parameters;
-    const [cx, cy] = TAIL[this.frame]!, yaw = this.frame * Math.PI / 4;
-    const dx = .034 * amount * Math.cos(yaw), dz = .034 * amount * Math.sin(yaw) * (this.mirrored ? -1 : 1);
-    for (let i = 0; i < position.count; i++) {
-      const u = i % (widthSegments + 1) / widthSegments;
-      const v = 1 - Math.floor(i / (widthSegments + 1)) / widthSegments;
-      const radius = ((this.mirrored ? 1 - u : u) - cx) ** 2 + (v - cy) ** 2;
-      const weight = 1 - THREE.MathUtils.smoothstep(radius, .002, .047);
-      position.setX(i, (u - .5) * width + weight * dx);
-      position.setZ(i, weight * dz);
-    }
-    position.needsUpdate = true;
   }
 
   private setFrame(frame: number, mirrored: boolean, pose: number): void {

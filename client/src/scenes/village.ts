@@ -26,7 +26,7 @@ import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createDestinationRing, createTapRing, destinationFade, setDestinationFade, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
-import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
+import { FOOT_SPACING, loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
 import { LightFlower } from "./light-flower";
@@ -34,8 +34,7 @@ import { GROUND_COVER, GroundCover } from "./ground-cover";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
-// Two foot contacts per cycle, at 11 radians per second and 1.4 world units per second.
-const STRIDE = Math.PI * 1.4 / 11;
+const VIEW_UP = new THREE.Vector3(-1, Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), -1).normalize();
 // All three marks lie on the same entrance path. No answer changes the walk or the dog's gaze.
 const OPENING_STOPS = {
   wisp: { x: 4.75, z: 8.23 },
@@ -113,6 +112,8 @@ export class Village {
   private nearby: string | null = null;
   private talking?: string;
   private speaker: string | null = null;
+  private postmanCharacter?: Character;
+  private voice: string | null = null;
   private briefing = false;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
   private choicesTopValue: number | null = null;
@@ -170,9 +171,9 @@ export class Village {
     this.scene.fog = new THREE.Fog("#2D2552", 20, 42);
     this.renderer.shadowMap.enabled = true; this.renderer.shadowMap.type = THREE.PCFShadowMap;
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    // ?tm=agx|neutral|none switches tone mapping for visual A/B checks; AgX is the default.
+    // Preserve the painted district colours and the contrast of a warm pool of light against cool grass.
     const tm = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tm");
-    this.renderer.toneMapping = tm === "none" ? THREE.NoToneMapping : tm === "neutral" ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
+    this.renderer.toneMapping = tm === "none" ? THREE.NoToneMapping : tm === "agx" ? THREE.AgXToneMapping : THREE.NeutralToneMapping;
     this.renderer.toneMappingExposure = tm === "none" ? 1 : 1.12;
     this.renderer.domElement.style.background = "linear-gradient(to bottom, #1E1B38 0%, #4B3F72 40%, #8B6FA8 74%, #4A7C89 100%)";
     app.append(this.renderer.domElement);
@@ -185,9 +186,9 @@ export class Village {
     this.postman.visible = false;
     this.postman.position.set(4.04, 0, 8.36);
     this.postman.rotation.y = 1.75;
-    loading.push(this.character("resident-postman", this.postman));
+    loading.push(this.character("resident-postman", this.postman).then(character => { this.postmanCharacter = character; }));
     loading.push(this.demi.ready);
-    this.blobs.add(this.demi.object, .64);
+    this.blobs.add(this.demi.object, .75);
     loading.push(this.character("player", this.player).then(character => { this.playerCharacter = character; }));
     const scenery: typeof map.props = [];
     for (const prop of map.props) {
@@ -244,7 +245,7 @@ export class Village {
     });
     if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
   }
-  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.choicesTop = null; this.talking = undefined; this.speaker = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
+  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.choicesTop = null; this.talking = undefined; this.speaker = null; this.voice = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
   setDemiMode(mode: DemiMode): void {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
@@ -312,6 +313,8 @@ export class Village {
     if (this.gathered && !wasGathered && spot) { this.player.position.set(spot.x, 0, spot.z); this.cameraTarget.copy(this.player.position); }
   }
   setChoicesTop(top: number | null): void { this.choicesTop = top; }
+  /** The camera can hold a two-shot through a reply or a silent pause. Only the current voice gestures. */
+  setVoice(id: string | null): void { this.voice = id; }
   focusSpeaker(id: string | null, briefing = false): void {
     if (!id) this.choicesTop = null;
     this.speaker = id && this.target(id) ? id : null;
@@ -779,7 +782,8 @@ export class Village {
    * conversation partner only, and stops while choices are on screen so no card is singled out during a choice.
    */
   private attendSpeaker(): void {
-    const speaking = this.talking && !this.enabled && this.choicesTop === null ? this.actors.get(this.talking) : undefined;
+    const pair = this.speaker ?? this.talking;
+    const speaking = pair && this.voice && !this.enabled && this.choicesTop === null && !this.briefing ? this.actors.get(pair) : undefined;
     const side = speaking ? screenSide(speaking.object.position.x - this.player.position.x, speaking.object.position.z - this.player.position.z) : 0;
     this.playerCharacter?.figure.attend(side);
     for (const actor of this.actors.values()) actor.character?.figure.attend(actor === speaking ? -side : 0);
@@ -789,6 +793,17 @@ export class Village {
     const actor = this.actors.get(id); if (!actor?.character) return;
     const dx = actor.object.position.x - this.player.position.x, dz = actor.object.position.z - this.player.position.z;
     if (Math.hypot(dx, dz) < 2.4) actor.object.rotation.y = Math.atan2(-dx, -dz);
+  }
+  /** A nearby resident follows a passer-by, then eases back to its resting heading.
+   * Never steer the actors while a choice is on screen. */
+  private lookAtPasserby(): void {
+    for (const actor of this.actors.values()) {
+      if (!actor.character || !actor.object.visible) continue;
+      const dx = this.player.position.x - actor.object.position.x, dz = this.player.position.z - actor.object.position.z;
+      const d2 = dx * dx + dz * dz;
+      if (d2 < 1.9 ** 2 && d2 > .05) actor.object.rotation.y = Math.atan2(dx, dz);
+      else if (d2 > 2.6 ** 2) actor.object.rotation.y = 0;
+    }
   }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
@@ -827,32 +842,35 @@ export class Village {
   }
   private updateCamera(dt: number, snap = false): void {
     const speaker = this.speaker ? this.target(this.speaker) : undefined;
-    // With choices on screen the pair, or the player alone when nobody else speaks, is framed above the choices box.
-    const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight: this.renderer.domElement.clientHeight };
+    const viewportHeight = this.renderer.domElement.clientHeight;
+    if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(1.82 + (viewportHeight - 390) / 670, 1.76, 2.55);
+    const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight };
+    const together = this.postman.visible || (!this.enabled && !!(speaker || this.talking || choices));
+    // Let the camera breathe in at a conversation. Open back up for a pair far apart or a tall choice panel.
+    const partner = speaker && !this.postman.visible ? new THREE.Vector3(speaker.x, 0, speaker.z)
+      : this.openingWalk ? this.demi.object.position : this.player.position;
+    const spread = this.player.position.distanceTo(partner);
+    const zoom = this.briefing ? .76 : this.gathered ? 1 : choices ? 1 : together ? .78 + .22 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
+    const desired = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
+    this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, 5, dt);
     const focus = this.briefing ? this.cameraTarget
-      : this.postman.visible ? dialogueFocus(this.player.position, this.openingWalk ? this.demi.object.position : this.player.position, this.viewHalfHeight, choices)
-      : !this.enabled && (speaker || choices) ? dialogueFocus(this.player.position, speaker ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position, this.viewHalfHeight, choices)
-      : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
-    if (snap) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
+      : together ? dialogueFocus(this.player.position, partner, this.cameraHalfHeight, choices)
+      : this.enabled ? this.player.position.clone().addScaledVector(VIEW_UP, this.viewHalfHeight * .13)
+        .add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)) : this.cameraTarget;
+    if (snap || reducedMotion?.matches) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
     else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
     const target = this.cameraTarget.clone();
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
-    // Frame from the card, not the rotating world-space box (which also includes the shadow).
-    if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * this.renderer.domElement.clientHeight / 148, 1.78, 3.25);
-    const desired = this.viewHalfHeight;
-    this.cameraHalfHeight = snap ? desired : this.cameraHalfHeight + (desired - this.cameraHalfHeight) * (1 - Math.exp(-5 * dt));
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
     const pixel = 2 * this.cameraHalfHeight / this.renderer.domElement.clientHeight;
-    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // Every marker floats on the same slow beat (design system: progress marker drifts up and down); still under reduced motion.
-    const bob = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
+    const bob = reducedMotion?.matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
-      const box = actor.character ? new THREE.Box3().setFromObject(actor.character.object) : new THREE.Box3().setFromCenterAndSize(actor.object.position.clone().add(new THREE.Vector3(0, .3, 0)), new THREE.Vector3(0, .6, 0));
-      const size = box.getSize(new THREE.Vector3());
-      const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
+      // Height follows the painted silhouette, independent of the yaw of its invisible shadow twin.
+      const height = actor.character?.figure.standingHeight ?? .6;
       actor.marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
-      actor.marker.position.copy(actor.object.worldToLocal(box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + bob + MARKER_SIZE_PX / 2) * pixel)));
+      actor.marker.position.set(0, height + (8 + bob + MARKER_SIZE_PX / 2) * pixel / VIEW_UP.y, 0);
     }
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
     this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
@@ -865,8 +883,8 @@ export class Village {
   }
   private tick(): void {
     if (document.hidden) return;
-    // The opening film covers the whole canvas; drawing the village behind it only slows the video down.
-    if (this.ready && this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic");
+    // Both screens cover the canvas. Pause the world and audio, but let loading and shader warmup finish.
+    if (this.ready && this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic, .overlay.title");
     if (this.covered) { setAmbience(false); this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
@@ -899,18 +917,20 @@ export class Village {
     } else { this.pace = 0; this.glide = null; }
     // Paths and standing spots are flat; out on the meadow the player walks over its low mounds.
     this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
-    this.animate(this.playerCharacter, moving ? "walk" : "idle");
+    const voice = !this.enabled && this.choicesTop === null ? this.voice : null;
+    this.animate(this.postmanCharacter, voice === "wisp" ? "talk" : "idle");
+    this.animate(this.playerCharacter, moving ? "walk" : voice === "player" ? "talk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
     if (moving) {
       this.stride += distance;
-      if (this.stride >= STRIDE) {
-        this.stride %= STRIDE;
+      if (this.stride >= FOOT_SPACING) {
+        this.stride %= FOOT_SPACING;
         sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute());
       }
     } else this.stride = 0;
     setAmbience(true);
     // Demi is smaller than the player, so its flank step checks a narrower clearance.
-    this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b));
+    this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b), voice === DEMI_ID);
     this.updateDemiPlay(dt, moving);
     if (this.demiPath && Math.hypot(this.player.position.x - this.demi.object.position.x, this.player.position.z - this.demi.object.position.z) < 1.5) {
       const result = followPath({ position: this.demi.object.position, ...this.demiPath, status: "walking" }, this.demiPath.target, this.colliders, map.bounds, dt);
@@ -921,9 +941,9 @@ export class Village {
       if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
     }
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
-    if (moving && this.playerCharacter) { this.playerCharacter.figure.setPace(distance / (1.4 * dt)); }
-    const talking = this.briefing ? this.speaker : this.talking;
-    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && talking === id && this.choicesTop === null ? "talk" : "idle");
+    if (moving) this.playerCharacter?.figure.move(distance);
+    if (this.enabled && !this.talking) this.lookAtPasserby();
+    for (const [id, actor] of this.actors) this.animate(actor.character, voice === id ? "talk" : "idle");
     this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }

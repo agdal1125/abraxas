@@ -264,6 +264,10 @@ export class Game {
     const residentNames = Object.values(this.ui.npc), questNames = Object.values(this.ui.questNpc);
     const residentIndex = !isPlayer && speakerName ? Math.max(residentNames.indexOf(speakerName), "ABCD".split("").indexOf(speakerName)) : -1;
     const questIndex = !isPlayer && speakerName ? Math.max(questNames.indexOf(speakerName), quests.indexOf(speakerName)) : -1;
+    const voice = isPlayer ? "player" : rawSpeaker === "데미" || rawSpeaker === "Demi" ? "demi"
+      : rawSpeaker === this.ui.names.postman ? "wisp"
+      : residentIndex >= 0 ? "ABCD"[residentIndex]! : questIndex >= 0 ? quests[questIndex]! : null;
+    this.village.setVoice?.(voice);
     if (this.hubActive) this.village.focusSpeaker(residentIndex >= 0 ? "ABCD"[residentIndex]! : null, true);
     else if (residentIndex >= 0 || questIndex >= 0) this.worldApi.focusSpeaker?.(residentIndex >= 0 ? "ABCD"[residentIndex]! : quests[questIndex]!);
     let portrait: PortraitFile | null = null;

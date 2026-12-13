@@ -31,13 +31,42 @@ export function applyFigureLook(look: FigureLook): void {
   FIGURE_LIGHT.rimStrength.value = look.rimStrength; FIGURE_LIGHT.bounce.value.set(look.bounce);
 }
 
+// Coordinates are in the original cell, so they follow mirrored UVs automatically.
+// Each entry is two eyes and a pair of radii. Never paint a blink on a hidden eye.
+type Eyes = readonly [number, number, number, number, number, number];
+const EYES: Record<string, Eyes[]> = {
+  player: [[.324,.574,.682,.574,.077,.052], [.143,.651,.388,.572,.059,.043], [.286,.633,-1,-1,.042,.042]],
+  demi: [[.42,.41,.573,.41,.032,.034], [.244,.467,.34,.466,.028,.034], [.244,.47,.34,.47,.028,.034]],
+  "char-a": [[.39,.533,.62,.533,.049,.036], [.392,.493,-1,-1,.06,.038], [.18,.52,-1,-1,.054,.035]],
+  "char-b": [[.39,.57,.608,.57,.046,.031], [.425,.566,-1,-1,.038,.029], [.334,.62,-1,-1,.031,.029]],
+  "char-c": [[.426,.545,.572,.546,.032,.018], [.49,.525,-1,-1,.036,.017], [.425,.56,-1,-1,.027,.014]],
+  "char-d": [[.372,.628,.625,.628,.057,.026], [.35,.68,-1,-1,.055,.02], [.27,.69,-1,-1,.038,.02]],
+  "resident-postman": [[.401,.636,.608,.636,.065,.068], [.253,.646,.446,.586,.057,.058], [.342,.573,-1,-1,.06,.06]],
+};
+
+export class FaceLight {
+  readonly eyes = { value: new THREE.Vector4() };
+  readonly lid = { value: new THREE.Vector4() };
+
+  update(key: string, view: number, t: number, still: boolean, walking: boolean): void {
+    const anchors = EYES[key]?.[view];
+    if (!anchors || still || walking) { this.lid.value.set(0, 0, 0, 0); return; }
+    const [ax, ay, bx, by, w, h] = anchors;
+    this.eyes.value.set(ax, ay, bx, by);
+    // Two short closures at uneven intervals. No timing information comes from dialogue choices.
+    const phase = t % 9.7;
+    const blink = 1 - THREE.MathUtils.smoothstep(Math.min(Math.abs(phase - 2.47), Math.abs(phase - 6.84)), .019, .115);
+    this.lid.value.set(w, h, blink, .10 + .34 * Math.pow(.5 + .5 * Math.cos(t * 2.54), 5));
+  }
+}
+
 const patched = new WeakSet<THREE.Material>();
 
 /**
  * Adds the chapter tint, rim and foot bounce to a card's MeshBasicMaterial inside its own fragment shader:
  * Four diagonal alpha taps pick out the lit and shaded contours, even in mirrored frames.
  */
-export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: number, rows: number, shell: THREE.IUniform<number>): void {
+export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: number, rows: number, shell: THREE.IUniform<number>, face: FaceLight): void {
   if (patched.has(material)) return;
   patched.add(material);
   const previous = material.customProgramCacheKey.bind(material);
@@ -46,8 +75,10 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: 
     Object.assign(shader.uniforms, { uTint: FIGURE_LIGHT.tint, uRim: FIGURE_LIGHT.rim, uRimStrength: FIGURE_LIGHT.rimStrength, uBounce: FIGURE_LIGHT.bounce, uRimDir: FIGURE_LIGHT.rimDirection });
     shader.uniforms.uAtlasGrid = { value: new THREE.Vector2(columns, rows) };
     shader.uniforms.uShell = shell;
+    shader.uniforms.uEyes = face.eyes;
+    shader.uniforms.uLid = face.lid;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir; uniform vec2 uAtlasGrid; uniform float uShell;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir; uniform vec2 uAtlasGrid; uniform float uShell; uniform vec4 uEyes; uniform vec4 uLid;")
       .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
         #ifdef USE_MAP
         float cardEdge(vec2 cell, vec2 offset) {
@@ -68,24 +99,46 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: 
           float darkEdge = max( cardEdge( cell, -right - up ), cardEdge( cell, right - up ) );
           float foot = 1. - smoothstep( 0., .24, cell.y );
           float pale = smoothstep( .14, .44, dot( diffuseColor.rgb, vec3(.21, .72, .07) ) );
+          if (uLid.x > .0) {
+            vec2 a = (cell - uEyes.xy) / uLid.xy, b = (cell - uEyes.zw) / uLid.xy;
+            vec2 eye = dot(a,a) < dot(b,b) ? a : b;
+            vec2 spark = eye - vec2(-.21,.23);
+            diffuseColor.rgb += vec3(1.,.86,.67) * uLid.w * (1. - smoothstep(.04,.38,dot(spark,spark)));
+            if (uLid.z > 0. && dot(eye,eye) < 1.7) {
+              float curve = eye.y - .28 * eye.x * eye.x + .12;
+              float edge = 1. - smoothstep(.94,1.27,length(eye));
+              float closed = smoothstep(.95,1.18,abs(curve) + uLid.z * 1.18);
+              vec2 over = vMapUv + vec2(0., (.0 - eye.y + 1.28) * uLid.y / uAtlasGrid.y);
+              vec3 lid = textureLod( map, over, 1. ).rgb;
+              lid = mix(vec3(.025,.012,.065), lid, smoothstep(.09,.36,abs(curve)));
+              diffuseColor.rgb = mix(diffuseColor.rgb, lid, closed * edge * smoothstep(0., .36, uLid.z));
+            }
+          }
           // Pick out the painted gold thread on the back of the hood. The hem catches a cool shadow.
           if ( uShell >= 0. ) {
             vec3 paint = diffuseColor.rgb;
             float gold = smoothstep(.0, .055, paint.r * .78 - paint.g) * smoothstep(.0, .04, paint.g * .78 - paint.b);
             float glint = max(0., cos(uShell - cell.x * 4. - cell.y * 3.));
-            // Indigo lining and a four-point clasp follow the cloak through the five atlas rows.
-            float cloak = smoothstep(.11, .2, cell.y) * (1. - smoothstep(.34, .46, cell.y));
-            diffuseColor.rgb *= mix(vec3(.46, .46, .84), vec3(1.15, 1.1, 1.), smoothstep(.36, .78, cell.y));
-            diffuseColor.rgb *= mix(vec3(1.), vec3(.29, .19, .69), cloak);
-            vec2 pin = abs(cell - vec2(vMapUv.x > .8 ? .5 : .63, .295)) * vec2(7.8, 10.);
+            // Scalloped silk, a stitched gold border and a small light at the cape pin.
+            bool back = vMapUv.x > .8;
+            float centre = back ? .50 : .61;
+            float x = cell.x - centre;
+            float hem = .154 + .51*x*x + .012*cos(x*41.);
+            float collar = .453 + .26*x*x;
+            float cloak = smoothstep(hem-.014,hem+.02,cell.y) * (1.-smoothstep(collar-.04,collar+.02,cell.y));
+            float seam = 1. - smoothstep(.002,.013,abs(cell.y - hem));
+            vec3 silk = vec3(.32,.22,.75) * (.51 + .45*smoothstep(hem,collar,cell.y) + .09*cos(x*22.));
+            diffuseColor.rgb *= mix(vec3(.53,.49,.76), vec3(1.12,1.09,1.), smoothstep(.38,.74,cell.y));
+            diffuseColor.rgb *= mix(vec3(1.), silk, cloak);
+            vec2 pin = abs(cell - vec2(centre,.301)) * vec2(7.5,10.);
             float star = pin.x + pin.y + 5. * pin.x * pin.y;
-            diffuseColor.rgb += vec3(1., .68, .23) * (1. - smoothstep(.62, 1.2, star));
-            diffuseColor.rgb += vec3(1., .52, .12) * gold * (.35 + .85 * glint * glint);
+            diffuseColor.rgb += vec3(1., .68, .23) * (1. - smoothstep(.55, 1.14, star));
+            diffuseColor.rgb += vec3(1., .54, .15) * (gold * (.45 + .9 * glint * glint) + .53 * seam * pale);
           }
-          diffuseColor.rgb *= uTint * (1. + .22 * (1. - pale));
+          diffuseColor.rgb *= uTint * (1. + .32 * (1. - pale));
           diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * .72 + uBounce * .12, foot * .7 );
           // Cool ink on pale shells, reflected light on dark fur and bronze.
-          diffuseColor.rgb = mix( diffuseColor.rgb, vec3(.046, .029, .10), pale * max( .84 * darkEdge, .50 * litEdge ) );
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3(.046, .029, .10), pale * max( .72 * darkEdge, .36 * litEdge ) );
           diffuseColor.rgb = mix( diffuseColor.rgb, uRim, (1. - pale) * max(litEdge, .42 * darkEdge) * uRimStrength );
         }
         #endif`);

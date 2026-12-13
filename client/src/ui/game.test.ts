@@ -285,15 +285,19 @@ test("dialogue focuses the actor named by the speaker", () => {
   const elements: { className: string; textContent: string }[] = [];
   const element = () => { const node = { className: "", textContent: "", style: {}, classList: { add: vi.fn() }, append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), addEventListener: vi.fn() }; elements.push(node); return node; };
   vi.stubGlobal("document", { createElement: element });
-  const focusSpeaker = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn(), focusSpeaker }, updateHud: vi.fn(), token: 0 });
+  const focusSpeaker = vi.fn(), setVoice = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn(), focusSpeaker, setVoice }, updateHud: vi.fn(), token: 0 });
   try {
     game.panel("포무: 안녕", []);
     game.panel("온기 정령: 안녕", []);
     game.panel("안녕", [], "dialogue", "s1j2");
     game.panel("안녕", [], "dialogue", "B");
+    game.panel("주인공: 다시 왔어.", []);
+    game.panel("데미: 멍!", []);
+    game.panel("바람이 분다.", []);
+    expect(setVoice.mock.calls).toEqual([["B"], ["v1j2"], ["s1j2"], ["B"], ["player"], ["demi"], [null]]);
     expect(focusSpeaker.mock.calls).toEqual([["B"], ["v1j2"], ["s1j2"], ["B"]]);
-    expect(elements.filter(node => node.className === "speaker").map(node => node.textContent)).toEqual(["포무", "온기 정령", "빛줄 정령", "포무"]);
+    expect(elements.filter(node => node.className === "speaker").map(node => node.textContent)).toEqual(["포무", "온기 정령", "빛줄 정령", "포무", "주인공", "???"]);
   } finally { vi.unstubAllGlobals(); }
 });
 

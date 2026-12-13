@@ -97,7 +97,7 @@ export class Demi {
   }
 
   /** `clear` says whether Demi can walk straight between two points; without it any flank spot is taken. */
-  update(position: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean): void {
+  update(position: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean, speaking = false): void {
     this.time += dt;
     this.updateSpark(dt);
     this.step(position, dt, clear);
@@ -105,8 +105,8 @@ export class Demi {
     const at = this.object.position, distance = Math.hypot(at.x - this.seen.x, at.z - this.seen.z);
     this.seen = { x: at.x, z: at.z };
     const walking = distance > 1e-4 && dt > 0 && !this.gesture;
-    if (walking) this.figure.setPace(1.2 * distance / (1.4 * dt));
-    this.figure.play(walking ? "walk" : "idle");
+    if (walking) this.figure.move(distance);
+    this.figure.play(walking ? "walk" : speaking ? "talk" : "idle");
     if (this.mode !== "hidden") this.figure.update(dt);
   }
 

@@ -81,12 +81,12 @@ it("steps through its four walk frames while walking, and shows the standing fra
     owner.add(figure.object); figure.update(.016);
     const uv = figure.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
     // Row 0 is the top fifth of a walking atlas (or the whole of a one-row atlas).
-    const row = () => Math.round((1 - uv.getY(0)) / (uv.getY(0) - uv.getY(2)));
+    const row = () => Math.round((1 - uv.getY(0)) / (uv.getY(0) - uv.getY(uv.count - 1)));
     const standing = row(); figure.play("walk");
     const walking = new Set<number>();
     for (let i = 0; i < 120; i++) { figure.update(1 / 60); walking.add(row()); }
     figure.play("talk"); figure.update(1 / 60);
-    return { standing, walking: [...walking].sort(), after: row(), rows: Math.round(1 / (uv.getY(0) - uv.getY(2))) };
+    return { standing, walking: [...walking].sort(), after: row(), rows: Math.round(1 / (uv.getY(0) - uv.getY(uv.count - 1))) };
   };
   expect(rowsSeen("player")).toEqual({ standing: 0, walking: [1, 2, 3, 4], after: 0, rows: 5 });
   expect(rowsSeen("player", true).walking).toEqual([0]);
@@ -134,7 +134,7 @@ it("does not jump walk phase or vertical hop when setPace() changes after t = 60
   figure.setPace(1);
   figure.update(1 / 60);
   const uv = figure.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
-  const row = () => Math.round((1 - uv.getY(0)) / (uv.getY(0) - uv.getY(2)));
+  const row = () => Math.round((1 - uv.getY(0)) / (uv.getY(0) - uv.getY(uv.count - 1)));
   const yBefore = figure.mesh.position.y;
   const rowBefore = row();
   // Abruptly changing pace on the next frame must only advance stride by dt * 11 * pace, never t * 11 * deltaPace.
@@ -167,7 +167,7 @@ it("selects all 5 views + mirroring with hysteresis across 360° for 8-direction
     const views = [0, 45, 90, 135, 180, -45, -90, -135].map(deg => {
       owner.rotation.y = CAMERA_YAW + THREE.MathUtils.degToRad(deg);
       figure.update(.2);
-      return { deg, u0: Number(uv.getX(0).toFixed(2)), u1: Number(uv.getX(1).toFixed(2)), scaleX: figure.mesh.scale.x };
+      return { deg, u0: Number(uv.getX(0).toFixed(2)), u1: Number(uv.getX(figure.mesh.geometry.parameters.widthSegments).toFixed(2)), scaleX: figure.mesh.scale.x };
     });
     expect(views).toEqual([
       { deg: 0, u0: 0, u1: .2, scaleX: CARD_NARROW },
