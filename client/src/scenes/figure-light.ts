@@ -42,18 +42,30 @@ const EYES: Record<string, (Eyes | undefined)[]> = {
   "char-b": [[.403,.589,.599,.589,.035,.035], [.321,.660,.460,.595,.035,.032], [.323,.623,-1,-1,.026,.032], undefined, undefined, [.316,.678,.458,.606,.035,.035]],
   "char-c": [[.430,.605,.582,.605,.039,.028], [.375,.606,.500,.591,.034,.026], [.395,.585,-1,-1,.029,.026], undefined, undefined, [.376,.605,.502,.586,.038,.026]],
   "char-d": [[.388,.734,.612,.734,.051,.037], [.299,.755,.483,.726,.055,.036], [.281,.738,-1,-1,.039,.033], undefined, undefined, [.279,.785,.453,.738,.049,.034]],
+  "resident-stage": [[.406,.636,.622,.637,.055,.047], [.300,.650,.453,.630,.047,.044], [.375,.637,-1,-1,.034,.045], undefined, undefined, [.348,.683,.507,.658,.045,.043]],
+  "resident-tasting": [[.401,.605,.641,.605,.054,.041], [.285,.640,.469,.609,.046,.041], [.335,.616,-1,-1,.035,.041], undefined, undefined, [.295,.685,.465,.646,.052,.042]],
+  "resident-books": [[.382,.572,.601,.575,.043,.035],[.256,.566,.407,.512,.04,.031],[.348,.582,-1,-1,.042,.032]],
+  "resident-workshop": [[.401,.622,.606,.623,.034,.032],[.381,.655,-1,-1,.039,.029],[.354,.739,-1,-1,.031,.033]],
+  "resident-merchant": [[.429,.478,.563,.48,.028,.026],[.385,.531,-1,-1,.029,.025],[.396,.515,-1,-1,.024,.021]],
+  "resident-villager-a": [[.374,.271,.637,.272,.03,.024],[.257,.342,-1,-1,.026,.025],[.204,.376,-1,-1,.017,.029]],
+  "resident-villager-b": [[.365,.431,.644,.431,.04,.026],[.198,.46,-1,-1,.035,.027],[.176,.485,-1,-1,.032,.03]],
   "resident-postman": [[.401,.636,.608,.636,.065,.068], [.253,.646,.446,.586,.057,.058], [.342,.573,-1,-1,.06,.06]],
 };
 
 // Fixed to something the illustration owns: a diadem, sprout, lens, or brass fitting.
 // The last column belongs to its speaking pose. No gameplay state drives the light.
-const JEWELS: Record<string, [number, number][]> = {
+const JEWELS: Record<string, ([number, number] | undefined)[]> = {
   "char-a": [[.494,.649], [.240,.633], [.141,.656], [.440,.646], [.495,.637], [.319,.689]],
   "char-b": [[.502,.330], [.342,.361], [.271,.417], [.367,.524], [.402,.544], [.330,.472]],
   "char-c": [[.351,.639], [.334,.646], [.330,.626], [.634,.216], [.586,.208], [.354,.648]],
   "char-d": [[.107,.326], [.838,.254], [.804,.486], [.394,.378], [.526,.428], [.834,.563]],
   "resident-postman": [[.50,.34], [.40,.34], [.30,.33]],
-  "resident-books": [[.49,.34], [.36,.358], [.25,.355]],
+  "resident-stage": [[.516,.341], [.38,.386], [.363,.413], undefined, undefined, [.403,.379]],
+  "resident-tasting": [[.526,.404], [.310,.424], [.230,.426], undefined, undefined, [.266,.501]],
+  "resident-books": [[.513,.346],[.323,.356],[.254,.398]],
+  "resident-workshop": [[.616,.347],[.692,.628],[.773,.692]],
+  "resident-fisher": [[.288,.088],[.174,.306],[.232,.257]],
+  "resident-merchant": [[.783,.484],[.792,.343],[.749,.361]],
 };
 
 export class FaceLight {
@@ -74,9 +86,9 @@ export class FaceLight {
   update(key: string, view: number, t: number, still: boolean, walking: boolean): void {
     const point = JEWELS[key]?.[view];
     if (point) {
-      const steady = key === "char-b" || key === "resident-postman";
+      const steady = key === "resident-tasting" || key === "char-b" || key === "resident-postman" || key === "resident-books" || key === "resident-fisher";
       const pulse = still ? .34 : Math.pow(.5 + .5 * Math.sin(t * (steady ? 2.38 : 1.7) + .63), steady ? 1 : 10);
-      this.jewel.value.set(point[0], point[1], (steady ? .24 : .065) + pulse * .72, key === "char-c" || key === "resident-books" ? 1 : 0);
+      this.jewel.value.set(point[0], point[1], (steady ? .24 : .065) + pulse * .72, key === "char-c" || key === "resident-books" || key === "resident-fisher" ? 1 : 0);
     } else this.jewel.value.z = 0;
     const anchors = EYES[key]?.[view];
     if (!anchors || still || walking) { this.lid.value.set(0, 0, 0, 0); return; }

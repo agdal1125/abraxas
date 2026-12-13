@@ -480,16 +480,18 @@ def number(value: float, digits: int) -> str:
 # The new sheets have five orientations and one acting pose in a 3x2 grid.
 # Keep world heights independent of texture resolution. Horizontal anchors are the
 # middle of the planted feet in source pixels (a tall tail can be wider than the body).
-GUARDIAN: dict[str, tuple[float, int, list[int]]] = {
+ACTING: dict[str, tuple[float, int, list[int]]] = {
     "sola": (1.054, 328, [278, 759, 1267, 310, 760, 1239]),
     "pomu": (.893, 302, [290, 737, 1219, 263, 767, 1227]),
     "selen": (.900, 300, [315, 726, 1215, 241, 722, 1230]),
     "tors": (.928, 304, [300, 737, 1215, 294, 755, 1219]),
+    "garland": (.701, 241, [256, 733, 1247, 255, 761, 1231]),
+    "hearth": (.696, 237, [274, 747, 1248, 263, 761, 1252]),
 }
 
 
-def guardian_row(char_id: str) -> list[dict]:
-    _height, pixels, anchors = GUARDIAN[char_id]
+def acting_row(char_id: str) -> list[dict]:
+    _height, pixels, anchors = ACTING[char_id]
     rgba = np.asarray(Image.open(os.path.join(HERE, char_id, "acting.png")).convert("RGBA"), dtype=np.float32)
     cells = []
     for row in np.vsplit(rgba, 2):
@@ -616,9 +618,9 @@ def green_sheet(char_id: str, guides: dict):
 
 def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str | None) -> tuple[str, Image.Image | None]:
     char_guide = guides["characters"][char_id]
-    if char_id in GUARDIAN:
-        rows, cell_w, cell_h, above, below = layout([guardian_row(char_id)])
-        world_h, views = GUARDIAN[char_id][0], 5
+    if char_id in ACTING:
+        rows, cell_w, cell_h, above, below = layout([acting_row(char_id)])
+        world_h, views = ACTING[char_id][0], 5
     else:
         rows, cell_w, cell_h, above, below, world_h, views = green_sheet(char_id, guides)
 
@@ -639,7 +641,7 @@ def build_character(char_id: str, guides: dict, out_dir: str, preview_dir: str |
     os.makedirs(out_dir, exist_ok=True)
     webp_path = os.path.join(out_dir, f"{char_id}.webp")
     # Preserve the full edge mask and cut only the RGB quality for the six-column cast.
-    quality = 84 if char_id in GUARDIAN else 88
+    quality = 84 if char_id in ACTING else 88
     Image.fromarray(atlas_u8, "RGBA").save(webp_path, "WEBP", quality=quality, method=6, exact=True)
     webp_bytes = os.path.getsize(webp_path)
 

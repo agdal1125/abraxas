@@ -13,6 +13,14 @@ const RIG: Record<string, Joint> = {
   "char-b": { neck: .45, head: .64, profile: .15, mass: .84 },
   "char-c": { neck: .42, head: .64, profile: .09, mass: .94 },
   "char-d": { neck: .5, head: .72, profile: .19, mass: 1.55 },
+  "resident-stage": { neck: .42, head: .65, profile: .13, mass: .81 },
+  "resident-tasting": { neck: .4, head: .62, profile: .16, mass: .79 },
+  "resident-books": { neck: .4, head: .55, profile: .15, mass: .91 },
+  "resident-workshop": { neck: .44, head: .63, profile: .19, mass: 1.24 },
+  "resident-fisher": { neck: .39, head: .58, profile: .1, mass: 1.29 },
+  "resident-merchant": { neck: .29, head: .52, profile: .18, mass: 1.11 },
+  "resident-villager-a": { neck: .26, head: .47, profile: .16, mass: .95 },
+  "resident-villager-b": { neck: .28, head: .56, profile: .15, mass: 1.18 },
   "resident-postman": { neck: .38, head: .63, profile: .12, mass: .82 },
 };
 const SMALL: Joint = { neck: .32, head: .59, profile: .08, mass: .9 };
@@ -94,6 +102,22 @@ export class FigureRig {
         secondary = smooth(v, .71, .98) * THREE.MathUtils.clamp((u - cx) * 6, -1, 1);
       } else if (this.key === "char-d" && view < 3) {
         secondary = lobe((u - (view === 0 ? .37 : .20)) / .21, (v - .43) / .20);
+      } else if (this.key === "resident-stage") {
+        secondary = smooth(v, .59, .91) * THREE.MathUtils.clamp((u - cx) * 5, -1, 1);
+      } else if (this.key === "resident-tasting") {
+        secondary = smooth(Math.abs(u - cx), .14, .37) * lobe(0, (v - .31) / .23);
+      } else if (this.key === "resident-books") {
+        secondary = lobe((u - (view < 3 ? .815 : .67)) / .28, (v - .39) / .31);
+      } else if (this.key === "resident-workshop" && view < 3) {
+        secondary = lobe((u - (view ? .25 : .48)) / .34, (v - .355) / .2);
+      } else if (this.key === "resident-fisher") {
+        secondary = smooth(v, .59, .75) * THREE.MathUtils.clamp(3 * (u - .5), -1, 1);
+      } else if (this.key === "resident-merchant") {
+        secondary = smooth(v, .61, .83) * lobe((u - cx) / .26, 0);
+      } else if (this.key === "resident-villager-a") {
+        secondary = smooth(v, .76, .97);
+      } else if (this.key === "resident-villager-b") {
+        secondary = smooth(Math.abs(u - cx), .12, .4) * smooth(v, .48, .83);
       } else if (this.key === "resident-postman") {
         secondary = smooth(Math.abs(u - cx), .19, .45) * lobe(0, (v - .5) / .25);
       }
@@ -128,6 +152,20 @@ export class FigureRig {
         break;
       }
       case "char-d": follow = (.008 + .02 * speech) * Math.sin(beat * 3.45 + .2); break;
+      // Each bystander has a small counter-motion tied to the painting:
+      // ladder mouse's ears, wings, tail, tongs, leaf hat, feelers and two sprouts.
+      case "resident-stage": follow = (.009 + .016 * speech) * Math.sin(beat * 4.7); break;
+      case "resident-tasting": follow = (.018 + .024 * speech) * Math.sin(beat * 5.3); break;
+      case "resident-books": {
+        follow = .027 * Math.sin(beat * 2.8 - .4);
+        drift = .011 * Math.cos(beat * 2.8);
+        break;
+      }
+      case "resident-workshop": follow = (.005 + .024 * speech) * Math.cos(beat * 5.7); break;
+      case "resident-fisher": follow = .018 * Math.sin(beat * 2.3 + .58); break;
+      case "resident-merchant": drift = (.008 + .015 * speech) * Math.cos(beat * 3.2); break;
+      case "resident-villager-a": drift = .018 * Math.sin(beat * 3.4 - .72); break;
+      case "resident-villager-b": follow = .016 * Math.cos(beat * 3.1); break;
       case "resident-postman": follow = (.041 + .021 * speech) * Math.sin(beat * 4.4 - .32); break;
     }
     if (this.dog) follow *= .43;

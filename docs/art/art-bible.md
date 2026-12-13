@@ -79,7 +79,7 @@
 
 ### 8방향 5열 아틀라스 (2026-12-07 확정, `cols: 5`)
 
-- 15체 전원을 **5열 8방향** 아틀라스로 확장한다(2026-12-07 사람 결정). 한 행은 왼쪽부터 **정면(`0`) · 정면 3/4(`1`) · 완전 측면 90°(`2`) · 후면 3/4 135°(`3`) · 뒷면(`4`)** 이다. 가운데 세 열은 모두 화면 왼쪽(image-left)을 보며, 오른쪽을 향할 때는 UV를 좌우 반전해 8방향을 만든다.
+- 15체 전원을 **기본 5열 8방향** 아틀라스로 그린다(2026-12-07 사람 결정). 한 행은 왼쪽부터 **정면(`0`) · 정면 3/4(`1`) · 완전 측면 90°(`2`) · 후면 3/4 135°(`3`) · 뒷면(`4`)** 이다. 가운데 세 열은 모두 화면 왼쪽(image-left)을 보며, 오른쪽을 향할 때는 UV를 좌우 반전해 8방향을 만든다.
 - 원화: 기존 3방향 시트 `<id>.jpg` + 추가 2방향 시트 `<id>-extra.{png,jpg}`(왼쪽 side90, 오른쪽 back34). `player`·`demi` 걷기는 `walk-{front,side,side90,back34,back}` 5스트립.
 - `pickView(relative, current, 5)` 경계: `22.5° · 67.5° · 112.5° · 157.5°`(`EDGES_8`), 히스테리시스 `±5.4°`(`HOLD_8 = 0.03π`).
 - 런타임은 `SPRITES[key].cols`가 없으면 아래 3열 규칙을 그대로 쓴다(이행 기간 호환).
@@ -91,37 +91,39 @@
 - `pickView(relative, current)` 경계각 및 히스테리시스:
   - `FRONT_EDGE = 0.3 * π` (**54°**), `BACK_EDGE = 0.7 * π` (**126°**)
   - `EDGE_HOLD = 0.04 * π` (**±7.2°**): 현재 시점이 `FRONT`면 61.2°까지 유지, `SIDE`면 46.8°~133.2° 사이 유지, `BACK`이면 118.8°까지 유지
-  - `VIEW_REST = 0.12`초: 시점 전환 후 최소 0.12초 동안 재전환을 막아 경계선 위에서 카드가 깜빡이지 않게 한다.
+  - `VIEW_REST = 0.05`초. 시점 전환 후 최소 0.05초 동안 재전환을 막아 경계선 위에서 카드가 깜빡이지 않게 한다.
 
-### `WORLD` 키 높이 표 (15체)
+### 성소 인물 15명의 키와 시트
 
-`assets/source/concepts/characters-v3/build_cards.py`(`TARGET_PX_PER_UNIT = 420.0`, `WORLD_HEIGHT_SCALE = 1.04`, `WORLD_SCALE_ADJ = {"demi": 0.84}`) 및 기존 `characters-v2/build_sprites.py` `WORLD` 기준 높이와 `sprite-figure.ts` `SPRITES` 등록 매핑 (파일럿 3체 `player`·`sola`·`demi`는 M2 v3 확정치, 나머지 12체는 v3 롤아웃 진행):
+2026-12-13 작업본에서 `characters-v3/build_cards.py`로 다시 뽑은 크기와 `SPRITES` 등록값이다. 키는 그림 카드의 월드 단위 높이이고, 셀은 가로와 세로 픽셀 수다. 열 수에는 별도로 그린 연기 자세가 포함된다.
 
-| 아틀라스 ID | `SPRITES` 키 | 표시명 (KO) | `WORLD` 기준 높이 | `SPRITES.height` (확정 / 현행) | 걷기 행 |
-| --- | --- | --- | ---: | ---: | --- |
-| `player` | `player` | 주인공 | `0.70` | **`0.743`** (M2 확정) | 4프레임 (`sole = 0.0367`) |
-| `sola` | `char-a` | 솔라 | `0.82` | **`0.820`** (M2 확정) | 없음 |
-| `pomu` | `char-b` | 포무 | `0.74` | `0.754` (v2, v3 이관 예정) | 없음 |
-| `selen` | `char-c` | 셀렌 | `0.80` | `0.818` (v2, v3 이관 예정) | 없음 |
-| `tors` | `char-d` | 토르스 | `0.74` | `0.752` (v2, v3 이관 예정) | 없음 |
-| `wisp` | `resident-postman` | 문지기령 | `0.62` | `0.622` (v2, v3 이관 예정) | 없음 |
-| `garland` | `resident-stage` | 빛줄 정령 | `0.72` | `0.725` (v2, v3 이관 예정) | 없음 |
-| `hearth` | `resident-tasting` | 온기 정령 | `0.70` | `0.707` (v2, v3 이관 예정) | 없음 |
-| `archive` | `resident-books` | 서고 정령 | `0.72` | `0.727` (v2, v3 이관 예정) | 없음 |
-| `anvil` | `resident-workshop` | 모루 정령 | `0.70` | `0.696` (v2, v3 이관 예정) | 없음 |
-| `shore` | `resident-fisher` | 물가 정령 | `0.70` | `0.702` (v2, v3 이관 예정) | 없음 |
-| `drifter` | `resident-merchant` | 유랑 정령 | `0.70` | `0.713` (v2, v3 이관 예정) | 없음 |
-| `little-a` | `resident-villager-a` | 작은 정령 A | `0.56` | `0.572` (v2, v3 이관 예정) | 없음 |
-| `little-b` | `resident-villager-b` | 작은 정령 B | `0.58` | `0.587` (v2, v3 이관 예정) | 없음 |
-| `demi` | `demi` | 데미 | `0.40` | **`0.443`** (M2 확정, `WORLD_SCALE_ADJ = 0.84`) | 4프레임 (`sole = 0.0516`) |
+| 시트 | 등록 키 | 이름 | 키 | 셀 | 열×행 | 바이트 |
+| --- | --- | --- | ---: | ---: | ---: | ---: |
+| `player` | `player` | 주인공 | 0.884 | 196x300 | 6×5 | 330,718 |
+| `sola` | `char-a` | 솔라 | 1.054 | 266x334 | 6×1 | 114,924 |
+| `pomu` | `char-b` | 포무 | 0.893 | 302x308 | 6×1 | 111,096 |
+| `selen` | `char-c` | 셀렌 | 0.900 | 272x306 | 6×1 | 106,284 |
+| `tors` | `char-d` | 토르스 | 0.928 | 282x310 | 6×1 | 138,484 |
+| `wisp` | `resident-postman` | 문지기령 | 0.731 | 202x230 | 5×1 | 54,828 |
+| `garland` | `resident-stage` | 빛줄 정령 | 0.701 | 210x248 | 6×1 | 86,640 |
+| `hearth` | `resident-tasting` | 온기 정령 | 0.696 | 188x243 | 6×1 | 76,006 |
+| `archive` | `resident-books` | 서고 정령 | 0.764 | 254x292 | 5×1 | 68,190 |
+| `anvil` | `resident-workshop` | 모루 정령 | 0.686 | 258x277 | 5×1 | 60,072 |
+| `shore` | `resident-fisher` | 물가 정령 | 0.718 | 266x290 | 5×1 | 59,388 |
+| `drifter` | `resident-merchant` | 유랑 정령 | 0.716 | 328x289 | 5×1 | 78,942 |
+| `little-a` | `resident-villager-a` | 작은 정령 A | 0.626 | 226x228 | 5×1 | 48,124 |
+| `little-b` | `resident-villager-b` | 작은 정령 B | 0.660 | 168x249 | 5×1 | 40,584 |
+| `demi` | `demi` | 데미 | 0.516 | 258x213 | 5×6 | 217,040 |
 
 ### 발밑 공통 기준선 · 시트 · 용량 상한
 
 - **발밑 공통 기준선**: 모든 셀에서 발의 가로 중심(`anchor`)을 셀 중앙에, 발바닥 접지선(`ground`)을 동일한 가로 기준선에 맞춘다. 걷기 시 카메라 쪽으로 내딛는 발이 기준선 아래로 내려오면 `walk.sole` 비율만큼 아래 여백을 두고 `PlaneGeometry` 중심을 `0.5 - sole`만큼 올려 땅에 묻히지 않게 한다.
-- **시트 형식**: **5열 × 1행**(서 있는 자세) 또는 걷기 포함 **5열 × 5행**(1행 서기 + 2~5행 걷기 4프레임, `player`·`demi`만). 추가 원화가 없는 캐릭터는 3열로 남는다.
+- **주인공**의 첫 다섯 열에는 8방향에 필요한 정지와 걷기 네 자세를 담는다. 여섯째 열에는 잠든 모습, 눈뜬 모습, 일어서기, 소원을 비는 모습, 별을 건네는 모습이 들어간다. 발바닥 여백 비율은 0.0367이다.
+- **데미**의 여섯째 행에는 방향마다 앉은 모습이 있다. 걷기 여백 비율은 0.0516이다. 네 신수와 빛줄·온기 정령은 대화용 여섯째 열을 쓴다. 나머지 정령은 다섯 방향을 한 줄에 둔다.
+- **모션**은 주인공과 데미, 신수의 카드를 16×16칸으로, 다른 인물은 8×8칸으로 나누어 처리한다. 운반물, 귀 끝, 망토와 꼬리가 따로 따라오도록 하고 발 위치와 얼굴 윤곽을 고정한다. 걷기 자세는 실제 이동 거리를 따라 바꾼다.
 - **셀 높이 상한**: **≤ 384 px**
 - **스프라이트 총 용량**: `client/public/assets/abraxas/sprites/*.webp` 15체 합계 **≤ 1.6 MB**(1,600,000 bytes). `check-abraxas-assets.mjs`가 단언한다. 액터의 `content/assets/manifest.json` 항목은 충돌 반경 계약만 두고 `path`가 이 아틀라스를 가리킨다(구 캐릭터 GLB는 2026-12-07 제거).
-- **가로 찌그러짐 금지**: 카드의 가로 배율은 항상 `scale.x === CARD_NARROW`로 고정한다. 걷기·대화·숨쉬기 연출은 `position.y`(들썩임), `rotation.z`(기울기), `scale.y`(1% 호흡)만 사용한다.
+- **가로 비율**은 `CARD_NARROW`로 카메라 기울기를 보정한다. 표정이나 호흡으로 몸 전체가 옆으로 늘어나지 않게 한다.
 
 ---
 
@@ -179,10 +181,10 @@ Save the image as <output-filename> and reply with the saved path and its pixel 
 
 ### 크로마키 · 디스필 · 정규화 빌드 절차 (`build_cards.py`)
 
-1. `agy`가 아티팩트 폴더에 저장한 원본 이미지(JPEG 등)를 작업 폴더(`assets/source/concepts/characters-v3/<id>/`)로 가져와 정규화한다.
+1. 출처와 제작 도구를 기록한 원화를 작업 폴더(`assets/source/concepts/characters-v3/<id>/`)로 가져와 정규화한다.
 2. **외곽 홍수 채우기(exterior flood-fill) 크로마키**: `key_green_screen`이 이미지 외곽 테두리 및 순수 크로마 영역(`excess >= 125`)에서 출발해 `excess >= 62` 구간만 홍수 채우기로 배경을 분리한다. 이끼·개구리 등 자연 녹색 계열 캐릭터(`excess <= 45`) 내부에 투명 구멍이 뚫리지 않도록 보호한다.
 3. **2px 경계 디스필 + `bleed`**: 배경 경계 **2px** 외곽(`ring2`)만 녹색 반사광(green spill)을 제거(despill)해 내부 녹색 털·피부를 보존하고, `bleed` 패스로 투명 주변 픽셀에 불투명 인접 색을 채워 리사이즈·필터링 시 검은·녹색 테두리가 생기지 않게 한다.
-4. **공통 스케일 및 보정**: `assets/source/concepts/characters-v3/build_cards.py`에서 `TARGET_PX_PER_UNIT = 420.0`, **`WORLD_HEIGHT_SCALE = 1.04`**, **`WORLD_SCALE_ADJ = {"demi": 0.84}`** 를 적용해 `player` 월드 높이를 **`~0.743`**(`0.743`, `village.ts` 자동 줌 기준 보존)으로, `demi` 월드 높이를 **`~0.443`**(`0.443`)으로 유지한다. 발 가로 중심(`anchor`)·공통 발밑 기준선(`ground`)·걷기 여백(`sole`)을 계산해 셀 높이 **≤ 384 px** 규격의 3열 아틀라스(`client/public/assets/abraxas/sprites/<id>.webp`)로 내보낸다.
+4. **공통 크기와 접지선**은 `TARGET_PX_PER_UNIT = 420.0`과 `WORLD_HEIGHT_SCALE = 1.04`를 기준으로 삼는다. 화면에서 따로 맞춘 인물은 `WORLD_HEIGHTS`를 적용하고, 방향별 발 중심과 발바닥 선을 맞춘 뒤 위 규격대로 WebP를 만든다.
 5. `build_cards.py`가 출력한 `SPRITES` 행(`height`, `aspect`, `walk.sole`)을 `client/src/scenes/sprite-figure.ts`에 반영하고 `_check/*-blue.png`(`#2855A8` 배경 QA 시트)로 접지선을 확인한다.
 
 ---

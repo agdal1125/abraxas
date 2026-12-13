@@ -7,7 +7,7 @@ import { FOOT_SPACING, SpriteFigure, SPRITES } from "./sprite-figure";
 afterEach(() => { vi.unstubAllGlobals(); });
 
 describe("articulated paintings", () => {
-  it.each(["player", "demi", "char-a", "char-b", "char-c", "char-d", "resident-books"])("pins the feet through eight turns, and restores the original %s for reduced motion", key => {
+  it.each(Object.keys(SPRITES))("pins the feet through eight turns, and restores the original %s for reduced motion", key => {
     const mesh = new THREE.PlaneGeometry(.69, 1, 16, 16).translate(0, .45, 0);
     const rest = mesh.getAttribute("position").array.slice();
     const rig = new FigureRig(key, mesh, .05);
@@ -24,8 +24,8 @@ describe("articulated paintings", () => {
 
   it("keeps the painted triangles facing forward through turns and secondary motion", () => {
     const tilt = Math.tan(35 * Math.PI / 180);
-    for (const key of ["player", "demi", "char-a", "char-b", "char-c", "char-d", "resident-postman"]) {
-      const sprite = SPRITES[key]!, count = key === "resident-postman" ? 8 : 16, sole = sprite.walk?.sole ?? 0;
+    for (const key of Object.keys(SPRITES)) {
+      const sprite = SPRITES[key]!, count = key.startsWith("resident-") ? 8 : 16, sole = sprite.walk?.sole ?? 0;
       const plane = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height, count, count).translate(0, sprite.height * (.5 - sole), 0);
       const rig = new FigureRig(key, plane, sole);
       const index = plane.index!.array, p = plane.getAttribute("position");
