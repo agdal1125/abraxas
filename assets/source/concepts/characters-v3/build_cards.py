@@ -26,11 +26,9 @@ DEFAULT_PREVIEW = os.path.join(HERE, "_check")
 
 # Shared world-to-pixel density across all characters: 420 px/unit puts sola (0.831 u) at 349 px + pad <= 384 px.
 TARGET_PX_PER_UNIT = 420.0
-# Slight uniform calibration so player standing + walk sole matches v2's ~0.742 upright box height (preserving village.ts auto-zoom).
+# Match the screen-tested world sizes even when the painted view is resampled.
 WORLD_HEIGHT_SCALE = 1.04
-# Per-character world height adjustment when a 3D guide silhouette overshoots canon relative scale (demi's curled tail),
-# or when tall antlers leave the body reading small next to the others (sola).
-WORLD_SCALE_ADJ: dict[str, float] = {"demi": 0.84, "sola": 1.10}
+WORLD_HEIGHTS = {"player": .884, "demi": .516, "wisp": .731, "archive": .764, "little-a": .626, "little-b": .660}
 # Characters with no natural green: every figure pixel gets green clamped to max(R, B), which clears studio spill on
 # thin parts the 2 px edge despill misses (sola's antler edges and pennant knot, selen's monocle wire).
 FULL_DESPILL: set[str] = {"sola", "selen"}
@@ -612,7 +610,7 @@ def green_sheet(char_id: str, guides: dict):
         effective_ppu = TARGET_PX_PER_UNIT * cap
         rows, cell_w, cell_h, above, below = scale_standing(scale * cap)
 
-    world_h = (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE * WORLD_SCALE_ADJ.get(char_id, 1.0)
+    world_h = WORLD_HEIGHTS.get(char_id, (cell_h / effective_ppu) * WORLD_HEIGHT_SCALE)
     return rows, cell_w, cell_h, above, below, world_h, cols
 
 
