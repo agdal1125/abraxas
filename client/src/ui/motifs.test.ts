@@ -8,6 +8,8 @@ class FakeAudioContext {
   state = ctxState; sampleRate = 8000; destination = {}; get currentTime() { return clock; }
   resume() { return Promise.resolve(); } suspend() { return Promise.resolve(); }
   createGain() { return node({ gain: param(), context: this }); }
+  createBuffer(_channels: number, size: number) { return { getChannelData: () => new Float32Array(size) }; }
+  createBufferSource() { return node({ start() {}, stop() {} }); }
   createBiquadFilter() { return node({ frequency: param(), Q: param(), type: "" }); }
   createOscillator() { const osc: Osc = { frequency: 0, startAt: -1 }; return node({ type: "", frequency: { ...param(), setValueAtTime: (hz: number) => { osc.frequency = hz; } }, start: (t: number) => { osc.startAt = t; }, stop() {}, ...{ _osc: oscs.push(osc) } }); }
 }
@@ -22,6 +24,31 @@ async function load(unlock: boolean, state = "running") {
   return { ...sfx, ...motifs };
 }
 beforeEach(() => vi.unstubAllGlobals());
+
+it("retires the old mix even when a private window rejects the sound preference", async () => {
+  const m = await load(true);
+  vi.stubGlobal("localStorage", { getItem: () => "on", setItem: () => { throw Error("storage blocked"); } });
+  const ctx = m.readyAudio()!, original = m.soundOutput(ctx);
+  const fade = vi.spyOn(original.gain, "linearRampToValueAtTime");
+  m.playFirstBell();
+  m.setSound(false);
+  expect(m.soundOn()).toBe(false);
+  expect(fade).toHaveBeenCalledWith(0, expect.closeTo(clock + .018, 4));
+  expect(m.readyAudio()).toBeNull();
+  m.setSound(true);
+  expect(m.soundOutput(ctx)).not.toBe(original);
+});
+
+it.each([[0, 0], [.75, .0075], [2, .015]])("fades from the current breeze level after %ss", async (age, level) => {
+  const m = await load(true), ctx = m.readyAudio()!;
+  const gains = vi.spyOn(ctx, "createGain");
+  m.setAmbience(true);
+  const breeze = gains.mock.results[0]!.value.gain;
+  const hold = vi.spyOn(breeze, "setValueAtTime");
+  clock += age;
+  m.setAmbience(false);
+  expect(hold).toHaveBeenCalledWith(expect.closeTo(level, 5), clock);
+});
 
 it("gives each guardian a distinct motif for both cues", async () => {
   const { MOTIFS } = await load(true);

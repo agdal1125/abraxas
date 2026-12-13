@@ -4,8 +4,31 @@ const KEY = "abraxas-sound";
 const VOLUME = .22;
 let context: AudioContext | null = null;
 
-export function soundOn(): boolean { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } }
-export function setSound(on: boolean): void { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* Sound follows the in-memory default. */ } syncBed(); }
+let localSetting: boolean | undefined;
+let output: GainNode | undefined;
+
+export function soundOn(): boolean {
+  if (localSetting !== undefined) return localSetting;
+  try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
+}
+export function setSound(on: boolean): void {
+  try { localStorage.setItem(KEY, on ? "on" : "off"); localSetting = undefined; }
+  catch { localSetting = on; }
+  if (!on && output) {
+    // Retire the whole mix. Turning sound back on must not bring back the
+    // tail of a bell or any of the notes scheduled before the mute.
+    const now = output.context.currentTime;
+    output.gain.setValueAtTime(1, now);
+    output.gain.linearRampToValueAtTime(0, now + .018);
+    output = undefined;
+  }
+  syncBed();
+}
+
+export function soundOutput(ctx: AudioContext): GainNode {
+  if (!output) { output = ctx.createGain(); output.connect(ctx.destination); }
+  return output;
+}
 
 function audio(): AudioContext | null {
   if (!soundOn() || typeof AudioContext === "undefined") return null;
@@ -13,17 +36,21 @@ function audio(): AudioContext | null {
   if (context.state === "suspended") void context.resume().catch(() => {});
   return context;
 }
-/** The running context for long cues, or null while sound is off, not yet unlocked by a touch, or not running. */
+/** The running context for long cues, or null while sound is off, not yet unlocked by a user gesture, or not running. */
 export function readyAudio(): AudioContext | null { const ctx = unlocked ? audio() : null; return ctx?.state === "running" ? ctx : null; }
-// Browsers only start audio after a gesture; ribbon playback runs on timers, so the context is opened on the first touch.
+// The ribbon also plays on a timer. Unlock on the first pointer or keyboard gesture.
 let unlocked = false;
-if (typeof window !== "undefined") window.addEventListener("pointerdown", () => { unlocked = true; audio(); syncBed(); }, { capture: true, once: true });
+function unlock(): void { unlocked = true; audio(); syncBed(); }
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", unlock, { capture: true, once: true });
+  window.addEventListener("pointerdown", unlock, { capture: true, once: true });
+}
 // Nothing plays while the page is in the background.
 if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (!context) return; if (document.hidden) void context.suspend().catch(() => {}); else if (soundOn()) void context.resume().catch(() => {}); });
 
 // Outdoor bed: one looped breeze, quiet enough to sit under footsteps. The world asks for it; the sound setting and the first touch decide whether it plays.
 const BED_LEVEL = .015, BED_FADE_IN = 1.5, BED_FADE_OUT = .8;
-let bedWanted = false, bed: { source: AudioBufferSourceNode; sway: OscillatorNode; amp: GainNode } | null = null;
+let bedWanted = false, bed: { source: AudioBufferSourceNode; sway: OscillatorNode; amp: GainNode; started: number } | null = null;
 export function setAmbience(active: boolean): void { if (active !== bedWanted) { bedWanted = active; syncBed(); } }
 function syncBed(): void {
   const on = bedWanted && unlocked && soundOn();
@@ -36,12 +63,17 @@ function syncBed(): void {
     const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), amp = ctx.createGain(), sway = ctx.createOscillator(), depth = ctx.createGain();
     source.buffer = buffer; source.loop = true; filter.type = "lowpass"; filter.frequency.value = 900;
     sway.frequency.value = .09; depth.gain.value = 260; sway.connect(depth).connect(filter.frequency);
-    amp.gain.setValueAtTime(0, ctx.currentTime); amp.gain.linearRampToValueAtTime(BED_LEVEL, ctx.currentTime + BED_FADE_IN);
-    source.connect(filter).connect(amp).connect(ctx.destination); source.start(); sway.start();
-    bed = { source, sway, amp };
+    // A fade can be cancelled before the device renders its first sample.
+    // Never revert to Web Audio's default gain of one on that frame.
+    const started = ctx.currentTime;
+    amp.gain.value = 0;
+    amp.gain.setValueAtTime(0, started); amp.gain.linearRampToValueAtTime(BED_LEVEL, started + BED_FADE_IN);
+    source.connect(filter).connect(amp).connect(soundOutput(ctx)); source.start(); sway.start();
+    bed = { source, sway, amp, started };
   } else if (!on && bed && context) {
-    const { source, sway, amp } = bed, end = context.currentTime + BED_FADE_OUT; bed = null;
-    amp.gain.cancelScheduledValues(context.currentTime); amp.gain.setValueAtTime(amp.gain.value, context.currentTime); amp.gain.linearRampToValueAtTime(0, end);
+    const { source, sway, amp, started } = bed, now = context.currentTime, end = now + BED_FADE_OUT; bed = null;
+    const level = BED_LEVEL * Math.min(1, (now - started) / BED_FADE_IN);
+    amp.gain.cancelScheduledValues(now); amp.gain.setValueAtTime(level, now); amp.gain.linearRampToValueAtTime(0, end);
     source.stop(end + .05); sway.stop(end + .05);
   }
 }
@@ -52,7 +84,7 @@ function tone(frequency: number, { at = 0, length = .3, type = "triangle" as Osc
   osc.type = type; osc.frequency.setValueAtTime(frequency, start);
   if (slideTo) osc.frequency.exponentialRampToValueAtTime(slideTo, start + length);
   amp.gain.setValueAtTime(0, start); amp.gain.linearRampToValueAtTime(VOLUME * gain, start + .008); amp.gain.exponentialRampToValueAtTime(.0001, start + length);
-  osc.connect(amp).connect(ctx.destination); osc.start(start); osc.stop(start + length + .02);
+  osc.connect(amp).connect(soundOutput(ctx)); osc.start(start); osc.stop(start + length + .02);
 }
 function noise(center: number, { at = 0, length = .06, gain = 1, q = 4 }: { at?: number; length?: number; gain?: number; q?: number } = {}): void {
   const ctx = audio(); if (!ctx) return;
@@ -60,7 +92,7 @@ function noise(center: number, { at = 0, length = .06, gain = 1, q = 4 }: { at?:
   for (let i = 0; i < size; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / size);
   const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), amp = ctx.createGain();
   source.buffer = buffer; filter.type = "bandpass"; filter.frequency.value = center; filter.Q.value = q; amp.gain.value = VOLUME * gain;
-  source.connect(filter).connect(amp).connect(ctx.destination); source.start(start);
+  source.connect(filter).connect(amp).connect(soundOutput(ctx)); source.start(start);
 }
 
 // Measurement quiet: while a measured choice is open, and for a few seconds after one is answered, nothing may depend on where the player stands,

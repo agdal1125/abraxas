@@ -2,7 +2,7 @@
 // Arrival, ritual and story cues never take an answer. They are silent during
 // measurement, with sound off or before the first touch.
 import type { EndingNPC } from "../core/play";
-import { measureQuiet, onMeasureQuiet, readyAudio } from "./sfx";
+import { measureQuiet, onMeasureQuiet, readyAudio, soundOutput } from "./sfx";
 
 export type MotifCue = "arrive" | "ritualDone";
 interface Note { hz: number; at: number; length: number }
@@ -77,7 +77,7 @@ export function playMotif(npcId: EndingNPC, cue: MotifCue): void {
   const master = ctx.createGain(); master.gain.value = 1;
   let out: AudioNode = master;
   if (voice.lowpass) { const filter = ctx.createBiquadFilter(); filter.type = "lowpass"; filter.frequency.value = voice.lowpass; filter.connect(master); out = filter; }
-  master.connect(ctx.destination);
+  master.connect(soundOutput(ctx));
   const start = now + .05;
   for (const entry of notes) { note(ctx, out, voice, entry, start, 1); if (voice.echo) note(ctx, out, voice, { ...entry, at: entry.at + voice.echo.delay }, start, voice.echo.gain); }
   playing = master; playingUntil = start + Math.max(...notes.map(entry => entry.at + entry.length)) + (voice.echo?.delay ?? 0);
@@ -89,7 +89,7 @@ export function playFirstBell(): void {
   const ctx = readyAudio(); if (!ctx) return;
   cut();
   const master = ctx.createGain(), start = ctx.currentTime + .075;
-  master.connect(ctx.destination);
+  master.connect(soundOutput(ctx));
   const voice: Voice = { wave: "sine", octave: 0, attack: .007, lowpass: 0, level: .091 };
   const pitch = MOTIFS.or.ritualDone.at(-1)!.hz / 2 ** (1 / 12);
   for (const [ratio, length, gain] of [[1, 1.9, 1], [2.03, 1.23, .36], [3.08, .62, .17]] as const)
