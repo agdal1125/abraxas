@@ -22,7 +22,7 @@
 
 ## 작업 방식
 
-- 역할: 계획·디자인, 코드, 아트, 검수, 병합을 모두 Claude가 한다(2026-11-06 사람 지시). 그림 생성·편집에만 agy(`gemini-4-neon-high`)와 Google Flow를 쓴다(2026-12-05 사람 지시). 2026-12-12 T034에 한해 사람이 켠 agy 세션이 코드로 애셋을 다듬었다(검수·병합은 Claude, 그림 생성은 Nano Banana 3). 절차는 `.agents/rules/delegation.md`.
+- 역할: 계획·디자인, 코드, 아트, 검수, 병합을 모두 Claude가 한다(2026-11-06 사람 지시). 그림 생성·편집에만 agy(`gemini-4-neon-high`)와 Google Flow를 쓴다(2026-12-05 사람 지시). 2026-12-12 T034에 한해 사람이 켠 agy 세션이 코드로 애셋을 다듬었다(검수·병합은 Claude, 그림 생성은 Nano Banana 3). 2026-12-13부터 three.js와 애셋 작업(렌더·씬·모델·영상·스프라이트·초상화)은 Orca에 열린 Codex 세션(Astra 6.3)에 일임하고, 검증·PR·병합은 Claude가 한다. 절차는 `.agents/rules/delegation.md`.
 - 역할별 subagent(`.claude/agents/`): graphic-designer, game-engineer, game-designer, psychologist, critic-reviewer, qa-engineer, ux-designer. 메인 세션이 지휘와 병합을 맡는다.
 - 작업마다 브랜치·worktree를 나눠 병렬로 진행하고 각각 PR로 올린다.
 - 테스트는 핵심만(계산 규칙, 신뢰 경계, 실제 회귀). 요청 범위 밖 추상화를 만들지 않는다.
