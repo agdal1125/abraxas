@@ -6,10 +6,10 @@
   "phase1Only": false,
   "buildTerrain": false,
   "summary": {
-    "assetCount": 40,
-    "totalTriangles": 42351,
-    "totalBytes": 509452,
-    "totalKiB": 497.51
+    "assetCount": 44,
+    "totalTriangles": 43669,
+    "totalBytes": 540136,
+    "totalKiB": 527.48
   },
   "assets": {
     "entrance-house": {
@@ -6563,6 +6563,629 @@
             1.0,
             0.7605,
             0.2542
+          ],
+          "maxDiff255": 0.0
+        }
+      }
+    },
+    "tree-young-twin": {
+      "path": "assets/abraxas/environment/tree-young-twin.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.12
+        }
+      ],
+      "triangles": 386,
+      "bytes": 8752,
+      "maxTriangles": 1200,
+      "maxBytes": 61440,
+      "bounds": {
+        "width": 0.74,
+        "depth": 0.66,
+        "height": 1.06,
+        "minY": 0.0,
+        "maxY": 1.06
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-young-twin.png",
+      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "colorVerification": {
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf_dark": {
+          "paletteHex": "#7565B0",
+          "measuredHex": "#7565B0",
+          "measuredSrgb255": [
+            117.0,
+            101.0,
+            176.0
+          ],
+          "measuredLinear": [
+            0.1779,
+            0.1301,
+            0.4342
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_wood": {
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
+          "measuredSrgb255": [
+            139.0,
+            132.0,
+            176.0
+          ],
+          "measuredLinear": [
+            0.2582,
+            0.2307,
+            0.4342
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral_leaf_dark": {
+          "paletteHex": "#D9708C",
+          "measuredHex": "#D9708C",
+          "measuredSrgb255": [
+            217.0,
+            112.0,
+            140.0
+          ],
+          "measuredLinear": [
+            0.6939,
+            0.162,
+            0.2623
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
+          "measuredSrgb255": [
+            240.0,
+            140.0,
+            162.0
+          ],
+          "measuredLinear": [
+            0.8714,
+            0.2623,
+            0.3613
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "blossom_pink": {
+          "paletteHex": "#F7B3BF",
+          "measuredHex": "#F7B3BF",
+          "measuredSrgb255": [
+            247.0,
+            179.0,
+            191.0
+          ],
+          "measuredLinear": [
+            0.9301,
+            0.4508,
+            0.521
+          ],
+          "maxDiff255": 0.0
+        }
+      }
+    },
+    "tree-young-lean": {
+      "path": "assets/abraxas/environment/tree-young-lean.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.12
+        }
+      ],
+      "triangles": 476,
+      "bytes": 10408,
+      "maxTriangles": 1200,
+      "maxBytes": 61440,
+      "bounds": {
+        "width": 0.58,
+        "depth": 0.58,
+        "height": 1.34,
+        "minY": 0.0,
+        "maxY": 1.34
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-young-lean.png",
+      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "colorVerification": {
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_wood": {
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
+          "measuredSrgb255": [
+            139.0,
+            132.0,
+            176.0
+          ],
+          "measuredLinear": [
+            0.2582,
+            0.2307,
+            0.4342
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral_leaf_dark": {
+          "paletteHex": "#D9708C",
+          "measuredHex": "#D9708C",
+          "measuredSrgb255": [
+            217.0,
+            112.0,
+            140.0
+          ],
+          "measuredLinear": [
+            0.6939,
+            0.162,
+            0.2623
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
+          "measuredSrgb255": [
+            240.0,
+            140.0,
+            162.0
+          ],
+          "measuredLinear": [
+            0.8714,
+            0.2623,
+            0.3613
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "blossom_pink": {
+          "paletteHex": "#F7B3BF",
+          "measuredHex": "#F7B3BF",
+          "measuredSrgb255": [
+            247.0,
+            179.0,
+            191.0
+          ],
+          "measuredLinear": [
+            0.9301,
+            0.4508,
+            0.521
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        }
+      }
+    },
+    "bush-tall": {
+      "path": "assets/abraxas/environment/bush-tall.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.22
+        }
+      ],
+      "triangles": 232,
+      "bytes": 5876,
+      "maxTriangles": 500,
+      "maxBytes": 30720,
+      "bounds": {
+        "width": 0.48,
+        "depth": 0.44,
+        "height": 0.54,
+        "minY": 0.0,
+        "maxY": 0.54
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/bush-tall.png",
+      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "colorVerification": {
+        "nature_leaf_dark": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
+          "measuredSrgb255": [
+            47.0,
+            111.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.159,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
+          "measuredSrgb255": [
+            63.0,
+            142.0,
+            148.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.2705,
+            0.2961
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf_light": {
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
+          "measuredSrgb255": [
+            103.0,
+            185.0,
+            180.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.4851,
+            0.4564
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf_dark": {
+          "paletteHex": "#7565B0",
+          "measuredHex": "#7565B0",
+          "measuredSrgb255": [
+            117.0,
+            101.0,
+            176.0
+          ],
+          "measuredLinear": [
+            0.1779,
+            0.1301,
+            0.4342
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        }
+      }
+    },
+    "bush-spread": {
+      "path": "assets/abraxas/environment/bush-spread.glb",
+      "scale": 1,
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.22
+        }
+      ],
+      "triangles": 224,
+      "bytes": 5648,
+      "maxTriangles": 500,
+      "maxBytes": 30720,
+      "bounds": {
+        "width": 0.74,
+        "depth": 0.52,
+        "height": 0.3,
+        "minY": 0.0,
+        "maxY": 0.3
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/bush-spread.png",
+      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "colorVerification": {
+        "nature_leaf_dark": {
+          "paletteHex": "#2F6F7A",
+          "measuredHex": "#2F6F7A",
+          "measuredSrgb255": [
+            47.0,
+            111.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.159,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
+          "measuredSrgb255": [
+            63.0,
+            142.0,
+            148.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.2705,
+            0.2961
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf_light": {
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
+          "measuredSrgb255": [
+            103.0,
+            185.0,
+            180.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.4851,
+            0.4564
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf_dark": {
+          "paletteHex": "#7565B0",
+          "measuredHex": "#7565B0",
+          "measuredSrgb255": [
+            117.0,
+            101.0,
+            176.0
+          ],
+          "measuredLinear": [
+            0.1779,
+            0.1301,
+            0.4342
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "pale_gold_light": {
+          "paletteHex": "#F6E7BE",
+          "measuredHex": "#F6E7BE",
+          "measuredSrgb255": [
+            246.0,
+            231.0,
+            190.0
+          ],
+          "measuredLinear": [
+            0.9216,
+            0.7991,
+            0.5149
           ],
           "maxDiff255": 0.0
         }

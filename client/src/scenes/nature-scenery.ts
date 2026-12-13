@@ -14,6 +14,12 @@ type Arrays = { position: Float32Array; normal: Float32Array; color: Float32Arra
 export type Sway = { amp: number; height: number };
 
 const MARGIN = 1.48;
+const VARIANT_FAMILIES: Record<string, readonly string[]> = {
+  bush: ["bush", "bush-tall", "bush-spread"],
+  "tree-young": ["tree-young", "tree-young-twin", "tree-young-lean"],
+};
+const VARIANT_OF = new Map<string, string>(Object.entries(VARIANT_FAMILIES).flatMap(([base, list]) => list.map(key => [key, base] as const)));
+const VARIANT_RADIUS = 4.5;
 
 function hashRoll(x: number, z: number): number {
   const s = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
@@ -76,6 +82,7 @@ export class SceneryField {
     const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), normals = new THREE.Matrix3();
     const pieces: Piece[] = [];
     const objects = options?.clearObjects?.length ? new ObjectClearance(options.clearObjects) : undefined;
+    const placedVariants: { x: number; z: number; family: string; asset: string }[] = [];
     let material: THREE.Material | undefined;
     for (const prop of props) {
       // Structural fences and large landmark boulders stay; small scattered pebbles/rocks follow clutter clustering and clearances.
@@ -83,7 +90,21 @@ export class SceneryField {
         const edge = options?.pathField ? options.pathField.edgeDistance(prop.x, prop.z) : Infinity;
         if (hashRoll(prop.x, prop.z) >= clutterFactor(prop.x, prop.z, edge, objects)) continue;
       }
-      const { scene: model, scale } = await load(prop.asset);
+      let asset = prop.asset;
+      const family = VARIANT_OF.get(asset);
+      if (family && asset === family) {
+        const list = VARIANT_FAMILIES[family]!;
+        const usedNearby = new Set(placedVariants.filter(v => v.family === family && Math.hypot(v.x - prop.x, v.z - prop.z) < VARIANT_RADIUS).map(v => v.asset));
+        if (usedNearby.has(asset)) {
+          const choices = list.filter(k => !usedNearby.has(k));
+          const pool = choices.length ? choices : list.filter(k => k !== asset);
+          asset = pool[Math.floor(hashRoll(prop.x, prop.z) * pool.length)] ?? asset;
+        }
+      }
+      let loaded: Loaded;
+      try { loaded = await load(asset); } catch { asset = prop.asset; loaded = await load(asset); }
+      if (family) placedVariants.push({ x: prop.x, z: prop.z, family, asset });
+      const { scene: model, scale } = loaded;
       model.updateMatrixWorld(true);
       const placement = new THREE.Matrix4().compose(new THREE.Vector3(prop.x, options?.heightAt?.(prop.x, prop.z) ?? 0, prop.z), quaternion.setFromAxisAngle(up, prop.rot ?? 0), new THREE.Vector3().setScalar(scale * (prop.scale ?? 1)));
       const piece: Piece = { x: prop.x, z: prop.z, position: [], normal: [], color: [] };

@@ -16,7 +16,7 @@ type Spot = Vec2 & { asset: string; id?: string; rot?: number; scale?: number };
 export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec2[]; actors?: Vec2[]; outer?: Vec2[]; bridges?: Vec2[][]; paths?: PathSpec[] };
 
 // Sway amplitude in world units at the very top of each asset. Roots stay planted because the weight grows with height squared.
-const SWAY: [RegExp, number][] = [[/^tree-/, .09], [/^bush$/, .05], [/^flower-cluster-/, .05], [/^grass-/, .06], [/^water-reed$/, .07]];
+const SWAY: [RegExp, number][] = [[/^tree-/, .09], [/^bush(-|$)/, .05], [/^flower-cluster-/, .05], [/^grass-/, .06], [/^water-reed$/, .07]];
 // The merged grove field sways like a tree up to the tallest crown (tree-layered, 1.8 at scale 1). Low plants in it
 // barely move, since the weight grows with height squared.
 const GROVE_SWAY = { amp: .09, height: 1.8 };
@@ -79,7 +79,7 @@ export class Nature {
         if (shared) shared.uHeight.value = Math.max(shared.uHeight.value, height); else applyWind(material, { amp, height });
         if (child.castShadow) child.customDepthMaterial = windDepthMaterial(material);
         // Crowns placed by the map (not the merged fields) open up in front of characters too.
-        if (/^(tree-|bush$)/.test(asset) && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material); }
+        if (/^(tree-|bush(-|$))/.test(asset) && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material); }
       }
     });
   }
