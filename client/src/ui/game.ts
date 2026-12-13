@@ -168,7 +168,8 @@ export class Game {
   private closeMenu(focus: HTMLElement): void {
     this.settingsMenu.hidden = true; this.settingsMenu.onclick = null; this.overlay.inert = false; this.resumeAuto();
     if (this.exploring) { this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); }
-    focus.focus();
+    const board = this.overlay.querySelector<HTMLElement>(".minigame:not(.is-cleared)");
+    if (board) focusMinigame(board); else focus.focus();
   }
   private openMap(): void {
     this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false;
@@ -795,6 +796,7 @@ export class Game {
     this.exploring = false; this.updateHud(); this.token++; this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.replaceChildren(); this.overlay.className = "overlay dialogue";
     const phase = this.snapshot[npc].phase;
     const board = residentBoard(npc, this.snapshot[npc].placements, translations(this.state.lang).residents[npc], commands => this.sendChain(commands, () => this.snapshot?.[npc].phase === phase ? this.residentsBoard(npc) : this.world()), () => this.world(), this.snapshot.answers);
+    this.reloadDialogue = () => board.relabel(translations(this.state.lang).residents[npc]);
     this.overlay.append(board); focusMinigame(board);
   }
   private interactMoka(id: string): void {
@@ -818,6 +820,10 @@ export class Game {
     const variant = pairs[0] ? quest.slots[pairs[0][1] as SlotId] as "walnut" | "roll" | "flower" : undefined, label = variant ? copy.items[variant] : undefined;
     const after = () => this.snapshot?.moka.phase === "arrange" ? this.board() : this.world();
     const board = minigameBoard({ kind: "oven", index: round, rounds: MINIGAME_ROUNDS, label, variant }, copy.game, { auto: copy.puzzle.auto, close: copy.puzzle.close, onAuto: () => void this.command({ kind: "auto_arrange" }, () => this.world()), onClose: () => this.world() }, () => this.sendChain(pairs.map(([breadId, slotId]) => ({ kind: "place", breadId: breadId as BreadId, slotId: slotId as SlotId })), after), "moka-board");
+    this.reloadDialogue = () => {
+      const next = translations(this.state.lang).moka;
+      board.relabel(next, variant ? next.items[variant] : undefined);
+    };
     this.overlay.append(board); focusMinigame(board);
   }
   // Sends commands one after another, then runs `after` once the last is saved.

@@ -20,12 +20,27 @@ const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(pre
 // Static SVG only, never interpolate player or server text.
 const art = (className: string, markup: string): HTMLElement => { const node = document.createElement("span"); node.className = className; node.setAttribute("aria-hidden", "true"); node.innerHTML = markup; return node; };
 
-export function minigameBoard(round: Round, copy: MinigameCopy, controls: Controls, clear: () => void, boardClass = "resident-board"): HTMLElement {
+type Prompt = "howto" | "watch" | "yourTurn" | "retry" | "cleared" | "early" | "late";
+type Say = (prompt: Prompt, note?: string) => void;
+type Labels = { game: MinigameCopy; puzzle: Pick<Controls, "auto" | "close"> };
+const focusedPiece = new WeakMap<HTMLElement, HTMLButtonElement>();
+
+export function minigameBoard(round: Round, initial: MinigameCopy, controls: Controls, clear: () => void, boardClass = "resident-board") {
+  // Timed callbacks share this board's text, never mutate the language tables.
+  const copy = { ...initial };
   const board = document.createElement("div"); board.className = `panel ${boardClass} minigame minigame-${round.kind}`;
-  board.setAttribute("role", "dialog"); board.setAttribute("aria-label", copy.title);
+  board.setAttribute("role", "dialog");
   const heading = document.createElement("p"); heading.className = "minigame-heading";
-  heading.textContent = `${copy.title} · ${copy.round.replace("{n}", String(round.index + 1)).replace("{total}", String(round.rounds))}${round.label ? ` · ${round.label}` : ""}`;
-  const status = document.createElement("p"); status.className = "minigame-status"; status.setAttribute("role", "status"); status.textContent = copy.howto;
+  const status = document.createElement("p"); status.className = "minigame-status"; status.setAttribute("role", "status");
+  let current: Prompt = "howto";
+  const say: Say = (prompt, note) => {
+    current = prompt;
+    status.textContent = copy[prompt];
+    if (note) {
+      const detail = document.createElement("span"); detail.className = "minigame-note";
+      detail.textContent = " " + note; status.append(detail);
+    }
+  };
   const stage = document.createElement("div"); stage.className = "minigame-stage";
   stage.append(art("tray-horizon", edgeArt(round.kind)));
   const footer = document.createElement("div"); footer.className = "minigame-footer";
@@ -38,14 +53,17 @@ export function minigameBoard(round: Round, copy: MinigameCopy, controls: Contro
   function finish() { done = true; clock.stop(); }
   const win = () => {
     finish();
-    sfx.cleared(); status.textContent = copy.cleared; board.classList.add("is-cleared");
+    sfx.cleared(); say("cleared"); board.classList.add("is-cleared");
     stage.inert = footer.inert = true;
     clock.after(650, clear);
   };
-  const auto = document.createElement("button"); auto.textContent = controls.auto; auto.onclick = () => { finish(); controls.onAuto(); };
-  const close = document.createElement("button"); close.textContent = controls.close; close.onclick = () => { finish(); controls.onClose(); };
+  const auto = document.createElement("button"); auto.onclick = () => { finish(); controls.onAuto(); };
+  const close = document.createElement("button"); close.onclick = () => { finish(); controls.onClose(); };
   footer.append(auto, close);
   board.append(heading, status, stage, footer);
+  stage.addEventListener("focusin", event => {
+    if (event.target instanceof HTMLButtonElement) focusedPiece.set(board, event.target);
+  });
   stage.addEventListener("keydown", event => {
     if (event.altKey || event.metaKey || event.ctrlKey || done) return;
     const keys = ["ArrowLeft", "ArrowRight", "Home", "End"];
@@ -58,22 +76,35 @@ export function minigameBoard(round: Round, copy: MinigameCopy, controls: Contro
       : (index + (event.key === "ArrowLeft" ? -1 : 1) + pieces.length) % pieces.length;
     pieces[next]!.focus();
   });
-  ({ ribbons, oven, shelf, gears })[round.kind](stage, status, copy, round, win, clock);
-  return board;
+  const refresh = { ribbons, oven, shelf, gears }[round.kind](stage, say, copy, round, win, clock);
+  function relabel({ game, puzzle }: Labels, label?: string) {
+    Object.assign(copy, game);
+    board.setAttribute("aria-label", copy.title);
+    const counter = copy.round.replace("{n}", String(round.index + 1)).replace("{total}", String(round.rounds));
+    heading.textContent = [copy.title, counter, label].filter(Boolean).join(" · ");
+    auto.textContent = puzzle.auto; close.textContent = puzzle.close;
+    say(current);
+    refresh();
+  }
+  relabel({ game: initial, puzzle: controls }, round.label);
+  return Object.assign(board, { relabel });
 }
 
 // Starts focus on the play area, never on the skip button: the ribbons are disabled while they play back.
 export function focusMinigame(board: HTMLElement): void {
-  const target = board.querySelector<HTMLElement>(".minigame-stage button:not(:disabled)");
+  const piece = focusedPiece.get(board);
+  const target = piece && !piece.disabled ? piece : board.querySelector<HTMLElement>(".minigame-stage button:not(:disabled)");
   if (target) { target.focus(); return; }
   board.tabIndex = -1; board.focus();
 }
 
-type Game = (stage: HTMLElement, status: HTMLElement, copy: MinigameCopy, round: Round, win: () => void, clock: ReturnType<typeof boardClock>) => void;
+// A language change refreshes text on the same pieces, keeping rotations, timing and the selected slot.
+type Game = (stage: HTMLElement, say: Say, copy: MinigameCopy, round: Round, win: () => void, clock: ReturnType<typeof boardClock>) => () => void;
 
 // Lumi: watch the ribbons light up, then tap them back in the same order. A garland fills one pennant per correct tap.
-const ribbons: Game = (stage, status, copy, round, win, clock) => {
-  const field = round.variant === "field", marks = field ? copy.marksField ?? copy.marks : copy.marks;
+const ribbons: Game = (stage, say, copy, round, win, clock) => {
+  const field = round.variant === "field";
+  const markName = (index: number) => (field ? copy.marksField ?? copy.marks : copy.marks)[index] ?? RIBBONS[index]!;
   if (field) stage.dataset.look = "field";
   const order = sequence(RIBBONS, 3 + round.index, seeded(101 + round.index));
   const garland = document.createElement("div"); garland.className = "garland"; garland.setAttribute("aria-hidden", "true");
@@ -81,7 +112,6 @@ const ribbons: Game = (stage, status, copy, round, win, clock) => {
   const row = document.createElement("div"); row.className = "ribbon-row";
   const buttons = RIBBONS.map((color, i) => {
     const b = document.createElement("button"); b.className = `ribbon ribbon-${color}`; b.dataset.ribbon = color;
-    b.setAttribute("aria-label", marks[i] ?? color);
     b.append(art("ribbon-art", ribbonArt(i, field))); row.append(b);
     return b;
   });
@@ -97,27 +127,25 @@ const ribbons: Game = (stage, status, copy, round, win, clock) => {
   const show = (intro = false) => {
     step = 0; fill(); lock();
     const beat = reducedMotion() ? 900 : 650, lead = intro ? 2200 : 0;
-    if (intro) clock.after(lead - 300, () => { status.textContent = copy.watch; });
-    else status.textContent = copy.watch;
+    if (intro) clock.after(lead - 300, () => say("watch"));
+    else say("watch");
     order.forEach((color, i) => {
       const index = RIBBONS.indexOf(color), b = buttons[index]!, at = lead + beat * i + 300;
       clock.after(at, () => {
         b.classList.add("lit"); flags[i]!.classList.add("listening"); sfx.ribbon(index);
-        const note = document.createElement("span"); note.className = "minigame-note";
-        note.textContent = ` ${i + 1}. ${marks[index] ?? color}`;
-        status.replaceChildren(copy.watch, note);
+        say("watch", `${i + 1}. ${markName(index)}`);
       });
       clock.after(at + beat * .6, () => { b.classList.remove("lit"); flags[i]!.classList.remove("listening"); });
     });
     clock.after(lead + beat * order.length + 300, () => {
       for (const b of buttons) b.disabled = false;
-      status.textContent = copy.yourTurn; mark();
+      say("yourTurn"); mark();
       if (document.activeElement === board) focusMinigame(board);
     });
   };
   buttons.forEach((b, i) => b.addEventListener("click", () => {
     if (RIBBONS[i] !== order[step]) {
-      sfx.wrong(); status.textContent = copy.retry; garland.classList.add("shake"); lock();
+      sfx.wrong(); say("retry"); garland.classList.add("shake"); lock();
       clock.after(400, () => garland.classList.remove("shake"));
       clock.after(700, () => show());
       return;
@@ -126,6 +154,7 @@ const ribbons: Game = (stage, status, copy, round, win, clock) => {
     step++; fill(); mark(); if (step === order.length) win();
   }));
   show(true);
+  return () => buttons.forEach((button, i) => button.setAttribute("aria-label", markName(i)));
 };
 
 // Dream-sweet silhouettes for each round's hearth warming, matching the 3D crafts: faceted dream seed,
@@ -143,12 +172,12 @@ function crust(value: number): string {
   return `rgb(${from.map((c, i) => Math.round(c + (to[i]! - c) * t)).join(" ")})`;
 }
 // Pomu: stop the hearth needle inside the golden resonance band as the dream-seed warms.
-const oven: Game = (stage, status, copy, round, win, clock) => {
+const oven: Game = (stage, say, copy, round, win, clock) => {
   const box = art("oven", hearthArt(BREAD[round.variant ?? "walnut"] ?? BREAD.walnut!));
   const bar = document.createElement("div"); bar.className = "oven-bar";
   const zone = document.createElement("span"); zone.className = "oven-zone"; zone.style.left = `${OVEN_ZONE[0] * 100}%`; zone.style.width = `${(OVEN_ZONE[1] - OVEN_ZONE[0]) * 100}%`;
   const needle = document.createElement("span"); needle.className = "oven-needle"; bar.append(zone, needle);
-  const button = document.createElement("button"); button.className = "oven-action"; button.textContent = copy.action;
+  const button = document.createElement("button"); button.className = "oven-action";
   const controls = document.createElement("div"); controls.className = "oven-controls"; controls.append(bar, button);
   stage.append(box, controls);
   const bread = box.querySelector<SVGGElement>(".bread")!;
@@ -166,11 +195,15 @@ const oven: Game = (stage, status, copy, round, win, clock) => {
     needle.style.left = `${value * 100}%`; bread.style.setProperty("--crust", crust(value));
     coals.style.opacity = String(.3 + .7 * value);
   });
-  button.addEventListener("click", () => { if (inZone(value, OVEN_ZONE)) { sfx.ovenDing(); win(); } else { sfx.ovenThud(); status.textContent = value < OVEN_ZONE[0] ? copy.early : copy.late; } });
+  button.addEventListener("click", () => {
+    if (inside) { sfx.ovenDing(); win(); }
+    else { sfx.ovenThud(); say(value < OVEN_ZONE[0] ? "early" : "late"); }
+  });
+  return () => { button.textContent = copy.action; };
 };
 
 // Echo: swap books until their spine marks run in order. Taller books carry later marks, so the finished row steps up.
-const shelf: Game = (stage, status, copy, round, win) => {
+const shelf: Game = (stage, _say, copy, round, win) => {
   let order = shuffledOrder(4 + Math.min(round.index, 1), seeded(211 + round.index)), picked: number | null = null;
   const case_ = document.createElement("div"); case_.className = "bookcase";
   const row = document.createElement("div"); row.className = "shelf-row"; case_.append(row); stage.append(case_);
@@ -216,11 +249,11 @@ const shelf: Game = (stage, status, copy, round, win) => {
       else delete b.dataset.solve;
     });
   };
-  render();
+  return render;
 };
 
 // Or: turn each gear until its bright tooth points up to the arrow.
-const gears: Game = (stage, status, copy, round, win) => {
+const gears: Game = (stage, _say, copy, round, win) => {
   let rotations = scrambled(2 + round.index, seeded(307 + round.index));
   const row = document.createElement("div"); row.className = "gear-row"; stage.append(row);
   const buttons = rotations.map((_, i) => {
@@ -239,5 +272,5 @@ const gears: Game = (stage, status, copy, round, win) => {
     b.setAttribute("aria-label", [copy.marks[i] ?? i + 1, copy.directions?.[value]].filter(Boolean).join(" · "));
     if (value !== 0) b.dataset.solve = "1"; else delete b.dataset.solve;
   });
-  paint();
+  return paint;
 };
