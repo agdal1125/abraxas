@@ -234,21 +234,22 @@ export class Game {
   private nameLight?: HTMLElement;
   private greeting?: HTMLButtonElement;
 
-  // In the first and last moments with the puppy, let the same touch advance
-  // the story. The dialogue panel and auto-advance remain available throughout.
-  private offerGreeting(): void {
-    if (!this.village.demiPoint?.()) return;
-    const panel = this.overlay.querySelector<HTMLElement>(".panel.continue");
+  // On shore the same gesture closes the walk without choosing an ending action.
+  private offerGreeting(shore = false): void {
+    if (!shore && !this.village.demiPoint?.()) return;
+    const panel = this.overlay.querySelector<HTMLElement>(shore ? ".panel" : ".panel.continue");
     if (!panel) return;
     const touch = this.greeting = document.createElement("button");
     touch.type = "button"; touch.className = "greet-puppy"; touch.hidden = true;
     touch.setAttribute("aria-label", this.ui.howTo.pet);
     touch.addEventListener("click", () => {
       if (!panel.isConnected || !this.settingsMenu.hidden) return;
+      if (touch.hidden || !touch.isConnected) return;
       this.village.greetDemi();
-      panel.click();
+      if (shore) { touch.remove(); this.greeting = undefined; }
+      else panel.click();
     });
-    this.overlay.prepend(touch);
+    if (shore) this.overlay.append(touch); else this.overlay.prepend(touch);
   }
   private updateDirection = (): void => {
     requestAnimationFrame(this.updateDirection);
@@ -1006,6 +1007,7 @@ export class Game {
     this.overlay.querySelector(".panel")?.append(note);
     this.markResultPanel();
     this.overlay.dataset.scene = "ending-done";
+    this.offerGreeting(true);
     this.reloadDialogue = () => this.endPanel();
   }
   private async openFirst(id: string): Promise<void> {

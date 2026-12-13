@@ -329,11 +329,16 @@ export class Village {
     return this.demi.named ? this.demiPoint(.56) : null;
   }
   greetDemi(): void {
+    if (this.sky) {
+      if (this.sky instanceof Homeward && this.sky.greet()) sfx.pickup();
+      return;
+    }
     this.demi.face(this.player.position);
     if (!reducedMotion?.matches) this.demi.greet();
     sfx.pickup();
   }
   demiPoint(height = .2): { x: number; y: number } | null {
+    if (this.sky) return this.sky instanceof Homeward ? this.sky.puppyPoint() : null;
     if (!this.demi.object.visible) return null;
     const at = this.demi.object.position;
     const anchor = new THREE.Vector3(at.x, at.y + height, at.z).project(this.camera);

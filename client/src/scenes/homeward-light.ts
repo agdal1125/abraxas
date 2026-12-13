@@ -6,6 +6,7 @@ export type JourneyLight = {
   view: THREE.IUniform<THREE.Vector2>;
   travellers: THREE.IUniform<THREE.Vector2>;
   path: THREE.IUniform<number>;
+  reunion: THREE.IUniform<number>;
   horizon: THREE.IUniform<THREE.Texture | null>;
 };
 
@@ -63,7 +64,7 @@ export function wake(light: JourneyLight) {
     fragmentShader: /* glsl */`
       varying vec2 ground;
       uniform vec2 travellers;
-      uniform float clockTime;
+      uniform float clockTime, reunion;
       ${dust}
       float coast(float x){ return .804+.126*sin(x*1.64-.75); }
       float shade(float x,float size) {
@@ -84,6 +85,13 @@ export function wake(light: JourneyLight) {
         vec3 col=base+vec3(1.,.83,.52)*glints;
         float alpha=(road*(.35+glints)+.22*rim)*nearFeet;
         float shadow=clamp(.95*shade(travellers.x,.224)+.89*shade(travellers.y,.193),0.,1.);
+        // One ripple when the returning paws land, then a sweep up the stars.
+        float age=reunion-.82;
+        float d=length(ground-vec2(travellers.y,coast(travellers.y)));
+        float ring=(1.-smoothstep(.0,.026,abs(d-.085-.65*age)))*
+          smoothstep(0.,.18,age)*(1.-smoothstep(.2,1.12,age));
+        col+=vec3(1.,.81,.49)*ring;
+        alpha+=ring*.63;
         col=mix(col,vec3(.036,.021,.107),shadow);
         gl_FragColor=vec4(col,clamp(alpha+shadow,.0,1.));
       }`,
@@ -152,7 +160,7 @@ export function heavens(light: JourneyLight, sky: Sky) {
   dots.setAttribute("position", new THREE.Float32BufferAttribute([0, 1].flatMap(m => sky.stars.flatMap((_, i) => star(i, m))), 3));
   threads.setAttribute("position", new THREE.Float32BufferAttribute([0, 1].flatMap(m => sky.edges.flatMap(([a,b]) => [...star(a, m), ...star(b, m)])), 3));
   const vertex = /* glsl */`
-    uniform float clockTime, path;
+    uniform float clockTime, path, reunion;
     uniform vec2 view;
     varying float strength;
     void main(){
@@ -160,6 +168,7 @@ export function heavens(light: JourneyLight, sky: Sky) {
       float aspect=view.x/view.y;
       float twinkle=.86+.14*sin(clockTime*2.3+position.y*37.+position.x*32.);
       float show=smoothstep(.3,3.7,path+position.y*.71);
+      twinkle+=.56*(1.-smoothstep(.0,.34,abs(reunion-1.54-position.y*.47)));
       float x=.43+.341*position.x/aspect;
       float y=.505+.341*position.y;
       strength=twinkle*(.5+.5*show);

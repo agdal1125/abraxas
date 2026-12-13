@@ -16,19 +16,25 @@ export const HOME_BEATS = [0, 1.84, 2.85, 4.02, 5.58, 6.93] as const;
 export function waterline(x: number): number { return .804 + .126 * Math.sin(x * 1.64 - .75); }
 
 /** The dog turns back first. They take one last look at the island, then leave together. */
-export function homewardPose(t: number) {
+export function homewardPose(t: number, reunion = -1) {
   const first = smoothstep(t, .32, 2.52);
   const go = smoothstep(t, 4.08, 6.54);
   const look = smoothstep(t, 2.72, 3.59) - smoothstep(t, 3.98, 4.64);
   const wait = smoothstep(t, 1.08, 1.69) - smoothstep(t, 3.69, 4.14);
   const settle = smoothstep(t, 5.99, 6.87);
   const child = 3 * mainStep * first + 6 * mainStep * go;
-  const dog = .43 + 5 * pawStep * smoothstep(t, 0, 1.39) + 7 * pawStep * smoothstep(t, 3.92, 6.28);
+  // A second, voluntary greeting after the walk. Keep the same paw spacing
+  // and waterline while Demi closes the gap and sits beside the child.
+  const step = smoothstep(reunion, .12, .91);
+  const spring = 4 * step * (1 - step);
+  const huddle = smoothstep(reunion, .48, .99) - .58 * smoothstep(reunion, 1.2, 1.86);
+  const dog = .43 + 5 * pawStep * smoothstep(t, 0, 1.39) + 7 * pawStep * smoothstep(t, 3.92, 6.28) - 1.63 * pawStep * step;
   return {
     child, dog,
     childYaw: 1.45 + 2.56 * look - settle * .69,
-    dogYaw: 1.47 - wait * 2.83 - settle * 2.37,
-    sitting: t > 6.69,
+    dogYaw: 1.47 - wait * 2.83 - settle * 2.37 - .62 * spring,
+    sitting: t > 6.69 && (reunion < 0 || reunion > .91),
+    huddle, spring,
     centre: (child + dog) * .5 - .09 + look * .065,
   };
 }
@@ -73,12 +79,14 @@ function traveller(key: "player" | "demi", scene: THREE.Scene, clock: THREE.IUni
     ghost.visible = true;
   }).catch(() => { /* Asset failures are reported by the main scene. */ });
   let previous: number | undefined;
-  return (x: number, angle: number, seated: boolean, dt: number, still: boolean) => {
+  return (x: number, angle: number, seated: boolean, dt: number, still: boolean, tilt: number, hop = 0) => {
     const travel = previous === undefined ? 0 : Math.abs(x - previous);
     previous = x;
     group.position.set(x, 0, waterline(x));
     owner.rotation.y = yaw + angle;
     figure.seated = seated;
+    figure.tilt = tilt;
+    figure.hop = hop;
     figure.play(!still && travel > .0004 ? "walk" : "idle");
     figure.move(travel / height);
     figure.update(still ? 0 : dt);
@@ -114,9 +122,10 @@ export class Homeward {
   private camera = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 30);
   private light = {
     clockTime: { value: 0 }, view: { value: new THREE.Vector2(1, 1) }, travellers: { value: new THREE.Vector2() },
-    path: { value: 0 }, horizon: { value: null as THREE.Texture | null },
+    path: { value: 0 }, reunion: { value: -1 }, horizon: { value: null as THREE.Texture | null },
   };
   private goal = 0;
+  private anchor = new THREE.Vector3();
   private child = traveller("player", this.scene, this.light.clockTime);
   private dog = traveller("demi", this.scene, this.light.clockTime);
   constructor(sky: Sky) {
@@ -129,6 +138,21 @@ export class Homeward {
     this.goal = Math.max(this.goal, HOME_BEATS[beat] ?? 0);
   }
 
+  /** Only the settled puppy accepts a touch. No answer, progress or save state changes. */
+  puppyPoint(): { x: number; y: number } | null {
+    if (this.light.path.value < HOME_BEATS[5] || this.light.reunion.value >= 0) return null;
+    const x = this.light.travellers.value.y;
+    this.camera.updateMatrixWorld();
+    const p = this.anchor.set(x, .17, waterline(x)).project(this.camera);
+    return { x: (1 + p.x) * 50, y: (1 - p.y) * 50 };
+  }
+
+  greet(): boolean {
+    if (!this.puppyPoint()) return false;
+    this.light.reunion.value = 0;
+    return true;
+  }
+
   pose(dt: number, still: boolean, width: number, viewHeight: number): void {
     const uniforms = this.light;
     uniforms.view.value.set(width, viewHeight);
@@ -136,10 +160,13 @@ export class Homeward {
     if (!still) uniforms.clockTime.value += dt;
     const time = uniforms.path.value;
     const speed = 1 + .56 * smoothstep(this.goal - time, 2, 4);
-    const t = uniforms.path.value = still ? this.goal : Math.min(this.goal, time + dt * speed);
-    const cast = homewardPose(t);
-    this.child(cast.child, cast.childYaw, false, dt, still);
-    this.dog(cast.dog, cast.dogYaw, cast.sitting, dt, still);
+    // Let the final footstep's ripple dissipate even if the player stays on this screen.
+    const end = this.goal === HOME_BEATS[5] ? this.goal + .85 : this.goal;
+    const t = uniforms.path.value = still ? end : Math.min(end, time + dt * speed);
+    if (uniforms.reunion.value >= 0) uniforms.reunion.value = still ? 3 : Math.min(3, uniforms.reunion.value + dt);
+    const cast = homewardPose(t, uniforms.reunion.value);
+    this.child(cast.child, cast.childYaw, false, dt, still, -.136 * cast.huddle);
+    this.dog(cast.dog, cast.dogYaw, cast.sitting, dt, still, .106 * cast.huddle, .047 * cast.spring);
     uniforms.travellers.value.set(cast.child, cast.dog);
 
     const lift = .123 * smoothstep(t, 5.05, 6.92);

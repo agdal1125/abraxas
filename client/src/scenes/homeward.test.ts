@@ -44,3 +44,47 @@ it("the water reflects all the player's stars and the same animated mesh, even a
   expect(disposed).toHaveBeenCalledTimes(1);
   expect(stage.scene.children).toHaveLength(0);
 });
+
+
+it.each([12, 60, 144])("allows one reunion after the last pawprint at %i fps", fps => {
+  const sky = constellation([...data.items, ...data.tiebreakers].map(({ id }) => ({ id, pick: "b" })), data)!;
+  const stage = new Homeward(sky);
+  const demi = stage.scene.getObjectByName("return-demi")!;
+  const child = stage.scene.getObjectByName("return-player")!;
+  stage.cue(5);
+  stage.pose(.01, false, 844, 390);
+  expect(stage.greet()).toBe(false);
+  expect(stage.puppyPoint()).toBeNull();
+  for (let f = 0; f < 7 * fps; f++) stage.pose(1 / fps, false, 844, 390);
+  const hit = stage.puppyPoint()!;
+  expect(hit.x).toBeGreaterThan(55);
+  expect(hit.x).toBeLessThan(72);
+  expect(hit.y).toBeGreaterThan(36);
+  expect(hit.y).toBeLessThan(61);
+  expect(stage.greet()).toBe(true);
+  expect(stage.puppyPoint()).toBeNull();
+  for (let f = 0; f < fps * 3; f++) {
+    const previous = demi.position.x;
+    stage.pose(1 / fps, false, 844, 390);
+    expect(previous - demi.position.x).toBeLessThanOrEqual(1 / fps);
+    expect(demi.position.x).toBeLessThanOrEqual(previous);
+    expect(demi.position.x - child.position.x).toBeGreaterThan(.29);
+    expect(demi.position.z).toBeCloseTo(waterline(demi.position.x));
+  }
+  expect(demi.position.x - child.position.x).toBeLessThan(.34);
+  expect(stage.greet()).toBe(false);
+  stage.dispose();
+});
+
+it("keeps the same destination without a running animation with reduced motion", () => {
+  const sky = constellation([...data.items, ...data.tiebreakers].map(({ id }) => ({ id, pick: "a" })), data)!;
+  const stage = new Homeward(sky);
+  stage.cue(5);
+  stage.pose(0, true, 740, 360);
+  expect(stage.greet()).toBe(true);
+  stage.pose(0, true, 740, 360);
+  const demi = stage.scene.getObjectByName("return-demi")!;
+  expect(demi.position.x).toBeCloseTo(homewardPose(HOME_BEATS[5], 3).dog);
+  expect(stage.puppyPoint()).toBeNull();
+  stage.dispose();
+});
