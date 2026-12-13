@@ -6,10 +6,11 @@ export function moveHintKey(): "moveTouch" | "moveKeys" {
 }
 
 export function showIntent(parent: HTMLElement, copy: { text: string; prompt: string }): Promise<void> {
-  if (typeof Image !== "undefined") new Image().src = `${import.meta.env.BASE_URL}cinematics/prelude-v5.png`;
+  const poster = `${import.meta.env.BASE_URL}cinematics/prelude-v5.png`;
   return new Promise(resolve => {
     const card = document.createElement("button"), text = document.createElement("p"), prompt = document.createElement("small");
     card.type = "button"; card.className = "intent-card"; card.dataset.action = "next";
+    card.style.setProperty("--prelude", `url("${poster}")`);
     text.textContent = copy.text; prompt.textContent = copy.prompt;
     card.addEventListener("click", () => { card.remove(); resolve(); }, { once: true });
     card.append(text, prompt); parent.append(card); card.focus();
