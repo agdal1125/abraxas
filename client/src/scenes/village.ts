@@ -204,7 +204,7 @@ export class Village {
     this.postman.rotation.y = 1.75;
     loading.push(this.character("resident-postman", this.postman).then(character => { this.postmanCharacter = character; }));
     loading.push(this.demi.ready);
-    this.blobs.add(this.demi.object, .75);
+    this.blobs.add(this.demi.object, .75, this.demi.figure);
     loading.push(this.character("player", this.player).then(character => { this.playerCharacter = character; }));
     const scenery: typeof map.props = [];
     for (const prop of map.props) {
@@ -1152,7 +1152,7 @@ export class Village {
   }
   private async character(key: string, parent: THREE.Group): Promise<Character> {
     if (!SPRITES[key]) throw new Error(`No sprite card for actor: ${key}`);
-    const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent);
+    const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent, 1, figure);
     const character: Character = { object: figure.object, figure }; this.characters.push(character); this.animate(character, "idle"); return character;
   }
   /**

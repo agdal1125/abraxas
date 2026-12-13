@@ -48,7 +48,7 @@ export class Demi {
   private mode: DemiMode = "hidden";
   private trail: Vec2[] = [];
   private last: Vec2;
-  private figure = new SpriteFigure("demi");
+  readonly figure = new SpriteFigure("demi");
   private time = 0;
   private held = false;
   private gesture: DemiGesture | null = null;

@@ -176,6 +176,9 @@ export class SpriteFigure {
     this.setFrame(FRONT, false, STAND);
   }
 
+  get atlasRow(): number { return this.pose; }
+  get atlasColumn(): number { return this.showingGesture ? this.columns - 1 : this.frame; }
+  get flipped(): boolean { return this.mirrored; }
   get standingHeight(): number { return this.height * (1 - (SPRITES[this.key]?.walk?.sole ?? 0)); }
 
   set texture(texture: THREE.Texture) {
