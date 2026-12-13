@@ -154,10 +154,10 @@
     "first": "Your first recorded cosmos",
     "continueEnding": "To the final scene",
     "poles": {
-      "A": { "plus": "Recharged by being around others", "minus": "Recharged by time alone" },
-      "B": { "plus": "Checks the heart first", "minus": "Checks the facts first" },
-      "C": { "plus": "Drawn to new paths", "minus": "Cherishes the familiar" },
-      "D": { "plus": "Jumps in for what can be gained", "minus": "Weighs what could be lost" }
+      "A": { "plus": "Recharged by being around others", "minus": "Recharged by time alone", "both": "Recharges alone and with others" },
+      "B": { "plus": "Checks the heart first", "minus": "Checks the facts first", "both": "Weighs both feelings and facts" },
+      "C": { "plus": "Drawn to new paths", "minus": "Cherishes the familiar", "both": "Loves new and familiar paths" },
+      "D": { "plus": "Jumps in for what can be gained", "minus": "Weighs what could be lost", "both": "Weighs both gains and losses" }
     },
     "modifier": {
       "today": "Living for today",
