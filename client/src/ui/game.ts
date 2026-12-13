@@ -646,6 +646,13 @@ export class Game {
             }
             return;
           }
+          // If the reader finishes before the characters, let them watch
+          // the rest of the walk without a spent "next" button.
+          if (this.village.storyWalking) {
+            this.clearAuto();
+            this.overlay.replaceChildren();
+            this.village.setVoice(null);
+          }
           if (knot === "confession_send") this.village.storyGesture?.(null);
           this.reloadDialogue = null; resolve(arrival);
         };

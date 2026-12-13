@@ -35,10 +35,10 @@ test.each(["ko", "en"])("measured prompts appear once with their choices, includ
   onTestFinished(() => { vi.unstubAllGlobals(); });
   const cards: [string, number][] = [];
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang, segment: "festival", log: [] }, token: 0,
+    state: { lang, segment: "festival", log: [] }, token: 0, village: { storyWalking: false },
     panel: (line: string, buttons: [string, () => void][]) => {
       cards.push([line, buttons.length]);
-      if (buttons.length === 1) buttons[0]![1]();
+      if (buttons.length === 1 && buttons[0]![0] === translations(lang).ui.next) buttons[0]![1]();
       else game.openingDone();
     },
   });
@@ -121,6 +121,9 @@ test("completion relabels the last piece in place without repeating the gesture"
 test("changing language mid-stride keeps the same line and waits for Demi exactly once", async () => {
   const { game, village, panel, card, next, language } = switchableDialogue("prologue");
   let arrive!: () => void;
+  const remove = vi.fn(), voice = vi.fn();
+  Object.assign(game, { overlay: { replaceChildren: remove }, clearAuto: vi.fn() });
+  Object.assign(village, { storyWalking: true, setVoice: voice });
   village.walkOpening.mockImplementation(() => new Promise<void>(resolve => { arrive = resolve; }));
   const finished = vi.fn();
   const walking = game.narrative("prologue", "demi_follow").then(finished);
@@ -133,9 +136,14 @@ test("changing language mid-stride keeps the same line and waits for Demi exactl
   expect(village.storyGesture.mock.calls).toEqual([["sleep"], ["rise"]]);
   expect(village.walkOpening).toHaveBeenCalledOnce();
   expect(finished).not.toHaveBeenCalled();
-  next(); next();
+  next();
+  expect(remove).not.toHaveBeenCalled();
+  next();
   await Promise.resolve();
   expect(finished).not.toHaveBeenCalled();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(game.clearAuto).toHaveBeenCalledOnce();
+  expect(voice).toHaveBeenCalledWith(null);
   arrive();
   await walking;
   expect(finished).toHaveBeenCalledOnce();

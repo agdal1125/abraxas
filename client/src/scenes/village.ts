@@ -406,6 +406,8 @@ export class Village {
     }
   }
 
+  get storyWalking(): boolean { return !!(this.openingWalk || this.stroll || this.farewell); }
+
   walkOpening(stop: OpeningStop, snap = false, passage?: Passage): Promise<void> {
     const to = OPENING_STOPS[stop];
     if (this.openingWalk?.to === to) return Promise.resolve();
