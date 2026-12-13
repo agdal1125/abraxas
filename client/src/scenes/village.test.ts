@@ -12,9 +12,12 @@ function stageOpening() {
     cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), colliders: [], colliderOwners: [],
   });
   for (const prop of [...map.props, ...map.actors]) {
-    if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop);
+    if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop, prop.id);
   }
-  village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  for (const shape of new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders) {
+    village.colliders.push(shape);
+    village.colliderOwners.push(undefined);
+  }
   return village;
 }
 
@@ -28,6 +31,21 @@ it("keeps Tors at the stand through the fourth farewell, then releases his place
   expect(object.position.toArray()).toEqual([stand.x, 0, stand.z]);
   village.setOrView(null);
   expect(object.position.toArray()).toEqual([home.x, 0, home.z]);
+});
+
+it("walks past the bell stand to see Tors's hand instead of stopping in front of it", () => {
+  const object = new THREE.Group(), village = Object.assign(stageOpening(), {
+    actors: new Map([["D", { object, character: { object } }]]), props: new Map(), residentProps: {},
+    enabled: true, ready: true, available: new Set(["D"]), tapMarker: new THREE.Group(),
+  });
+  village.setOrView(null, true);
+  village.orView = { phase: "report", activeTargetIds: ["D"] };
+  village.addColliders(map.props.find(p => p.id === "or-plaza-stand")!, "or-plaza-stand");
+  village.player.position.set(5.064, 0, 2.473);
+  village.interactTarget("D");
+  const end = village.auto.path.at(-1), { x, z } = object.position;
+  expect(Math.hypot(end.x - x, end.z - z)).toBeLessThanOrEqual(.85);
+  expect(Math.abs((end.x - x) - (end.z - z)) * Math.SQRT1_2).toBeGreaterThan(.64);
 });
 
 it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {

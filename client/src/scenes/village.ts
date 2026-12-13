@@ -1032,8 +1032,13 @@ export class Village {
       // hides behind the basket in this fixed diagonal view.
       const clear = (point: Vec2) => this.visible(id, targetPosition, point) &&
         (id !== "moka-workshop-dropoff" || (point.x - target.x) - (point.z - target.z) < -.8);
+      // The stand blocks the last sideways step at the bell handoff.
+      // Plan a clear view of Tors's palm from the outset, on either route.
+      const handoff = id === "D" && this.orView?.phase === "report";
+      const beside = (p: Vec2) => Math.abs((p.x - target.x) - (p.z - target.z)) > .92 && clear(p);
       let path = waypoints.length ? findPathVia(playerPosition, waypoints, target, this.colliders, map.bounds, clear)
-        : findPath(playerPosition, target, this.colliders, map.bounds, clear);
+        : findPath(playerPosition, target, this.colliders, map.bounds, handoff ? beside : clear);
+      if (!path && handoff) path = findPath(playerPosition, target, this.colliders, map.bounds, clear);
       if (path && actorAtTarget?.character && !waypoints.length)
         path = approachActor(playerPosition, path, target, this.colliders, map.bounds, clear);
       this.auto = path ? { id, path, best: Infinity, stalled: 0 } : undefined;
