@@ -1,6 +1,6 @@
-# T033 agy 지시문 — 애셋 다듬기 (바닥 조정, 식생 변형 모델, 초상화 표정)
+# T034 agy 지시문 — 애셋 다듬기 (바닥 조정, 식생 변형 모델, 초상화 표정)
 
-- 작성: 2026-12-12, Claude(메인 세션)
+- 작성: 2026-12-12, Claude(메인 세션). 처음 번호는 T033이었으나 12-08에 끝난 T033(성소 어휘·조작)과 겹쳐 2026-12-13에 T034로 고쳤다. agy에게 준 사본과 브랜치 안 `run_t033.py`, `REPORT.md`에는 옛 번호가 남아 있다.
 - 실행: 사람이 켜 둔 agy 세션. 이미지 생성은 Nano Banana 3.
 - 작업 폴더: `C:/Users/jake1/Desktop/abraxas/.claude/worktrees/asset-polish-agy` (브랜치 `art/asset-polish-agy`, main `0c12496` 기준). **이 폴더 밖의 파일은 고치지 않는다.**
 
@@ -84,3 +84,25 @@
 3. 시작·끝의 `agy usage` 수치, 이미지 생성 횟수
 4. 하지 못한 것과 이유, 측정하지 못한 것
 5. 사람에게 물을 질문
+
+## 7. 결과 (2026-12-12, 메인 세션 기록)
+
+agy 보고서: 브랜치 `art/asset-polish-agy`의 `docs/reviews/2026-12-12-asset-polish/REPORT.md`.
+
+| 작업 | 결과 | 어디에 |
+| --- | --- | --- |
+| A 바닥 | 끝남. 서고·대장간은 차이가 뚜렷, 광장은 차이가 작음 | PR #192 |
+| B 변형 모델 | 끝남. `bush-tall`, `bush-spread`, `tree-young-twin`, `tree-young-lean`. Blender 빌드 1번 | PR #192 |
+| C 초상화 표정 | 못 함. 첫 이미지 호출에서 HTTP 429(초기화까지 42시간). 덮어쓰기 경로만 추가 | PR #192(경로만), 그림은 후속 PR |
+
+- 한도: Gemini 주간 24% → 22%, 이미지 생성 시도 1번·성공 0번.
+- 지시문의 `node scripts/check-abraxas-assets.mjs`는 틀린 경로였다. 맞는 경로는 `node client/scripts/check-abraxas-assets.mjs`.
+- 메인 세션 검증: 전후 캡처 직접 확인, E2E `ko a-auto`·`en a-auto` 통과, CI 8/8.
+
+agy 질문에 대한 사람 답(2026-12-12)과 후속:
+
+1. 광장 엔딩 자리 → "작은 나무 보다는 빛의 꽃을 세워줘. 첨부 이미지 처럼", 이어서 "키 낮추고 더 크게. 그리고 이쁘게!" → 브랜치 `art/plaza-light-flower`(graphic-designer 하위 에이전트, 3차까지).
+2. 작은 정령 둘 초상화 분리 → "ㅇㅇ 나눠" → 브랜치 `feat/little-sprite-portraits`(game-engineer 하위 에이전트).
+3. 토르스·셀렌 표정은 한도가 풀린 뒤 별도 PR → "ㅇㅇ 그렇게해".
+
+지금 상태와 남은 일은 `docs/memory/status.md`의 T034 항목을 본다.

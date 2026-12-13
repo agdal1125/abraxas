@@ -9,6 +9,8 @@ description: "작업 역할, 병렬 세션·PR·병합을 다룰 때 읽는다."
 
 2026-12-05 사람 지시: "Use agy cli and Neon 4 to edit and generate better quality image. You can also use Google flow. Run multi-sub agent to do the work effective and efficiently" 그림 생성·편집에는 agy(`gemini-4-neon-high`)와 Google Flow를 쓴다. 코드, 검수, 병합은 그대로 Claude가 한다.
 
+2026-12-12 사람 지시: "현재 켜져있는 agy 세션으로 애셋 다듬는 작업 시켜. 이미지 생성은 nano banana 3로 진행하고, 코드로 작업 진행하라 해줘. 한도 조심해서." T034 애셋 다듬기에 한해 사람이 켜 둔 agy 세션이 코드(런타임 코드, Blender 생성 스크립트)도 작업했다. 검수, 게이트, 커밋, PR, 병합은 그대로 Claude가 한다. 이 예외를 다른 작업으로 넓히지 않는다. agy의 그림 생성 모델은 Nano Banana 3다. 절차와 함정은 `docs/tasks/T034-agy-asset-polish.md`와 `docs/memory/lessons.md`의 위임 항목.
+
 ## 누가 무엇을
 
 | 작업 | 담당 |
