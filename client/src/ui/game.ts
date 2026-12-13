@@ -445,28 +445,44 @@ export class Game {
     }
   }
   private async command(command: Command, after: (result: CommandResult) => void, retry = false): Promise<void> {
-    if (!this.snapshot) return;
-    this.panel(translations(this.state.lang).moka.status.saving, []);
+    const source = this.snapshot;
+    if (!source) return;
+    // The pending command belongs to this snapshot. Its receipt may arrive
+    // after returning to the title or reopening the same play in a new view.
+    const status = (key: "saving" | "retry" | "invalidResponse" | "otherTab", action?: () => void) => {
+      const copy = translations(this.state.lang).moka.status;
+      this.reloadDialogue = () => status(key, action);
+      this.panel(copy[key], action ? [[key === "retry" ? copy.reconnect : this.ui.next, action]] : []);
+    };
+    const reconnect = () => status("retry", () => void this.command(command, after, true));
+    status("saving");
     const apply = (result: CommandResult) => {
-      if (!result.pendingCleared) { this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]); return; }
+      if (source !== this.snapshot) return;
+      if (!result.pendingCleared) { reconnect(); return; }
+      this.reloadDialogue = null;
       if (this.applySnapshot(result.snapshot)) after(result);
     };
     try {
       const record = retry ? loadPending() : null;
-      if (record && record.playId !== this.snapshot.playId) {
-        this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => void this.startServer()]]);
+      if (record && record.playId !== source.playId) {
+        status("otherTab", () => void this.startServer());
         return;
       }
       if (record) apply(await sendCommand(record.playId, record.pending));
-      else await confirmedCommand(this.snapshot, command, sendCommand, apply);
+      else await confirmedCommand(source, command, sendCommand, apply);
     } catch (error) {
-      if (error instanceof ResponseValidationError) { this.panel(translations(this.state.lang).moka.status.invalidResponse, []); return; }
+      if (source !== this.snapshot) return;
+      if (error instanceof ResponseValidationError) { status("invalidResponse"); return; }
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot) {
-        try { const record = loadPending(); if (record?.playId === this.snapshot.playId) clearPending(record.playId, record.pending.key); } catch { this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]); return; }
-        if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => this.world()]]);
+        try {
+          const record = loadPending();
+          if (record?.playId === source.playId) clearPending(record.playId, record.pending.key);
+        } catch { reconnect(); return; }
+        this.reloadDialogue = null;
+        if (this.applySnapshot(error.snapshot)) status("otherTab", () => this.world());
         return;
       }
-      this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]);
+      reconnect();
     }
   }
   private toggleLanguage(): void {

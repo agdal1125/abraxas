@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { Game } from "./game";
 import * as memorySky from "./memory-sky";
 import * as shareCard from "./share-card";
+import * as plays from "../net/plays";
 import { configurePlayTransport } from "../net/plays";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
 import balanced from "../../../content/scoring/golden/balanced.json";
@@ -272,6 +273,32 @@ test("a local choice is not confirmed when storage fails", () => {
   const panel = vi.fn(), proceed = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: null, panel });
   try { game.choose(item, "a", proceed); expect(game.state.log).toEqual([]); expect(proceed).not.toHaveBeenCalled(); expect(panel).toHaveBeenCalledOnce(); } finally { vi.unstubAllGlobals(); }
+});
+
+test.each(["receipt", "failure"])("leaving during a save ignores a late %s and the locale toggle only redraws the status", async outcome => {
+  const send = vi.spyOn(plays, "sendCommand");
+  onTestFinished(() => { send.mockRestore(); });
+  let reply!: () => void;
+  send.mockImplementationOnce(() => new Promise((resolve, reject) => {
+    reply = () => outcome === "receipt" ? resolve({ pendingCleared: true } as plays.CommandResult) : reject(Error("offline"));
+  }));
+  const panel = vi.fn(), oldChoice = vi.fn(), applySnapshot = vi.fn(() => true), after = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, snapshot: { playId: "walk", revision: 2 }, panel, reloadDialogue: oldChoice, applySnapshot,
+  });
+  const saving = game.command({ kind: "open_episode", npcId: "echo" }, after);
+  game.state.lang = "en";
+  game.reloadDialogue?.();
+  expect.soft(oldChoice).not.toHaveBeenCalled();
+  expect.soft(panel).toHaveBeenLastCalledWith(translations("en").moka.status.saving, []);
+  game.snapshot = null;
+  panel.mockClear();
+  reply();
+  await saving;
+  expect(send).toHaveBeenCalledOnce();
+  expect(applySnapshot).not.toHaveBeenCalled();
+  expect(panel).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
 });
 
 test("an invalid command response shows one error without a retry action", async () => {
