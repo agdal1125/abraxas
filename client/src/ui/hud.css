@@ -50,17 +50,19 @@
   pointer-events: auto;
   animation: intent-in 520ms ease-out;
 }
-.intent-card::before, .intent-card::after {
+.intent-sky, .intent-sky::before, .intent-card::after {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
   pointer-events: none;
 }
-.intent-card::before {
+/* Confine the camera push to the illustration. Only the copy may make the card scroll. */
+.intent-sky { overflow: hidden; }
+.intent-sky::before {
   left: 40%;
   right: -11%;
-  background: var(--prelude) 43% 54% / cover no-repeat;
+  background: url("/cinematics/prelude-v6.png") 43% 54% / cover no-repeat;
   animation: tide-in 12s ease-out both;
 }
 .intent-card::after {
@@ -95,16 +97,16 @@
 @media (max-height: 430px), (max-width: 780px) {
   .intent-card { padding-inline: max(3%,env(safe-area-inset-left,0px)) 33%; gap: 16px; }
   .intent-card p { line-height: 1.62; font-size: max(15px, var(--body-size,17px) - 2px); }
-  .intent-card::before { left: 47%; }
+  .intent-sky::before { left: 47%; }
   .intent-card::after { background: linear-gradient(90deg,#11132e 47%,#171934d9 58%,#201a3960 70%,transparent 83%); }
 }
 @media (max-height: 320px), (max-width: 585px) {
   .intent-card { padding-inline: 6%; }
-  .intent-card::before { left: 0; right: 0; }
+  .intent-sky::before { left: 0; right: 0; }
   .intent-card::after { background: #151333c9; }
   .intent-card p::before { display: none; }
 }
-@media (prefers-reduced-motion:reduce) { .intent-card::before { animation: none; } }
+@media (prefers-reduced-motion:reduce) { .intent-sky::before { animation: none; } }
 .move-hint{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:8px 16px;background:var(--slate);border-image:url("./slate/pearl.webp") 33 fill / 11px;color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-line;text-align:center;width:max-content;max-width:calc(100% - 32px);pointer-events:none}
 @keyframes intent-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.intent-card{animation:none}}

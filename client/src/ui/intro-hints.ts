@@ -6,14 +6,14 @@ export function moveHintKey(): "moveTouch" | "moveKeys" {
 }
 
 export function showIntent(parent: HTMLElement, copy: { text: string; prompt: string }): Promise<void> {
-  const poster = `${import.meta.env.BASE_URL}cinematics/prelude-v6.png`;
   return new Promise(resolve => {
     const card = document.createElement("button"), text = document.createElement("p"), prompt = document.createElement("small");
     card.type = "button"; card.className = "intent-card"; card.dataset.action = "next";
-    card.style.setProperty("--prelude", `url("${poster}")`);
     text.textContent = copy.text; prompt.textContent = copy.prompt;
     card.addEventListener("click", () => { card.remove(); resolve(); }, { once: true });
-    card.append(text, prompt); parent.append(card); card.focus();
+    const sky = document.createElement("span");
+    sky.className = "intent-sky"; sky.setAttribute("aria-hidden", "true");
+    card.append(sky, text, prompt); parent.append(card); card.focus();
   });
 }
 

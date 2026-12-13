@@ -1,5 +1,5 @@
+import { translations } from "./content";
 import { preferredLanguage, type Language } from "./language";
-import { assetUrl } from "./asset-url";
 import { Village } from "./scenes/village";
 import { Game } from "./ui/game";
 import { configurePlayTransport } from "./net/plays";
@@ -9,10 +9,10 @@ import "./style.css";
 import { watchErrors } from "./net/events";
 
 const app = document.querySelector<HTMLElement>("#app")!;
-app.style.setProperty("--reflection-art", `url("${assetUrl("assets/abraxas/pool.webp")}")`);
-const loading = document.createElement("div");
-loading.className = "loading-screen"; loading.setAttribute("role", "status");
-app.append(loading);
+// CSS variables resolve relative URLs against the consuming stylesheet in dist/assets/.
+const reflection = document.querySelector<HTMLLinkElement>("#reflection-art")!;
+app.style.setProperty("--reflection-art", `url("${reflection.href}")`);
+const loading = document.querySelector<HTMLElement>(".loading-screen")!;
 const rotate = document.createElement("div");
 rotate.className = "rotate-notice"; rotate.setAttribute("role", "status");
 document.body.append(rotate);
@@ -51,8 +51,11 @@ if (fullscreenSupported()) {
 localizeViewport(preferredLanguage());
 
 watchErrors(window);
-const village = new Village(app);
-void ((village as { whenReady?: Promise<void> }).whenReady ?? Promise.resolve()).then(async () => {
+async function start(): Promise<void> {
+  const village = new Village(app, (completed, total) => {
+    loading.style.setProperty("--prepared", `${100 * completed / total}%`);
+  });
+  await village.whenReady;
   let source: Promise<Awaited<ReturnType<typeof import("./net/select-auth").createAuthSource>>> | undefined;
   configurePlayTransport({ auth: { getIdToken: async forceRefresh => {
     const config = await (source ??= import("./net/select-auth").then(({ createAuthSource }) => createAuthSource()).then(config => {
@@ -66,4 +69,17 @@ void ((village as { whenReady?: Promise<void> }).whenReady ?? Promise.resolve())
   if (import.meta.env.DEV) Object.assign(window, { __abraxas: { village, game } });
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) loading.remove();
   else { loading.classList.add("is-ready"); window.setTimeout(() => loading.remove(), 180); }
-}, () => { loading.remove(); });
+}
+void start().catch(error => {
+  // Keep the shore and a way back even if WebGL fails before the first asset request.
+  console.error("Sanctuary could not start", error);
+  const lang = preferredLanguage();
+  loading.setAttribute("role", "alert");
+  loading.classList.add("load-failed");
+  loading.textContent = translations(lang).ui.hud.loadFailed;
+  const reload = document.createElement("button");
+  reload.type = "button";
+  reload.textContent = lang === "ko" ? "다시 불러오기" : "Reload";
+  reload.addEventListener("click", () => window.location.reload());
+  loading.append(reload);
+});

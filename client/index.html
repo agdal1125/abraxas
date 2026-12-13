@@ -11,6 +11,7 @@
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Abraxas" />
     <meta name="theme-color" content="#1e1b38" />
+    <link id="reflection-art" rel="preload" as="image" href="%BASE_URL%assets/abraxas/pool.webp?v=%VITE_ASSET_VERSION%" fetchpriority="high" />
     <link rel="apple-touch-icon" href="%BASE_URL%icons/icon-180.png" />
     <link rel="icon" type="image/svg+xml" href="%BASE_URL%icons/star-egg.svg" />
     <link rel="manifest" href="%BASE_URL%manifest.webmanifest" />
@@ -56,7 +57,9 @@
     </style>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <div class="loading-screen" role="status">Abraxas</div>
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -280,7 +280,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .title, #app .loading-screen {
   --pool-width: min(46vw, 620px);
   --bank: max(3vw, 26vw - 310px);
-  --water: linear-gradient(90deg, #0a0d22a8, #11153182 23%, transparent 55%), var(--reflection-art);
+  --water: linear-gradient(90deg, #0a0d22a8, #11153182 23%, transparent 55%), var(--reflection-art, radial-gradient(ellipse at 72% 51%, #60416b, #201c43 55%, #10132c));
   background: var(--water) 50% 50% / cover no-repeat, #10132c;
   align-items: flex-start;
   justify-content: safe center;
@@ -457,14 +457,21 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 /* Waiting is a gold star turning slowly above the line and a short constellation under it. */
 .loading-screen::before { content: ''; width: 22px; height: 22px; background: var(--star); clip-path: var(--star-shape); animation: loading-twinkle 1.6s ease-in-out infinite; }
 .loading-screen::after {
-  content: '';
-  width: 96px;
-  height: 5px;
+  content: "";
+  width: min(162px, 88%);
+  height: 10px;
   background:
-    radial-gradient(circle, rgb(255 224 130 / .85) 0 1.6px, transparent 2.2px) left center / 5px 5px no-repeat,
-    radial-gradient(circle, rgb(255 224 130 / .85) 0 1.6px, transparent 2.2px) center / 5px 5px no-repeat,
-    radial-gradient(circle, rgb(255 224 130 / .85) 0 1.6px, transparent 2.2px) right center / 5px 5px no-repeat,
-    linear-gradient(90deg, transparent, rgb(255 224 130 / .4) 15%, rgb(255 224 130 / .4) 85%, transparent) center / 100% 1px no-repeat;
+    linear-gradient(90deg, #ffdc95, #fff5c9) left center / var(--prepared, 0%) 100% no-repeat,
+    rgb(219 211 255 / .32);
+  mask:
+    radial-gradient(circle, #000 2.6px, transparent 3.6px) left center / 20% 100% repeat-x,
+    linear-gradient(#000, #000) center / 80% 1px no-repeat;
+}
+.loading-screen.load-failed::after { display: none; }
+.loading-screen.load-failed::before { animation: none; }
+.loading-screen.load-failed button { padding-inline: 20px; color: var(--astral); background: var(--star); }
+@media (prefers-reduced-motion: no-preference) {
+  .loading-screen::after { transition: background-size 200ms ease-out; }
 }
 @keyframes loading-twinkle { 0% { transform: rotate(0) scale(.7); opacity: .65; } 50% { transform: rotate(45deg) scale(1); opacity: 1; } 100% { transform: rotate(90deg) scale(.7); opacity: .65; } }
 .rotate-notice { position: fixed; z-index: 100; padding: 24px; font-size: 1.2rem; text-align: center; }

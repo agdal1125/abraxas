@@ -1,7 +1,6 @@
 import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
-import { preferredLanguage } from "../language";
 import { step, walkable } from "../core/world/move";
 import { approachActor, findPath, findPathVia, followPath } from "../core/world/autowalk";
 import { arrivalPace, paceToward, pathLength, smoothDamp } from "./motion";
@@ -175,7 +174,7 @@ export class Village {
   onInteract: (id: string) => void = () => {};
   onPathBlocked: () => void = () => {};
 
-  constructor(app: HTMLElement) {
+  constructor(app: HTMLElement, onPrepare?: (completed: number, total: number) => void) {
     performance.mark("village:start");
     if (import.meta.env.DEV) Object.assign(this, { teleport: (x: number, z: number) => { this.player.position.set(x, 0, z); this.cameraTarget.copy(this.player.position); } });
     const draco = new DRACOLoader();
@@ -209,14 +208,16 @@ export class Village {
     loading.push(this.demi.ready);
     this.blobs.add(this.demi.object, .75, this.demi.figure);
     loading.push(this.character("player", this.player).then(character => { this.playerCharacter = character; }));
-    const scenery: typeof map.props = [];
+    // Instances share geometry. Counting every flower would finish the track while the cast was still loading.
+    const scenery: typeof map.props = [], placements: Promise<unknown>[] = [];
     for (const prop of map.props) {
       if (/^(moka|lumi|echo|or)-/.test(prop.id)) continue;
       if (prop.id.startsWith("nature-")) { this.addColliders(prop, prop.id); scenery.push(prop); continue; }
       const register = () => { this.addColliders(prop, prop.id); if (translations("ko").examine[prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset]) this.props.set(prop.id, prop); };
-      if (prop.asset === "signboard") loading.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); register(); }).catch(error => console.warn(`Village prop failed to load: ${prop.id}`, error)));
-      else { register(); loading.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); if (prop.asset === "light-flower") { this.lightFlower = new LightFlower(this.scene, object); this.lightFlower.resize(this.renderer.getPixelRatio(), QUALITY_STEPS[this.qualityStep]!.flora); } })); }
+      if (prop.asset === "signboard") placements.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); register(); }).catch(error => console.warn(`Village prop failed to load: ${prop.id}`, error)));
+      else { register(); placements.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); if (prop.asset === "light-flower") { this.lightFlower = new LightFlower(this.scene, object); this.lightFlower.resize(this.renderer.getPixelRatio(), QUALITY_STEPS[this.qualityStep]!.flora); } })); }
     }
+    loading.push(Promise.all(placements));
     loading.push(this.nature.scenery(scenery, async asset => ({ scene: (await this.load(asset)).scene, scale: manifest[asset]!.scale })));
     for (const actor of map.actors) {
       this.addColliders(actor, actor.id);
@@ -238,24 +239,25 @@ export class Village {
     const pin = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("quality");
     if (pin !== null && /^[0-3]$/.test(pin) && Number(pin) < QUALITY_STEPS.length) { this.governor = new QualityGovernor(0); this.qualityStep = Number(pin); this.renderer.shadowMap.autoUpdate = QUALITY_STEPS[this.qualityStep]!.shadowEvery === 1; }
     this.resize();
-    const modelsReady = Promise.all(loading).then(() => { performance.mark("village:models-ready"); });
-    const effectsReady = this.effects.whenReady.then(() => { performance.mark("village:effects-ready"); });
+    // Report finished tasks, including effects, shader compilation, and the first rendered frame.
+    let completed = 0;
+    const prepared = () => onPrepare?.(++completed, loading.length + 3);
+    const modelsReady = Promise.all(loading.map(task => task.then(prepared))).then(() => { performance.mark("village:models-ready"); });
+    const effectsReady = this.effects.whenReady.then(() => { prepared(); performance.mark("village:effects-ready"); });
     this.whenReady = Promise.all([modelsReady, effectsReady]).then(async () => {
       this.groundCover.build();
       this.updateCamera(0, true);
       this.effects?.update(0, this.player.position, this.camera);
       await this.renderer.compileAsync(this.scene, this.camera);
+      prepared();
       performance.mark("village:compiled");
       this.renderer.render(this.scene, this.camera);
       performance.mark("village:first-render");
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
       this.ready = true;
+      prepared();
       performance.mark("village:ready");
       performance.measure("village:prepare", "village:start", "village:ready");
-    }).catch(error => {
-      console.error("Village assets failed to load", error); this.enabled = false;
-      const message = document.createElement("div"); message.textContent = translations(preferredLanguage(typeof navigator !== "undefined" && navigator.language?.startsWith("en") ? "en" : "ko")).ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
-      throw error;
     });
     window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
     document.addEventListener("visibilitychange", () => {

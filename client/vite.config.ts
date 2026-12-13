@@ -53,7 +53,7 @@ export default defineConfig({
   plugins: [dropUnusedDracoCopies, socialMeta],
   define: {
     __CONTENT_VERSION__: JSON.stringify(version),
-    __ASSET_VERSION__: JSON.stringify(assetVersion(resolve(import.meta.dirname, "public/assets/abraxas"))),
+    "import.meta.env.VITE_ASSET_VERSION": JSON.stringify(assetVersion(resolve(import.meta.dirname, "public/assets/abraxas"))),
   },
   server: {
     fs: { allow: [".."] },
