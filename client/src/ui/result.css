@@ -159,6 +159,13 @@
   .overlay.result .mirror-text { gap: 4px; }
   .overlay.result .mirror-note { line-height: 1.36; }
 }
+/* Leave room for both lines of a trait and keep all six actions together at large text. */
+@media (min-width: 621px) and (max-width: 804px) and (max-height: 400px) {
+  .overlay.result .mirror-card[data-mirror="0"] .mirror-text { gap: 2px; line-height: 1.35; }
+  .overlay.result .mirror-card[data-mirror="0"] .mirror-poles { line-height: 1.25; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button { padding-inline: 8px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 18px; }
+}
 @media (max-width: 620px) {
   .overlay.result .panel.mirror-card { --mirror: clamp(96px, 24vw, 140px); gap: 12px; }
   .overlay.result .mirror-poles { grid-template-columns: minmax(0, 1fr); }

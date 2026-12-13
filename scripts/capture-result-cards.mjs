@@ -36,8 +36,8 @@ const setup = `(async () => {
   const { resonantPartner } = await import("/src/core/reflection.ts");
   const plus = item => (item.picks.a?.w[item.axis] ?? 0) > 0 ? "a" : "b", minus = item => plus(item) === "a" ? "b" : "a";
   const want = ${JSON.stringify(pattern)} === "strong" ? { A: minus, B: plus, C: minus, D: plus, E: plus } : {};
-  let flip = false;
-  const answers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: (want[item.axis] ?? ((flip = !flip) ? plus : minus))(item) }));
+  const flips = {};
+  const answers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: (want[item.axis] ?? ((flips[item.axis] = !flips[item.axis]) ? plus : minus))(item) }));
   const result = score({ playId: "p", log: answers, completedErrands: ["lumi", "moka", "echo", "or"] }, data);
   const partner = resonantPartner(result.s, result.type, data);
   const { game, village } = window.__abraxas;
