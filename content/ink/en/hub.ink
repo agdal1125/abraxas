@@ -10,6 +10,4 @@ You: Everyone could use some help. Who should I help first?
 -> END
 
 === hub_return ===
-You're back at the light spring in Starlight Court.
-You: Is anyone still waiting for help?
 -> END

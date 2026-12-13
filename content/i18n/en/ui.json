@@ -154,10 +154,10 @@
     "first": "Your first recorded cosmos",
     "continueEnding": "To the final scene",
     "poles": {
-      "A": { "plus": "Recharged by being around others", "minus": "Recharged by time alone" },
-      "B": { "plus": "Checks the heart first", "minus": "Checks the facts first" },
-      "C": { "plus": "Drawn to new paths", "minus": "Cherishes the familiar" },
-      "D": { "plus": "Jumps in for what can be gained", "minus": "Weighs what could be lost" }
+      "A": { "plus": "Recharged by being around others", "minus": "Recharged by time alone", "both": "Recharges with others or alone" },
+      "B": { "plus": "Checks the heart first", "minus": "Checks the facts first", "both": "Sometimes the heart first, sometimes the facts" },
+      "C": { "plus": "Drawn to new paths", "minus": "Cherishes the familiar", "both": "Likes new paths and familiar ones" },
+      "D": { "plus": "Jumps in for what can be gained", "minus": "Weighs what could be lost", "both": "Sometimes the gain first, sometimes the loss" }
     },
     "modifier": {
       "today": "Living for today",
@@ -166,9 +166,10 @@
     },
     "disclaimer": "This is a psychology game for fun, not a professional assessment.",
     "restart": "Play again",
+    "share": { "text": "In Abraxas my universe was “{type}”. What shape is yours?", "copyLink": "Copy link", "copied": "Link copied", "manual": "Copy this link", "save": "Save image" },
     "values": "What you held on to",
     "valueNames": { "자율": "Independence", "자극": "Excitement", "즐거움": "Enjoyment", "성취": "Achievement", "영향력": "Influence", "안전": "Security", "조화": "Harmony", "전통": "Tradition", "박애": "Caring", "보편": "Fairness" },
-    "moments": { "open": "The moments behind this", "title": "The moments you chose", "boundary": "Both sides of you showed here.", "back": "Back" },
+    "moments": { "open": "The moments behind this", "title": "The moments you chose", "boundary": "Both sides showed, so this choice at the Gate decided it.", "back": "Back" },
     "change": {
       "deepened": "{name} today: “{from}” grew even deeper.",
       "steady": "{name} today: still “{from}.”",

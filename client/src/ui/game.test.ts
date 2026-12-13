@@ -1,6 +1,7 @@
-import { expect, test, vi } from "vitest";
+import { expect, onTestFinished, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { Game } from "./game";
+import * as shareCard from "./share-card";
 import { configurePlayTransport } from "../net/plays";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
 import balanced from "../../../content/scoring/golden/balanced.json";
@@ -135,12 +136,17 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(shown).not.toContain("‘");
 });
 
-test.each(["ko", "en"] as const)("result card 0 renders gateAlignment for matched, shifted, and uncompared boundary scores (%s)", lang => {
+test.each(["ko", "en"] as const)("first mirror and share image reflect boundary axes without exposing scores (%s)", lang => {
+  const share = vi.spyOn(shareCard, "shareResultCard").mockResolvedValue(undefined);
+  vi.stubGlobal("navigator", { share: vi.fn() });
+  onTestFinished(() => { share.mockRestore(); vi.unstubAllGlobals(); });
   const positivePick = (item: (typeof data.items)[number] | (typeof data.tiebreakers)[number]) =>
     (item.picks.a?.w[item.axis] ?? 0) > 0 ? "a" : "b";
   const matchedAnswers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: positivePick(item) }));
   const shiftedAnswers = matchedAnswers.map(entry => entry.id === "gate_a" ? { id: "gate_a", pick: entry.pick === "a" ? "b" : "a" } : entry);
-  const runCard0 = (answers: { id: string; pick: string }[]) => {
+  const mixedAnswers = matchedAnswers.map(entry => data.items.some(item => item.id === entry.id && item.axis === "C")
+    ? balanced.log.find(answer => answer.id === entry.id)! : entry);
+  const runCard0 = (answers: { id: string; pick: string }[], expectedLines: string[]) => {
     const panel = vi.fn();
     const game = Object.assign(Object.create(Game.prototype), {
       state: { lang, log: [] },
@@ -151,17 +157,28 @@ test.each(["ko", "en"] as const)("result card 0 renders gateAlignment for matche
         result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
       },
       panel,
-      overlay: { querySelectorAll: () => [] },
+      overlay: { querySelectorAll: () => [], querySelector: () => null },
     });
     game.result(0);
-    return panel.mock.calls[0]![0] as string;
+    const [text, buttons] = panel.mock.calls[0]!;
+    expect(text).toContain(expectedLines.join("\n"));
+    buttons.find((button: unknown[]) => button[2] === "result-share")[1]();
+    const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
+    expect(image.lines).toEqual(expectedLines);
+    expect(image.mirrorSummary).toBeUndefined();
+    for (const copy of [text, ...Object.values(image).flat(), message]) {
+      expect(copy).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|\{gate\}|\{walk\}/);
+    }
+    return text as string;
   };
   const ui = translations(lang).ui;
-  const matchedText = runCard0(matchedAnswers);
-  const shiftedText = runCard0(shiftedAnswers);
-  const boundaryText = runCard0(balanced.log);
+  const { A, B, C, D } = ui.result.poles;
+  const strong = [A.plus, B.plus, C.plus, D.plus];
+  const matchedText = runCard0(matchedAnswers, strong);
+  const shiftedText = runCard0(shiftedAnswers, strong);
+  runCard0(mixedAnswers, [A.plus, B.plus, C.both, D.plus]);
+  const boundaryText = runCard0(balanced.log, [A.both, B.both, C.both, D.both]);
 
-  for (const text of [matchedText, shiftedText, boundaryText]) expect(text).not.toMatch(/\b[OI][HL][VK][GC]\b|\d|\{gate\}|\{walk\}/);
   expect(matchedText).toContain(ui.result.gateAlignment.matched);
   expect(shiftedText).toContain(
     ui.result.gateAlignment.shifted.replace("{gate}", ui.result.poles.A.minus).replace("{walk}", ui.result.poles.A.plus),
