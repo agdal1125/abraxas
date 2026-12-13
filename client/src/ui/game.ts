@@ -212,7 +212,16 @@ export class Game {
     side.append(heading, goal, mapLegend(copy.here, copy.target), done);
     card.append(renderVillageMap(this.village.mapMarkers(this.targets), copy.title, copy.zones), side);
     this.settingsMenu.replaceChildren(card);
-    this.settingsMenu.onclick = event => { if (event.target === this.settingsMenu) close(); };
+    // The map has one action. Keep keyboard focus on it while the panel is
+    // open, even after the player taps a landmark to inspect it.
+    done.addEventListener("keydown", event => {
+      if (event.key === "Tab") event.preventDefault();
+      if (event.key === "Escape") { event.preventDefault(); close(); }
+    });
+    this.settingsMenu.onclick = event => {
+      if (event.target === this.settingsMenu) close();
+      else if (!this.settingsMenu.hidden) done.focus({ preventScroll: true });
+    };
     done.focus();
   }
   private updateHud(): void {
