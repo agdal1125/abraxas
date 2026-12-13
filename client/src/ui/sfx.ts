@@ -13,6 +13,8 @@ function audio(): AudioContext | null {
   if (context.state === "suspended") void context.resume().catch(() => {});
   return context;
 }
+/** The running context for long cues, or null while sound is off, not yet unlocked by a touch, or not running. */
+export function readyAudio(): AudioContext | null { const ctx = unlocked ? audio() : null; return ctx?.state === "running" ? ctx : null; }
 // Browsers only start audio after a gesture; ribbon playback runs on timers, so the context is opened on the first touch.
 let unlocked = false;
 if (typeof window !== "undefined") window.addEventListener("pointerdown", () => { unlocked = true; audio(); syncBed(); }, { capture: true, once: true });
@@ -65,7 +67,10 @@ function noise(center: number, { at = 0, length = .06, gain = 1, q = 4 }: { at?:
 // who is talking or what was picked. Footsteps fall back to one fixed voice then. The world calls this; sound itself never reads a choice.
 const QUIET_GRACE_MS = 4000;
 let quietOpen = false, quietUntil = 0;
-export function setMeasureQuiet(open: boolean, now = performance.now()): void { if (quietOpen && !open) quietUntil = now + QUIET_GRACE_MS; quietOpen = open; }
+const quietListeners = new Set<() => void>();
+/** Runs when a measured choice opens, so a cue already playing can be cut off. */
+export function onMeasureQuiet(listener: () => void): void { quietListeners.add(listener); }
+export function setMeasureQuiet(open: boolean, now = performance.now()): void { if (quietOpen && !open) quietUntil = now + QUIET_GRACE_MS; const opening = open && !quietOpen; quietOpen = open; if (opening) quietListeners.forEach(listener => listener()); }
 export function measureQuiet(now = performance.now()): boolean { return quietOpen || now < quietUntil; }
 
 export type Ground = "moss" | "path" | "stone";
