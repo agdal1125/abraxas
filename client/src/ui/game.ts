@@ -17,7 +17,7 @@ import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { setSound, sfx, soundOn } from "./sfx";
-import { shareResultCard } from "./share-card";
+import { copyGameLink, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
 import { fitPortrait, measuredPortrait, portraitElement, portraitFor, preloadPortraits, type PortraitFile } from "./speaker-portrait";
@@ -754,15 +754,19 @@ export class Game {
       : card === 1
         ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: resonantGuardian, size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, ...(companion ? [{ kind: "note", text: this.ui.festival.companion[companion] } as const] : []), { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
-    const copy = mirrorLines(view).slice(1);
     const buttons: [string, () => void, string?][] = [];
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
     if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, lines), "result-moments"]);
     else buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
     if (card === 0) {
-      // G1 2026-12-05 3.6: the shared image carries the first mirror only; who resonates and who was chosen stay on this screen.
-      buttons.push([this.ui.hud.share, () => { void shareResultCard({ emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer }, copy.join("\n")); this.result(card); }, "result-share"]);
-    } else if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void navigator.share({ text: copy.join("\n") }).catch(() => {}); this.result(card); }, "result-share"]);
+      // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
+      const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
+      const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
+      const again = (id: string) => { this.result(card); return this.overlay.querySelector<HTMLButtonElement>(`[data-action="${id}"]`); };
+      if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void shareResultCard(image, text); again("result-share")?.focus(); }, "result-share"]);
+      buttons.push([sharing.copyLink, () => { const button = again("result-copy"); button?.focus(); void copyGameLink(sharing.manual).then(copied => { if (copied) { if (button) button.textContent = sharing.copied; this.flashNotice(sharing.copied, 2000); } }); }, "result-copy"]);
+      buttons.push([sharing.save, () => { void saveResultCard(image); again("result-save")?.focus(); }, "result-save"]);
+    }
     buttons.push([this.ui.result.restart, () => this.restart(), "result-restart"]);
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
     this.markResultPanel();
