@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
 import { step, walkable } from "../core/world/move";
-import { findPath, findPathVia, followPath } from "../core/world/autowalk";
+import { approachActor, findPath, findPathVia, followPath } from "../core/world/autowalk";
 import { arrivalPace, paceToward, pathLength, smoothDamp } from "./motion";
 import { DEMI_FOLLOW, DEMI_RESTED, pickDemiSpot, stepDemiPlay, tapDemi, type DemiPlay, type DemiSpot } from "../core/world/demi-play";
 import { nearest, targetDistance } from "../core/world/nearby";
@@ -15,7 +15,7 @@ import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { dialogueFocus } from "./feedback";
+import { choiceFrame, conversationYaw, dialogueFocus, VIEW_UP } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -38,7 +38,6 @@ import { GROUND_COVER, GroundCover } from "./ground-cover";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
-const VIEW_UP = new THREE.Vector3(-1, Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), -1).normalize();
 // All three marks lie on the same entrance path. No answer changes the walk or the dog's gaze.
 const OPENING_STOPS = {
   wisp: { x: 4.75, z: 8.23 },
@@ -272,6 +271,18 @@ export class Village {
       this.demi.reset(spot ?? at);
     }
     this.demiMode = mode; this.demi.setMode(mode, this.player.position); this.demiPath = undefined;
+    if (mode === "sit" && this.speaker && !this.gathered && !this.briefing) {
+      const actor = this.actors.get(this.speaker), p = this.player.position;
+      if (actor?.character && actor.object.position.distanceToSquared(p) < 1.12 ** 2) {
+        const a = actor.object.position, dog = this.demi.object.position;
+        const side = screenSide(a.x - p.x, a.z - p.z) < 0 ? 1 : -1;
+        const target = flankSpot(p, side);
+        if (Math.hypot(target.x - dog.x, target.z - dog.z) < 1.4 && walkable(this.colliders, map.bounds)(dog, target)) {
+          if (reducedMotion?.matches) { this.demi.reset(target); this.demi.face(p); }
+          else this.demiPath = { path: [target], target, best: Infinity, stalled: 0 };
+        }
+      }
+    }
     if (mode === "ending") {
       this.puppyStride = 0;
       const target = { x: this.player.position.x - .56, z: this.player.position.z - 1.36 };
@@ -399,6 +410,15 @@ export class Village {
   setVoice(id: string | null): void { this.voice = id; }
   focusSpeaker(id: string | null, briefing = false): void {
     if (!id) this.choicesTop = null;
+    const actor = id ? this.actors.get(id) : undefined;
+    if (!briefing && actor?.character && actor.object.visible && !this.gathered && !this.openingWalk) {
+      const p = this.player.position, a = actor.object.position;
+      if (p.distanceToSquared(a) < 1.12 ** 2) {
+        // Open both faces toward the audience while holding the same line of sight.
+        this.player.rotation.y = conversationYaw(a.x - p.x, a.z - p.z, false);
+        actor.object.rotation.y = conversationYaw(p.x - a.x, p.z - a.z, true);
+      }
+    }
     this.speaker = id && this.target(id) ? id : null;
     this.briefing = briefing;
     // Cut to each distant guardian instead of crossing the whole village between lines.
@@ -774,7 +794,11 @@ export class Village {
       this.input = { x: 0, z: 0 };
       const route = id === "moka-workshop-dropoff" && this.mokaView?.basket === "player" ? this.mokaView.route : null;
       const waypoints = route ? quest.routes[route === "shortcut" ? "a" : "b"].waypoints.map(key => map.zones[key]!) : [];
-      const path = waypoints.length ? findPathVia(playerPosition, waypoints, target, this.colliders, map.bounds, position => this.visible(id, targetPosition, position)) : findPath(playerPosition, target, this.colliders, map.bounds, position => this.visible(id, targetPosition, position));
+      const clear = (point: Vec2) => this.visible(id, targetPosition, point);
+      let path = waypoints.length ? findPathVia(playerPosition, waypoints, target, this.colliders, map.bounds, clear)
+        : findPath(playerPosition, target, this.colliders, map.bounds, clear);
+      if (path && actorAtTarget?.character && !waypoints.length)
+        path = approachActor(playerPosition, path, target, this.colliders, map.bounds, clear);
       this.auto = path ? { id, path, best: Infinity, stalled: 0 } : undefined;
       if (!path) this.onPathBlocked();
       return;
@@ -930,8 +954,10 @@ export class Village {
     const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight };
     const together = this.postman.visible || (!this.enabled && !!(speaker || this.talking || choices));
     // Let the camera breathe in at a conversation. Open back up for a pair far apart or a tall choice panel.
-    const partner = speaker && !this.postman.visible ? new THREE.Vector3(speaker.x, 0, speaker.z)
-      : this.openingWalk ? this.demi.object.position : this.player.position;
+    const speakerActor = this.speaker ? this.actors.get(this.speaker) : undefined;
+    const wisp = this.postman.visible && this.player.position.distanceToSquared(this.postman.position) < 1.5 ** 2;
+    const partner = speaker && !this.postman.visible ? speakerActor?.object.position ?? new THREE.Vector3(speaker.x, 0, speaker.z)
+      : this.openingWalk ? this.demi.object.position : wisp ? this.postman.position : this.player.position;
     const spread = this.player.position.distanceTo(partner);
     const gate = map.zones.gate!;
     const distance = Math.hypot(gate.x - this.player.position.x, gate.z - this.player.position.z);
@@ -945,18 +971,22 @@ export class Village {
     const closeUp = !choices && !!this.gesture;
     const zoom = this.briefing ? .71 : choices ? 1 : closeUp ? .55 : naming ? .68 : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
     const base = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
-    const desired = THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
-    this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, 5, dt);
+    const playerHeight = this.playerCharacter?.figure.standingHeight ?? .85;
+    const speakerHeight = (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
+    const framed = choices && !this.briefing ? choiceFrame(this.player.position, partner, playerHeight, speakerHeight, base, choices, reducedMotion?.matches) : undefined;
+    const desired = framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
+    this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, framed ? 12 : 5, dt);
     const focus = this.briefing ? this.cameraTarget
+      : framed ? framed.focus
       : portal > 0 ? this.player.position.clone().addScaledVector(VIEW_UP, .13 * this.viewHalfHeight + portal * .26)
       : closeUp ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight)
       : naming ? dialogueFocus(this.player.position, this.demi.object.position, this.cameraHalfHeight)
       : this.gathered && !choices ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight).addScaledVector(VIEW_UP, .45)
-      : together ? dialogueFocus(this.player.position, partner, this.cameraHalfHeight, choices)
+      : together ? dialogueFocus(this.player.position, partner, this.cameraHalfHeight)
       : this.enabled ? this.player.position.clone().addScaledVector(VIEW_UP, this.viewHalfHeight * .13)
         .add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)) : this.cameraTarget;
     if (snap || reducedMotion?.matches) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
-    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
+    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], framed ? .11 : .2, dt);
     const target = this.cameraTarget.clone();
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();

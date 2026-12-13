@@ -1,10 +1,20 @@
 import { describe, expect, it } from "vitest";
-import { findPath, findPathVia, followPath } from "./autowalk";
+import { approachActor, findPath, findPathVia, followPath } from "./autowalk";
 import type { Bounds, Collider } from "./types";
 
 const bounds: Bounds = { outer: [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }], holes: [], bridges: [] };
 
 describe("autowalk", () => {
+  it("opens a clear two-shot on a head-on approach without changing the preceding route", () => {
+    const start = { x: -2, z: -2 }, actor = { x: 0, z: 0 }, end = { x: -.5, z: -.5 };
+    const wall: Collider[] = [{ type: "circle", ...actor, radius: .22 }];
+    const path = approachActor(start, [start, end], actor, wall, bounds, p => p.x > p.z);
+    expect(path[0]).toBe(start);
+    expect((path[1]!.x - path[1]!.z) * Math.SQRT1_2).toBeGreaterThan(.68);
+    expect(Math.hypot(path[1]!.x, path[1]!.z)).toBeLessThan(.85);
+    expect(approachActor(start, [end], actor, wall, bounds, () => false)).toEqual([end]);
+    expect(approachActor(start, [], actor, wall, bounds, () => true)).toEqual([]);
+  });
   it("visits waypoints in order and refuses a blocked leg", () => {
     const start = { x: 0, z: 0 }, via = [{ x: -3, z: 0 }, { x: -3, z: 3 }], target = { x: 3, z: 3 };
     const path = findPathVia(start, via, target, [], bounds)!;

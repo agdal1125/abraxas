@@ -102,6 +102,33 @@ export function findPath(start: Vec2, target: Target, colliders: Collider[], bou
   return null;
 }
 
+/**
+ * The fixed camera looks down the x + z diagonal. At a greeting, finish the last leg
+ * a half step to one side so that both faces read. Never re-route an errand or push
+ * a character through scenery for a better picture.
+ */
+export function approachActor(start: Vec2, path: Vec2[], actor: Vec2, colliders: Collider[], bounds: Bounds, visible: (position: Vec2) => boolean): Vec2[] {
+  const end = path.at(-1);
+  if (!end) return path;
+  const offset = ((end.x - actor.x) - (end.z - actor.z)) * Math.SQRT1_2;
+  if (Math.abs(offset) >= .68) return path;
+  const previous = path.at(-2) ?? start, canMove = walkable(colliders, bounds);
+  const length = (a: Vec2, b: Vec2) => Math.hypot(b.x - a.x, b.z - a.z);
+  const direct = length(previous, end);
+  let best = path, cost = direct + .87;
+  for (const side of [Math.sign(offset) || 1, -(Math.sign(offset) || 1)]) {
+    for (const depth of [0, .25, -.25, .43, -.43]) {
+      const across = side * Math.sqrt(.816 ** 2 - depth ** 2);
+      const at = { x: actor.x + (across + depth) * Math.SQRT1_2, z: actor.z + (depth - across) * Math.SQRT1_2 };
+      const score = length(previous, at) + Math.abs(depth) * .78;
+      if (score >= cost || !visible(at) || !canWalkSegment(previous, at, canMove, colliders, bounds)) continue;
+      cost = score;
+      best = [...path.slice(0, -1), at];
+    }
+  }
+  return best;
+}
+
 export function findPathVia(start: Vec2, waypoints: Vec2[], target: Target, colliders: Collider[], bounds: Bounds, visible: (position: Vec2) => boolean = () => true): Vec2[] | null {
   let position = start;
   const path: Vec2[] = [];
