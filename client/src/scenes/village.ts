@@ -271,6 +271,7 @@ export class Village {
     // walk whose dialogue has already closed. Never signal an arrival here.
     this.openingWalk = undefined; this.farewell = undefined; this.visiting = undefined;
     this.stroll = undefined; this.inCourt = false; this.gathered = false;
+    if (this.demiMode === "gate") this.setDemiMode("hidden");
     this.demiPath = undefined;
     this.storyGesture(null); this.cradle.visible = false;
     this.voice = null;
@@ -290,9 +291,31 @@ export class Village {
     }
     this.setAvailable([...this.available]);
   }
+  lookToGate(): void {
+    this.demi.face(this.sanctuary.gate?.centre ?? map.zones.gate!);
+  }
+  private arriveAtGate(): void {
+    const dog = this.demi.object.position, player = this.player.position;
+    const side = screenSide(dog.x - player.x, dog.z - player.z) < 0 ? -1 : 1;
+    const clear = walkable(this.colliders, map.bounds, .12);
+    const at = [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)].find(mark => clear(dog, mark));
+    if (at && Math.hypot(dog.x - at.x, dog.z - at.z) > .05) {
+      if (reducedMotion?.matches || dog.distanceTo(player) > 1.7) this.demi.reset(at);
+      else this.demiPath = { path: [at], target: at, best: Infinity, stalled: 0 };
+    }
+    this.lookToGate();
+    this.sanctuary.gate?.gather(player);
+  }
+  receiveShell(): void {
+    this.sanctuary.gate?.receive();
+    this.player.rotation.y = Math.PI / 4;
+    this.demi.face(this.player.position);
+    this.storyGesture("wish");
+  }
   setDemiMode(mode: DemiMode): void {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
+    if (this.demiMode === "gate") this.sanctuary.gate?.clear();
     this.stopDemiPlay();
     if (mode === "follow" && this.demi.object.position.distanceTo(this.player.position) > 1.5) {
       // Keep a nearby companion where the player just saw it. At a distant
@@ -314,6 +337,7 @@ export class Village {
         }
       }
     }
+    if (mode === "gate") this.arriveAtGate();
     if (mode === "ending") {
       this.puppyStride = 0;
       const target = { x: this.player.position.x - .56, z: this.player.position.z - 1.36 };
@@ -1157,7 +1181,8 @@ export class Village {
     // Let the camera breathe in at a conversation. Open back up for a pair far apart or a tall choice panel.
     const speakerActor = this.speaker ? this.actors.get(this.speaker) : undefined;
     const wisp = this.postman.visible && this.player.position.distanceToSquared(this.postman.position) < 1.5 ** 2;
-    const partner = speaker && !this.postman.visible ? speakerActor?.object.position ?? new THREE.Vector3(speaker.x, 0, speaker.z)
+    const atGate = this.demiMode === "gate";
+    const partner = atGate ? this.demi.object.position : speaker && !this.postman.visible ? speakerActor?.object.position ?? new THREE.Vector3(speaker.x, 0, speaker.z)
       : this.openingWalk ? this.demi.object.position : wisp ? this.postman.position : this.player.position;
     const spread = this.player.position.distanceTo(partner);
     const gate = map.zones.gate!;
@@ -1174,11 +1199,13 @@ export class Village {
     const zoom = choices ? 1 : closeUp ? .55 : naming ? .68 : visit ? .68 + .32 * THREE.MathUtils.smoothstep(spread, 1.08, 2.16) : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
     const base = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
     const playerHeight = this.playerCharacter?.figure.standingHeight ?? .85;
-    const speakerHeight = (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
+    const speakerHeight = atGate ? SPRITES.demi!.height : (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
     const limit = this.speaker === "v1j2" && this.receivingBasket() ? 1.8 : 1.2;
     const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < limit && !this.briefing;
     const near = reducedMotion?.matches ? base : Math.min(1.24, this.viewHalfHeight * .62);
-    const framed = this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, choices?.top ?? null, reducedMotion?.matches ? base : 1.16)
+    const framed = atGate && !choices && this.sanctuary.gate
+      ? this.sanctuary.gate.frame(this.player.position, this.demi.object.position, near, !!reducedMotion?.matches)
+      : this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, choices?.top ?? null, reducedMotion?.matches ? base : 1.16)
       : choices && !this.briefing ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
       : conversation ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, near, { top: viewportHeight * .73, viewportHeight }) : undefined;
     const desired = this.briefing ? this.briefingHeight() : framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
@@ -1291,7 +1318,9 @@ export class Village {
         this.puppyStride %= .23;
       }
       this.demiPath = result.status === "walking" ? { ...this.demiPath, path: result.path, best: result.best, stalled: result.stalled } : undefined;
-      if (!this.demiPath) this.demi.face(this.player.position);
+      if (!this.demiPath) {
+        if (this.demiMode === "gate") this.lookToGate(); else this.demi.face(this.player.position);
+      }
     }
     // Demi is smaller than the player, so its flank step checks a narrower clearance.
     if (this.puppyClearance?.source !== this.colliders || this.puppyClearance.size !== this.colliders.length)
@@ -1341,6 +1370,7 @@ export class Village {
       character.figure.update(elapsed);
     });
     this.blobs.update();
+    if (!paused && this.demiMode === "gate") this.sanctuary.gate?.update(dt, !!reducedMotion?.matches, this.choicesTop !== null);
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);
     this.lightFlower?.update(dt, this.camera, measureQuiet());

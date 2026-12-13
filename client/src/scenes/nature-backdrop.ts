@@ -87,7 +87,10 @@ export class Backdrop {
       const angle = (k + random() * .8) / PIECES * Math.PI * 2, far = random(), R = 1.1 + random() * 1.6 + far * 2.6, haze = .12 + far * .3;
       // The view at the rim shows only a few units past it, so most pieces gather close in; the larger a piece, the
       // farther off it stands, and none of them reaches back over the island's rim.
-      const at = spot(angle, 2.2 + R * .6 + far * far * 14), kind = k % 3, u0 = random(), cut = random(), span = random();
+      // Leave a window of sky behind the Gate of Memory. The lip of the giant
+      // bowl would otherwise touch the orbit of the twelve much smaller shards.
+      const behindGate = Math.abs(angle - Math.PI * 4 / 3) < .24;
+      const at = spot(angle, 2.2 + R * .6 + far * far * 14 + (behindGate ? 5.5 : 0)), kind = k % 3, u0 = random(), cut = random(), span = random();
       // Bowls ride low with the broken edge up, caps hang higher and askew, splinters tumble freely.
       const shard: Shard = kind === 0 ? { R, u0, uSpan: 1, v0: .5 + cut * .12, vSpan: .5 - cut * .12, cols: 9, rows: 3 }
         : kind === 1 ? { R, u0, uSpan: 1, v0: 0, vSpan: .34 + cut * .12, cols: 9, rows: 3 }

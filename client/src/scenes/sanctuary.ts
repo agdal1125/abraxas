@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { MAX_FRAGMENTS } from "../core/fragments";
 import { LanternLight } from "./lantern-light";
+import { GateShell } from "./gate-shell";
 import { SceneryIndex } from "./scenery-index";
 import { applyReveal } from "./nature-reveal";
 import type { Collider, Vec2 } from "../core/world/types";
@@ -10,6 +11,7 @@ import { addRoof, type MovingOrnament } from "./district-roofs";
 export class Sanctuary {
   readonly colliders: Collider[] = [];
   private glow = new LanternLight();
+  readonly gate?: GateShell;
   private wheels: MovingOrnament[] = [];
   private indices: SceneryIndex[] = [];
   private lights: THREE.Mesh;
@@ -32,6 +34,7 @@ export class Sanctuary {
       switch (asset) {
         case "memory-gate": {
           // An astrolabe behind the cracked shell. Its open centre frames the path to the gate.
+          this.gate = new GateShell(scene, this.glow, new THREE.Vector3(x, y, z));
           const cy = y + 1.025;
           for (const radius of [.81, .91]) stone.add(ring(radius, radius > .9 ? .027 : .014), brass, x, cy, z - .11);
           for (let i = 0; i < 24; i++) {
@@ -236,6 +239,7 @@ export class Sanctuary {
     const lit = THREE.MathUtils.clamp(Math.floor(count), 0, MAX_FRAGMENTS);
     this.lights.geometry.setDrawRange(0, this.ends[lit]!);
     this.glow.setFragments(lit);
+    this.gate?.setCount(lit);
   }
 
   footfall(at: THREE.Vector3, yaw: number): void { this.glow.footfall(at, yaw); }

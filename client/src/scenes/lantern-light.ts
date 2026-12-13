@@ -93,6 +93,18 @@ export class LanternLight {
     this.lamps.push({ kind: fragment ? "star" : "lamp", x, y, z, radius, color, power: power * (fragment ? .55 : .65), fragment });
   }
 
+  // Reserve the moving shell lights with the fixtures before build(). They
+  // use the existing additive pass, including the depth test at the gate.
+  movingStar(color: string): (point: THREE.Vector3, radius: number) => void {
+    const index = this.lamps.length;
+    this.lamps.push({ kind: "star", x: 0, y: 0, z: 0, radius: 0, color, power: .64 });
+    return (point, radius) => {
+      this.anchors.setXYZW(index, point.x, point.y, point.z, radius);
+      this.anchors.addUpdateRange(index * 4, 4);
+      this.anchors.needsUpdate = true;
+    };
+  }
+
   pool(x: number, y: number, z: number, radius: number, color: string, power = .25, fragment = 0): void {
     this.lamps.push({ kind: "pool", x, y: y + .024, z, radius, color, power, fragment });
   }

@@ -122,21 +122,26 @@
   .world-notice:not(:empty) + .hud-top .hud-goal { padding-block: 4px; }
   .world-notice:not(:empty) { line-height: 1.22; }
 }
-.fragment-reveal{position:absolute;inset:0;z-index:7;display:grid;place-content:center;justify-items:center;gap:10px;background:#17142bd9;color:var(--astral-text);font-family:var(--font-body, sans-serif);text-align:center;animation:fragment-in .4s ease-out}
-.fragment-reveal p,.fragment-reveal strong,.fragment-reveal small{margin:0}
-.fragment-reveal strong{font-size:22px}.fragment-reveal small{font-size:13px;opacity:.85}
-.fragment-dots{display:grid;grid-template-columns:repeat(6,22px);gap:8px}
-.fragment-dots span{position:relative;width:22px;height:22px;box-sizing:border-box;border-radius:50%;border:2px solid var(--star);opacity:.55}
-.fragment-dots span.is-found{background:var(--star);opacity:1}
-/* Found pieces in a row are joined into a constellation by a gold hairline across the 8px gap. Rows do not join. */
-.fragment-dots span.is-found+span.is-found:not(:nth-child(6n+1))::before{content:"";position:absolute;right:calc(100% + 2px);top:50%;width:8px;height:2px;margin-top:-1px;background:var(--star);transform-origin:left center}
-/* The newest piece lands last: its line draws in from the one before, then the star opens. The same for every piece. */
-.fragment-dots span.is-found:not(:has(+.is-found)){animation:fragment-star .5s cubic-bezier(.34,1.56,.64,1) .45s both}
-.fragment-dots span.is-found:not(:has(+.is-found))::before{animation:fragment-line .35s ease-out .15s both}
-@keyframes fragment-in{from{opacity:0}to{opacity:1}}
-@keyframes fragment-line{from{transform:scaleX(0)}}
-@keyframes fragment-star{from{transform:scale(.2) rotate(45deg);background:transparent;box-shadow:0 0 0 0 rgb(255 224 130 / .6)}60%{box-shadow:0 0 0 6px rgb(255 224 130 / 0)}}
-@media (prefers-reduced-motion:reduce){.fragment-reveal,.fragment-dots span,.fragment-dots span::before{animation:none!important}}
+.fragment-reveal {
+  position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end;
+  pointer-events: auto; box-sizing: border-box; padding: inherit; cursor: pointer;
+}
+.dialogue .panel.narration.fragment-caption {
+  gap: 5px; max-width: 29em; padding: 12px 24px 14px; line-height: 1.36;
+  --hi: rgb(240 198 129 / .68);
+}
+.fragment-caption strong {
+  display: flex; gap: .7em; justify-content: center; align-items: center;
+  color: var(--star); font-size: 1.1em; font-variant-numeric: tabular-nums;
+}
+.fragment-caption strong::before, .fragment-caption strong::after {
+  content: ""; height: 1px; width: min(12%, 3.3em);
+  background: linear-gradient(90deg, transparent, currentColor);
+}
+.fragment-caption strong::after { transform: scaleX(-1); }
+@media (max-height: 375px) {
+  .dialogue .panel.narration.fragment-caption { gap: 2px; padding-block: 6px 8px; line-height: 1.29; }
+}
 .hud-map-button[hidden] + .discovery-button, .discovery-book:not([open]) { display: none; }
 .discovery-button {
   position: absolute; z-index: 5; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(116px + env(safe-area-inset-right, 0px));

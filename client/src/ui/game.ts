@@ -78,7 +78,8 @@ export class Game {
   private largeText = false;
   private autoAdvance = false;
   private autoTimer = 0;
-  private autoPending: { token: number; fire: () => void; ms: number } | null = null;
+  private autoPending: { token: number; fire: () => void; ms: number; timed?: boolean } | null = null;
+  private readingPaused = false;
   private controls: Controls;
   private notice = document.createElement("div");
   private noticeTimer = 0;
@@ -100,6 +101,15 @@ export class Game {
   constructor(app: HTMLElement, private village: Village, private onLanguage?: (language: Lang) => void) {
     // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
     window.addEventListener("abraxas:viewport", () => requestAnimationFrame(() => { this.syncChoicesFocus(); fitPortrait(this.portraitFrame, this.overlay); }));
+    const syncReading = () => {
+      const paused = document.hidden || app.inert;
+      if (paused === this.readingPaused) return;
+      this.readingPaused = paused;
+      this.resumeAuto();
+    };
+    document.addEventListener("visibilitychange", syncReading);
+    window.addEventListener("abraxas:viewport", syncReading);
+    syncReading();
     this.controls = new Controls(app, village as Village & VillageInput);
     try { this.largeText = localStorage.getItem("abraxas-large-text") === "true"; } catch { /* Continue in memory if storage is unavailable. */ }
     try { this.autoAdvance = localStorage.getItem("abraxas-auto-advance") === "true"; } catch { /* Continue in memory if storage is unavailable. */ }
@@ -128,8 +138,15 @@ export class Game {
   // Counts from zero each time it runs, so closing the settings menu restarts the wait.
   private resumeAuto(): void {
     clearTimeout(this.autoTimer); this.autoTimer = 0; const pending = this.autoPending;
-    if (!pending || !this.autoAdvance || !this.settingsMenu.hidden) return;
-    this.autoTimer = window.setTimeout(() => { this.autoTimer = 0; if (pending.token === this.token && this.autoPending === pending && this.autoAdvance && this.settingsMenu.hidden) { this.autoPending = null; pending.fire(); } }, pending.ms);
+    if (!pending) return;
+    const ready = () => (this.autoAdvance || pending.timed) && !this.readingPaused && this.settingsMenu.hidden;
+    if (!ready()) return;
+    this.autoTimer = window.setTimeout(() => {
+      this.autoTimer = 0;
+      if (pending.token !== this.token || this.autoPending !== pending || !ready()) return;
+      this.autoPending = null;
+      pending.fire();
+    }, pending.ms);
   }
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
   private restart(): void {
@@ -175,7 +192,7 @@ export class Game {
     if (this.exploring) { this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); }
     const board = this.overlay.querySelector<HTMLElement>(".minigame:not(.is-cleared)");
     if (board) focusMinigame(board);
-    else (this.overlay.querySelector<HTMLInputElement>(".name-entry input") ?? focus).focus({ preventScroll: true });
+    else (this.overlay.querySelector<HTMLElement>(".name-entry input, .fragment-reveal .continue") ?? focus).focus({ preventScroll: true });
   }
   private openMap(): void {
     this.village.pauseStory?.(true);
@@ -224,22 +241,42 @@ export class Game {
     if (announce && seen?.playId === this.state.playId && count > seen.count) { this.flashNotice(this.fragmentText("fragmentFound", count), 2000); sfx.fragment(); }
   }
   private flashNotice(text: string, ms: number): void { this.notice.textContent = text; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, ms); }
+  private fragmentCaption(line: string, total: number): HTMLElement {
+    const card = this.overlay.querySelector<HTMLElement>(".panel")!;
+    const count = this.fragmentText("fragments", total);
+    const title = document.createElement("strong");
+    title.textContent = count;
+    card.prepend(title);
+    card.classList.add("fragment-caption");
+    card.setAttribute("aria-label", [count, line, this.ui.next].join(" · "));
+    return card;
+  }
   private fragmentsReveal(): Promise<void> {
-    this.exploring = false; this.updateHud(); this.token++; this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.replaceChildren();
-    const total = this.fragmentTotal(), root = document.createElement("div");
-    root.className = "fragment-reveal"; root.setAttribute("role", "status");
-    const dots = document.createElement("div"); dots.className = "fragment-dots";
-    for (let index = 0; index < MAX_FRAGMENTS; index++) { const dot = document.createElement("span"); if (index < total) dot.className = "is-found"; dots.append(dot); }
-    const label = document.createElement("p"); label.textContent = this.ui.hud.fragmentsGate;
-    const count = document.createElement("strong"); count.textContent = this.fragmentText("fragments", total);
-    const hint = document.createElement("small"); hint.textContent = this.ui.hud.fragmentsContinue;
-    root.append(label, dots, count, hint);
-    this.overlay.parentElement?.append(root);
-    return new Promise<void>(resolve => {
-      let timer = 0;
-      const done = () => { window.clearTimeout(timer); root.remove(); resolve(); };
-      timer = window.setTimeout(done, 3200);
-      root.addEventListener("click", done);
+    return new Promise(resolve => {
+      const show = () => {
+        const total = this.fragmentTotal();
+        const line = total === MAX_FRAGMENTS - 1
+          ? this.state.lang === "ko" ? "마지막 조각은 문 안에서 깨어난다." : "The last fragment awakens inside the gate."
+          : this.ui.hud.fragmentsGate;
+        const veil = document.createElement("div");
+        veil.className = "fragment-reveal";
+        this.panel(line, [[this.ui.next, () => {
+          this.reloadDialogue = null; this.clearAuto(); veil.remove(); resolve();
+        }]]);
+        const card = this.fragmentCaption(line, total);
+        veil.append(card); this.overlay.append(veil);
+        veil.addEventListener("click", event => { if (event.target === veil) card.click(); });
+        if (this.settingsMenu.hidden) card.focus({ preventScroll: true });
+        // A brief location caption. Reuse the dialogue timer so a restart,
+        // a menu, or rotating the phone can't advance an abandoned scene.
+        if (this.autoPending) {
+          this.autoPending.timed = true;
+          this.autoPending.ms = 3200;
+          this.resumeAuto();
+        }
+      };
+      this.reloadDialogue = show;
+      show();
     });
   }
   private nameLight?: HTMLElement;
@@ -582,17 +619,25 @@ export class Game {
               line += " " + (story.Continue() ?? "").trim().replace(/^[^:]+:\s*/, "");
             }
             if (beat <= cursor.seen) continue;
+            const receiving = knot === "gate_outro" && beat === 1;
             if (beat > cued) {
               cued = beat;
               if (beat === 1 && firstStep) arrival = firstStep();
               if (knot === "ending_shell" || knot === "ending_cards" || knot === "ending_walk") this.village.skyBeat?.(beat + (knot === "ending_cards" ? 6 : 0));
               if (knot === "demi_follow" && beat <= 2) this.village.storyGesture?.(beat === 1 ? "sleep" : "rise");
               if (knot === "confession_send") this.village.storyGesture?.(beat === 1 ? "wish" : "offer");
+              if (knot === "festival_outro" && beat === 3) this.village.lookToGate?.();
+              if (receiving) {
+                this.syncFragments(false);
+                this.village.receiveShell?.();
+              }
+              if (knot === "gate_outro" && beat === 2) this.village.storyGesture?.(null);
               if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
               if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
               if (knot === "demi_reveal" && beat === 2) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
             }
             this.panel(line, [[this.ui.next, () => { cursor.seen = beat; next(); }]]);
+            if (receiving) this.fragmentCaption(line, this.fragmentTotal());
             if ((knot === "demi_follow" && beat <= 2) || (knot === "demi_reveal" && beat === 1)) this.offerGreeting();
             if (knot === "demi_reveal" && beat >= 2 && this.village.demiNamePoint?.()) {
               const name = this.nameLight = document.createElement("span");

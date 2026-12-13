@@ -87,6 +87,37 @@ function switchableDialogue(file: string) {
   return { game, village, panel, card, next, language };
 }
 
+test("Demi looks to the gate on the last line in the court", async () => {
+  const { game, village, panel, next, language } = switchableDialogue("festival");
+  const look = vi.fn(); Object.assign(village, { lookToGate: look });
+  const reading = game.narrative("festival", "festival_outro");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  next();
+  expect(look).not.toHaveBeenCalled();
+  next();
+  language("en");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(4));
+  expect(look).toHaveBeenCalledOnce();
+  next(); await reading;
+});
+
+test("completion relabels the last piece in place without repeating the gesture", async () => {
+  const { game, village, panel, next, language } = switchableDialogue("gate");
+  const receive = vi.fn(), count = vi.fn(), caption = vi.fn();
+  Object.assign(village, { receiveShell: receive, setFragments: count });
+  Object.assign(game, { fragmentTotal: () => 12, fragmentCaption: caption });
+  const reading = game.narrative("gate", "gate_outro");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  expect(count).toHaveBeenCalledWith(12);
+  expect(caption).toHaveBeenCalledWith(expect.stringContaining("가슴"), 12);
+  language("en");
+  await vi.waitFor(() => expect(caption).toHaveBeenCalledWith(expect.stringContaining("chest"), 12));
+  expect(receive).toHaveBeenCalledOnce();
+  next(); next(); next();
+  await reading;
+  expect(village.storyGesture.mock.calls).toEqual([[null]]);
+});
+
 test("changing language mid-stride keeps the same line and waits for Demi exactly once", async () => {
   const { game, village, panel, card, next, language } = switchableDialogue("prologue");
   let arrive!: () => void;
@@ -591,6 +622,28 @@ test("resident dialogue parser failure offers a retry and resumes the selected k
     expect(fetcher).toHaveBeenCalledTimes(2);
     expect(game.story).not.toBeNull();
   } finally { vi.doUnmock("inkjs"); vi.unstubAllGlobals(); }
+});
+
+test("the gate caption pauses in portrait and never advances a restarted play", () => {
+  vi.useFakeTimers(); vi.stubGlobal("window", { setTimeout });
+  try {
+    const fire = vi.fn();
+    const game = Object.assign(Object.create(Game.prototype), {
+      token: 2, autoAdvance: false, autoTimer: 0, settingsMenu: { hidden: true },
+      readingPaused: false, autoPending: { token: 2, fire, ms: 3200, timed: true },
+    });
+    game.resumeAuto(); vi.advanceTimersByTime(3000);
+    game.readingPaused = true; game.resumeAuto(); vi.advanceTimersByTime(8700);
+    expect(fire).not.toHaveBeenCalled();
+    game.readingPaused = false; game.resumeAuto(); vi.advanceTimersByTime(3199);
+    expect(fire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1);
+    expect(fire).toHaveBeenCalledOnce();
+    game.autoPending = { token: 2, fire, ms: 3200, timed: true };
+    game.resumeAuto(); game.clearAuto(); game.token++;
+    vi.advanceTimersByTime(3500);
+    expect(fire).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });
 
 test("auto-advance fires only for the panel that armed it", () => {
