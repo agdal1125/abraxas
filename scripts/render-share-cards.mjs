@@ -2,7 +2,7 @@
 // Renders the 1080×1350 share card for every archetype with the game's own drawing code, for art review.
 // Needs a running dev server (node scripts/dev-play.mjs <vitePort> <apiPort>), which serves the TypeScript modules.
 // Usage: node scripts/render-share-cards.mjs <origin> <output-directory> [ko|en] [code ...]
-// Sample lines are the archetype's own pole lines; values and mirror lines are fixed samples, not a real play.
+// Use only the first mirror's public fields. Values are fixed samples for layout review.
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,7 +25,6 @@ const cards = codes.map((code, i) => ({
     lines: ["A", "B", "C", "D"].map((axis, at) => ui.result.poles[axis][code[at] === "OHVG"[at] ? "plus" : "minus"]),
     valuesLabel: ui.result.values,
     values: ["조화", "성취", "안전"].map(value => ui.result.valueNames[value]).join(" · "),
-    mirrorSummary: [`${ui.result.resonance.guardianLabel}: ${ui.npc.lumi} · ${ui.result.archetypes.IHVC}`, `${ui.result.ideal.chosenLabel}: ${ui.npc.echo} · ${ui.confession.aura.shelter}`],
     disclaimer: ui.result.disclaimer,
   },
 }));

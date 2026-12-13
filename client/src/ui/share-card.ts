@@ -1,10 +1,9 @@
 // Portrait image of the first result card, drawn on a canvas so it can be shared or saved without a server.
 // It shows only text the result screen already shows, including the disclaimer, under the archetype's emblem.
-// mirrorSummary carries one line each for the second and third mirror. Never pass the wording of a choice the
-// player picked ("the moment we saw it"): a shared choice text would contaminate another player's first run.
+// Only draw the first mirror. The other mirrors, the visitor and individual answers stay in the game.
 import { drawEmblem, type EmblemKey } from "./emblems";
 
-export type ShareCard = { emblem?: EmblemKey; title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; mirrorSummary?: string[]; disclaimer: string };
+export type ShareCard = { emblem?: EmblemKey; title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; disclaimer: string };
 
 const WIDTH = 1080, HEIGHT = 1350, FONT = "'Pretendard Variable', system-ui, sans-serif";
 /**
@@ -143,7 +142,6 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
 
   font(24, 500);
   const note = wrapText(card.disclaimer, inner, width), noteBase = y + h - 54;
-  const mirrors = (card.mirrorSummary ?? []).filter(Boolean);
   const top = SHARE_MEDALLION.cy + SHARE_MEDALLION.r + 30;
 
   // The body is laid out once per type scale without painting, so a long result still ends above the disclaimer.
@@ -190,11 +188,6 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
       for (const row of wrapText(card.values, inner, width)) { if (paint) text(row, u(34), 700, C.ink, WIDTH / 2, cursor, "center"); cursor += u(46); }
     }
 
-    if (mirrors.length) {
-      cursor += u(8);
-      const diamond = (x: number, y: number) => star(ctx, x + u(8), y - u(10), u(10), C.teal, 1);
-      for (const line of mirrors) cursor = centred(line, u(28), 600, u(40), cursor, diamond, u(34)) + u(4);
-    }
     return cursor - u(36);
   };
   const limit = noteBase - (note.length - 1) * 32 - 24 - 20;
@@ -214,8 +207,8 @@ export const shareMessage = (text: string, url = gameUrl()): string => `${text}\
 async function cardFile(card: ShareCard): Promise<File | null> {
   const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d"); if (!ctx) return null;
-  const { emblem: _emblem, ...words } = card;
-  await Promise.all([500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, Object.values(words).flat().join("") + "Abraxas"))).catch(() => {});
+  const words = [card.title, card.first, card.modifier, ...card.lines, card.valuesLabel, card.values, card.disclaimer, "Abraxas"].join("");
+  await Promise.all([500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, words))).catch(() => {});
   drawShareCard(ctx, card);
   const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/png"));
   return blob && new File([blob], "abraxas.png", { type: "image/png" });

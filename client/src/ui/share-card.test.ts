@@ -31,7 +31,6 @@ const luminance = (hex: string) => {
 const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
 
 const card: ShareCard = { title: "나의 우주", first: "처음의 나", modifier: "오늘을 사는", lines: ["먼저 다가가 말을 건다", "마음이 움직이는 쪽을 고른다", "새 길을 먼저 걸어 본다", "스스로 정한 일을 해낸다"], valuesLabel: "소중히 여긴 것", values: "조화 · 성취 · 안전", disclaimer: "재미로 보는 심리 게임이며 전문 심리검사가 아닙니다" };
-const mirrorSummary = ["어울리는 상대 · 솔라", "그리는 이상향 · 포개진 궤도"];
 const C = SHARE_COLORS;
 
 describe("share card", () => {
@@ -58,20 +57,16 @@ describe("share card", () => {
     expect(texts.map(drawn => drawn.text).join(" ")).not.toContain("undefined");
   });
 
-  it("adds the mirror summary below the values and above the disclaimer", () => {
-    const texts = draw({ ...card, mirrorSummary }), at = (text: string) => texts.find(drawn => drawn.text === text)!;
-    for (const line of mirrorSummary) {
-      expect(at(line).color).toBe(C.ink);
-      expect(at(line).y).toBeGreaterThan(at(card.values).y);
-      expect(at(line).y).toBeLessThan(at(card.disclaimer).y - 26);
-    }
-    expect(draw({ ...card, mirrorSummary: [] })).toEqual(draw(card));
+  it("ignores private fields even on a legacy card that still supplies them", () => {
+    const legacy = { ...card, mirrorSummary: ["어울리는 상대 · 솔라", "그리는 이상향 · 포개진 궤도"], answers: ["my choice"] };
+    expect(draw(legacy)).toEqual(draw(card));
   });
 
   it("shrinks a long result so nothing runs past the slate or into the disclaimer", () => {
-    const long: ShareCard = { ...card, title: "Time-Tempering Bronze Tortoise",lines: card.lines.map(line => `${line} ${line} ${line}`), values: "Harmony · Achievement · Safety · Tradition · Freedom", mirrorSummary: mirrorSummary.map(line => `${line} ${line} ${line}`) };
-    const texts = draw(long), allowed = [long.title, long.first!, long.modifier, ...long.lines, long.valuesLabel, long.values, ...long.mirrorSummary!, long.disclaimer, "Abraxas"];
-    const noteTop = Math.min(...texts.filter(drawn => long.disclaimer.includes(drawn.text) && drawn.size === 26).map(drawn => drawn.y)) - 26;
+    const long: ShareCard = { ...card, title: "Time-Tempering Bronze Tortoise", lines: card.lines.map(line => `${line} ${line} ${line}`), values: "Harmony · Achievement · Safety · Tradition · Freedom" };
+    const texts = draw(long), allowed = [long.title, long.first!, long.modifier, ...long.lines, long.valuesLabel, long.values, long.disclaimer, "Abraxas"];
+    const noteTop = Math.min(...texts.filter(drawn => long.disclaimer.includes(drawn.text) && drawn.size === 24).map(drawn => drawn.y - drawn.size));
+    expect(Number.isFinite(noteTop)).toBe(true);
     for (const drawn of texts) {
       // The card shows nothing it was not handed, so a choice wording can only get in through the caller.
       expect(allowed.some(source => source.includes(drawn.text)), drawn.text).toBe(true);
@@ -80,7 +75,7 @@ describe("share card", () => {
       expect(start + width, drawn.text).toBeLessThanOrEqual(1000);
       if (drawn.color === C.ink) expect(drawn.y, drawn.text).toBeLessThan(noteTop);
     }
-    expect(texts.filter(drawn => drawn.color === C.ink).length).toBeGreaterThan(long.lines.length + long.mirrorSummary!.length + 1);
+    expect(texts.filter(drawn => drawn.color === C.ink).length).toBeGreaterThan(long.lines.length + 1);
   });
 
   it("puts the emblem in the mirror above the text and makes the archetype name the largest words", () => {

@@ -397,7 +397,7 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     expect(text).toContain(expectedLines.join("\n"));
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
-    expect(image.mirrorSummary).toBeUndefined();
+    expect(image).not.toHaveProperty("mirrorSummary");
     for (const copy of [text, ...Object.values(image).flat(), message]) {
       expect(copy).not.toContain(ui.result.experiment.ideas.OHVG);
       expect(copy).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|\{gate\}|\{walk\}/);
