@@ -122,6 +122,11 @@
   .world-notice:not(:empty) + .hud-top .hud-goal { padding-block: 4px; }
   .world-notice:not(:empty) { line-height: 1.22; }
 }
+.overlay.dialogue[data-scene="glimpse"] {
+  background:
+    linear-gradient(transparent 59%, rgb(37 28 68 / .74) 93%),
+    radial-gradient(ellipse 72% 85% at 50% 39%, transparent 38%, rgb(61 42 98 / .14) 60%, rgb(40 29 78 / .68) 95%);
+}
 .fragment-reveal {
   position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end;
   pointer-events: auto; box-sizing: border-box; padding: inherit; cursor: pointer;

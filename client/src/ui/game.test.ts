@@ -280,12 +280,26 @@ test("a double click sends the festival companion command once", async () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
-test("a confirmed non-NPC choice shows its thinking reaction", () => {
-  const item = data.items.find(candidate => candidate.id === "prologue_01")!;
-  const panel = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command: (_command: unknown, after: (result: unknown) => void) => after({ receipt: { reaction: null } }) });
-  game.choose(item, "a");
-  expect(panel.mock.calls[0]![0]).toContain(translations("ko").dialogue.reactions.prologue_01!.thinking);
+test.each([
+  ["prologue_01", "a", "court"], ["prologue_01", "b", "lake"],
+  ["prologue_03", "a", "market"], ["prologue_03", "b", "map"],
+])("only the saved %s/%s opens the view during the thinking reaction", (id, pick, view) => {
+  const item = data.items.find(candidate => candidate.id === id)!;
+  const panel = vi.fn(), lookAround = vi.fn(), command = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command,
+    village: { lookAround }, overlay: { dataset: {} }, advance: vi.fn(),
+  });
+  game.choose(item, pick);
+  expect(lookAround).not.toHaveBeenCalled();
+  expect(panel).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]({ receipt: { reaction: null } });
+  expect(panel.mock.calls[0]![0]).toContain(translations("ko").dialogue.reactions[id!]!.thinking);
+  expect(lookAround.mock.calls).toEqual([[view]]);
+  expect(game.overlay.dataset.scene).toBe(id === "prologue_01" ? "glimpse" : undefined);
+  panel.mock.calls[0]![1][0][1]();
+  expect(lookAround.mock.calls.at(-1)).toEqual([null]);
+  expect(game.advance).toHaveBeenCalledOnce();
 });
 
 test("result cards present the Three Mirrors without displaying internal codes or numbers", () => {

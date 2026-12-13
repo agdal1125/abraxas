@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { MAX_FRAGMENTS } from "../core/fragments";
 import { LanternLight } from "./lantern-light";
+import { OPENING_SIGHTS } from "./opening-path";
+import { addMapTablet } from "./entrance-map";
 import { GateShell } from "./gate-shell";
 import { SceneryIndex } from "./scenery-index";
 import { applyReveal } from "./nature-reveal";
@@ -114,7 +116,7 @@ export class Sanctuary {
       this.wheels.push({ mesh: wheel, speed: 1.2 + (x - 3) * .46 }); scene.add(wheel);
       this.glow.lamp(x, y + h, z, .29, "#9edfff", .48);
     }
-    for (const [x, z, h] of [[1.14, 4.04, .49], [.97, 3.46, .35], [.49, 2.61, .72]] as const) {
+    for (const [x, z, h] of [[1.14, 4.04, .49], [.97, 3.46, .35]] as const) {
       const y = height(x, z), w = h * .56;
       this.colliders.push({ type: "circle", x, z, radius: w * .5 });
       stone.add(box(w + .1, .1, .28), slate, x, y + .05, z, face);
@@ -127,8 +129,11 @@ export class Sanctuary {
         glass.add(gem(i ? .016 : .035, 1.55), gold, x + .062 + dx, y + h * (.54 + i * .18), z + .062 - dx);
       }
     }
+    const tablet = OPENING_SIGHTS.map;
+    this.colliders.push({ type: "circle", ...tablet, radius: .72 * .28 });
+    addMapTablet(stone, glass, tablet.x, height(tablet.x, tablet.z), tablet.z);
     // The market cart has a ridged canopy, scalloped valance and bottles of starlight.
-    const mx = 3.12, mz = 1.18;
+    const { x: mx, z: mz } = OPENING_SIGHTS.market;
     this.colliders.push({ type: "box", x: mx, z: mz, halfX: .49, halfZ: .23, rot: 0 });
     stone.add(box(.96, .21, .38), "#785462", mx, .19, mz);
     stone.add(box(1.02, .045, .48), "#d89f75", mx, .31, mz);
@@ -147,6 +152,10 @@ export class Sanctuary {
       stone.add(drum(.04, .062, .112), bottle, x, .39, mz + .13);
       stone.add(drum(.024, .025, .056), brass, x, .46, mz + .13);
       glass.add(gem(.025, 1.3), i % 2 ? "#a4faff" : pearl, x, .5, mz + .13);
+      if (!(i % 2)) {
+        glass.add(gem(.021, 1.45), pearl, x, .4, mz + .183);
+        this.glow.lamp(x, .4, mz + .2, .145, "#ffdf9c", .39);
+      }
     }
 
     // Repeat each guardian's motif once farther along its road.

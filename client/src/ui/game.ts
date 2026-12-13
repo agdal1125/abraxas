@@ -978,7 +978,18 @@ export class Game {
       this.reloadDialogue = () => showReaction(kind);
       const reaction = translations(this.state.lang).dialogue.reactions[item.id]!;
       const name = reaction.speaker === "player" ? this.ui.names.player : this.ui.npc[reaction.speaker as keyof typeof this.ui.npc];
-      this.panel(`${name}: ${reaction[kind]}`, [[this.ui.next, () => { this.reloadDialogue = null; this.state.segment.startsWith("ep_") && this.snapshot ? this.world() : this.advance(); }]]);
+      const view = item.id === "prologue_01" ? pick === "a" ? "court" : "lake"
+        : item.id === "prologue_03" ? pick === "a" ? "market" : "map" : null;
+      this.panel(`${name}: ${reaction[kind]}`, [[this.ui.next, () => {
+        this.reloadDialogue = null;
+        if (view) this.village.lookAround(null);
+        if (this.state.segment.startsWith("ep_") && this.snapshot) this.world();
+        else this.advance();
+      }]]);
+      if (view) {
+        this.village.lookAround(view);
+        if (view === "court" || view === "lake") this.overlay.dataset.scene = "glimpse";
+      }
     };
     if (this.snapshot) {
       if (pick !== "a" && pick !== "b") return;

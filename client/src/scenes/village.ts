@@ -16,7 +16,7 @@ import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { farewellLeg, type Visit } from "./farewell";
-import { forkWalk, OPENING_STOPS, type OpeningStop, type Passage } from "./opening-path";
+import { forkWalk, OPENING_SIGHTS, OPENING_STOPS, openingFrame, type OpeningStop, type OpeningView, type Passage } from "./opening-path";
 import { COURT, GUESTS, courtFrame, festivalStroll, type Guest } from "./festival";
 import { LittlePost } from "./little-post";
 import { LightRig } from "./light-rig";
@@ -101,6 +101,7 @@ export class Village {
   private stroll?: { leg: ReturnType<typeof festivalStroll>; done: () => void };
   private visiting?: Visit;
   private farewell?: { leg: ReturnType<typeof farewellLeg>; done: () => void };
+  private glimpse?: { view: OpeningView; elapsed: number; yaw: number };
   private openingWalk?: { from: Vec2; to: Vec2; branch?: ReturnType<typeof forkWalk>; duration: number; elapsed: number; done: () => void };
   private cameraTarget = new THREE.Vector3();
   private cameraVelocity = new THREE.Vector3();
@@ -263,7 +264,7 @@ export class Village {
   cancelStory(): void {
     // Drop completion callbacks owned by a discarded journey, including a
     // walk whose dialogue has already closed. Never signal an arrival here.
-    this.openingWalk = undefined; this.farewell = undefined; this.visiting = undefined;
+    this.glimpse = undefined; this.openingWalk = undefined; this.farewell = undefined; this.visiting = undefined;
     this.stroll = undefined; this.inCourt = false; this.gathered = false;
     if (this.demiMode === "gate") this.setDemiMode("hidden");
     this.demiPath = undefined;
@@ -386,6 +387,23 @@ export class Village {
     const at = this.demi.object.position;
     const anchor = new THREE.Vector3(at.x, at.y + height, at.z).project(this.camera);
     return { x: (anchor.x + 1) * 50, y: (1 - anchor.y) * 50 };
+  }
+
+  /** Brief views during the child's reply. No previous answer can steer
+   * a question, a retry, or a new journey. Leave Demi sitting in place. */
+  lookAround(view: OpeningView | null): void {
+    const before = this.glimpse;
+    if ((before?.view ?? null) === view) return;
+    if (before) this.player.rotation.y = before.yaw;
+    this.glimpse = view ? { view, elapsed: 0, yaw: this.player.rotation.y } : undefined;
+    if (view === "market" || view === "map") {
+      const at = OPENING_SIGHTS[view];
+      this.player.rotation.y = Math.atan2(at.x - this.player.position.x, at.z - this.player.position.z);
+    }
+    // The court and lake are far away. Cut to them like the guardian visits.
+    if (view === "court" || view === "lake" || before?.view === "court" || before?.view === "lake") {
+      this.updateCamera(0, true);
+    }
   }
 
   walkOpening(stop: OpeningStop, snap = false, passage?: Passage): Promise<void> {
@@ -527,6 +545,7 @@ export class Village {
   }
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending", reunited = false): void {
+    this.glimpse = undefined;
     this.storyGesture(null);
     this.cradle.visible = false;
     this.farewell?.done(); this.farewell = undefined; this.visiting = undefined;
@@ -1203,7 +1222,9 @@ export class Village {
     const limit = this.speaker === "v1j2" && this.receivingBasket() ? 1.8 : 1.2;
     const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < limit && !this.briefing;
     const near = reducedMotion?.matches ? base : Math.min(1.24, this.viewHalfHeight * .62);
-    const framed = atGate && !choices && this.sanctuary.gate
+    const framed = this.glimpse && !choices
+      ? openingFrame(this.glimpse.view, this.glimpse.elapsed, this.viewAspect)
+      : atGate && !choices && this.sanctuary.gate
       ? this.sanctuary.gate.frame(this.player.position, this.demi.object.position, near, !!reducedMotion?.matches)
       : this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, choices?.top ?? null, reducedMotion?.matches ? base : 1.16)
       : choices && !this.briefing ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
@@ -1371,6 +1392,7 @@ export class Village {
     });
     this.blobs.update();
     if (!paused && this.demiMode === "gate") this.sanctuary.gate?.update(dt, !!reducedMotion?.matches, this.choicesTop !== null);
+    if (this.glimpse && !paused && !reducedMotion?.matches) this.glimpse.elapsed += dt;
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);
     this.lightFlower?.update(dt, this.camera, measureQuiet());

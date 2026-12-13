@@ -38,3 +38,25 @@ export function forkWalk(which: Passage) {
   const heading = Math.atan2(lead.x - fork.x, lead.z - fork.z);
   return (dogTime: number, heroTime: number) => ({ dog: dog(dogTime), hero: hero(heroTime), heading });
 }
+
+export const OPENING_SIGHTS = {
+  market: { x: 3.12, z: 1.18 },
+  map: { x: .49, z: 2.61 },
+};
+export type OpeningView = "court" | "lake" | keyof typeof OPENING_SIGHTS;
+
+export function openingFrame(view: OpeningView, time: number, aspect: number) {
+  if (view === "market" || view === "map") {
+    const side = view === "market" ? 1 : -1;
+    const where = OPENING_STOPS.slate;
+    const focus = new THREE.Vector3(where.x + side * .65, .10, where.z - side * .65);
+    return { focus, halfHeight: Math.max(1.07, 2.05 / aspect) };
+  }
+  // Keep the two later landmarks out of the first reply, with space
+  // below the deer's hooves for the two-line caption on short screens.
+  const drift = .075 * THREE.MathUtils.smoothstep(time, 0, 3.1);
+  if (view === "court") {
+    return { focus: new THREE.Vector3(.06 - drift, .145, .04 - drift), halfHeight: .985 };
+  }
+  return { focus: new THREE.Vector3(-5.51 - drift, -.075, 10.21 - drift), halfHeight: 1.17 };
+}
