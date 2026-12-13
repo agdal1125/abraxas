@@ -59,7 +59,7 @@ Little Sprite: News of the Night! I'll remember.
 -> END
 
 === lumi_notice_first_b ===
-You post the notice on the stone. A second copy unfolds and flies to the lane lantern.
+You post the notice. A paper bird takes a copy to the lane lantern.
 -> END
 
 === lumi_notice_second_b ===
