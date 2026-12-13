@@ -49,19 +49,33 @@ export function finalErrors(snapshot) {
   for (const id of residents) if (snapshot?.[id]?.phase !== "completed") errors.push(`${id} phase is not completed`);
   return errors;
 }
+// A second local worktree may already own the regular dev ports. All traffic stays on loopback.
+export function localPorts(source = process.env) {
+  const port = (value, fallback) => {
+    if (value === undefined) return fallback;
+    if (!/^[1-9]\d{0,4}$/.test(value) || Number(value) > 65535) throw new Error("Expected a local TCP port");
+    return Number(value);
+  };
+  const api = port(source.ABRAXAS_E2E_API_PORT, 8080), web = port(source.ABRAXAS_E2E_WEB_PORT, 5173);
+  if (api === web) throw new Error("E2E ports must be different");
+  return { api, web };
+}
+const ports = localPorts();
+const webOrigin = `http://127.0.0.1:${ports.web}`, apiOrigin = `http://127.0.0.1:${ports.api}`;
+
 function safeUrl(value) {
   try {
     const url = new URL(value);
-    if (url.origin === "http://127.0.0.1:5173" && url.pathname.startsWith("/v1/plays")) return url.origin + url.pathname.replace(/^\/v1\/plays\/[^/]+(?=\/|$)/, match => match === "/v1/plays/current" ? match : "/v1/plays/{play}");
+    if (url.origin === webOrigin && url.pathname.startsWith("/v1/plays")) return url.origin + url.pathname.replace(/^\/v1\/plays\/[^/]+(?=\/|$)/, match => match === "/v1/plays/current" ? match : "/v1/plays/{play}");
     return url.origin;
   } catch { return "invalid-url"; }
 }
-export function responseClassifier() {
+export function responseClassifier(origin = webOrigin) {
   let checked = false;
   return (method, url, status) => {
-    const current = method === "GET" && url === "http://127.0.0.1:5173/v1/plays/current";
-    const expected = status === 404 && ((current && !checked) || (method === "GET" && url === "http://127.0.0.1:5173/cinematics/prelude-v5.mp4"));
-    if (current || (method === "POST" && url === "http://127.0.0.1:5173/v1/plays")) checked = true;
+    const current = method === "GET" && url === origin + "/v1/plays/current";
+    const expected = status === 404 && current && !checked;
+    if (current || (method === "POST" && url === origin + "/v1/plays")) checked = true;
     return expected ? "expected" : status >= 400 ? "abnormal" : "ok";
   };
 }
@@ -75,6 +89,11 @@ export function stderrClassifier(source, line) {
   if (source === "browser") {
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]fallback_task_provider\.cc(?::\d+|\(\d+\))\] Every renderer should have at least one task provided by a primary task provider(?:\..*)?$/.test(clean)) return "warning";
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]on_device_model[\\/]public[\\/]cpp[\\/]service_client\.cc(?::\d+|\(\d+\))\] Unexpected on_device_model service disconnect;.*$/.test(clean)) return "warning";
+    // Headless Edge competes with the installed browser for its plugin pipe
+    // and tries to run an internal telemetry model in the fresh test profile.
+    // Neither path is used by the game. Keep the original messages in the report.
+    if (/^\[[^\]]*:ERROR:components[\\/]named_mojo_ipc_server[\\/]named_mojo_server_endpoint_connector_win\.cc:\d+\] Failed to claim pipe name plugin_browser_pipe_Default_; another process may already own it: [^:\n]* \(0x0\)$/.test(clean)) return "warning";
+    if (/^\[[^\]]*:ERROR:components[\\/]segmentation_platform[\\/]internal[\\/]execution[\\/]processing[\\/]feature_processor_state\.cc:\d+\] Processing error occured: model EdgeClientSignals failed with UmaValidationError, message: *$/.test(clean)) return "warning";
     return /\b(?:ERROR|FATAL):/.test(clean) ? "error" : "warning";
   }
   return "error";
@@ -110,6 +129,8 @@ const interactionEvidence = { direct: 0, pointer: 0, touch: 0, mouse: 0, walked:
 const captures = new Set();
 const viewportEvidence = { language: lang, count: 0, results: [], keyboard: {} };
 const renderStats = {};
+const useGPU = process.env.ABRAXAS_E2E_GPU === "1";
+let renderer = null;
 const pointerMismatches = [];
 let lastSnapshot = null;
 const abnormalStatuses = {};
@@ -159,7 +180,7 @@ try {
   if ([".env", ".env.local", ".env.development", ".env.development.local"].some(name => existsSync(join(root, "client", name)))) throw new Error("Vite environment files must be absent for demo E2E");
   const env = { ...demoEnv(), XDG_CONFIG_HOME: join(root, ".staging", "xdg") };
   mkdirSync(output, { recursive: true });
-  await requireFreePort(8080); await requireFreePort(5173);
+  await requireFreePort(ports.api); await requireFreePort(ports.web);
   if (emulators) {
     await requireFreePort(9099); await requireFreePort(8081);
     const firebase = start(process.execPath, [join(root, "node_modules/firebase-tools/lib/bin/firebase.js"), "emulators:start", "--only", "auth,firestore", "--project", "demo-abraxas"], { cwd: root, env: { ...env, ...javaEnv(env) }, reportStderr: true });
@@ -171,13 +192,13 @@ try {
   const exe = join(temp, process.platform === "win32" ? "server.exe" : "server");
   const build = spawnSync("go", ["build", "-o", exe, "./cmd/api"], { cwd: join(root, "server"), encoding: "utf8", env: { ...env, GOCACHE: process.env.GOCACHE || join(temp, "go-cache"), GOPROXY: "off" } });
   if (build.status !== 0) throw new Error(`Go build failed: ${build.stderr || build.error?.message}`);
-  const server = start(exe, [], { cwd: join(root, "server"), env: { ...env, ABRAXAS_BIND_ADDR: "127.0.0.1:8080", ABRAXAS_DEV_FAKE_AUTH: emulators ? "0" : "1", ABRAXAS_DEV_SKIP_APP_CHECK: "1", ABRAXAS_CONTENT_VERSION: contentVersion(root), ...(emulators ? { ABRAXAS_STORE: "firestore", GOOGLE_CLOUD_PROJECT: "demo-abraxas", FIRESTORE_EMULATOR_HOST: "127.0.0.1:8081", FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099" } : {}) }, reportStderr: true });
-  await ready("http://127.0.0.1:8080/healthz", server);
-  const vite = start(process.execPath, [join(root, "client/node_modules/vite/bin/vite.js"), "--host", "127.0.0.1", "--port", "5173", "--strictPort"], { cwd: join(root, "client"), env: { ...env, VITE_ABRAXAS_DEV_FAKE_AUTH: emulators ? "0" : "1", ...(emulators ? { VITE_FIREBASE_API_KEY: "demo-api-key", VITE_FIREBASE_AUTH_DOMAIN: "demo-abraxas.firebaseapp.com", VITE_FIREBASE_PROJECT_ID: "demo-abraxas", VITE_FIREBASE_APP_ID: "demo-app", VITE_FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099" } : {}) }, reportStderr: true, stderrSource: "vite" });
-  await ready("http://127.0.0.1:5173/", vite, "ready in");
+  const server = start(exe, [], { cwd: join(root, "server"), env: { ...env, ABRAXAS_BIND_ADDR: `127.0.0.1:${ports.api}`, ABRAXAS_DEV_FAKE_AUTH: emulators ? "0" : "1", ABRAXAS_DEV_SKIP_APP_CHECK: "1", ABRAXAS_CONTENT_VERSION: contentVersion(root), ...(emulators ? { ABRAXAS_STORE: "firestore", GOOGLE_CLOUD_PROJECT: "demo-abraxas", FIRESTORE_EMULATOR_HOST: "127.0.0.1:8081", FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099" } : {}) }, reportStderr: true });
+  await ready(apiOrigin + "/healthz", server);
+  const vite = start(process.execPath, [join(root, "client/node_modules/vite/bin/vite.js"), "--host", "127.0.0.1", "--port", String(ports.web), "--strictPort"], { cwd: join(root, "client"), env: { ...env, ABRAXAS_API_ORIGIN: apiOrigin, VITE_ABRAXAS_DEV_FAKE_AUTH: emulators ? "0" : "1", ...(emulators ? { VITE_FIREBASE_API_KEY: "demo-api-key", VITE_FIREBASE_AUTH_DOMAIN: "demo-abraxas.firebaseapp.com", VITE_FIREBASE_PROJECT_ID: "demo-abraxas", VITE_FIREBASE_APP_ID: "demo-app", VITE_FIREBASE_AUTH_EMULATOR_HOST: "127.0.0.1:9099" } : {}) }, reportStderr: true, stderrSource: "vite" });
+  await ready(webOrigin + "/", vite, "ready in");
   if (server.exitCode !== null || errors.length) throw new Error("Demo processes failed before browser startup");
   const debugPort = 9400 + Math.floor(Math.random() * 500);
-  const chrome = start(browser, ["--headless=new", `--remote-debugging-port=${debugPort}`, "--disable-extensions", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", ...(process.env.ABRAXAS_BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu-sandbox"] : []), `--user-data-dir=${join(temp, "browser")}`, "about:blank"], { env });
+  const chrome = start(browser, ["--headless=new", `--remote-debugging-port=${debugPort}`, "--disable-extensions", ...(useGPU ? ["--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"]), ...(process.env.ABRAXAS_BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu-sandbox"] : []), `--user-data-dir=${join(temp, "browser")}`, "about:blank"], { env });
   chrome.stderr.on("data", data => { browserLog = (browserLog + String(data)).slice(-4000); });
   createInterface({ input: chrome.stderr }).on("line", line => {
     if (line.trim()) (stderrClassifier("browser", line) === "error" ? errors : warnings).push(`Browser stderr: ${line}`);
@@ -200,7 +221,7 @@ try {
       if (classification === "warning") warnings.push(value);
       if (classification === "error") errors.push(value);
     }
-    if (message.method === "Network.requestWillBeSent") { requests.set(message.params.requestId, { method: message.params.request.method, url: message.params.request.url }); if (message.params.request.method === "POST" && message.params.request.url === "http://127.0.0.1:5173/v1/plays") createdPlays++; }
+    if (message.method === "Network.requestWillBeSent") { requests.set(message.params.requestId, { method: message.params.request.method, url: message.params.request.url }); if (message.params.request.method === "POST" && message.params.request.url === webOrigin + "/v1/plays") createdPlays++; }
     if (message.method === "Network.loadingFailed" && !message.params.canceled) {
       const request = requests.get(message.params.requestId);
       errors.push(`Network failure: ${request?.method ?? "UNKNOWN"} ${request ? safeUrl(request.url) : "UNKNOWN"} ${message.params.errorText}`);
@@ -227,7 +248,7 @@ try {
   await send("Runtime.enable"); await send("Network.enable"); await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
   if (pointerInput(scenario) === "touch") await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
-  await send("Page.navigate", { url: "http://127.0.0.1:5173/" });
+  await send("Page.navigate", { url: webOrigin + "/" });
   async function startPage() {
     for (let i = 0; i < 150 && !await evaluate("!!window.__abraxas?.game"); i++) await sleep(200);
     if (!await evaluate("!!window.__abraxas?.game")) throw new Error("Game did not load");
@@ -240,6 +261,7 @@ try {
     await evaluate("(() => { const v = window.__abraxas.village, original = v.onInteract; window.__e2eArrivals = []; v.onInteract = id => { window.__e2eArrivals.push(id); original(id); }; const blocked = v.onPathBlocked; window.__e2eBlocked = []; v.onPathBlocked = () => { window.__e2eBlocked.push({ at: [v.player.position.x, v.player.position.z], t: Math.round(performance.now()) }); blocked(); }; })()");
   }
   await startPage();
+  renderer = await evaluate(`(() => { const gl = window.__abraxas.village.renderer.getContext(); const debug = gl.getExtension('WEBGL_debug_renderer_info'); return debug ? gl.getParameter(debug.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER); })()`);
   let pendingWalk = null;
   async function checkBoardViewport(npc) {
     await evaluate("(() => { const board = document.querySelector('.resident-board, .moka-board'), style = document.documentElement.style; window.__e2eBoardRestore = { board, focus: document.activeElement, font: style.getPropertyValue('--body-size'), priority: style.getPropertyPriority('--body-size'), scrollTop: board.scrollTop }; })()");
@@ -376,7 +398,7 @@ finally {
   await sleep(500);
   try { rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { errors.push(`Temporary cleanup: ${error.message}`); }
   if (!reached && browserLog) errors.push(`Browser stderr: ${browserLog}`);
-  const summary = { language: lang, scenario, reached, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(allResidents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
+  const summary = { language: lang, scenario, renderer, reached, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(allResidents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
   const serialize = () => JSON.stringify(summary, (_key, value) => typeof value === "string" ? value.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/\bdev-[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/(bearer\s+)[^\s]+/ig, "$1[redacted]") : value, 2);
   try { mkdirSync(output, { recursive: true }); writeFileSync(join(output, "run-summary.json"), serialize()); } catch (error) { errors.push(`Summary write: ${error.message}`); }
   console.log(serialize());

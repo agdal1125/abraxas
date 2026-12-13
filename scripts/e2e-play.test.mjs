@@ -89,11 +89,20 @@ test("only the first current-play lookup can return the expected 404", () => {
   assert.equal(created("GET", url, 404), "abnormal");
 });
 
-test("only the exact missing cinematic can return 404", () => {
+test("local ports change together, with no non-loopback override", () => {
+  assert.deepEqual(harness.localPorts({}), { api: 8080, web: 5173 });
+  assert.deepEqual(harness.localPorts({ ABRAXAS_E2E_API_PORT: "8186", ABRAXAS_E2E_WEB_PORT: "5186" }), { api: 8186, web: 5186 });
+  for (const value of ["host:8080", "-1", "0", "65536", "5173"]) assert.throws(() => harness.localPorts({ ABRAXAS_E2E_API_PORT: value }));
+  const classify = responseClassifier("http://127.0.0.1:5186");
+  assert.equal(classify("GET", "http://127.0.0.1:5173/v1/plays/current", 404), "abnormal");
+  assert.equal(classify("GET", "http://127.0.0.1:5186/v1/plays/current", 404), "expected");
+});
+
+test("a missing cinematic is always a failed request", () => {
   const classify = responseClassifier();
-  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v5.mp4", 404), "expected");
+  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v6.mp4", 404), "abnormal");
   assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/other.mp4", 404), "abnormal");
-  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v5.mp4?other=1", 404), "abnormal");
+  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v6.mp4?other=1", 404), "abnormal");
 });
 
 test("only the known Three.js software renderer warning is nonfatal", () => {
@@ -119,6 +128,20 @@ test("only the exact known stderr diagnostics become warnings", () => {
   assert.equal(stderrClassifier("browser", onDevice), "warning");
   assert.equal(stderrClassifier("browser", onDevice.replace("service_client.cc", "other.cc")), "error");
   assert.equal(stderrClassifier("browser", "[123:456:ERROR:extensions/loader.cc:12] missing host extension"), "error");
+});
+
+test("Edge profile diagnostics never suppress game, rendering or other pipe failures", () => {
+  const pipe = "[20420:23124:1213/201752.549:ERROR:components\\named_mojo_ipc_server\\named_mojo_server_endpoint_connector_win.cc:200] Failed to claim pipe name plugin_browser_pipe_Default_; another process may already own it: The operation completed successfully. (0x0)";
+  const model = "[20420:56068:1213/201916.418:ERROR:components\\segmentation_platform\\internal\\execution\\processing\\feature_processor_state.cc:48] Processing error occured: model EdgeClientSignals failed with UmaValidationError, message: ";
+  for (const line of [pipe, model]) {
+    assert.equal(stderrClassifier("browser", line), "warning");
+    assert.equal(stderrClassifier("browser", line.replace("ERROR:", "FATAL:")), "error");
+    assert.equal(stderrClassifier("vite", line), "error");
+  }
+  assert.equal(stderrClassifier("browser", pipe.replace("(0x0)", "(0x5)")), "error");
+  assert.equal(stderrClassifier("browser", pipe.replace("plugin_browser_pipe_Default_", "game")), "error");
+  assert.equal(stderrClassifier("browser", model.replace("EdgeClientSignals", "WebGL")), "error");
+  assert.equal(stderrClassifier("browser", model + "context lost"), "error");
 });
 
 test("world interaction requires active exploration and enabled village input", () => {
