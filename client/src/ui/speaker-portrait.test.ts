@@ -11,6 +11,11 @@ describe("speaker portraits", () => {
       expect([ui.questNpc.s1j2, ui.questNpc.v1j2, ui.questNpc.t1p2, ui.questNpc.s2j2].map(name => portraitFor(name, ui))).toEqual(["garland", "hearth", "archive", "anvil"]);
       expect([ui.names.postman, ui.names.demi, ui.names.dogUnknown, ui.names.shoreSprite, ui.names.littleSprite].map(name => portraitFor(name, ui))).toEqual(["wisp", "demi", "demi", "shore", "little-a"]);
     });
+    it(`gives the second little sprite its own picture under the same ${lang} name`, () => {
+      expect(portraitFor(ui.names.littleSprite, ui, "little-b")).toBe("little-b");
+      expect(portraitFor(ui.names.littleSprite, ui, "bogus")).toBe("little-a");
+      expect(portraitFor(ui.npc.lumi, ui, "little-b")).toBe("sola");
+    });
     it(`recognizes the ${lang} player and leaves unknown names without a portrait`, () => {
       expect(portraitFor(ui.names.player, ui)).toBe("player");
       expect(portraitFor("Abraxas", ui)).toBeNull();
@@ -75,6 +80,24 @@ describe("portraits beside measured choices", () => {
         if (speaker && speaker !== "player" && !shown) hidden.push(id);
       }
       expect(hidden.sort()).toEqual(["festival_02", "festival_03", "festival_04"]);
+    });
+  }
+});
+
+describe("the second little sprite", () => {
+  // Lumi's errand sends the player to lumi-neighbor-1 (resident-villager-a) and then lumi-neighbor-2 (resident-villager-b).
+  for (const lang of ["ko", "en"] as const) {
+    it(`speaks only lumi_notice_second_a in ${lang} with the little-b tag`, () => {
+      const dir = new URL(`../../../content/ink/${lang}/`, import.meta.url);
+      const tagged: string[] = [];
+      for (const file of readdirSync(dir).filter(name => name.endsWith(".ink"))) {
+        let knot = "";
+        for (const line of readFileSync(new URL(file, dir), "utf8").split(/\r?\n/)) {
+          knot = line.match(/^===\s*(\w+)\s*===/)?.[1] ?? knot;
+          if (/^#\s*portrait:/.test(line.trim())) tagged.push(`${knot} ${line.trim()}`);
+        }
+      }
+      expect(tagged).toEqual(["lumi_notice_second_a # portrait:little-b"]);
     });
   }
 });
