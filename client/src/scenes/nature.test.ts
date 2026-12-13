@@ -47,3 +47,29 @@ it("startles perched birds by distance alone, and not at all under reduced motio
   expect(birds.perchedCount).toBe(0);
   expect(birds.flyingCount).toBe(1);
 });
+
+it("keeps the passing flock above the two-shot and away from faces on a zoom", () => {
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-3.6, 3.6, 1.82, -1.82, .1, 100);
+  const ground = { grass: () => true, height: () => 0 } as unknown as GroundSampler;
+  const birds = new Birds(scene, ground, [], []);
+  const mesh = scene.getObjectByName("birds") as THREE.InstancedMesh;
+  const matrix = new THREE.Matrix4(), point = new THREE.Vector3();
+  camera.position.set(10, 9.9, 10); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  birds.summonFlock(camera);
+  let crossed = false;
+  for (let i = 0; i < 200; i++) {
+    camera.zoom = i >= 120 ? 1.23 : 1;
+    camera.updateProjectionMatrix();
+    birds.update(1 / 60, new THREE.Vector3(), camera, true);
+    for (let j = 0; j < mesh.count; j++) {
+      mesh.getMatrixAt(j, matrix);
+      if (!matrix.determinant()) continue;
+      point.setFromMatrixPosition(matrix).project(camera);
+      if (Math.abs(point.x) > .5) continue;
+      crossed = true;
+      expect(point.y).toBeGreaterThan(.48);
+    }
+  }
+  expect(crossed).toBe(true);
+});

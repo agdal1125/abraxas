@@ -24,20 +24,44 @@ class Mesher {
 // Vertex colors are read as linear; THREE.Color turns these sRGB hex values into linear once.
 const linear = (hex: string): Vertex => new THREE.Color(hex).toArray() as Vertex;
 // Sanctum starling: silver-blue back, lavender wings, pearl breast, alchemy-gold beak and tail.
-const SILVER = linear("#9FBADB"), PEARL = linear("#EEE8F4"), WING = linear("#9A88D4"), WING_TIP = linear("#7565B0"), BEAK = linear("#E6BE68"), TAIL = linear("#D9B062");
+const SILVER = linear("#9BBFE1"), PEARL = linear("#FFF5EC"), WING = linear("#AD9DDF"), TIP = linear("#6B5AA2");
+const GOLD = linear("#FFCF6C"), EYE = linear("#282141");
 
 function birdGeometry(): THREE.BufferGeometry {
   const m = new Mesher();
-  const F: Vertex = [0, .034, .075], B: Vertex = [0, .04, -.07], T: Vertex = [0, .09, .005], D: Vertex = [0, .004, 0], L: Vertex = [-.048, .04, 0], R: Vertex = [.048, .04, 0];
-  for (const [a, b] of [[F, R], [R, B], [B, L], [L, F]] as const) m.tri(T, a, b, SILVER).tri(D, b, a, PEARL);
-  const h: Vertex = [0, .08, .068], r = .03;
-  const ring: Vertex[] = [[h[0] + r, h[1], h[2]], [h[0], h[1], h[2] + r], [h[0] - r, h[1], h[2]], [h[0], h[1], h[2] - r]];
-  for (let i = 0; i < 4; i++) m.tri([h[0], h[1] + r, h[2]], ring[i]!, ring[(i + 1) % 4]!, SILVER).tri([h[0], h[1] - r * .8, h[2]], ring[(i + 1) % 4]!, ring[i]!, PEARL);
-  m.tri([0, .078, .126], [-.011, .086, .1], [.011, .086, .1], BEAK).tri([0, .078, .126], [-.011, .086, .1], [0, .07, .1], BEAK).tri([0, .078, .126], [.011, .086, .1], [0, .07, .1], BEAK);
-  m.tri([0, .046, -.06], [-.026, .04, -.135], [.026, .04, -.135], TAIL);
+  // Each section runs along the spine. The domed forehead and pale throat are
+  // continuous with the breast, even in the small silhouette of a flying bird.
+  const spine = [
+    [-.087, .051, .012, .012], [-.046, .049, .039, .031], [.009, .05, .051, .048],
+    [.049, .061, .044, .05], [.074, .077, .036, .037], [.097, .077, .021, .021],
+  ] as const;
+  const rings = spine.map(([z, y, w, h]) => Array.from({ length: 8 }, (_, i): Vertex =>
+    [w * Math.cos(i * Math.PI / 4), y + h * Math.sin(i * Math.PI / 4), z]));
+  for (let j = 0; j < rings.length - 1; j++) {
+    const a = rings[j]!, b = rings[j + 1]!;
+    for (let i = 0; i < 8; i++) {
+      const next = (i + 1) % 8, tone = i >= 4 ? PEARL : j < 2 ? WING : SILVER;
+      m.tri(a[i]!, a[next]!, b[next]!, tone).tri(a[i]!, b[next]!, b[i]!, tone);
+    }
+  }
+  for (let i = 0; i < 8; i++) {
+    const tip = rings.at(-1)!, base = rings[0]!;
+    m.tri(tip[i]!, tip[(i + 1) % 8]!, [0, .074, .135], GOLD);
+    m.tri(base[(i + 1) % 8]!, base[i]!, [0, .05, -.096], WING);
+  }
   for (const s of [-1, 1]) {
-    const rootF: Vertex = [s * .045, .06, .035], rootB: Vertex = [s * .045, .055, -.035], tipF: Vertex = [s * .15, .062, .02], tipB: Vertex = [s * .12, .058, -.075];
-    m.tri(rootF, tipF, tipB, WING_TIP, [0, 1, .85]).tri(rootF, tipB, rootB, WING, [0, .85, 0]);
+    const p = (x: number, y: number, z: number): Vertex => [s * x, y, z];
+    m.tri(p(.04, .076, .066), p(.032, .081, .085), p(.037, .092, .073), EYE);
+    m.tri(p(0, .055, -.05), p(.024, .057, -.062), p(.036, .062, -.143), TIP)
+      .tri(p(0, .055, -.05), p(.036, .062, -.143), p(0, .055, -.111), GOLD);
+    // Shared elbow and wrist weights prevent cracks between the coverts and primaries.
+    const root = p(.025, .079, .038), back = p(.025, .069, -.058);
+    const elbow = p(.085, .089, .042), wrist = p(.097, .074, -.03);
+    m.tri(root, elbow, wrist, SILVER, [0, .44, .5]).tri(root, wrist, back, WING, [0, .5, 0]);
+    m.tri(elbow, p(.181, .069, -.009), wrist, PEARL, [.44, 1, .5]);
+    m.tri(wrist, p(.181, .069, -.009), p(.154, .067, -.044), WING, [.5, 1, .85]);
+    m.tri(wrist, p(.162, .067, -.036), p(.121, .064, -.074), TIP, [.5, .9, .67]);
+    m.tri(back, wrist, p(.119, .064, -.069), WING, [0, .5, .66]);
   }
   return m.build();
 }
@@ -55,10 +79,19 @@ function butterflyGeometry(): THREE.BufferGeometry {
 // Wings fold in and flap in the vertex shader, driven by one per-instance vec2: (flap phase, wing spread 0..1).
 function faunaMaterial(kind: "bird" | "butterfly"): THREE.MeshLambertMaterial {
   const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
-  material.customProgramCacheKey = () => `nature-${kind}`;
+  material.customProgramCacheKey = () => `nature-wing-2-${kind}`;
   material.onBeforeCompile = shader => {
     const motion = kind === "bird"
-      ? `if (aWing > .01) { float s = sign(position.x); transformed.x = s * mix(.054, abs(position.x), aFlap.y); transformed.y += aWing * sin(aFlap.x) * .1 * aFlap.y; transformed.z += aWing * (1. - aFlap.y) * -.03; }`
+      ? `if (aWing > .01) {
+          float spread = aFlap.y;
+          float phase = aFlap.x - .68 * aWing;
+          float a = .24 + .88 * sin(phase);
+          float span = abs(position.x) - .025;
+          float outwards = mix(.13, cos(a), spread);
+          transformed.x = sign(position.x) * (.025 + span * outwards);
+          transformed.y += span * mix(-.19, sin(a), spread);
+          transformed.z -= span * (.72 * (1. - spread) + .12 * spread * cos(phase));
+        }`
       : `float a = sin(aFlap.x) * .95; float ax = abs(position.x); transformed.x = sign(position.x) * ax * cos(a); transformed.y += ax * sin(a);`;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aWing;\nattribute vec2 aFlap;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${motion}`);
@@ -82,7 +115,7 @@ type Flock = { start: THREE.Vector3; end: THREE.Vector3; time: number; duration:
 const FLOCK_SLOTS = 5;
 const SCARE_RADIUS = 1.7;
 // The models are modeled at sparrow size; at game zoom that is a handful of pixels, so draw them larger.
-const BIRD_SCALE = 2;
+const BIRD_SCALE = 1.32;
 
 /**
  * Small birds that sit in the grass and burst into flight when the player walks up to them, plus the odd flock crossing the sky.
@@ -115,7 +148,7 @@ export class Birds {
       this.resting.push({ home, yaw, state: "perched", time: 0, velocity: new THREE.Vector3(), peck: -1, nextPeck: 1 + random() * 3, turnAt: 2 + random() * 5, phase: random() * 6, position: home.clone(), heading: yaw });
       this.mesh.setColorAt(i, this.color.setRGB(.9 + random() * .25, .9 + random() * .15, .9 + random() * .2));
     });
-    for (let i = 0; i < FLOCK_SLOTS; i++) this.mesh.setColorAt(taken.length + i, this.color.setRGB(.5, .52, .62));
+    for (let i = 0; i < FLOCK_SLOTS; i++) this.mesh.setColorAt(taken.length + i, this.color.setRGB(1.03, 1.08, 1.12));
     this.mesh.instanceColor!.needsUpdate = true;
     this.hideAll();
   }
@@ -132,14 +165,23 @@ export class Birds {
   summonFlock(camera: THREE.OrthographicCamera): void { this.spawnFlock(camera); }
 
   private spawnFlock(camera: THREE.OrthographicCamera): void {
-    const direction = camera.getWorldDirection(new THREE.Vector3()), height = 1.7 + this.random() * .9, ny = .15 + this.random() * .5;
+    const direction = camera.getWorldDirection(new THREE.Vector3()), height = 1.7 + this.random() * .9, ny = .72 + this.random() * .08;
     const ends = [-1.35, 1.35].map(nx => {
       const p = new THREE.Vector3(nx, ny, 0).unproject(camera);
       return p.addScaledVector(direction, (height - p.y) / direction.y);
     });
     const [a, b] = this.random() < .5 ? ends as [THREE.Vector3, THREE.Vector3] : [ends[1]!, ends[0]!];
     const count = 3 + Math.floor(this.random() * 3);
-    this.flock = { start: a, end: b, time: 0, duration: a.distanceTo(b) / 3.1, offsets: Array.from({ length: count }, (_, i) => new THREE.Vector3((this.random() - .5) * .5 - i * .2, (this.random() - .5) * .3, (this.random() - .5) * .6 + (i % 2 ? .25 : -.25))) };
+    // A loose chevron at the top of the frame instead of an overlapping cluster
+    // at face height. It leaves room for a close two-shot.
+    const forward = b.clone().sub(a).normalize();
+    const offsets = Array.from({ length: count }, (_, i) => {
+      const rank = Math.ceil(i / 2);
+      const p = forward.clone().multiplyScalar(-rank * .39 + (i % 2) * .09);
+      p.y = rank * (i % 2 ? .135 : -.135);
+      return p;
+    });
+    this.flock = { start: a, end: b, time: 0, duration: a.distanceTo(b) / 2.7, offsets };
   }
 
   private onScreen(point: THREE.Vector3, camera: THREE.OrthographicCamera): boolean {
@@ -197,11 +239,19 @@ export class Birds {
       if (i === 0) flock.time += dt;
       const t = flock.time / flock.duration;
       d.position.lerpVectors(flock.start, flock.end, t).add(offset);
-      d.position.y += Math.sin(this.time * 2 + i) * .04;
+      d.position.y += Math.sin(this.time * 2 + i) * .036;
+      // Lift the whole formation together on a zoom or a pan. A soft floor in
+      // view space preserves the V and leaves room for both faces.
+      const centre = this.tmp.copy(d.position).sub(offset).project(camera);
+      if (centre.y < .82 && centre.y > -1.2) {
+        const low = .76 - centre.y;
+        centre.y += .5 * (low + Math.sqrt(low * low + .0025));
+        d.position.copy(centre.unproject(camera)).add(offset);
+      }
       const dx = flock.end.x - flock.start.x, dz = flock.end.z - flock.start.z;
-      d.rotation.set(0, Math.atan2(dx, dz), Math.sin(this.time * 3 + i) * .12); d.scale.setScalar(BIRD_SCALE * 1.1);
+      d.rotation.set(0, Math.atan2(dx, dz), Math.sin(this.time * 3 + i) * .12); d.scale.setScalar(.94);
       d.updateMatrix(); this.mesh.setMatrixAt(base + i, d.matrix);
-      flap.setXY(base + i, this.time * (17 + i) + i, 1);
+      flap.setXY(base + i, this.time * (14 + i * .58) + i, 1);
     }
     if (flock && flock.time > flock.duration) this.flock = undefined;
   }
