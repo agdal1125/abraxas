@@ -1,6 +1,8 @@
-// Two modes.
+// Three modes.
 // Default: first load, transfer and a 10 s touch-walk FPS of the production build in software rendering (SwiftShader).
 //   npm --prefix client run build; in client/ `npx vite preview --host 127.0.0.1 --port 4173`; node client/scripts/perf-mobile.mjs 4173
+// --walk: continuous dev-only movement between the four guardians. The quality governor remains enabled.
+//   node client/scripts/perf-mobile.mjs 5194 --walk [--warmup 300] [--seconds 60] [--runs 3] [--throttle 1] [--out walk.json]
 // --zones: frame time, draw calls and triangles at fixed village spots through the development server's __abraxas hook.
 //   in client/ `npm run dev -- --port 5297 --strictPort`; node client/scripts/perf-mobile.mjs 5297 --zones [options]
 //   --runs N (3)        fresh browser per run; the summary gives the median and the range across runs
@@ -245,4 +247,110 @@ async function zones() {
   console.log(`\nprograms ${f.programs}, geometries ${f.geometries}, textures ${f.textures} (run 1, ${ZONES[0]})`);
 }
 
-if (flag('--zones')) await zones(); else await firstLoad();
+// This function is serialized into an isolated development page. It never starts a play or sends an answer.
+async function walkVillage(warmup, seconds, runs) {
+  const { game, village: v } = window.__abraxas;
+  game.local = true;
+  game.token++;
+  game.overlay.replaceChildren();
+  game.overlay.className = 'overlay';
+  game.state.segment = 'hub';
+  v.setStoryScene('hub');
+  v.teleport(1.46, 2.35);
+  v.demi.reset({ x: 1.08, z: 2.5 });
+  game.showWorld(['A', 'B', 'C', 'D']);
+
+  const route = ['A', 'C', 'A', 'B', 'D', 'B', 'A', 'C', 'D'];
+  const renderer = v.renderer, gl = renderer.getContext(), ext = gl.getExtension('WEBGL_debug_renderer_info');
+  const gpu = ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : 'unknown';
+  const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+  const round = n => +n.toFixed(2);
+  let index = 0, pause = 0, target, blocked = false;
+  const arrivals = [], commands = [], windows = [];
+  v.onPathBlocked = () => { blocked = true; };
+  v.onInteract = id => {
+    if (id !== target) { blocked = true; return; }
+    arrivals.push(id);
+    pause = performance.now() + 1130;
+    v.setVoice(id);
+    v.setEnabled(false);
+    game.exploring = false;
+    game.updateHud();
+  };
+
+  // Keep walking across window boundaries. A new load between runs would hide changes after warm-up.
+  for (let run = warmup ? 0 : 1; run <= runs; run++) {
+    const span = (run ? seconds : warmup) * 1000, gaps = [], calls = [], triangles = [];
+    const first = await frame(), start = arrivals.length, firstCommand = commands.length;
+    const foot = v.player.position;
+    let last = first, distance = 0, x = foot.x, z = foot.z;
+    while (last - first < span) {
+      const now = await frame();
+      if (blocked) throw new Error('Could not reach ' + target);
+      if (now > last) gaps.push(now - last);
+      last = now;
+      calls.push(renderer.info.render.calls);
+      triangles.push(renderer.info.render.triangles);
+      distance += Math.hypot(foot.x - x, foot.z - z);
+      x = foot.x;
+      z = foot.z;
+      if (!v.auto && now > pause) {
+        game.exploring = true;
+        game.updateHud();
+        v.setEnabled(true);
+        target = route[index++ % route.length];
+        const before = performance.now();
+        v.interactTarget(target);
+        commands.push({ target, ms: round(performance.now() - before) });
+      }
+    }
+    if (blocked || !distance) throw new Error('Walk stopped at ' + target);
+    const p95 = list => list.sort((a, b) => a - b)[Math.floor(list.length * .95)];
+    const frameP95 = p95(gaps);
+    windows.push({
+      run, seconds: round((last - first) / 1000), frames: gaps.length, fps: round(1000 * gaps.length / (last - first)),
+      p50: round(gaps[Math.floor(gaps.length / 2)]), p95: round(frameP95), max: round(gaps.at(-1)),
+      over50: gaps.filter(n => n > 50).length, calls95: p95(calls), triangles95: p95(triangles),
+      step: v.qualityStep, buffer: [renderer.domElement.width, renderer.domElement.height],
+      programs: renderer.info.programs.length, ...renderer.info.memory,
+      distance: round(distance), stops: arrivals.slice(start), commands: commands.slice(firstCommand),
+    });
+  }
+  if (!arrivals.length) throw new Error('No arrivals. Use a longer window.');
+  return { gpu, userAgent: navigator.userAgent, windows };
+}
+
+async function walk() {
+  const runs = Number(option('--runs', 3)), throttle = Number(option('--throttle', 1));
+  const seconds = Number(option('--seconds', 60)), warmup = Number(option('--warmup', 300));
+  const gl = option('--gpu', 'hardware'), out = option('--out', '');
+  assert(Number.isSafeInteger(runs) && runs > 0 && Number.isFinite(throttle) && throttle >= 1, 'Invalid runs or throttle');
+  assert(Number.isFinite(warmup) && warmup >= 0 && Number.isFinite(seconds) && seconds > 0, 'Invalid timing');
+  const { call, evaluate, close } = await openBrowser(gl);
+  try {
+    await call('Page.enable');
+    await call('Emulation.setDeviceMetricsOverride', { width: 844, height: 390, deviceScaleFactor: 2, mobile: true });
+    await call('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await call('Page.navigate', { url: `http://127.0.0.1:${port}/` });
+    let ready = false;
+    for (let i = 0; !ready && i < 480; i++) {
+      await delay(250);
+      ready = await evaluate('Boolean(window.__abraxas?.village?.ready)').catch(() => false);
+    }
+    assert(ready, 'Village not ready. Use the local development server.');
+    await call('Emulation.setCPUThrottlingRate', { rate: throttle });
+    console.error(`Warm-up ${warmup}s, then ${runs} × ${seconds}s at ${throttle}x CPU slowdown`);
+    const result = await evaluate(`(${walkVillage})(${warmup}, ${seconds}, ${runs})`);
+    if (out) await writeFile(resolve(out), JSON.stringify({ throttle, gl, ...result }, null, 2) + '\n');
+    console.log(result.gpu);
+    console.table(result.windows.map(({ run, fps, p95, max, over50, distance, stops, commands, step }) => ({
+      run: run || 'warm-up', fps, p95, max, over50, distance, stops: stops.join(''),
+      commandMax: Math.max(0, ...commands.map(row => row.ms)), step,
+    })));
+  } finally { await close(); }
+}
+
+assert(!flag('--walk') || !flag('--zones'), 'Choose --walk or --zones');
+if (flag('--walk')) await walk();
+else if (flag('--zones')) await zones();
+else await firstLoad();
