@@ -89,7 +89,6 @@ Tors: Done. The bell hangs in the court.
 -> END
 
 === or_completed ===
-Tors: Listen for the bell.
 Tors lifts a small dented bell from a corner of the shelf.
 Tors: The first bell I ever cast. It rings a half step flat.
 Tors gives it a light shake. The off note hangs in the air.
