@@ -46,8 +46,7 @@ export class Nature {
   private readonly reduced = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
   constructor(private readonly scene: THREE.Scene, private readonly map: NatureMap) {
-    const shore = map.lake, center = map.zones.lake;
-    if (shore && center) this.lake = new LakeWater(scene, shore, center);
+    if (map.lake) this.lake = new LakeWater(scene, map.lake, map.props.filter(p => p.asset.startsWith("water-")));
     // Hall doors get worn landings and stray dead ends thin out; only the painted ground and grass placement read this.
     if (map.paths?.length && map.outer?.length) this.pathField = new PathField(map.paths, map.outer, undefined, { props: map.props, spots: map.actors, decks: map.bridges });
     // The meadow is held level at halls, furniture, errand props, characters, and zones; mounds roll everywhere else.

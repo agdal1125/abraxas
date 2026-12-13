@@ -4,6 +4,7 @@ import { seeded } from "./nature-grass";
 
 const WATER_Y = -.072; // the baked lake surface is at -0.08; this film sits a hair above it
 const MAX_RINGS = 8;
+const MOON = { x: -5.28, z: 10.11 };
 /** The shore field stores distance in from the shore up to this many units, at SHORE_TEXEL units per texel. */
 const SHORE_RANGE = 1.2, SHORE_TEXEL = .08;
 
@@ -33,29 +34,46 @@ void main() {
   vec2 p = vXZ;
   float inland = texture2D(uShore, (p - uShoreOrigin) / uShoreSize).r * ${SHORE_RANGE.toFixed(2)};
   float shallow = 1. - smoothstep(.04, .6, inland);
-  float lap = smoothstep(.035, .0, abs(inland - .07 - .025 * sin(uTime * .8 + p.x * 1.3 + p.y * .9)));
+  float lap = 1. - smoothstep(.0, .035, abs(inland - .07 - .025 * sin(uTime * .8 + p.x * 1.3 + p.y * .9)));
   float deep = smoothstep(.5, 1.2, inland);
   float swell = (sin(p.x * 2.3 + p.y * 1.7 + uTime * .7) + sin(p.x * -1.9 + p.y * 3.1 - uTime * .9) + sin((p.x + p.y) * 4.1 + uTime * 1.3)) / 3.;
-  float lines = sin(p.y * 11. + sin(p.x * 1.7 + uTime * .5) * 1.5 + uTime * .9) * (.5 + .5 * sin(p.x * 2.3 + sin(p.y * 1.3) * 2. + uTime * .35));
-  float line = smoothstep(.78, .95, lines);
-  vec2 grid = p * 13.;
+  // Reflect a crescent and its companion over the deeper water. Align
+  // the ripples with the horizon of the 35 degree isometric camera.
+  vec2 q = p - vec2(${MOON.x}, ${MOON.z});
+  vec2 sky = vec2(q.x - q.y, (q.x + q.y) * .57357644) * .70710678;
+  float row = sky.y * 96. + 2.5 * swell;
+  float wave = sin(row + uTime * 1.6) + .6 * sin(row * 1.83 - uTime);
+  float lines = wave * (.62 + .38 * sin(sky.x * 8.4 + sky.y * 34. + 7. * swell));
+  float line = smoothstep(1.08, 1.56, lines);
+  vec2 grid = sky * vec2(12., 8.);
   vec2 id = floor(grid);
   float h = hash(id);
   float twinkle = step(.93, h) * pow(sin(uTime * (.7 + h * 1.5) + h * 60.) * .5 + .5, 2.);
   vec2 cell = abs(fract(grid) - .5);
-  float glint = smoothstep(.3, .03, cell.x + cell.y) * twinkle;
+  float glint = (1. - smoothstep(.02, .26, cell.x + cell.y + 10. * cell.x * cell.y)) * twinkle;
   float veil = smoothstep(.35, 1., sin(p.x * .7 + p.y * .45 + uTime * .08) * sin(p.y * .9 - p.x * .3 + 1.7));
   float ring = 0.;
   for (int i = 0; i < ${MAX_RINGS}; i++) {
     vec3 r = uRings[i];
     float age = fract(uTime * .24 + r.z);
     float d = length(p - r.xy);
-    ring += smoothstep(.04, .0, abs(d - age * .6)) * (1. - age) * (1. - age);
+    ring += (1. - smoothstep(.0, .021, abs(d - .11 - age * .56))) * (1. - age) * (1. - age);
   }
-  float lightA = clamp(line * .3 + glint * 1.1 + ring * .7 + max(swell, 0.) * .08 + veil * .1 + shallow * .16 + lap * .42, 0., .95);
+  float lightA = clamp(line * .29 + glint * 1.08 + ring * .43 + max(swell, 0.) * .08 + veil * .1 + shallow * .16 + lap * .42, 0., .95);
   float darkA = max(-swell, 0.) * .34 + deep * .12;
-  float a = lightA + darkA;
-  gl_FragColor = vec4((uLight * lightA + uDark * darkA) / max(a, 1e-3), min(a, .95));
+  sky.x += .012 * wave + .031 * swell;
+  sky.y += .006 * sin(sky.x * 33. + row + uTime) + .01 * swell;
+  float radius = length(sky);
+  float crescent = (1. - smoothstep(.248, .265, radius)) *
+    smoothstep(.213, .23, length(sky - vec2(.103, -.066)));
+  vec2 star = abs(sky - vec2(.092, -.035));
+  float shine = 1. - smoothstep(.065, .079, star.x * 1.35 + star.y + 74. * star.x * star.y);
+  float glow = 1. - smoothstep(.16, .68, radius);
+  float reflection = (crescent + shine) * (.8 + .12 * wave);
+  float haze = glow * glow * (.17 + .07 * wave) + .48 * (1. - smoothstep(0., .14, length(star)));
+  vec3 light = uLight * lightA + vec3(.38, .65, 1.) * haze + vec3(1., .88, .55) * reflection;
+  float a = lightA + darkA + reflection + haze;
+  gl_FragColor = vec4((light + uDark * darkA) / max(a, 1e-3), min(a, .98));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -78,17 +96,22 @@ function shoreField(shore: Vec2[]): { texture: THREE.DataTexture; origin: THREE.
 }
 
 function padGeometry(): THREE.BufferGeometry {
-  // A flat 7-sided lily pad with a notch cut out: teal wedges in two shades around a lavender heart.
-  const positions: number[] = [], colors: number[] = [], normals: number[] = [];
-  const sides = 7, HEART = [.5, .44, .8], WEDGE = [.16, .46, .46];
-  for (let i = 0; i < sides; i++) {
-    const a0 = (i + .45) / sides * Math.PI * 2, a1 = (i + 1.45) / sides * Math.PI * 2, shade = i % 2 ? .86 : 1.1;
-    for (const [x, z, tone, s] of [[0, 0, HEART, 1], [Math.cos(a0) * .1, Math.sin(a0) * .1, WEDGE, shade], [Math.cos(a1) * .1, Math.sin(a1) * .1, WEDGE, shade]] as const) { positions.push(x, 0, z); colors.push(tone[0]! * s, tone[1]! * s, tone[2]! * s); normals.push(0, 1, 0); }
+  // The notch faces the open edge. Wind toward +Y so the sun, not
+  // the underside of this leaf, lights the jade facets.
+  const positions: number[] = [], colors: number[] = [];
+  const sides = 10;
+  const heart = new THREE.Color("#89c5b5"), rim = new THREE.Color("#399687");
+  for (let i = 0; i < sides - 1; i++) {
+    const a = i * Math.PI * 2 / sides, b = (i + 1) * Math.PI * 2 / sides;
+    const shade = i % 2 ? .85 : 1.1;
+    positions.push(0, 0, 0, Math.cos(b) * .115, .004, Math.sin(b) * .1, Math.cos(a) * .115, .004, Math.sin(a) * .1);
+    colors.push(heart.r, heart.g, heart.b);
+    for (let j = 0; j < 2; j++) colors.push(rim.r * shade, rim.g * shade, rim.b * shade);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.computeVertexNormals();
   return geometry;
 }
 
@@ -102,10 +125,9 @@ export class LakeWater {
   private readonly pads: Pad[] = [];
   private readonly padMesh: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
-  private readonly ringSources: Vec2[] = [];
   private time = 0;
 
-  constructor(scene: THREE.Scene, shore: Vec2[], center: Vec2) {
+  constructor(scene: THREE.Scene, private readonly shore: Vec2[], plants: Vec2[]) {
     const shape = new THREE.Shape(shore.map(point => new THREE.Vector2(point.x, -point.z)));
     const field = shoreField(shore);
     const film = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.ShaderMaterial({
@@ -114,35 +136,44 @@ export class LakeWater {
     }));
     film.rotation.x = -Math.PI / 2; film.position.y = WATER_Y; film.renderOrder = 1; film.name = "lake-film";
     scene.add(film);
-    // Loose pads and leaves scattered on the open water, away from the shore.
-    const random = seeded(31), inside = (x: number, z: number) => pointInside(shore, x, z) && distanceToEdge(shore, x, z) > .55;
-    for (let tries = 0; tries < 400 && this.pads.length < 9; tries++) {
-      const x = center.x + (random() - .5) * 8.4, z = center.z + (random() - .5) * 5.8;
-      if (inside(x, z)) this.pads.push({ x, z, yaw: random() * 6.28, size: .55 + random() * .6, phase: random() * 6.28 });
+    // Sample the actual water. The lake waypoint lies on the path by
+    // the bridge, far from the southern half of the lake.
+    const random = seeded(31);
+    for (let tries = 0; tries < 400 && this.pads.length < 15; tries++) {
+      const x = field.origin.x + random() * field.size.x, z = field.origin.y + random() * field.size.y;
+      if (!pointInside(shore, x, z) || distanceToEdge(shore, x, z) < .42) continue;
+      if (Math.hypot(x - MOON.x, z - MOON.z) < .82) continue;
+      const near = (p: Vec2) => Math.hypot(p.x - x, p.z - z) < .54;
+      if (this.pads.some(near) || plants.some(near)) continue;
+      this.pads.push({ x, z, yaw: random() * 6.28, size: .65 + random() * .55, phase: random() * 6.28 });
     }
-    this.padMesh = new THREE.InstancedMesh(padGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), Math.max(1, this.pads.length));
+    this.padMesh = new THREE.InstancedMesh(padGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), this.pads.length);
     this.padMesh.name = "lake-pads";
-    this.padMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(center.x, WATER_Y, center.z), 6); scene.add(this.padMesh);
+    const mid = field.origin.clone().addScaledVector(field.size, .5);
+    this.padMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(mid.x, WATER_Y, mid.y), field.size.length() * .5);
+    scene.add(this.padMesh);
   }
 
   /** Lily and reed props placed from the map: they bob in place and each one sheds ripple rings. */
   adopt(object: THREE.Object3D, asset: "water-flower" | "water-reed"): void {
+    // The same reeds also grow on the bank. Keep their roots in the soil.
+    if (!pointInside(this.shore, object.position.x, object.position.z)) return;
     const lily = asset === "water-flower";
-    this.floaters.push({ object, x: object.position.x, y: object.position.y, z: object.position.z, yaw: object.rotation.y, phase: object.position.x * 1.7 + object.position.z * 2.3, reach: lily ? .05 : 0 });
-    if (this.ringSources.length < MAX_RINGS) this.ringSources.push({ x: object.position.x, z: object.position.z });
-    this.ringSources.forEach((source, i) => this.uniforms.uRings.value[i]!.set(source.x, source.z, i * .37 + (i % 3) * .11));
+    this.floaters.push({ object, x: object.position.x, y: WATER_Y, z: object.position.z, yaw: object.rotation.y, phase: object.position.x * 1.7 + object.position.z * 2.3, reach: lily ? .05 : 0 });
   }
 
   update(dt: number, animate: boolean): void {
     if (animate) this.time += dt;
     const t = this.time;
     this.uniforms.uTime.value = t;
-    for (const f of this.floaters) {
+    for (let i = 0; i < this.floaters.length; i++) {
+      const f = this.floaters[i]!;
       f.object.position.set(f.x + Math.sin(t * .17 + f.phase) * f.reach, f.y + Math.sin(t * 1.3 + f.phase) * .006, f.z + Math.cos(t * .13 + f.phase * 1.7) * f.reach);
+      if (i < MAX_RINGS) this.uniforms.uRings.value[i]!.set(f.object.position.x, f.object.position.z, i * .37 + (i % 3) * .11);
       f.object.rotation.set(Math.sin(t * 1.1 + f.phase) * .035, f.yaw + (f.reach ? Math.sin(t * .21 + f.phase) * .16 : Math.sin(t * .6 + f.phase) * .02), Math.cos(t * .9 + f.phase) * .035);
     }
     this.pads.forEach((pad, i) => {
-      this.dummy.position.set(pad.x + Math.sin(t * .11 + pad.phase) * .28, WATER_Y + .012 + Math.sin(t * 1.2 + pad.phase) * .004, pad.z + Math.cos(t * .09 + pad.phase * 1.3) * .2);
+      this.dummy.position.set(pad.x + Math.sin(t * .11 + pad.phase) * .135, WATER_Y + .012 + Math.sin(t * 1.2 + pad.phase) * .004, pad.z + Math.cos(t * .09 + pad.phase * 1.3) * .113);
       this.dummy.rotation.set(Math.sin(t + pad.phase) * .03, pad.yaw + Math.sin(t * .17 + pad.phase) * .25, 0);
       this.dummy.scale.setScalar(pad.size); this.dummy.updateMatrix();
       this.padMesh.setMatrixAt(i, this.dummy.matrix);
