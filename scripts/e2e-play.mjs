@@ -3,7 +3,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { createServer } from "node:net";
 import { createInterface } from "node:readline";
-import { dirname, join, resolve } from "node:path";
+import { delimiter, dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { contentVersion } from "./content-version.mjs";
 
@@ -105,8 +105,13 @@ export function demoEnv(source = process.env) {
   return Object.fromEntries(Object.entries(source).filter(([key]) => !/^(GOOGLE_|GCLOUD_|GCP_|CLOUDSDK_|FIREBASE_|FIRESTORE_|VITE_|ABRAXAS_)/i.test(key)));
 }
 export function javaEnv(source = process.env) {
-  const java = source.JAVA_HOME || (process.platform === "win32" && existsSync("C:/Program Files/Eclipse Adoptium/jdk-21.0.13.9-hotspot") ? "C:/Program Files/Eclipse Adoptium/jdk-21.0.13.9-hotspot" : undefined);
-  return { ...(java ? { JAVA_HOME: java } : {}), PATH: java ? `${join(java, "bin")}${process.platform === "win32" ? ";" : ":"}${source.PATH}` : source.PATH };
+  // A plain environment object is case-sensitive even on Windows.
+  const key = source.PATH === undefined && source.Path !== undefined ? "Path" : "PATH";
+  const windows = process.platform === "win32";
+  const java = [source.JAVA_HOME, windows && "C:/Program Files/Eclipse Adoptium/jdk-21.0.13.9-hotspot"]
+    .find(home => home && existsSync(join(home, "bin", windows ? "java.exe" : "java")));
+  // An undefined environment override is omitted by spawn. Java can then resolve via PATH.
+  return { JAVA_HOME: java, [key]: java ? [join(java, "bin"), source[key]].filter(Boolean).join(delimiter) : source[key] };
 }
 async function main() {
 const { emulators, lang, output, scenario } = parseArgs(process.argv.slice(2));

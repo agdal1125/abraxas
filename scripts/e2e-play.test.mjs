@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import * as harness from "./e2e-play.mjs";
-import { demoEnv, e2eSucceeded, outputDirectory, responseClassifier, consoleClassifier, stderrClassifier, canInteract, parseArgs, choiceIndex, boardPair, finalErrors } from "./e2e-play.mjs";
+import { demoEnv, javaEnv, e2eSucceeded, outputDirectory, responseClassifier, consoleClassifier, stderrClassifier, canInteract, parseArgs, choiceIndex, boardPair, finalErrors } from "./e2e-play.mjs";
 
 test("board viewport measurements reject clipped boards, overflow, small buttons and unreachable close", () => {
   const measured = { viewport: { width: 740, height: 360 }, fontSize: 15, board: { left: 10, top: 10, right: 730, bottom: 350 }, horizontalOverflow: 0, buttonHeights: [48, 52], closeVisible: true };
@@ -55,6 +55,18 @@ test("final snapshot requires all answers and completed residents", () => {
   assert.ok(finalErrors({ ...snapshot, answers: snapshot.answers.slice(1) }).length);
   assert.ok(finalErrors({ ...snapshot, completedEpisodes: ["lumi", "moka", "echo", "echo"] }).length);
   assert.ok(finalErrors({ ...snapshot, or: { phase: "report" } }).length);
+});
+
+test("Firebase keeps the system search path when JAVA_HOME is stale", () => {
+  // demoEnv returns an ordinary object. A Windows Path no longer aliases PATH there.
+  for (const key of ["PATH", "Path"]) {
+    const source = demoEnv({ [key]: "system-search", JAVA_HOME: "missing-java-home" });
+    const child = { ...source, ...javaEnv(source) };
+    assert.notEqual(child.JAVA_HOME, source.JAVA_HOME);
+    assert.equal(Object.keys(child).filter(key => key.toLowerCase() === "path").length, 1);
+    assert.ok(child[key].endsWith("system-search"));
+    assert.ok(!child[key].includes("undefined"));
+  }
 });
 
 test("demo child environment drops inherited Firebase and credential configuration", () => {
