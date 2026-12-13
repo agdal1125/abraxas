@@ -1,3 +1,4 @@
+import { assetUrl } from "./asset-url";
 import { Village } from "./scenes/village";
 import { Game } from "./ui/game";
 import { configurePlayTransport } from "./net/plays";
@@ -7,6 +8,7 @@ import "./style.css";
 import { watchErrors } from "./net/events";
 
 const app = document.querySelector<HTMLElement>("#app")!;
+app.style.setProperty("--reflection-art", `url("${assetUrl("assets/abraxas/pool.webp")}")`);
 const loading = document.createElement("div");
 loading.className = "loading-screen"; loading.setAttribute("role", "status");
 loading.textContent = "성소를 불러오는 중이에요"; app.append(loading);

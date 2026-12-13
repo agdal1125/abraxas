@@ -52,11 +52,11 @@ export class DreamEffects {
       const mistPositions = this.mist.geometry.getAttribute("position") as THREE.BufferAttribute;
       mistPositions.setXYZ(0, lake.x - 1, .15, lake.z); mistPositions.setXYZ(1, lake.x + 1, .15, lake.z + 1); mistPositions.needsUpdate = true;
     }
-    const spots = props.filter(p => p.asset === "streetlight" || p.asset === "well");
+    const spots = props.filter(p => p.asset === "water-flower");
     if (lake) spots.push({ asset: "lake", ...lake });
     this.glow = make("glow", spots.length, GLOW_SIZE, .16, THREE.AdditiveBlending);
     const positions = this.glow.geometry.getAttribute("position") as THREE.BufferAttribute;
-    spots.forEach((spot, i) => positions.setXYZ(i, spot.x, spot.asset === "streetlight" ? 1.4 : .5, spot.z));
+    spots.forEach((spot, i) => positions.setXYZ(i, spot.x, spot.asset === "lake" ? .35 : .15, spot.z));
     positions.needsUpdate = true;
     this.whenReady = Promise.all(loading).then(() => {});
   }

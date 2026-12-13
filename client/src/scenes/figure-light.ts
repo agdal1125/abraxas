@@ -135,7 +135,8 @@ export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: 
             diffuseColor.rgb += vec3(1., .68, .23) * (1. - smoothstep(.55, 1.14, star));
             diffuseColor.rgb += vec3(1., .54, .15) * (gold * (.45 + .9 * glint * glint) + .53 * seam * pale);
           }
-          diffuseColor.rgb *= uTint * (1. + .32 * (1. - pale));
+          // Soft sky fill preserves the painted highlights even under a passing cloud.
+          diffuseColor.rgb *= mix(uTint, vec3(1.), .43) * (1.17 + .28 * (1. - pale));
           diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * .72 + uBounce * .12, foot * .7 );
           // Cool ink on pale shells, reflected light on dark fur and bronze.
           diffuseColor.rgb = mix( diffuseColor.rgb, vec3(.046, .029, .10), pale * max( .72 * darkEdge, .36 * litEdge ) );

@@ -55,7 +55,7 @@ type MoodLook = {
 const MOODS: Record<LightMood, MoodLook> = {
   waking: { sun: "#FFE2CF", sunIntensity: 3.15, sky: "#D2CBF4", ground: "#524A78", skyIntensity: .92, shade: [.87, .87, .96],
     figure: { tint: "#F2DFD2", rim: "#FFC9A8", rimStrength: .35, bounce: "#FFC9A8" } },
-  sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: .85, shade: [.84, .83, .95],
+  sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: 1.03, shade: [.84, .83, .95],
     figure: { tint: "#EAE2F2", rim: "#D9CBFF", rimStrength: .35, bounce: "#C9B8F5" } },
   festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#3A3260", skyIntensity: .80, shade: [.8, .8, .94],
     figure: { tint: "#F0D5BC", rim: "#FFD08A", rimStrength: .4, bounce: "#FFC46B" } },
@@ -85,7 +85,7 @@ export class LightRig {
     this.sun.castShadow = true;
     this.sun.shadow.camera.layers.enable(SHADOW_ONLY_LAYER);
     Object.assign(this.sun.shadow.camera, { near: .5, far: 30 });
-    this.sun.shadow.bias = -.0002; this.sun.shadow.normalBias = .025; this.sun.shadow.radius = 2.2;
+    this.sun.shadow.intensity = .85; this.sun.shadow.bias = -.0002; this.sun.shadow.normalBias = .025; this.sun.shadow.radius = 2.2;
     // Drawn over the finished opaque scene without a depth test, so drifting cloud shade tints trees and
     // walls along with the ground they stand on. It runs before sprites so markers stay bright.
     this.cloudShade.rotation.x = -Math.PI / 2; this.cloudShade.scale.setScalar(80); this.cloudShade.renderOrder = -1; this.cloudShade.frustumCulled = false;

@@ -6,7 +6,7 @@ vi.mock("./ui/game", () => ({ Game: class { constructor() { state.games++; } } }
 
 class Element extends EventTarget {
   className = ""; textContent = ""; hidden = false; inert = false;
-  style = {}; children: Element[] = [];
+  style = { setProperty: vi.fn() }; children: Element[] = [];
   classList = { add: vi.fn() };
   append(...children: Element[]) { this.children.push(...children); }
   remove() { this.removed = true; }
@@ -37,6 +37,7 @@ it("waits for village readiness before opening the game and sends the current vi
   resolve(); await ready; await Promise.resolve();
   expect(state.games).toBe(1);
   expect(app.inert).toBe(true);
+  expect(app.style.setProperty).toHaveBeenCalledWith("--reflection-art", expect.stringContaining("assets/abraxas/pool.webp?v="));
   expect(events).toContainEqual({ portrait: true, width: 390, height: 844 });
 });
 

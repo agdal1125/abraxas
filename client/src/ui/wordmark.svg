@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 628 136">
+  <title>Abraxas</title>
+  <defs>
+    <linearGradient id="g" x1="0" x2="0" y1="0" y2="1">
+      <stop stop-color="#ffdf99"/><stop offset=".3" stop-color="#fffced"/>
+      <stop offset=".64" stop-color="#fff4d3"/><stop offset="1" stop-color="#e3ad68"/>
+    </linearGradient>
+    <path id="a" fill-rule="evenodd" d="M2 116V114Q9 113 13 104L48 18L83 104Q87 113 94 114V116H62V114Q72 113 68 104L60.4 84H26L18 105Q15 113 25 114V116ZM27.8 79H58.5L43.4 40Z"/>
+    <path id="star" d="M0 -14Q1 -2 9 0Q1 2 0 14Q-1 2 -9 0Q-1 -2 0 -14"/>
+  </defs>
+  <g fill="url(#g)">
+    <use href="#a"/>
+    <path fill-rule="evenodd" d="M109 116V114Q118 114 118 105V38Q118 29 109 29V27H144C182 27 181 60 158 67C191 71 188 116 146 116ZM130 65H141C166 65 167 31 142 31H130ZM130 69V105Q130 112 144 112C175 112 173 69 141 69Z"/>
+    <path fill-rule="evenodd" d="M198 116V114Q207 114 207 105V38Q207 29 198 29V27H233C271 27 268 70 242 75C256 92 267 114 281 118V120C249 119 250 101 228 77H219V105Q219 114 229 114V116ZM219 73H228C256 73 255 31 231 31H219Z"/>
+    <use href="#a" x="268" transform="translate(0 -6)"/>
+    <path d="M374 27H407V29Q397 30 403 39L421 65L439 38Q445 29 433 29V27H460V29Q453 29 446 38L424 69L448 104Q454 114 462 114V116H426V114Q438 114 431 104L412 76L393 104Q386 114 399 114V116H372V114Q379 114 386 104L409 72L386 38Q380 29 374 29Z"/>
+    <use href="#a" x="464"/>
+    <path d="M615 29L617 48H615C609 22 578 26 578 43C578 61 624 65 624 92C624 116 597 124 573 113L571 91H573C578 122 613 118 613 98C613 78 568 75 568 48C568 28 590 20 615 29Z"/>
+  </g>
+  <g fill="#ffe495">
+    <use href="#star" transform="translate(315 102) scale(1.4)"/><use href="#star" transform="translate(416 34) scale(.45)"/>
+    <circle cx="315" cy="130" r="2.7"/>
+  </g>
+</svg>

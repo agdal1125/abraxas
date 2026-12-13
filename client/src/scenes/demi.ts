@@ -34,7 +34,13 @@ function buildPetSpark(): THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMateria
   return spark;
 }
 
-// Demi is the small white Maltese-Shih Tzu puppy of the opening film, drawn from its painted card (characters-v2/demi).
+// A quiet rising ring at the name reveal, independent of the petting gesture.
+function nameRing() {
+  const mesh = new THREE.Mesh(new THREE.RingGeometry(.294, .31, 48),
+    new THREE.MeshBasicMaterial({ color: "#ffefaa", transparent: true, opacity: .8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  mesh.rotation.x = -Math.PI / 2; mesh.visible = false;
+  return mesh;
+}
 export class Demi {
   readonly object = new THREE.Group();
   /** Resolves once the painting is loaded (immediately where there is no browser, as in unit tests). */
@@ -47,6 +53,12 @@ export class Demi {
   private held = false;
   private gesture: DemiGesture | null = null;
   private spark = buildPetSpark();
+  private halo = nameRing();
+  private rising = 0;
+  get named(): boolean { return this.halo.visible; }
+  revealName(visible: boolean): void {
+    this.halo.visible = visible; this.rising = 0;
+  }
   private sparkAge = SPARK_LIFE;
   private seen: Vec2 = { x: 0, z: 0 };
   private following = false;
@@ -57,7 +69,7 @@ export class Demi {
   private pace = 0;
 
   constructor(position: Vec2) {
-    this.object.add(this.figure.object, this.spark);
+    this.object.add(this.figure.object, this.spark, this.halo);
     this.last = { ...position }; this.reset(position); this.object.visible = false;
     this.ready = typeof document === "undefined" ? Promise.resolve()
       : loadSpriteTexture("demi").then(texture => { this.figure.texture = texture; }, error => { console.warn("Demi sprite failed to load", error); });
@@ -100,6 +112,14 @@ export class Demi {
   update(position: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean, speaking = false): void {
     this.time += dt;
     this.updateSpark(dt);
+    if (this.named) {
+      this.rising += dt;
+      const still = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      const amount = still ? 1 : THREE.MathUtils.smoothstep(this.rising, 0, 1.14);
+      this.halo.position.y = .05 + amount * .42;
+      this.halo.scale.setScalar(1.08 - amount * .42);
+      this.halo.material.opacity = .82 + (still ? 0 : .14 * Math.cos(3 * this.rising));
+    }
     this.step(position, dt, clear);
     // Walks whenever it moved since the last frame, whoever moved it (following here, or the village leading it).
     const at = this.object.position, distance = Math.hypot(at.x - this.seen.x, at.z - this.seen.z);

@@ -3,10 +3,10 @@ import * as THREE from "three";
 /** How many characters and tappable props can look through foliage at once: the player, Demi, and the nearest others. */
 export const REVEAL_SLOTS = 12;
 // Height of a character's middle above its feet, and the half-size of the see-through window around it (world units;
-// the camera is orthographic, so view units are world units). A character card is about .65 tall.
-const MIDDLE = .33;
+// the camera is orthographic, so view units are world units). The tallest antlers are a little over one unit.
+const MIDDLE = .41;
 const HALF_WIDTH = .5;
-const HALF_HEIGHT = .62;
+const HALF_HEIGHT = .71;
 // At most this share of the foliage fragments in front of a character is dropped, so a crown still reads as a crown.
 const OPACITY_CUT = .72;
 

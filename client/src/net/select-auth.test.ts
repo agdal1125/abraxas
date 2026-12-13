@@ -75,7 +75,7 @@ test("startup defers authentication and preserves retry and App Check", async ()
   });
   Object.assign(firebase, { authStateReady: async () => {} });
   configure.mockReset();
-  const element = () => ({ style: {}, classList: { add() {} }, append() {}, setAttribute() {}, remove() {} });
+  const element = () => ({ style: { setProperty: vi.fn() }, classList: { add() {} }, append() {}, setAttribute() {}, remove() {} });
   vi.stubGlobal("document", { querySelector: element, createElement: element, body: element(), documentElement: {}, addEventListener() {} });
   vi.stubGlobal("window", { innerWidth: 844, innerHeight: 390, addEventListener() {}, dispatchEvent() {}, matchMedia: () => ({ matches: true }) });
   await import("../main");

@@ -254,7 +254,36 @@ export class Game {
     const button = (label: string, action: () => void, itemId?: string) => { const element = document.createElement("button"); element.textContent = label; if (itemId) element.dataset.itemId = itemId; else element.dataset.action = label === this.ui.next ? "next" : "select"; element.addEventListener("click", () => run(action)); return element; };
     if (kind === "title") {
       const [name, subtitle] = text.split("\n\n"); const heading = document.createElement("h1"); heading.textContent = name ?? ""; const p = document.createElement("p"); p.textContent = subtitle ?? ""; panel.append(heading, p);
-      const controls = document.createElement("div"); controls.className = "title-controls"; for (const [label, action] of [...buttons].reverse()) { const element = button(label, action); if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); } else controls.append(element); } const size = document.createElement("button"); size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-label", this.state.lang === "ko" ? "글자 크기 변경" : "Change text size"); size.setAttribute("aria-pressed", String(this.largeText)); size.addEventListener("click", () => { this.largeText = !this.largeText; document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ } size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-pressed", String(this.largeText)); }); controls.append(size); const guide = installGuideFor(currentDisplayEnv()); if (guide) { const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button; open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close })); controls.append(open); } this.overlay.append(panel, controls); return;
+      const controls = document.createElement("div"); controls.className = "title-controls";
+      const options = document.createElement("div"); options.className = "title-options";
+      for (const [label, action] of buttons) {
+        const locale = label === this.ui.title.language, local = label === this.ui.localExperience;
+        const element = button(local ? this.ui.title.local : label, action);
+        if (label === this.ui.title.start) element.classList.add("is-primary");
+        if (local) element.title = label;
+        if (locale) options.append(element); else controls.append(element);
+      }
+      const size = document.createElement("button"), ko = this.state.lang === "ko";
+      const labelSize = () => {
+        size.textContent = (ko ? "가" : "A") + (this.largeText ? "+" : "");
+        size.setAttribute("aria-pressed", String(this.largeText));
+      };
+      size.setAttribute("aria-label", ko ? "글자 크기 변경" : "Change text size");
+      size.addEventListener("click", () => {
+        this.largeText = !this.largeText;
+        document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px");
+        try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* The setting lasts for the session. */ }
+        labelSize();
+      });
+      labelSize(); options.append(size);
+      const guide = installGuideFor(currentDisplayEnv());
+      if (guide) {
+        const copy = this.ui.installGuide, open = document.createElement("button");
+        open.textContent = copy.button;
+        open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close }));
+        options.append(open);
+      }
+      this.overlay.append(panel, controls, options); return;
     }
     if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(([label, action, itemId]) => button(label, action, itemId)))); return; }
     const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
@@ -405,7 +434,7 @@ export class Game {
             if (story.canContinue && (knot === "postman_name" || (beat === 2 && (knot === "postman_intro" || knot === "postman_named")))) {
               line += " " + (story.Continue() ?? "").trim().replace(/^[^:]+:\s*/, "");
             }
-            if (knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
+            if (knot === "demi_reveal" && beat === 2) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
             this.panel(line, [[this.ui.next, next]]); return;
           }
           this.reloadDialogue = null; resolve(arrival);
@@ -738,7 +767,11 @@ export class Game {
   }
   private async ending(): Promise<void> {
     this.village.setStoryScene("confession"); this.village.setDemiMode("sit");
-    if (!this.demiRevealed) await this.narrative("confession", "demi_reveal");
+    if (!this.demiRevealed) {
+      this.village.revealDemi?.(true);
+      try { await this.narrative("confession", "demi_reveal"); }
+      finally { this.village.revealDemi?.(false); }
+    }
     let confession = this.snapshot?.confession ?? this.state.confession;
     if (!confession) {
       await this.lastWalk();
@@ -795,7 +828,7 @@ export class Game {
     const buttons: [string, () => void, string?][] = [];
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
     if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, momentLines), "result-moments"]);
-    else buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
+    if (card === 2) buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
     if (card === 0) {
       const experiment = this.ui.result.experiment;
       const idea = experiment.ideas[result.type as keyof typeof experiment.ideas];
