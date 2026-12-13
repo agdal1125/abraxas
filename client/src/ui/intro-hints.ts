@@ -1,11 +1,12 @@
 const MOVE_HINT_SEEN = "abraxas-move-hint-seen";
 
-/** Picks the movement hint key by input type: touch drags the stick, keyboards use arrows/WASD. */
+/** Picks the movement hint key by input type: touch taps the path, keyboards use arrows/WASD. */
 export function moveHintKey(): "moveTouch" | "moveKeys" {
-  try { return window.matchMedia("(pointer: coarse)").matches ? "moveTouch" : "moveKeys"; } catch { return "moveKeys"; }
+  try { return window.navigator?.maxTouchPoints > 0 || window.matchMedia("(pointer: coarse)").matches ? "moveTouch" : "moveKeys"; } catch { return "moveKeys"; }
 }
 
 export function showIntent(parent: HTMLElement, copy: { text: string; prompt: string }): Promise<void> {
+  if (typeof Image !== "undefined") new Image().src = `${import.meta.env.BASE_URL}cinematics/prelude-v5.png`;
   return new Promise(resolve => {
     const card = document.createElement("button"), text = document.createElement("p"), prompt = document.createElement("small");
     card.type = "button"; card.className = "intent-card"; card.dataset.action = "next";

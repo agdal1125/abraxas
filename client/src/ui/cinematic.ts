@@ -7,8 +7,9 @@ export function playPrelude(
 ): Promise<void> {
   return new Promise(resolve => {
     const overlay = document.createElement("div");
-    overlay.className = "cinematic";
+    overlay.className = "cinematic waiting";
     const video = document.createElement("video");
+    video.poster = `${import.meta.env.BASE_URL}cinematics/prelude-v5.png`;
     video.muted = true;
     video.playsInline = true;
     video.preload = "none";
@@ -18,6 +19,7 @@ export function playPrelude(
     const skip = document.createElement("button");
     playback.type = sound.type = skip.type = "button";
     playback.textContent = copy.play;
+    sound.hidden = true;
     sound.textContent = copy.unmute;
     skip.textContent = copy.skip;
     overlay.append(video, message, playback, sound, skip);
@@ -45,6 +47,7 @@ export function playPrelude(
     const showFallback = () => {
       if (finished || fallback) return;
       fallback = true;
+      overlay.className = "cinematic fallback";
       clearTimeout(timer);
       video.pause();
       video.removeAttribute("src");
@@ -53,12 +56,26 @@ export function playPrelude(
       message.textContent = copy.fallback;
       playback.textContent = lang === "ko" ? "계속" : "Continue";
     };
-    const onPlaying = () => { clearTimeout(timer); playback.textContent = copy.pause; };
-    const onPause = () => { playback.textContent = copy.play; };
-    const start = () => { void video.play().catch(() => { if (!finished && !fallback) playback.textContent = copy.play; }); };
+    const onPlaying = () => {
+      if (fallback || finished) return;
+      clearTimeout(timer);
+      overlay.className = "cinematic";
+      sound.hidden = false;
+      playback.textContent = copy.pause;
+    };
+    const onPause = () => { if (!fallback) playback.textContent = copy.play; };
+    const start = () => {
+      clearTimeout(timer);
+      timer = setTimeout(showFallback, 10_000);
+      void video.play().catch(error => {
+        if (finished || fallback) return;
+        if (error?.name === "NotAllowedError") clearTimeout(timer);
+        playback.textContent = copy.play;
+      });
+    };
     const togglePlayback = () => {
       if (fallback) finish();
-      else if (video.paused) start();
+      else if (sound.hidden || video.paused) start();
       else video.pause();
     };
     const toggleSound = () => {
@@ -76,7 +93,6 @@ export function playPrelude(
     if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
       showFallback();
     } else {
-      timer = setTimeout(showFallback, 10_000);
       video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v5.mp4`;
       start();
     }

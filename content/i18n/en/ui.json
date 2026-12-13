@@ -10,7 +10,7 @@
     "prompt": "Tap the screen to continue"
   },
   "howTo": {
-    "moveTouch": "Drag in the lower left to walk",
+    "moveTouch": "Tap the ground to walk",
     "moveKeys": "Use the arrow keys or WASD to walk",
     "examine": "Tap spirits and things to look closer",
     "dog": "Tap the little white puppy beside you to call them close",

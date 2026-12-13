@@ -6,6 +6,8 @@
 
 ## 완료된 핵심 단계
 
+- [x] 성소 연출 개편 (2026-12-13, `feature/sanctuary-motion` → `main`) · 주인공 뒷모습·보행, 데미와 신수 동작, 도입부 세 구간 이동, 구역별 길과 광장 점등, 터치 이동 및 HUD 개선. [검증 기록](../devlog/2026-12-13.md). 실기기 검수와 배포 전.
+
 - [x] 기반·성향·서버 권위(M0, T001~T027): Three.js 정사영 쿼터뷰 3D + TypeScript / Go API(Cloud Run) / Firebase Anonymous Auth·App Check·Firestore, 38+4 측정 문항과 TS·Go 골든 일치, 4인 심부름·미니게임 4종, 자체 이벤트 수집(`POST /v1/events`), 공유 카드(1080×1350), 합성 발걸음·바람 환경음, 프레임 자동 품질 조절(`QualityGovernor`).
 - [x] 우주·원형 전면 개편 R0~R5 (`overhaul/cosmic-sanctum` → `main`, 2026-12-01~02):
   - 정본·정책: [우주 개편 정본](../design/cosmic-overhaul-canon.md), 디자인·게임 디자인·몰입 정책 갱신. 인간 피부·머리카락·성별 단서·빵·인간식 고백·하트 5칸·60점 고백 문턱 전면 폐기(내부 ID·가중치·충돌 좌표·24개 재개 지점 보존).

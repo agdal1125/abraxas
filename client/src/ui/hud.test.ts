@@ -1,7 +1,20 @@
 import { expect, it } from "vitest";
-import { objectiveKey } from "./hud";
+import { directionPoint, objectiveKey } from "./hud";
 import { Game } from "./game";
 import { vi } from "vitest";
+
+it("keeps the arrow below notices and clear of corner buttons and the first movement hint", () => {
+  for (const [width, height] of [[844, 390], [1688, 780], [640, 320]] as const) {
+    for (const [x, y] of [[0, -900], [900, -800], [900, 0], [-900, 400], [0, 900]] as const) {
+      const point = directionPoint(x, y, width, height, 86)!;
+      expect(point.top).toBeGreaterThanOrEqual(110);
+      expect(point.top).toBeLessThanOrEqual(height - 92);
+      expect(point.left).toBeGreaterThanOrEqual(84);
+      expect(point.left).toBeLessThanOrEqual(width - 84);
+    }
+  }
+  expect(directionPoint(0, -800, 640, 320, 105)).toBeNull();
+});
 
 it("selects the objective for each exploration stage", () => {
   expect(objectiveKey("hub", "character")).toBe("hub");
