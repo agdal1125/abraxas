@@ -19,7 +19,7 @@ import type { ResidentView } from "../core/residents";
 import quest from "../../../content/quests/moka-errand.json";
 import { Demi, type DemiMode } from "./demi";
 import { BlobShadows } from "./blob-shadows";
-import { setAmbience, setMeasureQuiet, sfx } from "../ui/sfx";
+import { measureQuiet, setAmbience, setMeasureQuiet, sfx } from "../ui/sfx";
 import { STONE_YARD_ZONES, surfaceAt, type FootingMap } from "./footing";
 import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
@@ -846,7 +846,7 @@ export class Village {
     this.blobs.update();
     this.updateCamera(dt);
     this.effects?.update(dt, this.player.position, this.camera);
-    this.lightFlower?.update(dt, this.camera);
+    this.lightFlower?.update(dt, this.camera, measureQuiet());
     // Trees and bushes in front of a character, or of an errand prop that can be tapped now, turn see-through around it.
     const figures = [this.player.position];
     if (this.demi.object.visible) figures.push(this.demi.object.position);

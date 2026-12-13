@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { breath, BREATH_SECONDS, moteCount, MOTES } from "./light-flower";
+import { breath, BREATH_SECONDS, CALM_SECONDS, easeCalm, moteCount, MOTES, settled } from "./light-flower";
 
 describe("light flower", () => {
   it("breathes slowly between 0 and 1, starting dim", () => {
@@ -7,6 +7,16 @@ describe("light flower", () => {
     expect(breath(BREATH_SECONDS / 2)).toBeCloseTo(1);
     expect(breath(BREATH_SECONDS)).toBeCloseTo(0);
     expect(BREATH_SECONDS).toBeGreaterThanOrEqual(2);
+  });
+
+  it("holds the middle of its breath while a choice is open, and eases in and out at one fixed rate", () => {
+    expect(settled(breath(BREATH_SECONDS / 2), 1)).toBeCloseTo(.5);
+    expect(settled(breath(0), 1)).toBeCloseTo(.5);
+    expect(settled(.8, 0)).toBeCloseTo(.8);
+    expect(easeCalm(0, true, CALM_SECONDS)).toBe(1);
+    expect(easeCalm(1, false, CALM_SECONDS)).toBe(0);
+    expect(easeCalm(0, true, CALM_SECONDS / 4)).toBeCloseTo(.25);
+    expect(easeCalm(1, true, 10)).toBe(1);
   });
 
   it("keeps fewer motes on lower quality steps", () => {

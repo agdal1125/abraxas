@@ -17,6 +17,12 @@ const DIRECT_EXPOSURE = .6;
 export function breath(t: number): number { return .5 - .5 * Math.cos(t * Math.PI * 2 / BREATH_SECONDS); }
 
 /** Motes drawn at a quality step's flora share: slow phones keep fewer. */
+// Seconds for the flower to settle when a choice opens, and to pick its breath back up afterwards.
+export const CALM_SECONDS = 1.2;
+/** Moves `calm` (0 breathing, 1 held still) toward the quiet state at a fixed rate, the same whatever was chosen. */
+export function easeCalm(calm: number, quiet: boolean, dt: number): number { return Math.min(1, Math.max(0, calm + (quiet ? dt : -dt) / CALM_SECONDS)); }
+/** The breath level shown: the live breath while free, the middle of the breath while held still. */
+export function settled(level: number, calm: number): number { return level + (.5 - level) * calm; }
 export function moteCount(flora: number): number { return flora >= 1 ? MOTES : flora >= .8 ? 7 : 5; }
 
 const CARD_VERTEX = `
@@ -66,14 +72,15 @@ void main() {
 }`;
 const MOTE_FRAGMENT = `
 uniform vec3 uCore, uEdge;
+uniform float uShow;
 varying float vFade;
 void main() {
   // A four-point star with a pale core, not a round blur: concave sides from the product of the two axes.
   vec2 q = abs( gl_PointCoord - .5 ) * 2.;
   float d = q.x + q.y + 1.6 * q.x * q.y;
-  if ( d > 1. || vFade < .01 ) discard;
+  if ( d > 1. || vFade * uShow < .01 ) discard;
   float core = 1. - smoothstep( .1, .75, d );
-  gl_FragColor = vec4( mix( uEdge, uCore, core ), vFade * ( .5 + .5 * core ) );
+  gl_FragColor = vec4( mix( uEdge, uCore, core ), vFade * uShow * ( .5 + .5 * core ) );
   #include <colorspace_fragment>
 }`;
 
@@ -97,6 +104,7 @@ export class LightFlower {
   private readonly heart = new THREE.Vector3();
   private readonly back = new THREE.Vector3();
   private time = 0;
+  private calm = 0;
   private readonly reduced = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
   constructor(scene: THREE.Object3D, flower: THREE.Object3D) {
@@ -143,7 +151,7 @@ export class LightFlower {
     // Cream, not gold: gold is kept for buttons and progress marks in the design system.
     this.motes = new THREE.Points(geometry, new THREE.ShaderMaterial({
       vertexShader: MOTE_VERTEX, fragmentShader: MOTE_FRAGMENT, transparent: true, depthWrite: false, blending: THREE.NormalBlending,
-      uniforms: { uTime: { value: 0 }, uPixel: { value: 1 }, uCore: { value: new THREE.Color("#FFFCF4") }, uEdge: { value: new THREE.Color("#F3E6C8") } },
+      uniforms: { uTime: { value: 0 }, uPixel: { value: 1 }, uShow: { value: 1 }, uCore: { value: new THREE.Color("#FFFCF4") }, uEdge: { value: new THREE.Color("#F3E6C8") } },
     }));
     this.motes.position.set(this.heart.x, at.y + HEART.y, this.heart.z);
     for (const part of [this.halo, this.core, this.pool, this.motes]) { part.renderOrder = 2; scene.add(part); }
@@ -156,16 +164,23 @@ export class LightFlower {
     this.motes.geometry.setDrawRange(0, moteCount(flora));
   }
 
-  update(dt: number, camera: THREE.Camera | undefined): void {
+  /**
+   * `quiet` is the measurement quiet (a choice is open, or was answered a moment ago). The flower then holds the middle
+   * of its breath and its motes fade out, so a brightening never lands on a choice like a verdict. It never learns
+   * which choice was made.
+   */
+  update(dt: number, camera: THREE.Camera | undefined, quiet = false): void {
     const still = !!this.reduced?.matches;
     if (!still) this.time += dt;
+    this.calm = easeCalm(this.calm, quiet, dt);
     // Under reduced motion the glow holds at the middle of its breath and the motes are hidden.
-    const b = still ? .5 : breath(this.time);
+    const b = still ? .5 : settled(breath(this.time), this.calm);
     this.glow.value = .55 + .3 * b;
     this.halo.material.uniforms.uAlpha!.value = .5 + .3 * b;
     this.core.material.uniforms.uAlpha!.value = .35 + .25 * b;
     this.pool.material.uniforms.uAlpha!.value = .58 + .16 * b;
-    this.motes.visible = !still;
+    this.motes.visible = !still && this.calm < 1;
+    this.motes.material.uniforms.uShow!.value = 1 - this.calm;
     this.motes.material.uniforms.uTime!.value = this.time;
     // The camera only slides, so the halo card simply copies its turn to face it. It stands a little behind the bud,
     // so the bud hides its middle and the glow shows only around the petals, as if spilling from inside.
