@@ -69,17 +69,19 @@ export class Nature {
   dress(object: THREE.Object3D, asset: string): void {
     if (asset === "water-flower" || asset === "water-reed") this.lake?.adopt(object, asset);
     const amp = SWAY.find(([pattern]) => pattern.test(asset))?.[1];
-    if (!amp) return;
+    const reveal = /^(tree-|bush|signboard|streetlight)/.test(asset) || (LARGE_PROP.test(asset) && asset !== "bridge");
+    if (!amp && !reveal) return;
     object.traverse(child => {
       if (!(child instanceof THREE.Mesh)) return;
       child.geometry.computeBoundingBox();
       const height = Math.max(.05, child.geometry.boundingBox!.max.y);
       for (const material of Array.isArray(child.material) ? child.material : [child.material]) {
-        const shared = material.userData.wind as { uHeight: { value: number } } | undefined;
-        if (shared) shared.uHeight.value = Math.max(shared.uHeight.value, height); else applyWind(material, { amp, height });
-        if (child.castShadow) child.customDepthMaterial = windDepthMaterial(material);
-        // Crowns placed by the map (not the merged fields) open up in front of characters too.
-        if (/^(tree-|bush(-|$))/.test(asset) && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material); }
+        if (amp) {
+          const shared = material.userData.wind as { uHeight: { value: number } } | undefined;
+          if (shared) shared.uHeight.value = Math.max(shared.uHeight.value, height); else applyWind(material, { amp, height });
+          if (child.castShadow) child.customDepthMaterial = windDepthMaterial(material);
+        }
+        if (reveal && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material); }
       }
     });
   }

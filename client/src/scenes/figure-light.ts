@@ -35,33 +35,58 @@ const patched = new WeakSet<THREE.Material>();
 
 /**
  * Adds the chapter tint, rim and foot bounce to a card's MeshBasicMaterial inside its own fragment shader:
- * one extra texture tap per pixel, no extra draw call, texture or render target.
- * The rim is found by asking whether the pixel a few screen pixels toward the back light is empty; derivatives of the
- * map coordinate turn that screen offset into texture space, so mirrored frames need no special case.
+ * Four diagonal alpha taps pick out the lit and shaded contours, even in mirrored frames.
  */
-export function lightFigureMaterial(material: THREE.MeshBasicMaterial): void {
+export function lightFigureMaterial(material: THREE.MeshBasicMaterial, columns: number, rows: number, shell: THREE.IUniform<number>): void {
   if (patched.has(material)) return;
   patched.add(material);
   const previous = material.customProgramCacheKey.bind(material);
   material.customProgramCacheKey = () => `${previous()}|figure-light`;
   material.onBeforeCompile = shader => {
     Object.assign(shader.uniforms, { uTint: FIGURE_LIGHT.tint, uRim: FIGURE_LIGHT.rim, uRimStrength: FIGURE_LIGHT.rimStrength, uBounce: FIGURE_LIGHT.bounce, uRimDir: FIGURE_LIGHT.rimDirection });
+    shader.uniforms.uAtlasGrid = { value: new THREE.Vector2(columns, rows) };
+    shader.uniforms.uShell = shell;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir;")
+      .replace("#include <common>", "#include <common>\nuniform vec3 uTint; uniform vec3 uRim; uniform float uRimStrength; uniform vec3 uBounce; uniform vec2 uRimDir; uniform vec2 uAtlasGrid; uniform float uShell;")
+      .replace("#include <map_pars_fragment>", `#include <map_pars_fragment>
+        #ifdef USE_MAP
+        float cardEdge(vec2 cell, vec2 offset) {
+          vec2 inset = abs( cell - .5 + offset * uAtlasGrid );
+          float alpha = texture2D( map, vMapUv + offset ).a;
+          return max( step( .5, max( inset.x, inset.y ) ), 1. - smoothstep( .1, .93, alpha ) );
+        }
+        #endif`)
       // An atlas cell is about four times the card's height on screen, and default mip selection then blurs the painting
       // well below the crisp mesh edges around it; sampling one level finer keeps the face and markings as sharp as the set.
       .replace("#include <map_fragment>", "#ifdef USE_MAP\n  diffuseColor *= texture2D( map, vMapUv, -.75 );\n#endif")
       .replace("#include <alphatest_fragment>", `#include <alphatest_fragment>
         #ifdef USE_MAP
         {
-          vec2 toLight = uRimDir.x * dFdx( vMapUv ) + uRimDir.y * dFdy( vMapUv );
-          float beyond = texture2D( map, vMapUv + toLight * 1.4 ).a;
-          float edge = 1. - smoothstep( .25, .6, beyond );
-          // vMapUv.y runs 0 at the card's foot to 1 at its top, because the frames only split the width.
-          float foot = 1. - smoothstep( 0., .24, vMapUv.y );
-          diffuseColor.rgb *= uTint;
-          diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * .74 + uBounce * .2, foot * .7 );
-          diffuseColor.rgb = mix( diffuseColor.rgb, uRim, edge * uRimStrength );
+          vec2 cell = fract( vMapUv * uAtlasGrid );
+          vec2 right = 2.25 * uRimDir.x * dFdx( vMapUv ), up = 2.25 * uRimDir.y * dFdy( vMapUv );
+          float litEdge = max( cardEdge( cell, right + up ), cardEdge( cell, up - right ) );
+          float darkEdge = max( cardEdge( cell, -right - up ), cardEdge( cell, right - up ) );
+          float foot = 1. - smoothstep( 0., .24, cell.y );
+          float pale = smoothstep( .14, .44, dot( diffuseColor.rgb, vec3(.21, .72, .07) ) );
+          // Pick out the painted gold thread on the back of the hood. The hem catches a cool shadow.
+          if ( uShell >= 0. ) {
+            vec3 paint = diffuseColor.rgb;
+            float gold = smoothstep(.0, .055, paint.r * .78 - paint.g) * smoothstep(.0, .04, paint.g * .78 - paint.b);
+            float glint = max(0., cos(uShell - cell.x * 4. - cell.y * 3.));
+            // Indigo lining and a four-point clasp follow the cloak through the five atlas rows.
+            float cloak = smoothstep(.11, .2, cell.y) * (1. - smoothstep(.34, .46, cell.y));
+            diffuseColor.rgb *= mix(vec3(.46, .46, .84), vec3(1.15, 1.1, 1.), smoothstep(.36, .78, cell.y));
+            diffuseColor.rgb *= mix(vec3(1.), vec3(.29, .19, .69), cloak);
+            vec2 pin = abs(cell - vec2(vMapUv.x > .8 ? .5 : .63, .295)) * vec2(7.8, 10.);
+            float star = pin.x + pin.y + 5. * pin.x * pin.y;
+            diffuseColor.rgb += vec3(1., .68, .23) * (1. - smoothstep(.62, 1.2, star));
+            diffuseColor.rgb += vec3(1., .52, .12) * gold * (.35 + .85 * glint * glint);
+          }
+          diffuseColor.rgb *= uTint * (1. + .22 * (1. - pale));
+          diffuseColor.rgb = mix( diffuseColor.rgb, diffuseColor.rgb * .72 + uBounce * .12, foot * .7 );
+          // Cool ink on pale shells, reflected light on dark fur and bronze.
+          diffuseColor.rgb = mix( diffuseColor.rgb, vec3(.046, .029, .10), pale * max( .84 * darkEdge, .50 * litEdge ) );
+          diffuseColor.rgb = mix( diffuseColor.rgb, uRim, (1. - pale) * max(litEdge, .42 * darkEdge) * uRimStrength );
         }
         #endif`);
   };

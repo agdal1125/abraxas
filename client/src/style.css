@@ -111,13 +111,15 @@ input {
   min-height: 48px;
   box-sizing: border-box;
   padding: 6px 12px;
-  border: 2px solid var(--astral);
-  border-radius: 0;
-  background: #FCFBFE;
-  color: var(--ink);
+  border: 2px solid var(--astral-rim);
+  border-radius: 6px;
+  background: var(--astral);
+  color: var(--astral-text);
+  caret-color: var(--star);
+  color-scheme: dark;
   font: inherit;
 }
-input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; }
+input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow); outline-offset: 1px; }
 
 .overlay {
   position: absolute;
@@ -177,6 +179,9 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
   pointer-events: none;
 }
 .speaker-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
+/* The first cell of the 5 × 5 player sheet is the standing front view. */
+.speaker-portrait[data-portrait="player"] { overflow: hidden; }
+.speaker-portrait[data-portrait="player"] img { width: 500%; height: auto; }
 /* The rim, chin and facet lines are drawn over the picture so the bust reads as set into the slate. */
 .speaker-portrait::after { content: ""; position: absolute; inset: 0; background: var(--facets); box-shadow: inset 0 -4px 0 var(--astral-rim), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--astral-rim); }
 .speaker-portrait.is-cramped { visibility: hidden; }
@@ -238,7 +243,7 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
 
 .game-controls { position: absolute; inset: 0; pointer-events: none; }
 .game-controls[hidden] { display: none; }
-.world-notice { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--facets), var(--grain-pale), var(--slate); box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px var(--hi); pointer-events: none; text-align: center; animation: notice-in 200ms ease-out; }
+.world-notice { box-sizing: border-box; max-width: 34%; text-wrap: balance; position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); left: 50%; transform: translateX(-50%); padding: 6px 14px; background: var(--facets), var(--grain-pale), var(--slate); box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px var(--hi); pointer-events: none; text-align: center; animation: notice-in 200ms ease-out; }
 .world-notice:empty { display: none; }
 /* A notice opens with a constellation drawing itself along its top edge. Every notice gets the same one, whatever brought it up. */
 .world-notice::after {
@@ -311,7 +316,7 @@ input:focus-visible { outline: 3px solid var(--focus-ink); outline-offset: 1px; 
 .panel form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; margin-top: 8px; }
 .panel form label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .panel form input { flex: 1; min-width: 0; width: 100%; }
-.panel form p { grid-column: 1 / -1; grid-row: 2; color: var(--danger-ink); }
+.panel form p { grid-column: 1 / -1; grid-row: 2; color: var(--star); }
 .panel form p:empty { display: none; }
 
 /* Phone browsers: a drag that starts on the HUD or a dialogue must not pan, bounce, or zoom the page, which would slide the address bar in and out under the player's thumb. */

@@ -7,6 +7,8 @@ class Element extends EventTarget {
   textContent = "";
   type = "";
   src = "";
+  poster = "";
+  hidden = false;
   muted = false;
   paused = true;
   playsInline = false;
@@ -37,6 +39,28 @@ it("offers a fallback after a missing video and cleans up on continue", async ()
   expect(video.pause).toHaveBeenCalled();
   expect(video.src).toBe("");
   expect(overlay.removed).toBe(true);
+});
+
+it("keeps the poster until manual playback and hides sound until the film starts", async () => {
+  vi.useFakeTimers();
+  const video = new Element();
+  video.play.mockRejectedValueOnce(new DOMException("blocked", "NotAllowedError"));
+  vi.stubGlobal("document", { createElement: (name: string) => name === "video" ? video : new Element() });
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const host = new Element();
+  const done = playPrelude(host as unknown as HTMLElement, "en", copy);
+  await vi.advanceTimersByTimeAsync(12_000);
+  const overlay = host.children[0]!;
+  const sound = overlay.children.find(child => child.textContent === "Unmute")!;
+  expect(video.poster).toContain("cinematics/prelude-v5.png");
+  expect(overlay.className).toContain("waiting");
+  expect(sound.hidden).toBe(true);
+  overlay.children.find(child => child.textContent === "Play")!.click();
+  video.dispatchEvent(new Event("playing"));
+  expect(sound.hidden).toBe(false);
+  expect(overlay.className).toBe("cinematic");
+  overlay.children.find(child => child.textContent === "Skip")!.click();
+  await done;
 });
 
 it("offers replay after autoplay rejection and falls back after ten seconds", async () => {

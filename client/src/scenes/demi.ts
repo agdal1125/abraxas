@@ -58,7 +58,7 @@ export class Demi {
 
   constructor(position: Vec2) {
     this.object.add(this.figure.object, this.spark);
-    this.last = { ...position }; this.reset(position); this.object.visible = false; this.figure.setPace(1.2);
+    this.last = { ...position }; this.reset(position); this.object.visible = false;
     this.ready = typeof document === "undefined" ? Promise.resolve()
       : loadSpriteTexture("demi").then(texture => { this.figure.texture = texture; }, error => { console.warn("Demi sprite failed to load", error); });
   }
@@ -102,9 +102,11 @@ export class Demi {
     this.updateSpark(dt);
     this.step(position, dt, clear);
     // Walks whenever it moved since the last frame, whoever moved it (following here, or the village leading it).
-    const at = this.object.position, moved = Math.hypot(at.x - this.seen.x, at.z - this.seen.z) > 1e-4;
+    const at = this.object.position, distance = Math.hypot(at.x - this.seen.x, at.z - this.seen.z);
     this.seen = { x: at.x, z: at.z };
-    this.figure.play(moved && !this.gesture ? "walk" : "idle");
+    const walking = distance > 1e-4 && dt > 0 && !this.gesture;
+    if (walking) this.figure.setPace(1.2 * distance / (1.4 * dt));
+    this.figure.play(walking ? "walk" : "idle");
     if (this.mode !== "hidden") this.figure.update(dt);
   }
 

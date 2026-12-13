@@ -11,7 +11,7 @@ import { npcChanges, reflection, resonantPartner, walkKnot, type Moment } from "
 import type { Village } from "../scenes/village";
 import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
-import { objectiveKey } from "./hud";
+import { directionPoint, objectiveKey } from "./hud";
 import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
 import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
@@ -196,6 +196,7 @@ export class Game {
   // The first sync for a play only records a baseline, so resuming never announces old fragments.
   private syncFragments(announce: boolean): void {
     const count = this.fragmentTotal(), seen = this.fragmentSeen;
+    this.village.setFragments?.(count);
     if (!announce && seen?.playId === this.state.playId) return;
     this.fragmentSeen = { playId: this.state.playId, count };
     // The chime is the same for every fragment, whichever answers earned it.
@@ -221,17 +222,28 @@ export class Game {
     });
   }
   private updateDirection = (): void => {
-    this.direction.hidden = true;
-    if (this.exploring && this.settingsMenu.hidden && this.targets.length) {
-      const positions = this.targets.map(id => this.worldApi.targetScreenPos?.(id)).filter((pos): pos is { x: number; y: number; onScreen: boolean } => !!pos);
-      const pos = positions.some(point => point.onScreen) ? null : positions[0];
-      if (pos && !pos.onScreen) {
-        const rect = this.direction.parentElement!.getBoundingClientRect(), x = pos.x - rect.left - rect.width / 2, y = pos.y - rect.top - rect.height / 2;
-        const scale = Math.min((rect.width / 2 - 24) / Math.max(Math.abs(x), 1), (rect.height / 2 - 24) / Math.max(Math.abs(y), 1));
-        this.direction.style.left = `${rect.width / 2 + x * scale}px`; this.direction.style.top = `${rect.height / 2 + y * scale}px`; this.direction.textContent = "➤"; this.direction.style.rotate = `${Math.atan2(y, x)}rad`; this.direction.hidden = false;
-      }
-    }
     requestAnimationFrame(this.updateDirection);
+    const positions = this.exploring && this.settingsMenu.hidden
+      ? this.targets.map(id => ({ id, pos: this.worldApi.targetScreenPos?.(id) })) : [];
+    if (!positions.length) { this.direction.hidden = true; return; }
+    const rect = this.direction.parentElement!.getBoundingClientRect();
+    const bottom = Math.max(this.hudTop.getBoundingClientRect().bottom, this.notice.getBoundingClientRect().bottom, this.settingsButton.getBoundingClientRect().bottom);
+    // A pair of feet peeking out below the toast is not yet a readable destination.
+    const target = positions.some(t => t.pos?.onScreen && t.pos.y > bottom + 36) ? null : positions.find(t => t.pos);
+    if (!target?.pos) { this.direction.hidden = true; return; }
+    const { id, pos } = target;
+    const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height, bottom - rect.top);
+    if (!point) { this.direction.hidden = true; return; }
+    if (this.direction.hidden || this.direction.dataset.target !== id) {
+      const ui = this.ui;
+      this.direction.dataset.target = id;
+      this.direction.textContent = Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
+        ?? (id === "plaza" || id === "lake" || id === "gate" ? ui.map.zones[id] : ui.map.target);
+    }
+    this.direction.style.left = `${point.left}px`;
+    this.direction.style.top = `${point.top}px`;
+    this.direction.style.setProperty("--bearing", `${point.angle}rad`);
+    if (this.direction.hidden) this.direction.hidden = false;
   };
   private panel(text: string, buttons: [string, () => void, string?][], kind: "dialogue" | "title" | "result" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
     this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
@@ -245,13 +257,15 @@ export class Game {
     if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(([label, action, itemId]) => button(label, action, itemId)))); return; }
     const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
     const rawSpeaker = match?.[1]?.trim() ?? speaker;
-    const speakerName = rawSpeaker === "주인공" || rawSpeaker === "You" ? this.playerName || this.ui.names.player : rawSpeaker === "데미" || rawSpeaker === "Demi" ? this.demiRevealed ? this.ui.names.demi : this.ui.names.dogUnknown : rawSpeaker;
+    const isPlayer = rawSpeaker === "주인공" || rawSpeaker === "You";
+    const speakerName = isPlayer ? this.playerName || this.ui.names.player : rawSpeaker === "데미" || rawSpeaker === "Demi" ? this.demiRevealed ? this.ui.names.demi : this.ui.names.dogUnknown : rawSpeaker;
     const residentNames = Object.values(this.ui.npc), questNames = Object.values(this.ui.questNpc);
-    const residentIndex = speakerName ? Math.max(residentNames.indexOf(speakerName), "ABCD".split("").indexOf(speakerName)) : -1;
-    const questIndex = speakerName ? Math.max(questNames.indexOf(speakerName), quests.indexOf(speakerName)) : -1;
-    if (residentIndex >= 0 || questIndex >= 0) this.worldApi.focusSpeaker?.(residentIndex >= 0 ? "ABCD"[residentIndex]! : quests[questIndex]!);
+    const residentIndex = !isPlayer && speakerName ? Math.max(residentNames.indexOf(speakerName), "ABCD".split("").indexOf(speakerName)) : -1;
+    const questIndex = !isPlayer && speakerName ? Math.max(questNames.indexOf(speakerName), quests.indexOf(speakerName)) : -1;
+    if (this.hubActive) this.village.focusSpeaker(residentIndex >= 0 ? "ABCD"[residentIndex]! : null, true);
+    else if (residentIndex >= 0 || questIndex >= 0) this.worldApi.focusSpeaker?.(residentIndex >= 0 ? "ABCD"[residentIndex]! : quests[questIndex]!);
     let portrait: PortraitFile | null = null;
-    if (speakerName && (match || residentIndex >= 0 || questIndex >= 0)) { const name = document.createElement("span"); name.className = "speaker"; name.textContent = residentNames[residentIndex] ?? questNames[questIndex] ?? speakerName; portrait = portraitFor(name.textContent, this.ui, portraitVariant); name.style.backgroundColor = ["var(--char-a)", "var(--char-b)", "var(--char-c)", "var(--char-d)"][residentIndex] ?? "var(--char-npc)"; if (residentIndex < 0) name.style.color = "var(--paper)"; panel.append(name); }
+    if (speakerName && (match || residentIndex >= 0 || questIndex >= 0)) { const name = document.createElement("span"); name.className = "speaker"; name.textContent = residentNames[residentIndex] ?? questNames[questIndex] ?? speakerName; portrait = portraitFor(isPlayer ? this.ui.names.player : name.textContent, this.ui, portraitVariant); name.style.backgroundColor = ["var(--char-a)", "var(--char-b)", "var(--char-c)", "var(--char-d)"][residentIndex] ?? "var(--char-npc)"; if (residentIndex < 0) name.style.color = "var(--paper)"; panel.append(name); }
     else panel.classList.add("narration");
     panel.append(p);
     if (buttons.length === 1 && buttons[0]![0] === this.ui.next) { panel.classList.add("continue"); panel.dataset.action = "next"; panel.tabIndex = 0; panel.setAttribute("role", "button"); panel.setAttribute("aria-label", this.ui.next); panel.addEventListener("click", () => run(buttons[0]![1])); panel.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) run(buttons[0]![1]); } }); const indicator = document.createElement("span"); indicator.className = "indicator"; indicator.textContent = "▼"; indicator.setAttribute("aria-hidden", "true"); panel.append(indicator); const advance = buttons[0]![1]; this.autoPending = { token, fire: () => run(advance), ms: this.autoDelay(p.textContent ?? text) }; }
@@ -365,7 +379,23 @@ export class Game {
       if (choice) { this.story = story; this.lastLine = ""; await new Promise<void>(resolve => { this.openingDone = () => { this.reloadDialogue = null; resolve(); }; this.reloadDialogue = () => { void this.narrative(file, knot, true).then(resolve); }; this.advance(); }); return; }
       await new Promise<void>(resolve => {
         this.reloadDialogue = () => { void this.narrative(file, knot).then(resolve); };
-        const next = () => { while (story.canContinue) { const line = (story.Continue() ?? "").trim(); if (line) { if (knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); } this.panel(line, [[this.ui.next, next]]); return; } } this.reloadDialogue = null; resolve(); };
+        let beat = 0, arrival: Promise<void> | undefined;
+        const next = () => {
+          while (story.canContinue) {
+            let line = (story.Continue() ?? "").trim();
+            if (!line) continue;
+            beat++;
+            if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
+            if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
+            // Pair the wisp's short consecutive sentences on the same card in both languages.
+            if (story.canContinue && (knot === "postman_name" || (beat === 2 && (knot === "postman_intro" || knot === "postman_named")))) {
+              line += " " + (story.Continue() ?? "").trim().replace(/^[^:]+:\s*/, "");
+            }
+            if (knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
+            this.panel(line, [[this.ui.next, next]]); return;
+          }
+          this.reloadDialogue = null; resolve(arrival);
+        };
         next();
       });
     } catch {
@@ -385,11 +415,14 @@ export class Game {
   private async opening(): Promise<void> {
     this.openingActive = true; this.loadDisplay();
     if (this.resumed && this.display().name === undefined) await this.nameInput();
+    let restore = this.resumed || this.state.log.length > 0;
     const ask = async (id: string) => {
-      while (!this.state.log.some(answer => answer.id === id)) {
-        await this.narrative("prologue", id, true);
-        if (!this.state.log.some(answer => answer.id === id)) await new Promise<void>(resolve => { const status = translations(this.state.lang).moka.status; this.panel(status.contentUnavailable, [[status.tryAgain, resolve]]); });
-      }
+      if (this.state.log.some(answer => answer.id === id)) return;
+      if (this.resumed || id === "prologue_03") this.overlay.replaceChildren();
+      await this.village.walkOpening(id === "prologue_01" ? "wisp" : id === "prologue_02" ? "fork" : "slate", restore);
+      this.village.setDemiMode("sit");
+      restore = false;
+      await this.question("prologue", id, id);
     };
     await openingSequence({
       intent: async () => { if (this.display().introSeen) return; this.panel("", []); await showIntent(this.overlay, this.ui.intent); },
@@ -398,7 +431,10 @@ export class Game {
       scene: scene => this.village.setStoryScene(scene), mode: mode => this.village.setDemiMode(mode),
       knot: knot => this.narrative("prologue", knot), name: () => this.nameInput(),
       question: id => ask(id),
-      questions: async () => { for (const item of data.items.filter(item => item.segment === "prologue")) await ask(item.id); },
+      questions: async () => {
+        for (const item of data.items.filter(item => item.segment === "prologue")) await ask(item.id);
+        if (restore) await this.village.walkOpening("slate", true);
+      },
     }, !this.resumed && this.state.log.length === 0);
     this.openingActive = false; this.resumed = false; this.finish();
   }
@@ -614,7 +650,13 @@ export class Game {
     if (!this.openingDone && !this.snapshot && segment.startsWith("ep_") && segment !== "ep_moka" && this.episodeLimit < 6 && this.answered(segment) >= this.episodeLimit) { this.world(); return; }
     if (this.story) {
       try {
-        while (this.story.canContinue) { const line = (this.story.Continue() ?? "").trim(); if (line) { this.lastLine = line; this.panel(line, [[this.ui.next, () => this.advance()]]); return; } }
+        while (this.story.canContinue) {
+          const line = (this.story.Continue() ?? "").trim();
+          if (!line) continue;
+          this.lastLine = line;
+          if (segment === "prologue" && this.story.currentChoices.length) break;
+          this.panel(line, [[this.ui.next, () => this.advance()]]); return;
+        }
         if (this.story.currentChoices.length) { const choices = this.story.currentChoices; this.panel(this.lastLine, choices.map(choice => [choice.text, () => { const id = choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim(); const pick = choice.tags?.find(tag => tag.startsWith("pick:"))?.slice(5).trim(); const item = (segment === "gate" ? data.tiebreakers : data.items.filter(candidate => candidate.segment === segment)).find(candidate => candidate.id === id); if ((id || pick) && (!item || !pick || !item.picks[pick] || this.state.log.some(entry => entry.id === id))) { this.story = null; this.advance(); return; } const proceed = () => { try { this.story?.ChooseChoiceIndex(choice.index); } catch { this.story = null; } }; if (item && pick) this.choose(item, pick, proceed); else { proceed(); this.advance(); } }, choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim()])); return; }
       } catch { /* Continue with remaining questions. */ }
       this.story = null;

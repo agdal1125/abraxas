@@ -20,15 +20,15 @@ export const SPRITES: Record<string, { file: string; height: number; aspect: num
   "char-b": { file: "pomu", height: .775, aspect: .9073, cols: 5 },
   "char-c": { file: "selen", height: .765, aspect: .9838, cols: 5 },
   "char-d": { file: "tors", height: .785, aspect: .7823, cols: 5 },
-  "resident-postman": { file: "wisp", height: .570, aspect: .8783, cols: 5 },
+  "resident-postman": { file: "wisp", height: .645, aspect: .8783, cols: 5 },
   "resident-stage": { file: "garland", height: .686, aspect: .8231, cols: 5 },
   "resident-tasting": { file: "hearth", height: .636, aspect: .7704, cols: 5 },
-  "resident-books": { file: "archive", height: .723, aspect: .8699, cols: 5 },
+  "resident-books": { file: "archive", height: .764, aspect: .8699, cols: 5 },
   "resident-workshop": { file: "anvil", height: .686, aspect: .9314, cols: 5 },
   "resident-fisher": { file: "shore", height: .718, aspect: .9172, cols: 5 },
   "resident-merchant": { file: "drifter", height: .716, aspect: 1.1349, cols: 5 },
-  "resident-villager-a": { file: "little-a", height: .565, aspect: .9912, cols: 5 },
-  "resident-villager-b": { file: "little-b", height: .617, aspect: .6747, cols: 5 },
+  "resident-villager-a": { file: "little-a", height: .626, aspect: .9912, cols: 5 },
+  "resident-villager-b": { file: "little-b", height: .66, aspect: .6747, cols: 5 },
   demi: { file: "demi", height: .443, aspect: 1.2113, cols: 5, walk: { sole: .0516 } },
 };
 
@@ -66,6 +66,8 @@ const HOLD_8 = .03 * Math.PI;
 const VIEW_REST = .05, STEP_SECONDS = .16, STEP_HOP = .012;
 // A step bounces the card by this share of its height and rocks it side to side; a start or stop squashes it for a moment.
 const BOUNCE = .045, WADDLE = .035, JOLT = .025;
+// Tail centres in Demi's painted cells, measured from the lower left.
+const TAIL = [[.5, .88], [.78, .69], [.82, .64], [.62, .46], [.5, .43]] as const;
 const reducedMotion = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 /**
@@ -129,6 +131,7 @@ export class SpriteFigure {
   private talkAmount = 0;
   private jolt = 0;
   private wasWalking = false;
+  private readonly shell = { value: -1 };
   private readonly height: number;
 
   constructor(readonly key: string, texture: THREE.Texture = new THREE.Texture()) {
@@ -136,12 +139,14 @@ export class SpriteFigure {
     if (!sprite) throw new Error(`Unknown sprite: ${key}`);
     this.cols = sprite.cols ?? 3; this.height = sprite.height;
     this.rows = sprite.walk ? 1 + WALK_FRAMES : 1;
-    const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
+    const segments = key === "demi" ? 12 : 1;
+    const geometry = new THREE.PlaneGeometry(sprite.height * sprite.aspect, sprite.height, segments, segments).translate(0, sprite.height * (.5 - (sprite.walk?.sole ?? 0)), 0);
     // Painted colors are final: no scene lighting or tone mapping on top, and alpha-tested edges so cards sort like solid meshes.
     // The chapter tint, rim and foot bounce come from the shared figure light (see figure-light.ts), not from scene lights.
     // Alpha to coverage gives the cut-out edge the same multisample anti-aliasing as the meshes around it.
     const material = new THREE.MeshBasicMaterial({ map: texture, alphaTest: .4, alphaToCoverage: true, toneMapped: false, side: THREE.DoubleSide });
-    lightFigureMaterial(material);
+    lightFigureMaterial(material, this.cols, this.rows, this.shell);
+    if (key === "char-d" || key === "resident-books") material.color.setRGB(1.15, 1.32, 1.38);
     this.mesh = new THREE.Mesh(geometry, material);
     this.mesh.name = `sprite-${key}`;
     // A card without its painting yet stays hidden instead of drawing a blank square.
@@ -199,18 +204,27 @@ export class SpriteFigure {
     const stride = this.stride;
     const stepping = walking && !still && this.rows > 1;
     this.setFrame(view, mirrored, stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND);
+    this.shell.value = this.key === "player" && view >= this.cols - 2 ? (still ? 0 : t * 2.2) : -1;
     this.talkAmount += ((this.state === "talk" && !still ? 1 : 0) - this.talkAmount) * Math.min(1, dt * 16);
     let lift = 0, sway = 0, breath = 1, lean = 0;
     if (!still) {
       if (this.sinceView < STEP_SECONDS) lift += Math.sin(Math.PI * this.sinceView / STEP_SECONDS) * STEP_HOP;
-      const step = Math.abs(Math.sin(stride));
+      const step = Math.sin(stride) ** 2;
       if (walking) {
         // Up at the passing frames, down at the contact frames, rocking once per two steps.
-        lift += step * (stepping ? BOUNCE * this.height : .03); sway = stepping ? Math.sin(stride) * WADDLE : Math.sin(stride) * .035;
+        lift += step * (stepping ? BOUNCE * this.height : .03); sway = Math.sin(stride) * WADDLE;
         if (stepping) breath = 1 + (step - .5) * .03;
       } else {
-        // Standing: a slow breath and a weight shift whose two rhythms never line up.
+        // A high, measured breath for Sola, a spring for Pomu, a curious tilt for Selen and weight for Tors.
+        const speech = this.talkAmount;
         breath = 1 + Math.sin(t * 1.9) * .016; sway = Math.sin(t * .55) * Math.sin(t * .23 + 1.3) * .02;
+        switch (this.key) {
+          case "char-a": breath = 1 + Math.sin(t * 1.45) * .016 - speech * .013 * Math.sin(t * 4); break;
+          case "char-b": lift += (.012 + .024 * speech) * Math.max(0, Math.sin(t * 3.7)) ** 2; break;
+          case "char-c": sway += Math.sin(t * 1.8) * (.023 + .026 * speech); break;
+          case "char-d": breath = 1 + Math.sin(t * 1.2) * .01 - speech * .022 * Math.sin(t * 3.2) ** 2; sway *= .4; break;
+          case "resident-postman": lift += .024 * (1 + Math.sin(t * 2.8)); break;
+        }
       }
       if (this.talkAmount > .001) {
         // Speech bounces in bursts rather than on a metronome.
@@ -223,9 +237,27 @@ export class SpriteFigure {
       this.attentionNow += (this.attention - this.attentionNow) * Math.min(1, dt * 6);
       lean = leanTilt(this.heading, this.attentionNow);
     }
-    mesh.position.y = lift + this.hop;
-    mesh.rotation.z = sway + lean + this.tilt;
+    if (this.key === "demi") this.wag(still ? 0 : Math.sin(t * 15) * (walking ? 1 : .6 + .4 * Math.sin(t * 2)));
+    mesh.position.y = still ? 0 : lift + this.hop;
+    mesh.rotation.z = still ? 0 : sway + lean + this.tilt;
     mesh.scale.set(CARD_NARROW, breath, 1);
+  }
+
+  // Swing the curl across the rump. In profile the same arc goes into depth. Feet and head stay anchored.
+  private wag(amount: number): void {
+    const geometry = this.mesh.geometry, position = geometry.getAttribute("position");
+    const { width, widthSegments } = geometry.parameters;
+    const [cx, cy] = TAIL[this.frame]!, yaw = this.frame * Math.PI / 4;
+    const dx = .034 * amount * Math.cos(yaw), dz = .034 * amount * Math.sin(yaw) * (this.mirrored ? -1 : 1);
+    for (let i = 0; i < position.count; i++) {
+      const u = i % (widthSegments + 1) / widthSegments;
+      const v = 1 - Math.floor(i / (widthSegments + 1)) / widthSegments;
+      const radius = ((this.mirrored ? 1 - u : u) - cx) ** 2 + (v - cy) ** 2;
+      const weight = 1 - THREE.MathUtils.smoothstep(radius, .002, .047);
+      position.setX(i, (u - .5) * width + weight * dx);
+      position.setZ(i, weight * dz);
+    }
+    position.needsUpdate = true;
   }
 
   private setFrame(frame: number, mirrored: boolean, pose: number): void {
@@ -233,10 +265,13 @@ export class SpriteFigure {
     if (frame === this.frame && mirrored === this.mirrored && pose === this.pose) return;
     this.frame = frame; this.mirrored = mirrored; this.pose = pose;
     const uv = this.mesh.geometry.getAttribute("uv") as THREE.BufferAttribute;
-    // PlaneGeometry corners: top-left, top-right, bottom-left, bottom-right. Atlas row 0 is at the top of the image.
+    // Atlas row 0 is at the top of the image.
     const left = frame / this.cols, right = (frame + 1) / this.cols, [a, b] = mirrored ? [right, left] : [left, right];
     const top = 1 - pose / this.rows, bottom = 1 - (pose + 1) / this.rows;
-    uv.setXY(0, a, top); uv.setXY(1, b, top); uv.setXY(2, a, bottom); uv.setXY(3, b, bottom);
+    const n = this.mesh.geometry.parameters.widthSegments;
+    for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) {
+      uv.setXY(y * (n + 1) + x, a + (b - a) * x / n, top + (bottom - top) * y / n);
+    }
     uv.needsUpdate = true;
   }
 }

@@ -14,6 +14,12 @@ it("rasterises a linear RedFormat DataTexture over bounds.outer at ~0.08 world u
   expect(field.texture.unpackAlignment).toBe(1);
 });
 
+it("rounds the inner corner without widening a straight bank", () => {
+  const field = new PathField([{ width: 1, points: [{ x: 2, z: 0 }, { x: 0, z: 0 }, { x: 0, z: 2 }] }], [{ x: -3, z: -3 }, { x: 3, z: 3 }]);
+  expect(field.normDistance(.5, .5)).toBeLessThan(.85);
+  expect(field.normDistance(.5, 1.5)).toBeCloseTo(1, 1);
+});
+
 it("reports normalised distance ~0 at path centre, ~1 at path edge, and >1 outside", () => {
   const outer = [{ x: -5, z: -5 }, { x: 5, z: -5 }, { x: 5, z: 5 }, { x: -5, z: 5 }];
   const field = new PathField([{ width: 0.9, points: [{ x: -2, z: 0 }, { x: 2, z: 0 }] }], outer);

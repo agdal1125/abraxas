@@ -11,7 +11,7 @@ export class Controls {
   private movement = new Movement();
   private active = false;
   private blocked = false;
-  private pointer: { id: number; x: number; y: number; time: number; distance: number; pad: boolean; owned: boolean } | null = null;
+  private pointer: { id: number; x: number; y: number; time: number; distance: number; pad: boolean } | null = null;
 
   constructor(private app: HTMLElement, private village: VillageInput) {
     this.root.className = "game-controls"; this.pad.className = "move-pad";
@@ -25,8 +25,7 @@ export class Controls {
       if (within(document.activeElement, pressable)) (document.activeElement as HTMLElement).blur();
       const rect = app.getBoundingClientRect();
       const pad = event.pointerType !== "mouse" && event.clientX >= rect.left && event.clientX < rect.left + rect.width * .45 && event.clientY >= rect.top + rect.height * .4 && event.clientY <= rect.top + rect.height;
-      const target = this.village.hitTargetAt?.(event.clientX, event.clientY);
-      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, distance: 0, pad, owned: pad && !target };
+      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, distance: 0, pad };
       app.setPointerCapture(event.pointerId);
       if (pad) {
         this.pad.style.setProperty("--pad-x", `${event.clientX - rect.left}px`); this.pad.style.setProperty("--pad-y", `${event.clientY - rect.top}px`);
@@ -39,7 +38,6 @@ export class Controls {
       const x = event.clientX - pointer.x, y = event.clientY - pointer.y, distance = Math.hypot(x, y);
       pointer.distance = Math.max(pointer.distance, distance);
       if (pointer.pad) {
-        if (distance >= 14) pointer.owned = true;
         const scale = distance > 32 ? 32 / distance : 1;
         this.pad.style.setProperty("--knob-x", `${x * scale}px`); this.pad.style.setProperty("--knob-y", `${y * scale}px`);
         if (distance < 14) this.movement.pad = [0, 0];
@@ -52,9 +50,13 @@ export class Controls {
       event.stopPropagation();
       const pointer = this.pointer; if (!pointer || event.pointerId !== pointer.id) return;
       const distance = Math.max(pointer.distance, Math.hypot(event.clientX - pointer.x, event.clientY - pointer.y));
-      const tap = name === "pointerup" && !pointer.owned && distance < 10 && event.timeStamp - pointer.time < 1200;
+      const tap = name === "pointerup" && distance < 10 && event.timeStamp - pointer.time < 1200;
       this.releasePointer();
-      if (tap && this.active && !this.blocked) { const id = this.village.hitTargetAt?.(event.clientX, event.clientY); if (id) this.village.interactTarget?.(id); }
+      if (tap && this.active && !this.blocked) {
+        const id = this.village.hitTargetAt?.(event.clientX, event.clientY);
+        if (id) this.village.interactTarget?.(id);
+        else this.village.walkToGround?.(event.clientX, event.clientY);
+      }
     }, true);
     window.addEventListener("keydown", event => {
       if (!this.active || this.blocked || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || within(event.target, typing)) return;
