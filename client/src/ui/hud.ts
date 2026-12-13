@@ -68,14 +68,24 @@ export function discoveryButton(language: () => string, book: () => Discoveries,
   return open;
 }
 
-// Intersect the bearing from screen centre with the frame below the top HUD.
-export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number) {
+// Ease the bearing, then intersect the current safe frame. Interpolating the
+// pixel coordinates instead lets a new toast cover the label mid-transition.
+export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number,
+  hintTop = height, previous?: { angle: number; elapsed: number }) {
   const cx = width / 2, cy = height / 2;
-  const top = hudBottom + 24;
-  // A tall, wrapped objective can briefly leave no room above the player on short screens.
-  if (top > cy || cx < 84 || (y < 0 && cy - top < 48)) return null;
-  const scale = Math.min((cx - 84) / Math.max(1, Math.abs(x)), (cy - (y < 0 ? top : 92)) / Math.max(1, Math.abs(y)));
-  return { left: cx + x * scale, top: cy + y * scale, angle: Math.atan2(y, x) };
+  const top = hudBottom + 24, bottom = Math.min(height - 92, hintTop - 24);
+  let angle = Math.atan2(y, x);
+  if (previous && previous.elapsed > 0 && previous.elapsed < 250) {
+    const delta = angle - previous.angle;
+    angle = previous.angle + Math.atan2(Math.sin(delta), Math.cos(delta)) * (1 - Math.exp(-previous.elapsed / 65));
+  }
+  const dx = Math.cos(angle), dy = Math.sin(angle);
+  const room = dy < 0 ? cy - top : bottom - cy;
+  // Wait out exceptionally tall messages on short displays rather than covering the player.
+  if (cx < 84 || top > cy || bottom < cy) return null;
+  const radius = Math.min((cx - 84) / Math.max(1e-6, Math.abs(dx)), room / Math.max(1e-6, Math.abs(dy)));
+  if (radius < 48) return null;
+  return { left: cx + dx * radius, top: cy + dy * radius, angle };
 }
 
 export function objectiveKey(segment: string, stage: string): "hub" | "character" | "quest" | "return" | "interlude" | "festival" | "gate" {

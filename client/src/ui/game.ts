@@ -86,6 +86,9 @@ export class Game {
   private fragmentChip = document.createElement("div");
   private fragmentSeen: { playId: string; count: number } | null = null;
   private direction = document.createElement("div");
+  private bearing = 0;
+  private bearingTime = 0;
+  private readonly reduceMotion = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)");
   private mapButton = document.createElement("button");
   private settingsButton = document.createElement("button");
   private settingsMenu = document.createElement("div");
@@ -251,7 +254,7 @@ export class Game {
     });
     if (shore) this.overlay.append(touch); else this.overlay.prepend(touch);
   }
-  private updateDirection = (): void => {
+  private updateDirection = (now: number): void => {
     requestAnimationFrame(this.updateDirection);
     if (this.greeting?.isConnected) {
       const at = this.village.demiPoint();
@@ -272,12 +275,19 @@ export class Game {
     const target = positions.some(t => t.pos?.onScreen && t.pos.y > bottom + 36) ? null : positions.find(t => t.pos);
     if (!target?.pos) { this.direction.hidden = true; return; }
     const { id, pos } = target;
-    const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height, bottom - rect.top);
+    const hint = this.overlay.querySelector(".move-hint");
+    const hintTop = hint ? hint.getBoundingClientRect().top - rect.top : rect.height;
+    const previous = this.direction.hidden || this.reduceMotion?.matches ? undefined : { angle: this.bearing, elapsed: now - this.bearingTime };
+    const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2,
+      rect.width, rect.height, bottom - rect.top, hintTop, previous);
     if (!point) { this.direction.hidden = true; return; }
-    if (this.direction.hidden || this.direction.dataset.target !== id) {
+    this.bearing = point.angle; this.bearingTime = now;
+    if (this.direction.hidden || this.direction.dataset.target !== id || this.direction.lang !== this.state.lang) {
       const ui = this.ui;
+      this.direction.lang = this.state.lang;
       this.direction.dataset.target = id;
-      this.direction.textContent = Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
+      const guardian = ids[["A", "B", "C", "D"].indexOf(id)] as keyof typeof ui.npc | undefined;
+      this.direction.textContent = (guardian && ui.npc[guardian]) ?? (quests.includes(id) ? ui.questNpc[id as keyof typeof ui.questNpc] : undefined)
         ?? (id === "plaza" || id === "lake" || id === "gate" ? ui.map.zones[id] : ui.map.target);
     }
     this.direction.style.left = `${point.left}px`;

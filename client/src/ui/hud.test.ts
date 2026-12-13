@@ -39,3 +39,26 @@ it("shows the idle villager's name and returns to exploration", () => {
   game.panel.mock.calls[0][1][0][1]();
   expect(game.world).toHaveBeenCalledOnce();
 });
+
+
+it("respects a wrapped bottom hint and newly arrived toast on every animation frame", () => {
+  for (let i = 0; i < 48; i++) {
+    const angle = Math.PI * i / 24;
+    const p = directionPoint(Math.cos(angle) * 900, Math.sin(angle) * 900, 844, 390, 116, 277, { angle: -1.6, elapsed: 12 })!;
+    expect(p.top).toBeGreaterThanOrEqual(140 - 1e-6);
+    expect(p.top).toBeLessThanOrEqual(253 + 1e-6);
+    expect(p.left).toBeGreaterThanOrEqual(84 - 1e-6);
+    expect(p.left).toBeLessThanOrEqual(760 + 1e-6);
+  }
+  expect(directionPoint(0, 900, 844, 390, 86, 277)?.top).toBeCloseTo(253);
+  expect(directionPoint(0, 900, 640, 320, 86, 219)).toBeNull();
+});
+
+it("follows the short arc at the left edge without moving across the character", () => {
+  const start = Math.PI - .1;
+  const p = directionPoint(-900, -90, 844, 390, 64, 390, { angle: start, elapsed: 16 })!;
+  expect(p.left).toBeCloseTo(84);
+  expect(p.angle).toBeGreaterThan(start);
+  expect(p.angle).toBeLessThan(Math.PI);
+  expect(directionPoint(-900, -90, 844, 390, 64)?.angle).toBeCloseTo(Math.atan2(-90, -900));
+});
