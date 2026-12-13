@@ -16,7 +16,7 @@ import { Homeward, prepareShore } from "./homeward";
 import type { Sky } from "../core/constellation";
 import { Sanctuary } from "./sanctuary";
 import { farewellLeg, type Visit } from "./farewell";
-import { forkWalk, OPENING_SIGHTS, OPENING_STOPS, openingFrame, type OpeningStop, type OpeningView, type Passage } from "./opening-path";
+import { firstGuide, firstStep, forkWalk, OPENING_SIGHTS, OPENING_STOPS, openingFrame, type OpeningStop, type OpeningView, type Passage } from "./opening-path";
 import { COURT, GUESTS, courtFrame, festivalStroll, type Guest } from "./festival";
 import { GuardianAside } from "./guardian-aside";
 import { LittlePost } from "./little-post";
@@ -103,6 +103,9 @@ export class Village {
   private visiting?: Visit;
   private farewell?: { leg: ReturnType<typeof farewellLeg>; done: () => void };
   private glimpse?: { view: OpeningView; elapsed: number; yaw: number };
+  private firstLead?: number;
+  get takingFirstSteps(): boolean { return this.gesture === "rise" && this.choicesTop === null; }
+  get triedWalking(): boolean { return this.firstLead !== undefined; }
   private openingWalk?: { from: Vec2; to: Vec2; branch?: ReturnType<typeof forkWalk>; duration: number; elapsed: number; done: () => void };
   private cameraTarget = new THREE.Vector3();
   private cameraVelocity = new THREE.Vector3();
@@ -353,8 +356,12 @@ export class Village {
     }
   }
   storyGesture(name: "sleep" | "rise" | "wish" | "offer" | null): void {
+    if (this.gesture === "rise" && name !== "rise") {
+      this.auto = undefined; this.input = { x: 0, z: 0 }; this.pace = 0; this.glide = null;
+    }
     this.gesture = name; this.gestureTime = 0;
     if (name === "sleep") {
+      this.firstLead = undefined;
       this.cradle.visible = true;
       this.demi.face(this.player.position);
       this.setDemiMode("sit");
@@ -435,6 +442,16 @@ export class Village {
       }
     });
   }
+  /** Called only for a player-controlled step on the first patch of sand. */
+  private leadFromShell(): void {
+    this.gestureTime = Math.max(.25, this.gestureTime);
+    const at = this.player.position, origin = map.spawn;
+    const ahead = (origin.x + origin.z - at.x - at.z) * Math.SQRT1_2;
+    const next = Math.max(this.firstLead ?? 0, ahead * .52);
+    if (next > (this.firstLead ?? 0)) this.demi.walkTo(firstGuide(origin, next));
+    else this.demi.face(at);
+    this.firstLead = next;
+  }
   private stepOpening(dt: number): number {
     const walk = this.openingWalk!;
     const { from, to, duration } = walk;
@@ -444,8 +461,9 @@ export class Village {
     const dog = walk.branch ? Math.min(t / .82, 1) : THREE.MathUtils.smoothstep(t, 0, .78);
     const hero = walk.branch ? Math.max(0, (t - .1) / .9) : THREE.MathUtils.smoothstep(walk.elapsed, .32, duration);
     const route = walk.branch?.(dog, hero);
-    const dodgeCrate = to === OPENING_STOPS.wisp ? .44 * Math.sin(Math.PI * dog) : 0;
-    this.demi.walkTo(route?.dog ?? { x: from.x + dx * dog + .32 - dodgeCrate, z: from.z + dz * dog - .32 });
+    const puppy = to === OPENING_STOPS.wisp ? firstGuide(map.spawn, THREE.MathUtils.lerp(this.firstLead ?? 0, 1, dog))
+      : route?.dog ?? { x: from.x + dx * dog + .32, z: from.z + dz * dog - .32 };
+    this.demi.walkTo(puppy);
     const { x, z } = route?.hero ?? { x: from.x + dx * hero, z: from.z + dz * hero };
     const stepX = x - this.player.position.x, stepZ = z - this.player.position.z;
     const distance = Math.hypot(stepX, stepZ);
@@ -941,7 +959,13 @@ export class Village {
     this.cameraTarget.copy(this.player.position);
     return true;
   }
-  setMoveInput(x: number, y: number): void { if (x || y) this.auto = undefined; this.input = !this.ready || !this.enabled || this.portrait ? { x: 0, z: 0 } : { x: (x - y) / Math.SQRT2, z: (-x - y) / Math.SQRT2 }; }
+  private get canWalk(): boolean {
+    return !!this.ready && !this.portrait && !this.storyPaused && (this.enabled || this.takingFirstSteps);
+  }
+  setMoveInput(x: number, y: number): void {
+    if (x || y) this.auto = undefined;
+    this.input = this.canWalk ? { x: (x - y) / Math.SQRT2, z: (-x - y) / Math.SQRT2 } : { x: 0, z: 0 };
+  }
   private addColliders(placement: Placement, owner?: string): void {
     const asset = manifest[placement.asset]; if (!asset) throw new Error(`Missing asset: ${placement.asset}`);
     const scale = asset.scale * (placement.scale ?? 1), rot = placement.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot);
@@ -1026,12 +1050,16 @@ export class Village {
     return undefined;
   }
   walkToGround(x: number, y: number): void {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return;
+    if (!this.canWalk || this.talking) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height), this.camera);
     const point = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0)), new THREE.Vector3());
     if (!point) return;
+    if (this.takingFirstSteps) {
+      const at = firstStep(map.spawn, point);
+      point.set(at.x, 0, at.z);
+    }
     const canMove = walkable(this.colliders, map.bounds);
     if (!canMove(point, point)) return;
     const start = this.player.position;
@@ -1270,6 +1298,8 @@ export class Village {
       ? this.sanctuary.gate.frame(this.player.position, this.demi.object.position, near, !!reducedMotion?.matches)
       : this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, choices?.top ?? null, reducedMotion?.matches ? base : 1.16)
       : choices && !this.briefing ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
+      : this.takingFirstSteps && this.triedWalking
+      ? pairFrame(this.player.position, this.demi.object.position, playerHeight, SPRITES.demi!.height, base, { top: viewportHeight * .72, viewportHeight })
       : conversation ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, near, { top: viewportHeight * (aside ? .68 : .73), viewportHeight }) : undefined;
     const desired = this.briefing ? this.briefingHeight() : framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
     this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, choices ? 12 : 5, dt);
@@ -1330,7 +1360,7 @@ export class Village {
     } else if (this.openingWalk && this.ready && !paused) {
       distance = this.stepOpening(elapsed);
       moving = distance > 1e-6;
-    } else if (this.enabled && this.ready && !this.portrait && this.auto) {
+    } else if (this.canWalk && this.auto) {
       const target = this.auto.id ? this.target(this.auto.id) : this.auto.path.at(-1);
       if (!target) this.auto = undefined;
       else {
@@ -1344,15 +1374,20 @@ export class Village {
         this.auto.path = result.path; this.auto.best = result.best; this.auto.stalled = result.stalled;
         if (result.status !== "walking") { const id = this.auto.id; this.auto = undefined; if (result.status === "blocked") this.onPathBlocked(); else if (id) this.interactTarget(id); }
       }
-    } else if (this.enabled && this.ready && !this.portrait && (this.input.x || this.input.z || (this.glide && this.pace > .02))) {
+    } else if (this.canWalk && (this.input.x || this.input.z || (this.glide && this.pace > .02))) {
       // Held input walks at full pace; after a release the walk carries on in the same direction while the pace runs out.
       const held = !!(this.input.x || this.input.z);
       if (held) this.glide = { ...this.input };
       this.pace = paceToward(this.pace, held ? 1 : 0, dt);
-      const before = this.player.position, next = step({ x: before.x, z: before.z }, held ? this.input : this.glide!, dt * this.pace, this.colliders, map.bounds);
+      const before = this.player.position, stepped = step({ x: before.x, z: before.z }, held ? this.input : this.glide!, dt * this.pace, this.colliders, map.bounds);
+      const next = this.takingFirstSteps ? firstStep(map.spawn, stepped) : stepped;
       const dx = next.x - before.x, dz = next.z - before.z; distance = Math.hypot(dx, dz); moving = distance > 1e-6;
       if (moving) { this.player.rotation.y = Math.atan2(dx, dz); this.player.position.set(next.x, 0, next.z); }
     } else { this.pace = 0; this.glide = null; }
+    if (this.takingFirstSteps && !paused) {
+      if (moving) this.leadFromShell();
+      else if (this.triedWalking) this.demi.face(this.player.position);
+    }
     // Paths and standing spots are flat; out on the meadow the player walks over its low mounds.
     this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
     const voice = !this.enabled && this.choicesTop === null ? this.voice : null;
@@ -1366,7 +1401,7 @@ export class Village {
       this.stride += distance;
       if (this.stride >= FOOT_SPACING) {
         this.stride %= FOOT_SPACING;
-        if (!reducedMotion?.matches && (this.enabled || this.farewell || this.stroll)) this.sanctuary.footfall(this.player.position, this.player.rotation.y);
+        if (!reducedMotion?.matches && (this.canWalk || this.farewell || this.stroll)) this.sanctuary.footfall(this.player.position, this.player.rotation.y);
         sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute());
       }
     } else this.stride = 0;

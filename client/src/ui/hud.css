@@ -237,6 +237,25 @@
 .demi-name::before, .demi-name::after { content: "✦"; color: #ffe09d; font-size: .7em; margin-inline: 5px; }
 
 
+.first-step-hint {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left, 0px));
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  max-width: min(38%, 27ch);
+  box-sizing: border-box;
+  padding: 9px 15px;
+  border-image: url("./slate/pearl.webp") 33 fill / 11px;
+  color: var(--ink);
+  font-size: max(14px, .86em);
+  line-height: 1.45;
+  text-wrap: balance;
+  word-break: keep-all;
+  pointer-events: none;
+  animation: first-step-in .3s .8s both;
+}
+@keyframes first-step-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .first-step-hint { animation: none; } }
+
 /* The visible puppy is the target. The little pulse stays below the paws. */
 .overlay.dialogue button.greet-puppy {
   position: absolute;

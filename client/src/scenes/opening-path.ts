@@ -9,6 +9,28 @@ export const OPENING_STOPS = {
 export type OpeningStop = keyof typeof OPENING_STOPS;
 export type Passage = "stones" | "wind";
 
+/**
+ * The nest sits on a strip of path between the stone marker and the fence.
+ * Keep both the step AND the straight walk to the wisp on the open sand.
+ * The strip's axes follow the screen (right, towards us).
+ */
+export function firstStep(origin: Vec2, target: Vec2): Vec2 {
+  const dx = target.x - origin.x, dz = target.z - origin.z;
+  const across = THREE.MathUtils.clamp((dx - dz) * Math.SQRT1_2, -.45, .12);
+  const depth = THREE.MathUtils.clamp((dx + dz) * Math.SQRT1_2, -1.18, .52);
+  return { x: origin.x + (depth + across) * Math.SQRT1_2, z: origin.z + (depth - across) * Math.SQRT1_2 };
+}
+
+/** Demi waits for the child to catch up instead of retracing the path.
+ * Keep the turn around the crate independent of where the child stops. */
+export function firstGuide(origin: Vec2, progress: number): Vec2 {
+  const to = OPENING_STOPS.wisp, bend = .19 * Math.sin(Math.PI * progress);
+  return {
+    x: origin.x + (to.x - origin.x) * progress + .32 - bend,
+    z: origin.z + (to.z - origin.z) * progress - .32 + bend,
+  };
+}
+
 function lane(from: Vec2, to: Vec2, path: [number, number][], dog = false) {
   const mark = (at: Vec2) => new THREE.Vector2(at.x + (dog ? .32 : 0), at.z - (dog ? .32 : 0));
   const track = new THREE.SplineCurve([mark(from), ...path.map(([x, z]) => new THREE.Vector2(x, z)), mark(to)]);

@@ -195,6 +195,7 @@ export class Game {
     this.village.pauseStory?.(false);
     this.settingsMenu.hidden = true; this.settingsMenu.onclick = null; this.overlay.inert = false; this.resumeAuto();
     if (this.exploring) { this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); }
+    else if (this.village.takingFirstSteps) this.controls.setActive(true, this.state.lang);
     const board = this.overlay.querySelector<HTMLElement>(".minigame:not(.is-cleared)");
     if (board) focusMinigame(board);
     else (this.overlay.querySelector<HTMLElement>(".name-entry input, .fragment-reveal .continue") ?? focus).focus({ preventScroll: true });
@@ -286,6 +287,7 @@ export class Game {
   }
   private nameLight?: HTMLElement;
   private greeting?: HTMLButtonElement;
+  private firstStepHint?: HTMLElement;
 
   // On shore the same gesture closes the walk without choosing an ending action.
   private offerGreeting(shore = false): void {
@@ -303,9 +305,22 @@ export class Game {
       else panel.click();
     });
     if (shore) this.overlay.append(touch); else this.overlay.prepend(touch);
+    // The child can try the actual controls as soon as they stand. Reading
+    // on, or touching the puppy, still begins the walk without a detour.
+    if (!shore && this.village.takingFirstSteps) {
+      if (this.settingsMenu.hidden) this.controls.setActive(true, this.state.lang);
+      if (this.village.triedWalking) return;
+      const hint = this.firstStepHint = document.createElement("span");
+      hint.className = "first-step-hint";
+      hint.textContent = this.ui.howTo[moveHintKey()];
+      this.overlay.append(hint);
+    }
   }
   private updateDirection = (now: number): void => {
     requestAnimationFrame(this.updateDirection);
+    if (this.firstStepHint && (this.village.triedWalking || !this.firstStepHint.isConnected)) {
+      this.firstStepHint.remove(); this.firstStepHint = undefined;
+    }
     if (this.greeting?.isConnected) {
       const at = this.village.demiPoint();
       this.greeting.hidden = !at || !this.settingsMenu.hidden;

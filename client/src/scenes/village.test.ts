@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
 import { Village } from "./village";
+import { firstStep } from "./opening-path";
 import { Sanctuary } from "./sanctuary";
 import { Demi } from "./demi";
 import { walkable } from "../core/world/move";
@@ -8,7 +9,7 @@ import map from "../../../content/world/village.json";
 
 function stageOpening() {
   const village = Object.assign(Object.create(Village.prototype), {
-    player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    player: new THREE.Group(), postman: new THREE.Group(), cradle: new THREE.Group(), demi: new Demi(map.spawn),
     cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), colliders: [], colliderOwners: [],
   });
   for (const prop of [...map.props, ...map.actors]) {
@@ -61,6 +62,54 @@ it("finds a seat between Sola and the child when the light flower fills the flan
   expect(across).toBeGreaterThan(.31);
   expect((player.x - player.z) * Math.SQRT1_2 - across).toBeGreaterThan(.31);
   expect(walkable(village.colliders, map.bounds)(village.demi.object.position, seat)).toBe(true);
+});
+
+it("lets the child try the controls without opening an interaction or carrying input into the first question", () => {
+  const v = Object.assign(stageOpening(), { ready: true, choicesTopValue: null, enabled: false });
+  v.storyGesture("sleep"); v.setMoveInput(1, 0);
+  expect(v.input.x).toBe(0);
+  v.storyGesture("rise"); v.setMoveInput(0, 1);
+  expect(v.canWalk).toBe(true);
+  expect(v.enabled).toBe(false);
+  expect(v.input.z).toBeLessThan(0);
+  v.pauseStory(true); v.setMoveInput(1, 0);
+  expect(v.input.x).toBe(0);
+  v.pauseStory(false); v.setMoveInput(0, -1); v.auto = { path: [map.spawn] };
+  v.storyGesture(null);
+  expect(v.auto).toBeUndefined();
+  expect(v.input.z).toBe(0);
+  expect(v.canWalk).toBe(false);
+});
+
+it("joins Demi's lead from every edge of the nest without crossing a post, jumping, or asking for input", async () => {
+  const v = stageOpening(), start = map.spawn;
+  const clear = walkable(v.colliders, map.bounds), dogClear = walkable(v.colliders, map.bounds, .12);
+  const player = v.player.position, dog = v.demi.object.position;
+  for (const side of [-1, -.2, 0, 1]) for (const depth of [-2, -.5, 0, 1]) {
+    player.set(start.x, 0, start.z); v.demi.reset({ x: start.x + .32, z: start.z - .32 });
+    v.storyGesture("sleep"); v.storyGesture("rise");
+    // Try a tap far outside the little patch, then walk back to the shell.
+    for (const d of [depth, depth / 2]) {
+      const to = firstStep(start, { x: start.x + (d + side) * Math.SQRT1_2, z: start.z + (d - side) * Math.SQRT1_2 });
+      const before = dog.clone();
+      expect(clear(player, to)).toBe(true);
+      player.set(to.x, 0, to.z); v.leadFromShell();
+      expect(dogClear(before, dog)).toBe(true);
+      expect(dog.z).toBeLessThanOrEqual(before.z + .00001);
+    }
+    const arrival = v.walkOpening("wisp");
+    for (let i = 0; i < 180 && v.openingWalk; i++) {
+      const a = player.clone(), b = dog.clone(); v.stepOpening(1 / 60);
+      expect(player.distanceTo(a)).toBeLessThan(.05);
+      expect(dog.distanceTo(b)).toBeLessThan(.06);
+      expect(clear(a, player)).toBe(true);
+      expect(dogClear(b, dog)).toBe(true);
+    }
+    expect(v.openingWalk).toBeUndefined();
+    await arrival;
+    expect(player.toArray()).toEqual([4.75, 0, 8.23]);
+    expect(dog.distanceTo(player)).toBeCloseTo(.45, 1);
+  }
 });
 
 it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
