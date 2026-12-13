@@ -248,7 +248,7 @@ export class Village {
       this.groundCover.build();
       this.updateCamera(0, true);
       this.effects?.update(0, this.player.position, this.camera);
-      await this.renderer.compileAsync(this.scene, this.camera);
+      await Promise.all([this.renderer.compileAsync(this.scene, this.camera), this.prepareCards()]);
       prepared();
       performance.mark("village:compiled");
       this.renderer.render(this.scene, this.camera);
@@ -258,13 +258,13 @@ export class Village {
       prepared();
       performance.mark("village:ready");
       performance.measure("village:prepare", "village:start", "village:ready");
+      if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
     });
     window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
     document.addEventListener("visibilitychange", () => {
       cancelAnimationFrame(this.frame);
-      if (!document.hidden) { this.lastTime = 0; this.governor.resetWindow(); this.frame = requestAnimationFrame(() => this.tick()); }
+      if (this.ready && !document.hidden) { this.lastTime = 0; this.governor.resetWindow(); this.frame = requestAnimationFrame(() => this.tick()); }
     });
-    if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
   }
   pauseStory(paused: boolean): void { this.storyPaused = paused; }
   cancelStory(): void {
@@ -1180,6 +1180,16 @@ export class Village {
     if (cover) this.groundCover.add(object);
     return object;
   }
+  /** A camera cut can reveal two new paintings in the same shadow pass.
+   * Spread uploads across frames while shader compilation runs. */
+  private async prepareCards(): Promise<void> {
+    const cast = [this.demi, ...this.characters];
+    for (const [index, { figure }] of cast.entries()) {
+      if (index && index % 2 === 0) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      const painting = figure.mesh.material.map;
+      if (painting) this.renderer.initTexture(painting);
+    }
+  }
   private async character(key: string, parent: THREE.Group): Promise<Character> {
     if (!SPRITES[key]) throw new Error(`No sprite card for actor: ${key}`);
     const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent, 1, figure);
@@ -1341,8 +1351,8 @@ export class Village {
   }
   private tick(): void {
     if (document.hidden) return;
-    // Both screens cover the canvas. Pause the world and audio, but let loading and shader warmup finish.
-    if (this.ready && this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic, .intent-card, .overlay.title");
+    // Resume on the first uncovered frame after the film, even if it was skipped.
+    if (this.covered || this.frameCount % 10 === 0) this.covered = !!document.querySelector(".cinematic, .intent-card, .overlay.title");
     if (this.covered) { setAmbience(false); this.frameCount++; this.lastTime = 0; this.frame = requestAnimationFrame(() => this.tick()); return; }
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
     const paused = this.portrait || this.storyPaused;

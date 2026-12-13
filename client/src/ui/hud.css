@@ -124,10 +124,9 @@
   .world-notice:not(:empty) + .hud-top .hud-goal { padding-block: 4px; }
   .world-notice:not(:empty) { line-height: 1.22; }
 }
+/* The first panorama should open immediately, even before the browser has drawn a full-screen vignette. */
 .overlay.dialogue[data-scene="glimpse"] {
-  background:
-    linear-gradient(transparent 59%, rgb(37 28 68 / .74) 93%),
-    radial-gradient(ellipse 72% 85% at 50% 39%, transparent 38%, rgb(61 42 98 / .14) 60%, rgb(40 29 78 / .68) 95%);
+  background: url("./slate/glimpse.webp") center / 100% 100% no-repeat;
 }
 .fragment-reveal {
   position: absolute; inset: 0; display: flex; justify-content: center; align-items: flex-end;

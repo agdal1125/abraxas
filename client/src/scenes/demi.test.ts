@@ -1,6 +1,20 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { Demi, flankSpot } from "./demi";
+
+it("waits for the puppy painting instead of opening with an invisible companion", async () => {
+  const missing = new Error("missing puppy");
+  const load = vi.spyOn(THREE.TextureLoader.prototype, "loadAsync").mockRejectedValueOnce(missing);
+  vi.stubGlobal("document", {});
+  try {
+    const demi = new Demi({ x: 0, z: 0 });
+    await expect(demi.ready).rejects.toBe(missing);
+    expect(load).toHaveBeenCalledOnce();
+  } finally {
+    load.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
 
 it("keeps a stationary pose during sit and gate modes", () => {
   const demi = new Demi({ x: 0, z: 0 });

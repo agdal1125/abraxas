@@ -79,7 +79,7 @@ export class Demi {
     this.object.add(this.figure.object, this.spark, this.halo);
     this.last = { ...position }; this.reset(position); this.object.visible = false;
     this.ready = typeof document === "undefined" ? Promise.resolve()
-      : loadSpriteTexture("demi").then(texture => { this.figure.texture = texture; }, error => { console.warn("Demi sprite failed to load", error); });
+      : loadSpriteTexture("demi").then(texture => { this.figure.texture = texture; });
   }
 
   reset(position: Vec2): void {
