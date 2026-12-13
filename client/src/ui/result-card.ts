@@ -13,7 +13,8 @@ export type MirrorBlock =
   | { kind: "note"; text: string }
   | { kind: "question"; text: string }
   | { kind: "disclaimer"; text: string };
-export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[] };
+type Experiment = { lang: string; open: string; title: string; idea: string; close: string };
+export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; experiment?: Experiment };
 
 /** The card's lines in reading order, the same text the result screen used before it had a layout. */
 export function mirrorLines(view: MirrorView): string[] {
@@ -32,6 +33,31 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
   const node = document.createElement(tag); node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
+}
+
+/** A local dialog leaves the mirror and its one-shot game actions intact. */
+function experimentButton(copy: Experiment, card: HTMLElement, name: string, emblem: EmblemKey | null): HTMLButtonElement {
+  const open = element("button", "", copy.open);
+  open.dataset.action = "result-experiment";
+  open.setAttribute("aria-haspopup", "dialog");
+  const dialog = element("dialog", "panel mirror-experiment");
+  open.lang = dialog.lang = copy.lang;
+  const badge = element("div", "mirror-frame");
+  badge.setAttribute("aria-hidden", "true");
+  if (emblem) badge.innerHTML = emblemSvg(emblem);
+  const title = element("h2", "", copy.title);
+  const idea = element("p", "", copy.idea);
+  title.id = "experiment-title";
+  idea.id = "experiment-idea";
+  dialog.setAttribute("aria-labelledby", title.id);
+  dialog.setAttribute("aria-describedby", idea.id);
+  const close = element("button", "", copy.close);
+  close.dataset.action = "result-experiment-close";
+  dialog.append(badge, element("p", "experiment-name", name), title, idea, close);
+  open.addEventListener("click", () => { card.append(dialog); dialog.showModal(); });
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => { dialog.remove(); open.focus(); });
+  return open;
 }
 
 /** Builds the card and the row of actions. The first action is the way forward and is drawn as the main button. */
@@ -99,5 +125,10 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
 
   const bar = element("div", "mirror-actions");
   actions.forEach((button, i) => { if (i === 0) button.classList.add("is-primary"); bar.append(button); });
+  if (view.experiment) {
+    bar.prepend(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
+    // Keep keyboard navigation in the same order as the visible row.
+    if (actions[0]) bar.append(actions[0]);
+  }
   return [card, bar];
 }

@@ -112,6 +112,7 @@ test("result cards present the Three Mirrors without displaying internal codes o
   const answers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: "a" }));
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", log: [] }, snapshot: { playId: "p", answers, confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome: "crossed" }, result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } }, festivalCompanion: "moka" }, panel, overlay: { querySelectorAll: () => [] } });
   for (let card = 0; card < 3; card++) game.result(card);
+  expect(panel.mock.calls.map(call => call[4].experiment?.idea)).toEqual([translations("ko").ui.result.experiment.ideas.OHVG, undefined, undefined]);
   for (const call of panel.mock.calls) expect(call[0]).not.toMatch(/OHVG|IHVC|ILKC|\d/);
   const ko = translations("ko").ui;
   expect(panel.mock.calls[0]![0]).toContain(ko.result.archetypes.OHVG);
@@ -134,6 +135,17 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(moments).not.toMatch(/OHVG|IHVC|ILKC|\d/);
   expect(shown).not.toContain(pickText);
   expect(shown).not.toContain("‘");
+});
+
+test.each(["ko", "en"] as const)("each archetype offers one distinct everyday experiment (%s)", lang => {
+  const { archetypes, experiment } = translations(lang).ui.result;
+  expect(Object.keys(experiment.ideas).sort()).toEqual(Object.keys(archetypes).sort());
+  const ideas = Object.values(experiment.ideas);
+  expect(new Set(ideas).size).toBe(16);
+  for (const idea of ideas) {
+    expect(idea).toMatch(lang === "ko" ? /때는 .+보기$/ : /^When .+, .+\.$/);
+    expect(idea).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|치료|상담|증상|장애/);
+  }
 });
 
 test.each(["ko", "en"] as const)("first mirror and share image reflect boundary axes without exposing scores (%s)", lang => {
@@ -167,6 +179,7 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     expect(image.lines).toEqual(expectedLines);
     expect(image.mirrorSummary).toBeUndefined();
     for (const copy of [text, ...Object.values(image).flat(), message]) {
+      expect(copy).not.toContain(ui.result.experiment.ideas.OHVG);
       expect(copy).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|\{gate\}|\{walk\}/);
     }
     return text as string;
