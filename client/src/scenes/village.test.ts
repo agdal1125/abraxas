@@ -283,6 +283,37 @@ it("projects targets into canvas CSS coordinates and detects off-screen targets"
   expect(village.targetScreenPos("missing")).toBeNull();
 });
 
+it("gives Sola her whole silhouette back when the court is not the objective", () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.set(0, 0, 5); camera.updateMatrixWorld();
+  const body = new THREE.Mesh(new THREE.PlaneGeometry(.6, 1));
+  body.position.y = .5;
+  const sola = { object: new THREE.Group(), character: { object: body } };
+  const v = Object.assign(Object.create(Village.prototype), {
+    camera, enabled: true, ready: true, player: new THREE.Group(), demiMode: "hidden",
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 400 }) } },
+    props: new Map(), propObjects: new Map(), visible: () => true, available: new Set<string>(),
+  });
+  for (const place of ["plaza", "lake", "gate"]) {
+    v.actors = new Map([[place, { object: new THREE.Group() }]]);
+    expect(v.hitTargetAt(400, 140)).toBeNull();
+    expect(v.findNearby(place)).toBeNull();
+    v.interactTarget(place);
+    expect(v.talking).toBeUndefined();
+    v.available.add(place);
+    expect(v.hitTargetAt(400, 140)).toBe(place);
+    expect(v.findNearby()).toBe(place);
+    v.available.clear();
+  }
+  v.actors = new Map([["plaza", { object: new THREE.Group() }]]);
+  v.actors.set("A", sola);
+  expect(v.hitTargetAt(400, 140)).toBe("A");
+  expect(v.findNearby("plaza")).toBe("A");
+  v.available.add("plaza");
+  expect(v.hitTargetAt(400, 140)).toBe("plaza");
+  expect(v.findNearby("A")).toBe("plaza");
+});
+
 it("lets a fingertip choose the errand above a flower bed without changing what the bed does", () => {
   const id = "lumi-card-traditional", flower = "prop-118", rest = "lumi-rest";
   const card = new THREE.Mesh(new THREE.BoxGeometry(.25, .06, .18)); card.position.y = .03;

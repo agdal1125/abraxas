@@ -61,7 +61,8 @@ const DEMI_SNIFF_ASSETS = new Set(["bench", "barrel", "log", "bush", "tree-young
 // Where the camera sits relative to the point it looks at: down at 35 degrees along (-1, -, -1).
 const CAMERA_OFFSET = new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10);
 const NEARBY_RANGE = .85;
-const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-borrower", "or-fisher", "or-merchant"]);
+const STORY_PLACES = ["lake", "plaza", "gate"];
+const OBJECTIVE_ONLY = new Set([...STORY_PLACES, "lumi-neighbor-1", "lumi-neighbor-2", "echo-borrower", "or-fisher", "or-merchant"]);
 
 // Errand walk-ons stand on zones, not in the map's actor list, so their models are named here.
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
@@ -232,7 +233,7 @@ export class Village {
       const entry = { object, marker, character: undefined as Character | undefined }; this.actors.set(actor.id, entry);
       loading.push(this.character(actor.asset, object).then(character => { entry.character = character; }));
     }
-    for (const id of ["lake", "plaza", "gate"]) {
+    for (const id of STORY_PLACES) {
       const position = map.zones[id]; if (!position) continue;
       const object = new THREE.Group(); object.position.set(position.x, 0, position.z); object.userData.id = id;
       const marker = this.label(); object.add(marker); this.scene.add(object); this.actors.set(id, { object, marker });
@@ -872,7 +873,10 @@ export class Village {
   private activeTargets(id: string): boolean {
     return !!(this.mokaView?.activeTargetIds.includes(id) || this.lumiView?.activeTargetIds.includes(id) || this.echoView?.activeTargetIds.includes(id) || this.orView?.activeTargetIds.includes(id));
   }
-  private residentActor(id: string): boolean { return RESIDENT_ACTORS.has(id); }
+  // A place has no body to tap. Its invisible anchor shares the court with Sola.
+  private inactiveTarget(id: string): boolean {
+    return !this.available.has(id) && (OBJECTIVE_ONLY.has(id) || this.activeTargets(id));
+  }
   private retryResidentLoading(): void {
     for (const npc of ["lumi", "echo", "or"] as const) {
       const view = this[`${npc}View`];
@@ -1087,7 +1091,7 @@ export class Village {
     const targets: { id: string; x: number; z: number }[] = [];
     for (const [id, actor] of this.actors) {
       if (id === "v1j2" && this.guideFlight !== undefined) continue;
-      if (!actor.object.visible || (this.residentActor(id) && !this.available.has(id))) continue;
+      if (!actor.object.visible || this.inactiveTarget(id)) continue;
       const target = { id, x: actor.object.position.x, z: actor.object.position.z };
       if (targetDistance(pos, target) > reach || !this.visible(id, actor.object.position)) continue;
       if (this.available.has(id) || ![...this.actors].some(([otherId, other]) => other.object.visible && this.available.has(otherId) && other.object.position.distanceToSquared(actor.object.position) < 1e-8)) targets.push(target);
@@ -1136,7 +1140,7 @@ export class Village {
     if (id === DEMI_ID) { this.tapDemi(); return; }
     if (id === "v1j2" && this.available.has("moka-workshop-dropoff")) id = "moka-workshop-dropoff";
     const target = this.target(id); if (!target) return;
-    if ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id)) return;
+    if (this.inactiveTarget(id)) return;
     const actorAtTarget = this.actors.get(id);
     if (actorAtTarget && !this.available.has(id) && [...this.actors].some(([otherId, other]) => this.available.has(otherId) && other.object.position.distanceToSquared(actorAtTarget.object.position) < 1e-8)) return;
     this.tapMarker.position.set(target.x, .05, target.z); this.tapMarker.scale.setScalar(this.targetRingScale(id)); this.tapAge = 0;
@@ -1184,7 +1188,7 @@ export class Village {
     if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
     const candidates: { id: string; distance: number; available: boolean }[] = [];
     for (const id of [...this.actors.keys(), ...this.props.keys(), DEMI_ID]) {
-      const target = this.target(id); if (!target || ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id))) continue;
+      const target = this.target(id); if (!target || this.inactiveTarget(id)) continue;
       const actor = this.actors.get(id), object = actor?.character?.object ?? this.propObjects.get(id) ?? (id === DEMI_ID ? this.demi.object : undefined);
       // The visible seal is another fingertip-sized target. Never stretch the
       // prop's hit box across the space between its silhouette and the seal.
