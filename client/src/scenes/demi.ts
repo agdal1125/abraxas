@@ -175,10 +175,11 @@ export class Demi {
       }
       this.last = { x: position.x, z: position.z }; this.rest = 0; this.flank = null;
     }
-    if (this.chase(position, dt)) { this.rest = 0; return; }
+    // Once the trail is cleared for a side step, chase would reset its pace every frame.
+    if (!this.flank && this.chase(position, dt)) { this.rest = 0; return; }
     if (walking) return;
     this.rest += dt;
-    if (this.rest >= REST_BEFORE_FLANK) this.stepAside(position, dt, clear);
+    if (this.rest > REST_BEFORE_FLANK) this.stepAside(position, Math.min(dt, this.rest - REST_BEFORE_FLANK), clear);
   }
 
   /** Follows the recorded trail with hysteresis (starts beyond 0.50, stops within 0.36), easing in and out; true while moving. */
@@ -221,7 +222,7 @@ export class Demi {
       this.trail = [];
     }
     const dx = this.flank.x - at.x, dz = this.flank.z - at.z, length = Math.hypot(dx, dz);
-    if (length < .01) { at.x = this.flank.x; at.z = this.flank.z; this.pace = 0; this.face(player); return; }
+    if (length < 1e-6) { at.x = this.flank.x; at.z = this.flank.z; this.pace = 0; this.face(player); return; }
     this.pace = Math.min(paceToward(this.pace, 1, dt), arrivalPace(length));
     const step = Math.min(length, dt * FLANK_SPEED * this.pace);
     at.x += dx / length * step; at.z += dz / length * step;

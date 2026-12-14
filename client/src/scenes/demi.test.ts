@@ -125,6 +125,28 @@ it("keeps the puppy in sight on a vertical walk and rejoins the trail at a narro
   }
 });
 
+it("settles beside the player in the same beat at 20 to 240 Hz", () => {
+  const player = { x: 0, z: 0 };
+  const target = flankSpot(player, 1);
+  let peak = 0;
+  const seconds = [20, 30, 60, 120, 240].map(hz => {
+    const demi = new Demi(player);
+    demi.setMode("follow", player);
+    const before = demi.object.position.clone();
+    for (let i = 1; i <= hz * 2; i++) {
+      before.copy(demi.object.position);
+      demi.update(player, 1 / hz);
+      const { position } = demi.object;
+      peak = Math.max(peak, position.distanceTo(before) * hz);
+      if (Math.hypot(position.x - target.x, position.z - target.z) < 1e-6) return i / hz;
+    }
+    return Infinity;
+  });
+  expect(peak).toBeLessThan(.91);
+  expect(Math.max(...seconds)).toBeLessThan(1.25);
+  expect(Math.max(...seconds) - Math.min(...seconds)).toBeLessThan(.08);
+});
+
 it("steps to the player's screen side, a little behind, once the player has stood still", () => {
   const demi = new Demi({ x: 0, z: 0 });
   demi.setMode("follow", { x: 0, z: 0 });
