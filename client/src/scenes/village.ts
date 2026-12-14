@@ -200,7 +200,8 @@ export class Village {
     this.effects = new DreamEffects(this.scene, map.props, map.zones.lake);
     this.sanctuary = new Sanctuary(this.scene, (x, z) => this.nature.heightAt(x, z), map.props);
     for (const shape of this.sanctuary.colliders) { this.colliders.push(shape); this.colliderOwners.push(undefined); }
-    const loading: Promise<unknown>[] = [this.ground()];
+    const terrain = this.place(map.terrain);
+    const loading: Promise<unknown>[] = [];
     this.scene.add(this.nearbyMarker, this.tapMarker, this.destinationMarker);
     this.player.position.set(map.spawn.x, 0, map.spawn.z); this.cameraTarget.copy(this.player.position); this.scene.add(this.player, this.demi.object, this.postman, this.cradle);
     this.postman.visible = false;
@@ -233,6 +234,9 @@ export class Village {
       const object = new THREE.Group(); object.position.set(position.x, 0, position.z); object.userData.id = id;
       const marker = this.label(); object.add(marker); this.scene.add(object); this.actors.set(id, { object, marker });
     }
+    // Flora uses the permanent footprints. Optional signs still block movement once loaded,
+    // but their network order must not change the random stream for the entire meadow.
+    loading.push(this.ground(terrain, this.colliders.slice()));
     let pointer: { id: number; x: number; y: number } | undefined;
     this.renderer.domElement.addEventListener("pointerdown", event => { if (pointer) { pointer = undefined; return; } pointer = { id: event.pointerId, x: event.clientX, y: event.clientY }; });
     this.renderer.domElement.addEventListener("pointercancel", () => { pointer = undefined; });
@@ -1182,11 +1186,11 @@ export class Village {
     candidates.sort((a, b) => Number(b.available) - Number(a.available) || a.distance - b.distance || a.id.localeCompare(b.id));
     return candidates[0]?.id ?? null;
   }
-  private async ground(): Promise<void> {
+  private async ground(terrain: Promise<THREE.Object3D>, footprints: Collider[]): Promise<void> {
     const asset = manifest[map.terrain.asset];
     if (!asset) throw new Error("Missing terrain asset");
     // Start the real load at once. Only when it fails do we probe whether the file is simply absent (a dev server answers 200 with HTML).
-    try { this.nature.build(await this.place(map.terrain), this.colliders); return; } catch (error) {
+    try { await this.nature.build(await terrain, footprints); return; } catch (error) {
       const response = await fetch(assetUrl(asset.path)).catch(() => undefined);
       if (!response || !(response.status === 404 || (response.ok && response.headers.get("content-type")?.includes("text/html")))) throw error;
     }

@@ -175,6 +175,7 @@ const APPROACHES = [
   { x: 4, z: -1.7, color: hex("#ff9666") }, { x: 5, z: 3.5, color: hex("#69e3c9") },
 ];
 
+const PLANTING_BUDGET_MS = 13;
 const PER_UNIT = 96; // candidate points per square unit; every layer thins this by its own rate
 const GRASS_CAPACITY = 16000;
 // Roadside strip: from just past the sand to this far out (world units). Low plants only, so walking is never blocked.
@@ -250,9 +251,14 @@ export function clutterFactor(x: number, z: number, pathEdgeDist: number, object
   return clusterMask(x, z) * pathFalloff * objectFalloff;
 }
 
+/** A new browser task leaves room for a menu tap or a paint while the landscape is being built. */
+export function nextPlantingTurn(): Promise<void> {
+  return new Promise(resolve => setTimeout(resolve, 0));
+}
+
 /**
  * The whole ground cover: grass, wildflowers, clover and leaf litter, low bushes, mushrooms, and tall grass in the
- * corners. Everything is scattered once, from the position alone, and drawn as six instanced meshes.
+ * corners. Everything is scattered once, from the position alone, and drawn as eight instanced meshes.
  */
 export class Meadow {
   readonly grass: ScatterLayer;
@@ -264,7 +270,7 @@ export class Meadow {
   readonly ferns: ScatterLayer;
   readonly pebbles: ScatterLayer;
 
-  constructor(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = [], pathField?: PathField, clearObjects: Vec2[] = []) {
+  private constructor(scene: THREE.Scene) {
     const grassMaterial = liteMaterial(); grassMaterial.vertexColors = true; applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
     this.grass = new ScatterLayer(scene, "grass-field", tuftGeometry(), grassMaterial, GRASS_CAPACITY);
     this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 7000, .12);
@@ -274,13 +280,22 @@ export class Meadow {
     this.mushrooms = new ScatterLayer(scene, "mushrooms", mushroomGeometry(), floraMaterial("nature-mushroom", undefined, true), 120, .08);
     this.ferns = new ScatterLayer(scene, "ferns", fernGeometry(), floraMaterial("nature-fern", { amp: .04, height: .22 }, true), 900, .2);
     this.pebbles = new ScatterLayer(scene, "pebbles", pebbleGeometry(), floraMaterial("nature-pebble", undefined, true), 900, .04);
-    this.scatter(ground, colliders, biomes, keepClear, bridges.map(points => ({ minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5, minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5 })), pathField, clearObjects.length ? new ObjectClearance(clearObjects) : undefined);
-    for (const layer of this.layers) layer.seal();
+  }
+
+  static async plant(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = [], pathField?: PathField, clearObjects: Vec2[] = []): Promise<Meadow> {
+    const meadow = new Meadow(scene);
+    const decks = bridges.map(points => ({
+      minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5,
+      minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5,
+    }));
+    await meadow.scatter(ground, colliders, biomes, keepClear, decks, pathField, clearObjects.length ? new ObjectClearance(clearObjects) : undefined);
+    for (const layer of meadow.layers) layer.seal();
+    return meadow;
   }
 
   get layers(): ScatterLayer[] { return [this.grass, this.flowers, this.cover, this.tall, this.shrubs, this.mushrooms, this.ferns, this.pebbles]; }
 
-  private scatter(ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], decks: { minX: number; maxX: number; minZ: number; maxZ: number }[], pathField?: PathField, objects?: ObjectClearance): void {
+  private async scatter(ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], decks: { minX: number; maxX: number; minZ: number; maxZ: number }[], pathField?: PathField, objects?: ObjectClearance): Promise<void> {
     const solids = new Obstacles(colliders), random = seeded(20261112), step = 1 / Math.sqrt(PER_UNIT), b = ground.bounds;
     const biome: Biome = { tint: [0, 0, 0], flowers: 0, palette: [0, 0, 0, 0], clover: 0, litter: 0, tall: 0, shrub: 0, mushrooms: 0, dry: 0, accent: [0, 0, 0], fern: 0 };
     const patch = groundPatch(0, 0), accent = new THREE.Color();
@@ -297,7 +312,15 @@ export class Meadow {
       if (dryRoll < biome.dry) color.lerp(STRAW, .42);
       return color;
     };
+    // Yield between rows only. Slice duration must never change the walk through the seeded field.
+    // Queue the following turn before doing the work so its timer delay overlaps this slice.
+    let nextTurn = nextPlantingTurn(), sliceEnd = 0;
     for (let z = b.minZ; z < b.maxZ; z += step) for (let x = b.minX; x < b.maxX; x += step) {
+      if (x === b.minX && performance.now() >= sliceEnd) {
+        await nextTurn;
+        nextTurn = nextPlantingTurn();
+        sliceEnd = performance.now() + PLANTING_BUDGET_MS;
+      }
       const px = x + (random() - .5) * step * 1.7, pz = z + (random() - .5) * step * 1.7;
       for (let i = 0; i < 8; i++) r[i] = random();
       if (!ground.grass(px, pz) || solids.blocked(px, pz, .08) || decks.some(d => px > d.minX && px < d.maxX && pz > d.minZ && pz < d.maxZ)) continue;

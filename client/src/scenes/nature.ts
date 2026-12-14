@@ -2,7 +2,7 @@ import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
 import { GroundSampler, blocked } from "./nature-grass";
 import { BiomeMap, paintGround } from "./nature-biome";
-import { Meadow } from "./nature-flora";
+import { Meadow, nextPlantingTurn } from "./nature-flora";
 import { Backdrop } from "./nature-backdrop";
 import { Birds, Butterflies } from "./nature-fauna";
 import { LakeWater } from "./nature-water";
@@ -87,8 +87,9 @@ export class Nature {
   }
 
   /** Called once the terrain mesh is in the scene: everything that needs to know where the grass is. */
-  build(terrain: THREE.Object3D, colliders: Collider[]): void {
+  async build(terrain: THREE.Object3D, colliders: Collider[]): Promise<void> {
     const ground = new GroundSampler(terrain, .1, this.pathField, this.relief && ((x, z) => this.relief!.heightAt(x, z)));
+    await nextPlantingTurn();
     const biomes = new BiomeMap(this.map.zones);
     paintGround(terrain, biomes, this.pathField);
     // The mounds share the terrain's (painted) material and take the terrain colour under them, so no seam shows.
@@ -97,7 +98,7 @@ export class Nature {
     if (this.relief?.list.length && groundMaterial) this.mounds = SceneryField.fromPieces(this.scene, this.relief.pieces((x, z, into) => ground.color(x, z, into)), groundMaterial, "meadow-mounds");
     const clearObjects = [...(this.map.actors ?? []), ...this.map.props.filter(p => !p.id?.startsWith("nature-"))];
     // Tall grass and bushes keep clear of every spot where someone stands or talks.
-    this.meadow = new Meadow(this.scene, ground, colliders, biomes, [...Object.values(this.map.zones), ...(this.map.actors ?? [])], this.map.bridges ?? [], this.pathField, clearObjects);
+    this.meadow = await Meadow.plant(this.scene, ground, colliders, biomes, [...Object.values(this.map.zones), ...(this.map.actors ?? [])], this.map.bridges ?? [], this.pathField, clearObjects);
     if (this.map.outer) this.backdrop = new Backdrop(this.scene, this.map.outer, (x, z) => ground.edgeDistance(x, z));
     this.meadow.setDensity((this.mobile ? .7 : 1) * this.flora);
     const anchors = ["entrance", "plaza", "bakery", "library", "smithy", "lake", "gate"].map(id => this.map.zones[id]).filter((zone): zone is Vec2 => !!zone);

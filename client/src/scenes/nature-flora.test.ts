@@ -1,8 +1,8 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { GroundSampler, Obstacles, blocked } from "./nature-grass";
 import { BiomeMap, type Biome } from "./nature-biome";
-import { clumpLayers } from "./nature-flora";
+import { clumpLayers, Meadow } from "./nature-flora";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -11,6 +11,30 @@ function quad(x0: number, x1: number, y: number, rgb: [number, number, number]):
   geometry.setIndex([0, 1, 2, 2, 1, 3]);
   return new THREE.Mesh(geometry);
 }
+
+it("keeps all eight fields in place when planting is split over more turns", async () => {
+  const ground = new GroundSampler(quad(-3, 3, 0, [.2, .36, .14]));
+  const zones = new BiomeMap({ lake: { x: 0, z: 0 } });
+  const camera = new THREE.OrthographicCamera(-5, 5, 5, -5, .1, 30);
+  camera.position.set(0, 6, 7); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const plant = async (interval: number) => {
+    let time = 0;
+    const now = vi.spyOn(performance, "now").mockImplementation(() => time += interval);
+    try {
+      const meadow = await Meadow.plant(new THREE.Scene(), ground, [], zones, []);
+      meadow.update(camera);
+      expect(meadow.grass.mesh.count).toBeGreaterThan(100);
+      return meadow.layers.map(({ mesh, total }) => ({
+        count: mesh.count, total,
+        matrices: mesh.instanceMatrix.array.slice(0, mesh.count * 16),
+        colors: mesh.instanceColor!.array.slice(0, mesh.count * 3),
+      }));
+    } finally { now.mockRestore(); }
+  };
+  const together = await plant(0);
+  expect(together).toHaveLength(8);
+  expect(await plant(30)).toEqual(together);
+});
 
 it("measures distance to paths, water, and the terrain edge so tall grass can stay off walking routes", () => {
   const terrain = new THREE.Group();
