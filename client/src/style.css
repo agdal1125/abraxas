@@ -490,6 +490,10 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 
 .loading-screen, .rotate-notice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--slate); color: var(--ink); }
 .loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--grain-night), var(--night); color: var(--astral-text); letter-spacing: .02em; transition: opacity 180ms; }
+.loading-screen.is-backdrop:not(.load-failed) { z-index: 0; pointer-events: none; }
+#app:has(> .title, .intent-card) .loading-screen.is-backdrop:not(.load-failed) { visibility: hidden; }
+/* Before the first render the shore already announces the loading status. */
+#app:has(> .loading-screen.is-backdrop:not(.is-ready)) [data-scene="entering"] > .panel { display: none; }
 .loading-screen.is-ready { opacity: 0; pointer-events: none; }
 /* Waiting is a gold star turning slowly above the line and a short constellation under it. */
 .loading-screen::before { content: ''; width: 22px; height: 22px; background: var(--star); clip-path: var(--star-shape); animation: loading-twinkle 1.6s ease-in-out infinite; }

@@ -1,6 +1,7 @@
 // Three modes.
 // Default: first load and a 10 s touch walk in a production preview. Uses local mode, skips the film, and never submits a choice.
 //   npm --prefix client run build; in client/ `npx vite preview --host 127.0.0.1 --port 4173`; node client/scripts/perf-mobile.mjs 4173 [--gpu hardware] [--out first.json]
+//   --read-seconds N (0)   keep the intent card open for a fixed interval before skipping the movie
 // --walk: continuous dev-only movement between the four guardians. The quality governor remains enabled.
 //   node client/scripts/perf-mobile.mjs 5194 --walk [--warmup 300] [--seconds 60] [--runs 3] [--throttle 1] [--out walk.json]
 // --zones: frame time, draw calls and triangles at fixed village spots through the development server's __abraxas hook.
@@ -72,6 +73,8 @@ async function openBrowser(gl) {
 }
 
 async function firstLoad() {
+  const readSeconds = Number(option('--read-seconds', 0));
+  assert(Number.isFinite(readSeconds) && readSeconds >= 0 && readSeconds * 1000 <= 0x7fffffff, 'Invalid reading interval');
   const gl = option('--gpu', 'swiftshader'), out = option('--out', '');
   const { call, evaluate, listen, close } = await openBrowser(gl);
   try {
@@ -126,7 +129,10 @@ async function firstLoad() {
     await tap('.title-controls button[title]', 150000);
     const titleMs = performance.now() - start, titleBytes = bytes;
     await tap('.panel.continue');
-    assert.equal(cinematicRequests, 0, 'Opening video requested before the intent card');
+    await waitFor('intent card', () => evaluate("Boolean(document.querySelector('.intent-card'))"));
+    const intentMs = performance.now() - start;
+    if (readSeconds) await delay(readSeconds * 1000);
+    assert.equal(cinematicRequests, 0, 'Opening video requested before dismissing the intent card');
     await tap('.intent-card');
     await waitFor('opening video request', () => cinematicRequests);
     await tap('button[data-action="skip"]');
@@ -137,6 +143,7 @@ async function firstLoad() {
     assert(images.has('/assets/abraxas/pool.webp'), 'Missing title illustration');
     assert([...images].some(path => /^\/cinematics\/prelude-v\d+\.png$/.test(path)), 'Missing prelude poster');
     const playableMs = performance.now() - start, transfer = bytes;
+    const villageMs = await evaluate("performance.getEntriesByName('village:ready', 'mark')[0]?.startTime ?? null");
     const paint = await evaluate(`performance.getEntriesByType('paint').find(e => e.name === 'first-contentful-paint')?.startTime ?? null`);
     await delay(5000);
 
@@ -167,13 +174,16 @@ async function firstLoad() {
     const metrics = (await call('Performance.getMetrics')).metrics;
     const heap = metrics.find(metric => metric.name === 'JSHeapUsedSize').value;
     const fps = frames * 1000 / elapsed;
-    if (out) await writeFile(resolve(out), JSON.stringify({ gl, paint, titleMs, titleBytes, playableMs, transfer, cinematicRequests, frames, elapsed, fps, heap }, null, 2) + '\n');
+    if (out) await writeFile(resolve(out), JSON.stringify({ gl, paint, titleMs, titleBytes, intentMs, readSeconds, villageMs, playableMs, transfer, cinematicRequests, frames, elapsed, fps, heap }, null, 2) + '\n');
     console.log(`844×390 DPR 2, 터치, CPU 4배 감속, Fast 3G 수준, ${gl}. 기기 내 체험, 오프닝 건너뛰기. 실기기 결과와 구분한다.`);
     console.log(`시작 전 영상 요청 0건, 첫걸음까지 영상 요청 ${cinematicRequests}건. 전송량은 완료된 요청의 합계다.\n`);
     console.log(`| 항목 | 측정값 |
 | --- | ---: |
 | 첫 콘텐츠 표시 (FCP) | ${paint === null ? '측정 불가' : (paint / 1000).toFixed(2) + '초'} |
 | 제목에서 기기 내 체험을 누를 때까지 | ${(titleMs / 1000).toFixed(2)}초 |
+| 도입 문구가 열릴 때까지 | ${(intentMs / 1000).toFixed(2)}초 |
+| 문구를 열어 둔 시간 | ${readSeconds}초 |
+| 마을 준비 완료 | ${villageMs === null ? '측정 불가' : (villageMs / 1000).toFixed(2) + '초'} |
 | 처음 걸을 수 있을 때까지 | ${(playableMs / 1000).toFixed(2)}초 |
 | 해당 시점까지 전송량 | ${(transfer / 1024 / 1024).toFixed(2)} MiB (${transfer.toLocaleString('en-US')} bytes) |
 | 이동 입력 중 평균 FPS (10초) | ${fps.toFixed(1)} |

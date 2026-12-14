@@ -2,6 +2,7 @@ import { translations } from "./content";
 import { preferredLanguage, type Language } from "./language";
 import { Village } from "./scenes/village";
 import { Game } from "./ui/game";
+import { loadingMessage } from "./ui/intro-hints";
 import { configurePlayTransport } from "./net/plays";
 import { enterFullscreenOnTouch, fullscreenSupported } from "./fullscreen";
 import { offerSwipeToHideToolbar } from "./soft-fullscreen";
@@ -19,7 +20,7 @@ document.body.append(rotate);
 let toolbarLanguage: ((lang: Language) => void) | undefined;
 function localizeViewport(lang: Language): void {
   document.documentElement.lang = lang;
-  loading.textContent = lang === "ko" ? "성소를 불러오는 중이에요" : "Loading the sanctuary…";
+  loading.textContent = loadingMessage(lang);
   rotate.textContent = lang === "ko" ? "기기를 가로로 돌려 주세요" : "Turn your device sideways";
   toolbarLanguage?.(lang);
 }
@@ -102,7 +103,6 @@ async function start(): Promise<void> {
   const village = new Village(app, (completed, total) => {
     loading.style.setProperty("--prepared", `${100 * completed / total}%`);
   });
-  await village.whenReady;
   watchGraphics();
   let source: Promise<Awaited<ReturnType<typeof import("./net/select-auth").createAuthSource>>> | undefined;
   configurePlayTransport({ auth: { getIdToken: async forceRefresh => {
@@ -112,7 +112,11 @@ async function start(): Promise<void> {
     }).catch(error => { source = undefined; throw error; }));
     return config.auth.getIdToken(forceRefresh);
   } } });
+  // The menu and first reading use only the static shore. Keep the loading
+  // scene behind them for players who finish before the village is ready.
   const game = new Game(app, village, localizeViewport);
+  loading.classList.add("is-backdrop");
+  await village.whenReady;
   updateViewport();
   if (import.meta.env.DEV) Object.assign(window, { __abraxas: { village, game } });
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) loading.remove();
@@ -121,5 +125,6 @@ async function start(): Promise<void> {
 void start().catch(error => {
   // Keep the shore and a way back even if WebGL fails before the first asset request.
   console.error("Sanctuary could not start", error);
+  app.replaceChildren(loading);
   showLoadFailure(loading);
 });

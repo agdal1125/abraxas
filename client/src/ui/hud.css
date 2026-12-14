@@ -62,7 +62,9 @@
 .intent-sky::before {
   left: 40%;
   right: -11%;
-  background: url("/cinematics/prelude-v6.png") 43% 54% / cover no-repeat;
+  /* Keep the shore in view until the first movie still has decoded. */
+  background: url("/cinematics/prelude-v6.png") 43% 54% / cover no-repeat,
+    var(--reflection-art, none) 72% center / cover no-repeat;
   animation: tide-in 12s ease-out both;
 }
 .intent-card::after {

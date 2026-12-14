@@ -490,7 +490,7 @@ test.each(["client", "server", "sending"])("version mismatch at %s offers a safe
   vi.stubGlobal("window", { location: { reload } });
   onTestFinished(() => { load.mockRestore(); send.mockRestore(); vi.unstubAllGlobals(); });
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "ko" }, snapshot: null, token: 1, panel, restart,
+    state: { lang: "ko" }, snapshot: null, token: 1, panel, restart, overlay: { dataset: {} },
   });
   if (stage === "sending") {
     game.snapshot = { ...stored, contentVersion: __CONTENT_VERSION__ };
@@ -681,6 +681,64 @@ test("dialogue parser load failure offers a retry", async () => {
   } finally {
     vi.doUnmock("inkjs");
     vi.unstubAllGlobals();
+  }
+});
+
+test.each([true, false])("a new local journey waits for the village before replacing a save (ready=%s)", async ok => {
+  let finish!: (ready: boolean) => void;
+  const preparing = new Promise<boolean>(resolve => { finish = resolve; });
+  const panel = vi.fn(), world = vi.fn(), save = vi.fn(), readOnShore = vi.fn();
+  const previous = { lang: "ko", segment: "hub", playId: "old" };
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, localSave: previous, preparing, panel, world, save, readOnShore,
+    clearViews: vi.fn(), overlay: { replaceChildren: vi.fn() },
+  });
+  game.startLocal();
+  const entry = panel.mock.calls[0]![1][0][1]();
+  expect(readOnShore).toHaveBeenCalledOnce();
+  expect(game.localSave).toBe(previous);
+  expect(save).not.toHaveBeenCalled();
+  expect(world).not.toHaveBeenCalled();
+  finish(ok);
+  await entry;
+  expect(save).toHaveBeenCalledTimes(ok ? 1 : 0);
+  expect(world).toHaveBeenCalledTimes(ok ? 1 : 0);
+  if (ok) expect(world).toHaveBeenCalledWith(true);
+});
+
+test.each(["new", "continue", "failed", "left"])("a cold server start waits before writing or entering a scene (%s)", async route => {
+  let finish!: (ready: boolean) => void;
+  const preparing = new Promise<boolean>(resolve => { finish = resolve; });
+  const stored = { playId: "walk", revision: route === "continue" ? 1 : 0, contentVersion: __CONTENT_VERSION__, segment: "prologue" } as PlaySnapshot;
+  const load = vi.spyOn(plays, "loadCurrentPlay");
+  if (route === "continue") load.mockResolvedValueOnce(stored);
+  else load.mockRejectedValueOnce(new plays.PlayApiError(404, "not_found"));
+  const create = vi.spyOn(plays, "createPlay").mockResolvedValueOnce(stored);
+  const recover = vi.spyOn(plays, "recoverPending").mockResolvedValueOnce(null);
+  onTestFinished(() => { load.mockRestore(); create.mockRestore(); recover.mockRestore(); });
+  const world = vi.fn(), readOnShore = vi.fn(), setStoryScene = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, preparing, readOnShore, token: 1, panel: vi.fn(), overlay: { dataset: {} }, world, village: { setStoryScene },
+    applySnapshot: () => true, loadDisplay: vi.fn(),
+  });
+  const entry = game.startServer();
+  expect(game.panel.mock.calls[0][0]).toBe("Loading the sanctuary…");
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(create).not.toHaveBeenCalled();
+  expect(recover).not.toHaveBeenCalled();
+  expect(setStoryScene).not.toHaveBeenCalled();
+  if (route === "left") game.token++;
+  finish(route !== "failed");
+  await entry;
+  expect(readOnShore).toHaveBeenCalledTimes(route === "continue" ? 0 : 1);
+  expect(create).toHaveBeenCalledTimes(route === "new" ? 1 : 0);
+  if (route === "left" || route === "failed") {
+    expect(recover).not.toHaveBeenCalled();
+    expect(world).not.toHaveBeenCalled();
+  } else {
+    expect(recover).toHaveBeenCalledOnce();
+    expect(world).toHaveBeenCalledWith(route === "new");
   }
 });
 

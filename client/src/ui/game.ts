@@ -1,5 +1,5 @@
 import { preferredLanguage, rememberLanguage, type Language as Lang } from "../language";
-import { moveHintKey, showIntent, showMoveHint } from "./intro-hints";
+import { loadingMessage, moveHintKey, showIntent, showMoveHint } from "./intro-hints";
 import { mapLegend, renderVillageMap } from "./village-map";
 import { currentDisplayEnv, installGuideFor, openInstallGuide } from "./install-guide";
 import { fullscreenSupported, isFullscreen, setFullscreen } from "../fullscreen";
@@ -69,6 +69,7 @@ export class Game {
   private lastLine = "";
   private resumed = false;
   private openingActive = false;
+  private preparing?: Promise<boolean>;
   private openingDone: (() => void) | null = null;
   private hubActive = false;
   private lastWorldSegment = "";
@@ -100,6 +101,11 @@ export class Game {
   private visiting = visitor(window);
   private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
   constructor(app: HTMLElement, private village: Village, private onLanguage?: (language: Lang) => void) {
+    this.preparing = village.whenReady.then(() => {
+      this.preparing = undefined;
+      requestAnimationFrame(this.updateDirection);
+      return true;
+    }, () => false);
     // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
     window.addEventListener("abraxas:viewport", () => requestAnimationFrame(() => { this.syncChoicesFocus(); fitPortrait(this.portraitFrame, this.overlay); }));
     const syncReading = () => {
@@ -127,7 +133,6 @@ export class Game {
     village.onInteract = id => this.interact(id);
     village.onPathBlocked = () => { this.notice.textContent = this.ui.pathBlocked; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, 2400); };
     this.title();
-    requestAnimationFrame(this.updateDirection);
   }
   private newId(): string { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; }
   private save(): void { if (this.local) try { localStorage.setItem(storageKey, JSON.stringify(this.state)); this.localSave = this.state; } catch { /* Continue in memory if storage is unavailable. */ } }
@@ -483,10 +488,19 @@ export class Game {
     this.worldApi.setLumiView(residentView(snapshot, "lumi")); this.worldApi.setEchoView(residentView(snapshot, "echo")); this.worldApi.setOrView(residentView(snapshot, "or"));
     return true;
   }
-  private async startServer(key = crypto.randomUUID(), replayOf?: string): Promise<void> {
+  // Only a fresh journey can read ahead. Do not create a save, recover a
+  // pending answer or enter a scene unless the village has finished loading.
+  private async readOnShore(): Promise<void> {
+    const panel = this.overlay.querySelector<HTMLElement>(".panel");
+    if (panel) panel.inert = true;
+    await showIntent(this.overlay, this.ui.intent);
+  }
+
+  private async startServer(key = crypto.randomUUID(), replayOf?: string, intentRead = false): Promise<void> {
     const status = translations(this.state.lang).moka.status;
     this.reloadDialogue = null;
-    this.panel(status.saving, []);
+    this.panel(loadingMessage(this.state.lang), []);
+    this.overlay.dataset.scene = "entering";
     const token = this.token;
     try {
       let snapshot: PlaySnapshot;
@@ -496,11 +510,19 @@ export class Game {
         try { snapshot = await loadCurrentPlay(); }
         catch (error) {
           if (!(error instanceof PlayApiError) || error.status !== 404) throw error;
+          if (this.token !== token) return;
+          if (this.preparing) {
+            const ready = this.preparing;
+            await this.readOnShore();
+            if (!await ready || this.token !== token) return;
+            intentRead = true;
+          }
           snapshot = await createPlay(key);
         }
       }
       if (this.token !== token) return;
       if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.versionNotice(false); return; }
+      if (this.preparing && (!await this.preparing || this.token !== token)) return;
       const recovered = await recoverPending(snapshot.playId);
       if (this.token !== token) return;
       if (recovered) {
@@ -524,7 +546,7 @@ export class Game {
       else if (snapshot.segment === "ep_lumi") await this.worldApi.resumeLumi();
       else if (snapshot.segment === "ep_echo") await this.worldApi.resumeEcho();
       else if (snapshot.segment === "ep_or") await this.worldApi.resumeOr();
-      if (this.token === token) this.world();
+      if (this.token === token) this.world(intentRead);
     } catch (error) {
       if (this.token !== token) return;
       if (error instanceof PlayApiError && error.versionUnavailable) { this.versionNotice(true); return; }
@@ -533,7 +555,7 @@ export class Game {
         return;
       }
       const message = error instanceof ResponseValidationError ? status.invalidResponse : status.retry;
-      this.panel(message, [[status.reconnect, () => void this.startServer(key, replayOf)], [this.ui.hud.restart, () => this.restart()]]);
+      this.panel(message, [[status.reconnect, () => void this.startServer(key, replayOf, intentRead)], [this.ui.hud.restart, () => this.restart()]]);
     }
   }
   private async command(command: Command, after: (result: CommandResult) => void, retryKey?: string): Promise<void> {
@@ -585,18 +607,43 @@ export class Game {
     rememberLanguage(this.state.lang);
     this.onLanguage?.(this.state.lang);
   }
+  private startLocal(saved?: Save): void {
+    this.panel(this.ui.localExperience, [[this.ui.next, async () => {
+      const ready = this.preparing;
+      const intentRead = !!ready && !saved;
+      this.overlay.replaceChildren();
+      if (intentRead) await this.readOnShore();
+      if (ready && !await ready) return;
+      this.local = true;
+      this.snapshot = null;
+      this.clearViews();
+      this.resumed = !!saved;
+      if (saved) {
+        this.state = { ...structuredClone(saved), lang: this.state.lang };
+        this.loadDisplay();
+      } else {
+        this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" };
+        this.lastWorldSegment = "";
+        this.playerName = "";
+        this.demiRevealed = false;
+        this.save();
+      }
+      this.world(intentRead);
+    }]]);
+  }
+
   private title(): void {
     this.worldApi.focusSpeaker?.(null); this.state.segment = "title";
     const buttons: [string, () => void][] = [[this.ui.title.language, () => { this.toggleLanguage(); this.title(); }], [this.ui.title.start, () => void this.startServer()]];
-    buttons.push([this.ui.localExperience, () => { this.local = true; this.snapshot = null; this.clearViews(); this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" }; this.resumed = false; this.lastWorldSegment = ""; this.playerName = ""; this.demiRevealed = false; this.save(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]); }]);
-    if (this.localSave && this.localSave.segment !== "title") buttons.push([this.ui.continueLocal, () => { this.local = true; this.snapshot = null; this.clearViews(); this.state = { ...structuredClone(this.localSave!), lang: this.state.lang }; this.resumed = true; this.loadDisplay(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]); }]);
+    buttons.push([this.ui.localExperience, () => this.startLocal()]);
+    if (this.localSave && this.localSave.segment !== "title") buttons.push([this.ui.continueLocal, () => this.startLocal(this.localSave!)]);
     this.panel(`${this.ui.title.name}\n\n${this.ui.title.subtitle}`, buttons, "title");
   }
-  private world(): void {
+  private world(intentRead = false): void {
     const segment = this.state.segment;
     if (segment !== "hub") this.lastWorldSegment = segment;
     if (segment === "result" || segment === "confession") { void this.ending(); return; }
-    if (segment === "prologue") { if (!this.openingActive) void this.opening(); return; }
+    if (segment === "prologue") { if (!this.openingActive) void this.opening(intentRead); return; }
     if (segment === "ep_moka" && this.snapshot) { this.village.setMokaView(mokaView(this.snapshot)); this.showWorld(mokaView(this.snapshot).activeTargetIds); return; }
     if (this.snapshot && this.resident()) { this.showWorld(this.residentView(this.resident()!).activeTargetIds); return; }
     if (segment.startsWith("ep_")) {
@@ -756,7 +803,7 @@ export class Game {
       skip.addEventListener("click", () => finish(""));
     });
   }
-  private async opening(): Promise<void> {
+  private async opening(intentRead = false): Promise<void> {
     this.openingActive = true; this.loadDisplay();
     if (this.resumed && this.display().name === undefined) await this.nameInput();
     let restore = this.resumed || this.state.log.length > 0;
@@ -771,7 +818,7 @@ export class Game {
       await this.question("prologue", id, id);
     };
     await openingSequence({
-      intent: async () => { if (this.display().introSeen) return; this.panel("", []); await showIntent(this.overlay, this.ui.intent); },
+      intent: async () => { if (intentRead || this.display().introSeen) return; this.panel("", []); await showIntent(this.overlay, this.ui.intent); },
       howToChoose: () => new Promise<void>(resolve => {
         const show = () => this.panel(this.ui.howTo.choose, [[this.ui.next, () => { this.reloadDialogue = null; resolve(); }]]);
         this.reloadDialogue = show;

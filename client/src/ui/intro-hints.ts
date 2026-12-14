@@ -1,3 +1,7 @@
+export function loadingMessage(lang: "ko" | "en"): string {
+  return lang === "ko" ? "성소를 불러오는 중이에요" : "Loading the sanctuary…";
+}
+
 const MOVE_HINT_SEEN = "abraxas-move-hint-seen";
 
 /** Picks the movement hint key by input type: touch taps the path, keyboards use arrows/WASD. */
