@@ -20,7 +20,7 @@ export function dialogueFocus(player: THREE.Vector3, speaker: THREE.Vector3, hal
  * in the space left by the actual translated text. Never move or re-order the choices.
  */
 export function pairFrame(player: THREE.Vector3, speaker: THREE.Vector3, playerHeight: number, speakerHeight: number,
-  base: number, { top, viewportHeight }: { top: number; viewportHeight: number }): { focus: THREE.Vector3; halfHeight: number } {
+  base: number, { top, viewportHeight, align = .5 }: { top: number; viewportHeight: number; align?: number }): { focus: THREE.Vector3; halfHeight: number } {
   const a = player.dot(VIEW_UP), b = speaker.dot(VIEW_UP);
   const low = Math.min(a, b);
   const high = Math.max(a + playerHeight * VIEW_UP.y, b + speakerHeight * VIEW_UP.y);
@@ -29,7 +29,9 @@ export function pairFrame(player: THREE.Vector3, speaker: THREE.Vector3, playerH
   const visible = THREE.MathUtils.clamp(top, 1, Math.max(1, viewportHeight));
   const fit = (high - low) * viewportHeight / (2 * Math.max(1, visible - 20));
   const halfHeight = THREE.MathUtils.clamp(fit, base, Math.max(2.7, base * 1.5));
-  const centre = Math.max(visible / 2, 10 + (high - low) * viewportHeight / (4 * halfHeight));
+  // Align within the space left over after the pair and the two margins fit.
+  const halfSpan = 10 + (high - low) * viewportHeight / (4 * halfHeight);
+  const centre = halfSpan + Math.max(0, visible - 2 * halfSpan) * align;
   const focus = player.clone().lerp(speaker, .5);
   focus.addScaledVector(VIEW_UP, (low + high) / 2 - focus.dot(VIEW_UP) - halfHeight * (1 - 2 * centre / Math.max(1, viewportHeight)));
   return { focus, halfHeight };

@@ -22,6 +22,58 @@ function stageOpening() {
   return village;
 }
 
+it.each([[320, 70], [390, 139], [720, 387]])("holds the child and Demi above a workbench on a %ipx screen", (height, visible) => {
+  const v = Object.assign(stageOpening(), {
+    camera: new THREE.OrthographicCamera(), viewAspect: 2, enabled: false, actors: new Map(), input: { x: 0, z: 0 },
+    lights: { update() {}, resize() {} }, wideShadow: false, setAvailable() {}, available: [],
+    renderer: { domElement: { clientHeight: height, getBoundingClientRect: () => ({ top: 24 }) } },
+    voice: "player", playerCharacter: { figure: { standingHeight: .852 } },
+  });
+  v.postman.visible = false;
+  v.demi.object.position.set(.20, 0, -.40);
+  v.setChoicesTop(null);
+  v.setBoardTop(visible + 24);
+  v.updateCamera(0, true);
+  expect(v.choicesTop).toBeNull();
+  expect(v.voice).toBeNull();
+  expect(v.player.rotation.y).toBeCloseTo(Math.PI / 4);
+  for (const [at, h] of [[v.player.position, .852], [v.demi.object.position, .48]] as const) {
+    for (const y of [0, h]) {
+      const px = height * (1 - at.clone().setY(y).project(v.camera).y) / 2;
+      expect(px).toBeGreaterThanOrEqual(9.98);
+      expect(px).toBeLessThanOrEqual(visible - 9.98);
+    }
+  }
+  v.setEnabled(true);
+  v.updateCamera(0, true);
+  expect(v.player.position.clone().project(v.camera).y).toBeLessThan(0);
+});
+
+it("reacts only to presses on the workbench and clears the gesture before the next question", () => {
+  let lean = 0;
+  const v = Object.assign(stageOpening(), {
+    playerCharacter: { figure: { attend(side: number) { lean = side; } } },
+    actors: new Map(), enabled: false,
+  });
+  v.setChoicesTop(null);
+  v.watchPiece(1, true);
+  v.attendSpeaker(.1);
+  expect(lean).toBe(0);
+  v.setBoardTop(122);
+  v.attendSpeaker(.1);
+  expect(lean).toBe(0);
+  v.watchPiece(-.75, false);
+  v.attendSpeaker(.1);
+  expect(lean).toBe(-.75);
+  v.attendSpeaker(.1);
+  expect(lean).toBeGreaterThan(-.75);
+  v.setChoicesTop(126);
+  v.watchPiece(1, true);
+  v.attendSpeaker(.1);
+  expect(lean).toBe(0);
+  v.setChoicesTop(null);
+});
+
 it("keeps Tors at the stand through the fourth farewell, then releases his place", () => {
   const object = new THREE.Group(), village = Object.assign(stageOpening(), {
     actors: new Map([["D", { object }]]), props: new Map(), residentProps: {},

@@ -125,6 +125,8 @@ export class Village {
   private postmanCharacter?: Character;
   private voice: string | null = null;
   private briefing = false;
+  private boardTop?: number;
+  private boardLean = 0;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
   private choicesTopValue: number | null = null;
   private get choicesTop(): number | null { return this.choicesTopValue; }
@@ -292,7 +294,7 @@ export class Village {
     if (value) {
       this.clearKeepsake();
       const leaving = this.receivingBasket() && this.mokaView?.phase === "reservation";
-      this.choicesTop = null; this.talking = undefined; this.speaker = null; this.voice = null;
+      this.setChoicesTop(null); this.talking = undefined; this.speaker = null; this.voice = null;
       if (leaving) {
         this.positionGuide();
         if (!reducedMotion?.matches) { this.guideFlight = 0; this.stepGuide(0); }
@@ -641,14 +643,28 @@ export class Village {
     }
   }
   clearKeepsake(): void { this.keepsake?.clear(); }
+  /** Face the workbench together. Puzzle notes and oven cues must remain audible. */
+  setBoardTop(top: number): void {
+    this.boardTop = top;
+    this.voice = null;
+    this.player.rotation.y = Math.PI / 4;
+  }
+  /** Acknowledge a piece only after it was pressed. Never look at a suggested move. */
+  watchPiece(side: number, finished: boolean): void {
+    if (this.boardTop === undefined || this.storyPaused || reducedMotion?.matches) return;
+    this.boardLean = THREE.MathUtils.clamp(side, -1, 1);
+    if (finished) this.demi.greet();
+  }
   setChoicesTop(top: number | null): void {
+    this.boardTop = undefined;
+    this.boardLean = 0;
     this.choicesTop = top;
     if (top !== null) this.clearKeepsake();
   }
   /** The camera can hold a two-shot through a reply or a silent pause. Only the current voice gestures. */
   setVoice(id: string | null): void { this.voice = id; }
   focusSpeaker(id: string | null, briefing = false): void {
-    if (!id) this.choicesTop = null;
+    if (!id) this.setChoicesTop(null);
     const actor = id ? this.actors.get(id) : undefined;
     if (!briefing && actor?.character && actor.object.visible && !this.gathered && !this.openingWalk) {
       const p = this.player.position, a = actor.object.position;
@@ -1249,11 +1265,13 @@ export class Village {
    * While a line is being spoken, the player and the speaking card lean slightly toward each other. It follows the
    * conversation partner only, and stops while choices are on screen so no card is singled out during a choice.
    */
-  private attendSpeaker(): void {
+  private attendSpeaker(dt: number): void {
     const pair = this.speaker ?? this.talking;
     const speaking = pair && this.voice && !this.enabled && this.choicesTop === null && !this.briefing ? this.actors.get(pair) : undefined;
     const side = speaking ? screenSide(speaking.object.position.x - this.player.position.x, speaking.object.position.z - this.player.position.z) : 0;
-    this.playerCharacter?.figure.attend(side);
+    this.playerCharacter?.figure.attend(this.boardTop === undefined ? side : this.boardLean);
+    this.demi.figure.attend(.8 * this.boardLean);
+    if (this.boardLean) this.boardLean = Math.abs(this.boardLean) < .001 ? 0 : THREE.MathUtils.damp(this.boardLean, 0, 2.8, dt);
     for (const actor of this.actors.values()) actor.character?.figure.attend(actor === speaking ? -side : 0);
   }
   /** The resident being walked to turns toward the player as they come close, instead of facing the wrong way until the greeting. */
@@ -1337,57 +1355,60 @@ export class Village {
     const speaker = this.speaker ? this.target(this.speaker) : undefined;
     const viewportHeight = this.renderer.domElement.clientHeight;
     if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(1.82 + (viewportHeight - 390) / 670, 1.76, 2.55);
-    const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight };
-    const together = this.postman.visible || (!this.enabled && !!(speaker || this.talking || choices));
+    const atBoard = this.boardTop !== undefined;
+    const top = this.boardTop ?? this.choicesTop;
+    // On a tall screen bring the pair nearer the workbench, leaving the workshop visible behind them.
+    const panel = top === null ? undefined : { top: top - this.renderer.domElement.getBoundingClientRect().top, viewportHeight, align: atBoard ? .72 : .5 };
+    const together = this.postman.visible || (!this.enabled && !!(speaker || this.talking || panel));
     // Let the camera breathe in at a conversation. Open back up for a pair far apart or a tall choice panel.
     const speakerActor = this.speaker ? this.actors.get(this.speaker) : undefined;
     const wisp = this.postman.visible && this.player.position.distanceToSquared(this.postman.position) < 1.5 ** 2;
     const atGate = this.demiMode === "gate";
-    const partner = atGate ? this.demi.object.position : speaker && !this.postman.visible ? speakerActor?.object.position ?? new THREE.Vector3(speaker.x, 0, speaker.z)
+    const partner = atGate || atBoard ? this.demi.object.position : speaker && !this.postman.visible ? speakerActor?.object.position ?? new THREE.Vector3(speaker.x, 0, speaker.z)
       : this.openingWalk ? this.demi.object.position : wisp ? this.postman.position : this.player.position;
     const spread = this.player.position.distanceTo(partner);
     const gate = map.zones.gate!;
     const distance = Math.hypot(gate.x - this.player.position.x, gate.z - this.player.position.z);
-    const portal = !choices && !this.gathered && !this.briefing && (!this.speaker || this.speaker === "gate")
+    const portal = !panel && !this.gathered && !this.briefing && (!this.speaker || this.speaker === "gate")
       ? 1 - THREE.MathUtils.smoothstep(distance, 1.15, 3.6) : 0;
     if (this.wideShadow !== (portal > 0)) {
       this.wideShadow = portal > 0;
       this.lights.resize(this.wideShadow ? 2.65 : this.viewHalfHeight, this.viewAspect, this.lights.sun.shadow.mapSize.x);
     }
     const naming = this.gathered && this.demi.named;
-    const visit = this.visiting && this.visiting !== "home" && !choices && this.actors.get(this.visiting)?.object;
-    const closeUp = !choices && !!this.gesture;
-    const zoom = choices ? 1 : closeUp ? .55 : naming ? .68 : visit ? .68 + .32 * THREE.MathUtils.smoothstep(spread, 1.08, 2.16) : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
+    const visit = this.visiting && this.visiting !== "home" && !panel && this.actors.get(this.visiting)?.object;
+    const closeUp = !panel && !!this.gesture;
+    const zoom = panel ? 1 : closeUp ? .55 : naming ? .68 : visit ? .68 + .32 * THREE.MathUtils.smoothstep(spread, 1.08, 2.16) : this.gathered ? 1 : together ? .72 + .28 * THREE.MathUtils.smoothstep(spread, .95, 2.6) : 1;
     const base = this.viewHalfHeight * (reducedMotion?.matches ? 1 : zoom);
     const playerHeight = this.playerCharacter?.figure.standingHeight ?? .85;
-    const speakerHeight = atGate ? SPRITES.demi!.height : (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
+    const speakerHeight = atGate || atBoard ? SPRITES.demi!.height : (wisp ? this.postmanCharacter : speakerActor?.character)?.figure.standingHeight ?? playerHeight;
     const limit = this.speaker === "v1j2" && this.receivingBasket() ? 1.8 : 1.2;
     const conversation = !this.enabled && !!speakerActor?.character && (!this.gathered || (!!visit && !this.farewell)) && !closeUp && spread < limit && !this.briefing;
     const aside = this.keepsake?.visible;
     const near = reducedMotion?.matches ? base : aside ? .86 : Math.min(1.24, this.viewHalfHeight * .62);
-    const framed = this.glimpse && !choices
+    const framed = this.glimpse && !panel
       ? openingFrame(this.glimpse.view, this.glimpse.elapsed, this.viewAspect)
-      : atGate && !choices && this.sanctuary.gate
+      : atGate && !panel && this.sanctuary.gate
       ? this.sanctuary.gate.frame(this.player.position, this.demi.object.position, near, !!reducedMotion?.matches)
-      : this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, choices?.top ?? null, reducedMotion?.matches ? base : 1.16)
-      : choices && !this.briefing ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : .77), choices)
+      : this.inCourt && !closeUp && !naming ? courtFrame(this.viewAspect, viewportHeight, panel?.top ?? null, reducedMotion?.matches ? base : 1.16)
+      : panel && !this.briefing ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, base * (reducedMotion?.matches ? 1 : atBoard ? .69 : .77), panel)
       : this.takingFirstSteps && this.triedWalking
       ? pairFrame(this.player.position, this.demi.object.position, playerHeight, SPRITES.demi!.height, base, { top: viewportHeight * .72, viewportHeight })
       : conversation ? pairFrame(this.player.position, partner, playerHeight, speakerHeight, near, { top: viewportHeight * (aside ? .68 : .73), viewportHeight }) : undefined;
     const desired = this.briefing ? this.briefingHeight() : framed?.halfHeight ?? THREE.MathUtils.lerp(base, Math.max(2.65, this.viewHalfHeight), portal);
-    this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, choices ? 12 : 5, dt);
+    this.cameraHalfHeight = snap || reducedMotion?.matches ? desired : THREE.MathUtils.damp(this.cameraHalfHeight, desired, panel ? 12 : 5, dt);
     const focus = this.briefing ? this.cameraTarget
       : framed ? framed.focus
       : portal > 0 ? this.player.position.clone().addScaledVector(VIEW_UP, .13 * this.viewHalfHeight + portal * .26)
       : closeUp ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight)
       : naming ? dialogueFocus(this.player.position, this.demi.object.position, this.cameraHalfHeight)
       : visit ? dialogueFocus(this.player.position, visit.position, this.cameraHalfHeight)
-      : this.gathered && !choices ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight).addScaledVector(VIEW_UP, .45)
+      : this.gathered && !panel ? dialogueFocus(this.player.position, this.player.position, this.cameraHalfHeight).addScaledVector(VIEW_UP, .45)
       : together ? dialogueFocus(this.player.position, partner, this.cameraHalfHeight)
       : this.enabled ? this.player.position.clone().addScaledVector(VIEW_UP, this.viewHalfHeight * .13)
         .add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)) : this.cameraTarget;
     if (snap || reducedMotion?.matches) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
-    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], choices ? .11 : .2, dt);
+    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], panel ? .11 : .2, dt);
     const target = this.cameraTarget.clone();
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
@@ -1516,7 +1537,7 @@ export class Village {
       const walking = this.stroll?.leg.id === id || (this.farewell?.leg.id === "home" && GUESTS.some(guest => guest === id));
       this.animate(actor.character, walking ? "walk" : voice === id ? "talk" : "idle");
     }
-    this.attendSpeaker();
+    this.attendSpeaker(paused ? 0 : dt);
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
     this.nearbyMarker.visible = !!nearby;

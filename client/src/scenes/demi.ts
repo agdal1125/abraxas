@@ -3,6 +3,7 @@ import { loadSpriteTexture, screenSide, SpriteFigure } from "./sprite-figure";
 import type { DemiGesture } from "../core/world/demi-play";
 import type { Vec2 } from "../core/world/types";
 import { arrivalPace, paceToward } from "./motion";
+import { conversationYaw } from "./feedback";
 
 export type DemiMode = "hidden" | "follow" | "lead" | "sit" | "gate" | "ending";
 
@@ -222,7 +223,12 @@ export class Demi {
       this.trail = [];
     }
     const dx = this.flank.x - at.x, dz = this.flank.z - at.z, length = Math.hypot(dx, dz);
-    if (length < 1e-6) { at.x = this.flank.x; at.z = this.flank.z; this.pace = 0; this.face(player); return; }
+    if (length < 1e-6) {
+      at.x = this.flank.x; at.z = this.flank.z; this.pace = 0;
+      // Keep both eyes visible when looking up at the child from either side.
+      this.object.rotation.y = conversationYaw(player.x - at.x, player.z - at.z, true);
+      return;
+    }
     this.pace = Math.min(paceToward(this.pace, 1, dt), arrivalPace(length));
     const step = Math.min(length, dt * FLANK_SPEED * this.pace);
     at.x += dx / length * step; at.z += dz / length * step;

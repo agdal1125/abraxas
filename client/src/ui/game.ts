@@ -106,8 +106,8 @@ export class Game {
       requestAnimationFrame(this.updateDirection);
       return true;
     }, () => false);
-    // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
-    window.addEventListener("abraxas:viewport", () => requestAnimationFrame(() => { this.syncChoicesFocus(); fitPortrait(this.portraitFrame, this.overlay); }));
+    // Refit the cast above a translated question or workbench after the viewport settles.
+    window.addEventListener("abraxas:viewport", () => requestAnimationFrame(() => { this.syncPanelFocus(this.overlay.querySelector(".minigame")); fitPortrait(this.portraitFrame, this.overlay); }));
     const syncReading = () => {
       const paused = document.hidden || app.inert;
       if (paused === this.readingPaused) return;
@@ -203,7 +203,7 @@ export class Game {
     if (this.exploring) { this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); }
     else if (this.village.takingFirstSteps) this.controls.setActive(true, this.state.lang);
     const board = this.overlay.querySelector<HTMLElement>(".minigame:not(.is-cleared)");
-    if (board) focusMinigame(board);
+    if (board) { this.syncPanelFocus(board); focusMinigame(board); }
     else (this.overlay.querySelector<HTMLElement>(".name-entry input, .fragment-reveal .continue") ?? focus).focus({ preventScroll: true });
   }
   private openMap(): void {
@@ -453,14 +453,34 @@ export class Game {
       : isPlayer && measuredId ? portraitElement("star-egg", false) : null;
     if (this.portraitFrame) { preloadPortraits(); this.overlay.append(this.portraitFrame); }
     this.lastPortrait = portrait;
-    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = "choices"; for (const [label, action, itemId] of buttons) choices.append(button(label, action, itemId)); this.overlay.append(choices); this.choicesBox = choices; this.syncChoicesFocus(); }
+    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = "choices"; for (const [label, action, itemId] of buttons) choices.append(button(label, action, itemId)); this.overlay.append(choices); this.choicesBox = choices; this.syncPanelFocus(); }
     fitPortrait(this.portraitFrame, this.overlay);
   }
   private lastPortrait: PortraitFile | null = null;
   private portraitFrame: HTMLElement | null = null;
-  /** Tells the camera where the choices box starts so the speaking pair stays above it. */
   private choicesBox: HTMLElement | null = null;
-  private syncChoicesFocus(): void { const box = this.choicesBox; this.worldApi.setChoicesTop?.(box?.isConnected ? box.getBoundingClientRect().top : null); }
+  private syncPanelFocus(board?: HTMLElement | null): void {
+    if (board) {
+      // Use the layout edge while the board scales in around its centre.
+      this.village.setBoardTop(this.overlay.getBoundingClientRect().top + board.offsetTop);
+      return;
+    }
+    const box = this.choicesBox;
+    this.worldApi.setChoicesTop?.(box?.isConnected ? box.getBoundingClientRect().top : null);
+  }
+  private showBoard(board: HTMLElement): void {
+    board.addEventListener("click", event => {
+      const piece = event.target instanceof Element && event.target.closest(".minigame-stage button");
+      if (!piece) return;
+      const target = piece.getBoundingClientRect(), rect = board.getBoundingClientRect();
+      if (!rect.width) return;
+      const dx = target.left + target.width / 2 - (rect.left + rect.width / 2);
+      this.village.watchPiece(dx / (rect.width * .2), board.classList.contains("is-cleared"));
+    });
+    this.overlay.append(board);
+    this.syncPanelFocus(board);
+    focusMinigame(board);
+  }
   private versionNotice(unavailable: boolean): void {
     // Leave pending commands intact. A different content version cannot acknowledge a choice.
     this.reloadDialogue = () => this.versionNotice(unavailable);
@@ -1023,7 +1043,7 @@ export class Game {
     const phase = this.snapshot[npc].phase;
     const board = residentBoard(npc, this.snapshot[npc].placements, translations(this.state.lang).residents[npc], commands => this.sendChain(commands, () => this.snapshot?.[npc].phase === phase ? this.residentsBoard(npc) : this.world()), () => this.world(), this.snapshot.answers);
     this.reloadDialogue = () => board.relabel(translations(this.state.lang).residents[npc]);
-    this.overlay.append(board); focusMinigame(board);
+    this.showBoard(board);
   }
   private interactMoka(id: string): void {
     if (!this.snapshot || !mokaView(this.snapshot).activeTargetIds.includes(id)) { this.world(); return; }
@@ -1050,7 +1070,7 @@ export class Game {
       const next = translations(this.state.lang).moka;
       board.relabel(next, variant ? next.items[variant] : undefined);
     };
-    this.overlay.append(board); focusMinigame(board);
+    this.showBoard(board);
   }
   // Sends commands one after another, then runs `after` once the last is saved.
   private sendChain(commands: Command[], after: () => void): void {

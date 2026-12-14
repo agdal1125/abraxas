@@ -147,6 +147,19 @@ it("settles beside the player in the same beat at 20 to 240 Hz", () => {
   expect(Math.max(...seconds) - Math.min(...seconds)).toBeLessThan(.08);
 });
 
+it("turns the seated puppy's face toward the child from either side", () => {
+  const player = { x: 0, z: 0 };
+  for (const side of [-1, 1] as const) {
+    const demi = new Demi(flankSpot(player, side));
+    demi.setMode("follow", player);
+    for (let i = 0; i < 150; i++) demi.update(player, 1 / 60);
+    const turn = demi.object.rotation.y - Math.PI / 4;
+    expect(Math.sign(turn)).toBe(-side);
+    expect(Math.abs(turn)).toBeLessThan(Math.PI / 3);
+    expect(demi.figure.seated).toBe(true);
+  }
+});
+
 it("steps to the player's screen side, a little behind, once the player has stood still", () => {
   const demi = new Demi({ x: 0, z: 0 });
   demi.setMode("follow", { x: 0, z: 0 });
