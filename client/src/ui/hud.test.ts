@@ -69,6 +69,55 @@ it("keeps each optional greeting with its own pair and saves private callbacks f
   }
 });
 
+it.each([
+  ["C", "echo", "Selen"],
+  ["t1p2", "echo", "Archive Sprite"],
+])("translates %s without restarting the meeting or skipping the reply", (id, owner, label) => {
+  const body = { textContent: "" }, name = { textContent: "" }, setAttribute = vi.fn();
+  const panel = { setAttribute, querySelector: (q: string) => q === "p" ? body : name };
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", completed: [owner], segment: "interlude_1", log: [] },
+    overlay: { querySelector: () => panel }, snapshot: {}, panel: vi.fn(), world: vi.fn(),
+    village: { focusSpeaker: vi.fn(), recallMeeting: vi.fn() }, autoPending: { ms: 0 },
+  });
+  game.interact(id);
+  const next = game.panel.mock.calls[0][1][0][1];
+  game.state.lang = "en";
+  game.reloadDialogue();
+  const lines = game.ui.idle[id];
+  const text = lines.memory ?? lines.after;
+  expect(body.textContent).toBe(text);
+  expect(name.textContent).toBe(label);
+  expect(setAttribute).toHaveBeenCalledWith("aria-label", "Next");
+  expect(game.autoPending.ms).toBe(game.autoDelay(text));
+  expect(game.panel).toHaveBeenCalledOnce();
+  expect(game.village.recallMeeting).toHaveBeenCalledTimes(id === "C" ? 1 : 0);
+  next();
+  expect(game.world).toHaveBeenCalledOnce();
+  expect(game.reloadDialogue).toBeNull();
+});
+
+it("translates the current notice without replaying or extending it", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", { setTimeout, clearTimeout });
+  try {
+    const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, notice: {} });
+    game.flashNotice(() => game.fragmentText("fragmentFound", 3), 2000);
+    const first = game.notice.textContent;
+    vi.advanceTimersByTime(1200);
+    game.toggleLanguage();
+    expect(game.notice.textContent).toBe(game.fragmentText("fragmentFound", 3));
+    expect(game.notice.textContent).not.toBe(first);
+    vi.advanceTimersByTime(800);
+    expect(game.notice.textContent).toBe("");
+    game.toggleLanguage();
+    expect(game.notice.textContent).toBe("");
+  } finally {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  }
+});
+
 it("respects a wrapped bottom hint and newly arrived toast on every animation frame", () => {
   for (let i = 0; i < 48; i++) {
     const angle = Math.PI * i / 24;

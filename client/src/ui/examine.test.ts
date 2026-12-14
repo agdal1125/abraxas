@@ -53,6 +53,25 @@ it("suppresses the discovery cue during a choice and for four seconds after it",
   expect(overlay.prepend).not.toHaveBeenCalled();
 });
 
+it("keeps the same line of a landmark when language changes mid-visit", () => {
+  const panel = { querySelector: () => body, setAttribute: vi.fn(), focus: vi.fn() };
+  const body = { textContent: "" };
+  const record = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", playId: "play" }, notebook: { playId: "play", record },
+    overlay: { querySelector: () => panel, replaceChildren: vi.fn() }, panel: vi.fn(),
+    village: { setEnabled: vi.fn() }, controls: { setActive: vi.fn() },
+  });
+  game.interact("examine:well");
+  const index = record.mock.calls[0]![1] as number;
+  game.state.lang = "en";
+  game.reloadDialogue();
+  expect(body.textContent).toBe(translations("en").examine.well![index]);
+  expect(record).toHaveBeenCalledOnce();
+  game.panel.mock.calls[0][1][0][1]();
+  expect(game.reloadDialogue).toBeNull();
+});
+
 it("examining and closing leaves the choice log and progress unchanged", () => {
   const game = Object.create(Game.prototype) as any;
   game.state = { lang: "ko", playId: "play", log: [{ id: "prologue_01", pick: "a" }], completed: ["lumi"], segment: "hub" };

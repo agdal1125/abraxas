@@ -85,6 +85,7 @@ export class Game {
   private controls: Controls;
   private notice = document.createElement("div");
   private noticeTimer = 0;
+  private noticeText?: () => string;
   private goal = document.createElement("div");
   private hudTop = document.createElement("div");
   private fragmentChip = document.createElement("div");
@@ -131,7 +132,7 @@ export class Game {
     this.localSave = saved?.playId && Array.isArray(saved.log) && Array.isArray(saved.completed) ? saved : null;
     this.state = { lang: preferredLanguage(), playId: this.newId(), log: [], completed: [], segment: "title" };
     village.onInteract = id => this.interact(id);
-    village.onPathBlocked = () => { this.notice.textContent = this.ui.pathBlocked; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, 2400); };
+    village.onPathBlocked = () => this.flashNotice(() => this.ui.pathBlocked, 2400);
     this.title();
   }
   private newId(): string { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; }
@@ -259,9 +260,17 @@ export class Game {
     if (!announce && seen?.playId === this.state.playId) return;
     this.fragmentSeen = { playId: this.state.playId, count };
     // The chime is the same for every fragment, whichever answers earned it.
-    if (announce && seen?.playId === this.state.playId && count > seen.count) { this.flashNotice(this.fragmentText("fragmentFound", count), 2000); sfx.fragment(); }
+    if (announce && seen?.playId === this.state.playId && count > seen.count) { this.flashNotice(() => this.fragmentText("fragmentFound", count), 2000); sfx.fragment(); }
   }
-  private flashNotice(text: string, ms: number): void { this.notice.textContent = text; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, ms); }
+  private flashNotice(text: () => string, ms: number): void {
+    this.noticeText = text;
+    this.notice.textContent = text();
+    window.clearTimeout(this.noticeTimer);
+    this.noticeTimer = window.setTimeout(() => {
+      this.noticeText = undefined;
+      this.notice.textContent = "";
+    }, ms);
+  }
   private fragmentCaption(line: string, total: number): HTMLElement {
     const card = this.overlay.querySelector<HTMLElement>(".panel")!;
     const count = this.fragmentText("fragments", total);
@@ -626,6 +635,7 @@ export class Game {
   private toggleLanguage(): void {
     this.state.lang = this.state.lang === "ko" ? "en" : "ko";
     rememberLanguage(this.state.lang);
+    if (this.noticeText) this.notice.textContent = this.noticeText();
     this.onLanguage?.(this.state.lang);
   }
   private startLocal(saved?: Save): void {
@@ -937,17 +947,46 @@ export class Game {
     if (this.snapshot && "memory" in voice) return { text: voice.memory, remember: true };
     return { text: voice.after };
   }
+  // Settings pause the cast and the timer. Translate the existing panel so
+  // that neither the current pose nor the action bound to the line restarts.
+  private relabelAside(text: string, speaker?: string): void {
+    const panel = this.overlay.querySelector<HTMLElement>(".panel.continue");
+    const body = panel?.querySelector("p");
+    if (!panel || !body) return;
+    body.textContent = text;
+    panel.setAttribute("aria-label", this.ui.next);
+    const name = panel.querySelector(".speaker");
+    if (name && speaker) {
+      name.textContent = Object.values(this.ui.npc)["ABCD".indexOf(speaker)]
+        ?? Object.values(this.ui.questNpc)[quests.indexOf(speaker)] ?? speaker;
+    }
+    if (this.autoPending) this.autoPending.ms = this.autoDelay(text);
+    fitPortrait(this.portraitFrame, this.overlay);
+  }
   private interact(id: string): void {
     if (id.startsWith("examine:")) {
       const key = id.slice(8), lines = translations(this.state.lang).examine[key];
       if (lines?.length) {
         const line = Math.floor(Math.random() * lines.length), found = this.discoveries.record(key, line);
-        this.panel(lines[line]!, [[this.ui.next, () => { this.worldApi.focusSpeaker?.(null); this.exploring = true; if (this.goal) this.updateHud(); this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); this.overlay.replaceChildren(); }]]);
+        this.panel(lines[line]!, [[this.ui.next, () => {
+          this.reloadDialogue = null;
+          this.worldApi.focusSpeaker?.(null);
+          this.exploring = true;
+          if (this.goal) this.updateHud();
+          this.controls.setActive(true, this.state.lang);
+          this.village.setEnabled(true);
+          this.overlay.replaceChildren();
+        }]]);
         const panel = this.overlay.querySelector<HTMLElement>(".continue");
-        if (panel && found) {
+        const notice = () => {
           const copy = this.ui.discoveries;
-          showDiscovery(this.overlay, copy.found.replace("{name}", copy.names[found]));
-        }
+          return found ? copy.found.replace("{name}", copy.names[found]) : "";
+        };
+        const label = panel && found ? showDiscovery(this.overlay, notice()) : undefined;
+        this.reloadDialogue = () => {
+          this.relabelAside(translations(this.state.lang).examine[key]?.[line] ?? lines[line]!);
+          if (label) label.data = notice();
+        };
         panel?.focus();
       }
       return;
@@ -960,7 +999,11 @@ export class Game {
     else if (segment.startsWith("ep_")) { const index = ids.indexOf(segment.slice(3)); const stage = episodeStage(this.answered(segment)); if (id === (stage === "quest" ? quests[index] : "ABCD"[index])) { void this.open(segment); return; } }
     else if ((segment.startsWith("interlude_") && id === "lake") || (segment === "festival" && id === "plaza") || (segment === "gate" && id === "gate")) { void this.lateScene(); return; }
     const line = this.idleLine(id);
-    this.panel(line.text, [[this.ui.next, () => this.world()]], "dialogue", id);
+    this.panel(line.text, [[this.ui.next, () => {
+      this.reloadDialogue = null;
+      this.world();
+    }]], "dialogue", id);
+    this.reloadDialogue = () => this.relabelAside(this.idleLine(id).text, id);
     if (line.remember) this.village.recallMeeting();
   }
   private async open(segment: string): Promise<void> {
@@ -1266,7 +1309,7 @@ export class Game {
       const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: isFirst ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
       const again = () => { this.result(card, original); this.overlay.querySelector<HTMLButtonElement>('[data-action="result-export"]')?.focus(); };
       if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void shareResultCard(image, text); again(); }, "result-share"]);
-      buttons.push([sharing.copyLink, () => { void copyGameLink(sharing.manual).then(copied => { if (copied) this.flashNotice(sharing.copied, 2000); }); again(); }, "result-copy"]);
+      buttons.push([sharing.copyLink, () => { void copyGameLink(sharing.manual).then(copied => { if (copied) this.flashNotice(() => this.ui.result.share.copied, 2000); }); again(); }, "result-copy"]);
       buttons.push([sharing.save, () => { void saveResultCard(image); again(); }, "result-save"]);
     }
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);

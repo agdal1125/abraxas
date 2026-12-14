@@ -3,7 +3,7 @@ import { translations } from "../content";
 import type { Discoveries } from "../core/discoveries";
 import { measureQuiet } from "./sfx";
 
-export function showDiscovery(overlay: HTMLElement, text: string): void {
+export function showDiscovery(overlay: HTMLElement, text: string): Text | undefined {
   if (measureQuiet()) return;
   const tag = document.createElement("div");
   tag.className = "discovery-note";
@@ -11,8 +11,10 @@ export function showDiscovery(overlay: HTMLElement, text: string): void {
   const stars = document.createElement("span");
   stars.setAttribute("aria-hidden", "true");
   stars.append(document.createElement("i"));
-  tag.append(stars, text);
+  const label = document.createTextNode(text);
+  tag.append(stars, label);
   overlay.prepend(tag);
+  return label;
 }
 
 export function discoveryButton(language: () => string, book: () => Discoveries, pause: (reading: boolean) => void): HTMLButtonElement {
