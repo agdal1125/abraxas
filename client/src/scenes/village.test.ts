@@ -283,6 +283,38 @@ it("projects targets into canvas CSS coordinates and detects off-screen targets"
   expect(village.targetScreenPos("missing")).toBeNull();
 });
 
+it("clears the three performers together when a memory ends or the player advances", () => {
+  const speaker = { accent: undefined }, child = { accent: undefined }, dog = { accent: undefined };
+  const v = Object.assign(Object.create(Village.prototype), {
+    actors: new Map([["C", { character: { figure: speaker } }]]),
+    playerCharacter: { figure: child }, demi: { figure: dog }, speaker: "C", choicesTop: null,
+  });
+  const cleared = () => expect([speaker, child, dog].every(figure => !figure.accent)).toBe(true);
+  v.setVoice("C");
+  v.recallMeeting();
+  v.stepMeeting(.59);
+  expect(speaker.accent).toMatchObject({ pitch: .16 });
+  v.stepMeeting(.18);
+  expect(child.accent).toBeDefined();
+  expect(dog.accent).toBeDefined();
+  v.setVoice(null);
+  cleared();
+  v.setVoice("C");
+  v.recallMeeting();
+  v.stepMeeting(.54);
+  v.setChoicesTop(.4);
+  cleared();
+  v.recallMeeting();
+  v.stepMeeting(.65);
+  cleared();
+  v.setChoicesTop(null);
+  v.recallMeeting();
+  v.stepMeeting(.62);
+  expect(speaker.accent).toBeDefined();
+  v.stepMeeting(1);
+  cleared();
+});
+
 it("gives Sola her whole silhouette back when the court is not the objective", () => {
   const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
   camera.position.set(0, 0, 5); camera.updateMatrixWorld();

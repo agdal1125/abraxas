@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, afterEach } from "vitest";
 import * as THREE from "three";
 import { FigureRig } from "./figure-rig";
+import { returnGesture } from "./return-gesture";
 import { FaceLight } from "./figure-light";
 import { FOOT_SPACING, SpriteFigure, SPRITES } from "./sprite-figure";
 
@@ -31,6 +32,13 @@ describe("articulated paintings", () => {
       const index = plane.index!.array, p = plane.getAttribute("position");
       const y = (i: number) => p.getY(i) - p.getZ(i) * tilt;
       let least = Infinity;
+      const checkFacing = () => {
+        for (let n = 0; n < index.length; n += 3) {
+          const a = index[n]!, b = index[n + 1]!, c = index[n + 2]!;
+          const cross = (p.getX(b) - p.getX(a)) * (y(c) - y(a)) - (p.getX(c) - p.getX(a)) * (y(b) - y(a));
+          least = Math.min(least, cross);
+        }
+      };
       for (let sample = 0; sample < 362; sample++) {
         // Include a near-fold of the fox's tail and the puppy's curl from the long sweep.
         const frame = sample === 360 ? 8821 : sample === 361 ? 11009 : sample;
@@ -38,11 +46,23 @@ describe("articulated paintings", () => {
         rig.pose(Math.min(i, 8 - i), i > 4, t, frame * 2.43, sprite.walk ? 1 : 0, 1,
           frame % 13 > 6 ? 1 : -1, frame % 17 > 8 ? .75 : -.75, false);
         if (rig.gait) rig.plant(frame * 2.43, i * Math.PI / 4, 1, .062 * Math.abs(Math.sin(t)));
-        for (let n = 0; n < index.length; n += 3) {
-          const a = index[n]!, b = index[n + 1]!, c = index[n + 2]!;
-          const cross = (p.getX(b) - p.getX(a)) * (y(c) - y(a)) - (p.getX(c) - p.getX(a)) * (y(b) - y(a));
-          least = Math.min(least, cross);
-        }
+        checkFacing();
+      }
+      // Selen's sneeze and Tors looking down used to fold the neck when a
+      // second speech nod peaked at the same time. Check both sides of that beat.
+      for (const sample of [
+        { actor: "char-c", guest: "C", view: 7, age: .60, phase: 5, side: -1, turn: .75 },
+        { actor: "char-c", guest: "C", view: 4, age: .60, phase: 0, side: 1, turn: .75 },
+        { actor: "char-d", guest: "D", view: 0, age: .575, phase: 0, side: 1, turn: .75 },
+        { actor: "char-d", guest: "D", view: 0, age: .65, phase: 0, side: 1, turn: .75 },
+        { actor: "demi", guest: "C", view: 1, age: 134/120, phase: 26, side: 1, turn: -.75 },
+      ] as const) {
+        if (sample.actor !== key) continue;
+        const { guest, view, age, phase, side, turn } = sample;
+        const pose = returnGesture(guest, age)!;
+        rig.pose(Math.min(view, 8 - view), view > 4, age + 1.081 * phase, 0, 0, key === "demi" ? 0 : 1,
+          side, turn, false, false, key === "demi" ? pose.dog : pose.guardian);
+        checkFacing();
       }
       expect.soft(least, key).toBeGreaterThan(0);
     }

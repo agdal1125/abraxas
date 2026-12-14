@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Accent } from "./return-gesture";
 
 /**
  * Bind a painted view to a shallow articulated shell. Heights are measured from
@@ -149,7 +150,7 @@ export class FigureRig {
     }
   }
 
-  pose(view: number, mirror: boolean, time: number, stride: number, motion: number, speech: number, attention: number, turn: number, still: boolean, seated = false): void {
+  pose(view: number, mirror: boolean, time: number, stride: number, motion: number, speech: number, attention: number, turn: number, still: boolean, seated = false, accent?: Accent): void {
     if (still) {
       if (!this.resting) { this.position.copyArray(this.rest); this.position.needsUpdate = true; this.resting = true; }
       return;
@@ -157,9 +158,13 @@ export class FigureRig {
     this.resting = false;
     if (view !== this.view || mirror !== this.mirror || seated !== this.seated) this.bindView(view, mirror, seated);
     const beat = time / this.joint.mass;
-    const nod = (seated ? -.044 : 0) + Math.sin(beat * 2.1) * .024 + speech * .115 * Math.sin(beat * 6.1)
+    // Let an intentional nod take over the speech beat instead of stacking
+    // two pitches and folding the neck at the bottom of the gesture.
+    const pitch = accent?.pitch ?? 0;
+    const talkNod = speech * .115 * (1 - smooth(Math.abs(pitch), 0, .13));
+    const nod = pitch + (seated ? -.044 : 0) + Math.sin(beat * 2.1) * .024 + talkNod * Math.sin(beat * 6.1)
       + motion * (.062 * Math.sin(2 * stride - .6) - .025);
-    const cant = Math.sin(beat * 1.38 + .4) * .026 - attention * .12 + motion * .048 * Math.sin(stride - .35);
+    const cant = (accent?.roll ?? 0) * (mirror ? -1 : 1) + Math.sin(beat * 1.38 + .4) * .026 - attention * .12 + motion * .048 * Math.sin(stride - .35);
     const yaw = turn * .24 + attention * .12 + Math.sin(beat * .95) * .035;
     const c = Math.cos(cant), s = Math.sin(cant), cn = Math.cos(nod), sn = Math.sin(nod);
     const cy = Math.cos(yaw), sy = Math.sin(yaw);
@@ -193,6 +198,7 @@ export class FigureRig {
       case "resident-postman": follow = (.041 + .021 * speech) * Math.sin(beat * 4.4 - .32); break;
     }
     if (this.dog) follow *= .43;
+    if (accent) follow += accent.follow;
     const wag = this.dog ? Math.sin(time * 15) * .69 * (.64 + .36 * motion + .28 * Math.sin(time * 2)) : Math.sin(beat * 2.25);
     const tailX = .041 * wag * Math.cos(view * Math.PI / 4);
     const tailZ = .045 * wag * Math.sin(view * Math.PI / 4) * (mirror ? -1 : 1);

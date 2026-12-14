@@ -53,11 +53,11 @@ it("keeps each optional greeting with its own pair and saves private callbacks f
         const lines = game.ui.idle[id];
         game.state.completed = owners.filter(other => other !== owner);
         game.snapshot = {};
-        expect(game.idleLine(id)).toBe(lines.before);
+        expect(game.idleLine(id)).toEqual({ text: lines.before });
         game.state.completed = [owner];
-        expect(game.idleLine(id)).toBe(id === sprites[index] ? lines.after : lines.memory);
+        expect(game.idleLine(id)).toEqual(id === sprites[index] ? { text: lines.after } : { text: lines.memory, remember: true });
         game.snapshot = null;
-        expect(game.idleLine(id)).toBe(lines.after);
+        expect(game.idleLine(id)).toEqual({ text: lines.after });
         for (const text of Object.values(lines) as string[]) {
           expect(text.trim()).not.toBe("");
           expect(text).not.toMatch(/[:\n]/); // The panel parses a name before a colon.

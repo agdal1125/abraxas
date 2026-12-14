@@ -83,7 +83,7 @@ export class FaceLight {
     else core.z = 0;
   }
 
-  update(key: string, view: number, t: number, still: boolean, walking: boolean): void {
+  update(key: string, view: number, t: number, still: boolean, walking: boolean, closeEyes = 0): void {
     const point = JEWELS[key]?.[view];
     if (point) {
       const steady = key === "resident-tasting" || key === "char-b" || key === "resident-postman" || key === "resident-books" || key === "resident-fisher";
@@ -97,7 +97,7 @@ export class FaceLight {
     // Two short closures at uneven intervals. No timing information comes from dialogue choices.
     const phase = t % 9.7;
     const blink = 1 - THREE.MathUtils.smoothstep(Math.min(Math.abs(phase - 2.47), Math.abs(phase - 6.84)), .019, .115);
-    this.lid.value.set(w, h, blink, .10 + .34 * Math.pow(.5 + .5 * Math.cos(t * 2.54), 5));
+    this.lid.value.set(w, h, Math.max(blink, closeEyes), .10 + .34 * Math.pow(.5 + .5 * Math.cos(t * 2.54), 5));
   }
 }
 

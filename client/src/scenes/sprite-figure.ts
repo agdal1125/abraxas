@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { assetUrl } from "../asset-url";
 import { FigureRig } from "./figure-rig";
+import type { Accent } from "./return-gesture";
 import { FaceLight, lightFigureMaterial } from "./figure-light";
 import { SHADOW_ONLY_LAYER, SUN_DIRECTION } from "./light-rig";
 import { angleBetween, turnToward } from "./motion";
@@ -114,6 +115,7 @@ export class SpriteFigure {
   hop = 0;
   seated = false;
   gesture: StoryPose | null = null;
+  accent?: Accent;
   /** The hand, lens or antler in a closing line must stay in the same painted view. */
   keepsake?: { right: boolean; raised: boolean };
   private showingGesture = false;
@@ -249,7 +251,8 @@ export class SpriteFigure {
     if (seated !== (this.pose > WALK_FRAMES)) this.jolt = .52;
     this.setFrame(view, mirrored, gesture ? GESTURES[gesture] : seated ? this.rows - 1 : stepping ? 1 + Math.round(stride / (Math.PI / 2)) % WALK_FRAMES : STAND, !!gesture || acting);
     this.shell.value = this.key === "player" && view >= this.cols - 2 ? (still ? 0 : t * 2.2) : -1;
-    this.face.update(gesture ? "player-" + gesture : seated ? "demi-seated" : this.key, acting ? this.columns - 1 : view, t, still, stepping);
+    const accent = still || walking ? undefined : this.accent;
+    this.face.update(gesture ? "player-" + gesture : seated ? "demi-seated" : this.key, acting ? this.columns - 1 : view, t, still, stepping, accent?.blink);
     if (this.key === "player") this.face.heart(view, gesture, t, still);
     this.talkAmount = still ? 0 : THREE.MathUtils.damp(this.talkAmount, this.state === "talk" ? 1 : 0, 16, dt);
     let lift = 0, sway = 0, breath = 1, lean = 0;
@@ -285,7 +288,7 @@ export class SpriteFigure {
       lean = leanTilt(this.heading, this.attentionNow);
     }
     const turn = THREE.MathUtils.clamp(angleBetween(this.viewFacing, facing), -.75, .75);
-    this.rig.pose(view, mirrored, t, stride, this.gait, this.talkAmount, this.attentionNow, turn, still, seated);
+    this.rig.pose(view, mirrored, t, stride, this.gait, this.talkAmount, this.attentionNow, turn, still, seated, accent);
     if (walking && !still) this.rig.plant(stride, relative, this.gait, lift);
     mesh.position.y = still ? 0 : lift + this.hop;
     mesh.rotation.z = still ? 0 : sway + lean + this.tilt;

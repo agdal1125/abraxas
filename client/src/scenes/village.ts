@@ -38,6 +38,7 @@ import { createDestinationRing, createTapRing, destinationFade, setDestinationFa
 import { MoteBursts, Pops } from "./juice";
 import { FOOT_SPACING, loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
 import { FIGURE_LIGHT } from "./figure-light";
+import { returnGesture } from "./return-gesture";
 import type { PathSpec } from "./path-field";
 import { LightFlower } from "./light-flower";
 import { GROUND_COVER, GroundCover } from "./ground-cover";
@@ -294,14 +295,14 @@ export class Village {
     if (this.demiMode === "gate") this.setDemiMode("hidden");
     this.demiPath = undefined;
     this.storyGesture(null); this.cradle.visible = false;
-    this.voice = null;
+    this.setVoice(null);
   }
   setEnabled(value: boolean): void {
     this.enabled = value;
     if (value) {
       this.clearKeepsake();
       const leaving = this.receivingBasket() && this.mokaView?.phase === "reservation";
-      this.setChoicesTop(null); this.talking = undefined; this.speaker = null; this.voice = null;
+      this.setChoicesTop(null); this.talking = undefined; this.speaker = null; this.setVoice(null);
       if (leaving) {
         this.positionGuide();
         if (!reducedMotion?.matches) { this.guideFlight = 0; this.stepGuide(0); }
@@ -653,7 +654,7 @@ export class Village {
   /** Face the workbench together. Puzzle notes and oven cues must remain audible. */
   setBoardTop(top: number): void {
     this.boardTop = top;
-    this.voice = null;
+    this.setVoice(null);
     this.player.rotation.y = Math.PI / 4;
   }
   /** Acknowledge a piece only after it was pressed. Never look at a suggested move. */
@@ -666,10 +667,34 @@ export class Village {
     this.boardTop = undefined;
     this.boardLean = 0;
     this.choicesTop = top;
-    if (top !== null) this.clearKeepsake();
+    if (top !== null) { this.clearKeepsake(); this.clearMeeting(); }
+  }
+  private recollection?: { guest: Guest; speaker: SpriteFigure; child: SpriteFigure; dog: SpriteFigure; age: number };
+  recallMeeting(): void {
+    this.clearMeeting();
+    const guest = GUESTS.find(id => id === this.voice && id === this.speaker);
+    const speaker = guest && this.actors.get(guest)?.character?.figure;
+    if (!guest || !speaker || !this.playerCharacter || this.enabled || this.choicesTop !== null || reducedMotion?.matches) return;
+    this.recollection = { guest, speaker, child: this.playerCharacter.figure, dog: this.demi.figure, age: 0 };
+  }
+  private clearMeeting(): void {
+    const cast = this.recollection;
+    if (!cast) return;
+    cast.speaker.accent = cast.child.accent = cast.dog.accent = undefined;
+    this.recollection = undefined;
+  }
+  private stepMeeting(dt: number): void {
+    const cast = this.recollection;
+    if (!cast) return;
+    cast.age += dt;
+    const pose = returnGesture(cast.guest, cast.age);
+    if (!pose || this.speaker !== cast.guest || reducedMotion?.matches) { this.clearMeeting(); return; }
+    cast.speaker.accent = pose.guardian;
+    cast.child.accent = pose.child;
+    cast.dog.accent = pose.dog;
   }
   /** The camera can hold a two-shot through a reply or a silent pause. Only the current voice gestures. */
-  setVoice(id: string | null): void { this.voice = id; }
+  setVoice(id: string | null): void { this.clearMeeting(); this.voice = id; }
   focusSpeaker(id: string | null, briefing = false): void {
     if (!id) this.setChoicesTop(null);
     const actor = id ? this.actors.get(id) : undefined;
@@ -1548,6 +1573,7 @@ export class Village {
       this.animate(actor.character, walking ? "walk" : voice === id ? "talk" : "idle");
     }
     this.attendSpeaker(paused ? 0 : dt);
+    if (this.recollection && !paused) this.stepMeeting(dt);
     const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
     this.nearbyMarker.visible = !!nearby;
