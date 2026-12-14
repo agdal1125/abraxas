@@ -438,6 +438,7 @@ export class Game {
     if (buttons.length === 1 && buttons[0]![0] === this.ui.next) { panel.classList.add("continue"); panel.dataset.action = "next"; panel.tabIndex = 0; panel.setAttribute("role", "button"); panel.setAttribute("aria-label", this.ui.next); panel.addEventListener("click", () => run(buttons[0]![1])); panel.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) run(buttons[0]![1]); } }); const indicator = document.createElement("span"); indicator.className = "indicator"; indicator.textContent = "▼"; indicator.setAttribute("aria-hidden", "true"); panel.append(indicator); const advance = buttons[0]![1]; this.autoPending = { token, fire: () => run(advance), ms: this.autoDelay(p.textContent ?? text) }; }
     this.overlay.append(panel); this.resumeAuto();
     const hasChoices = buttons.length > 0 && !(buttons.length === 1 && buttons[0]![0] === this.ui.next);
+    if (hasChoices && this.state.segment === "title") this.overlay.classList.add("journey-retry");
     // Over a measured choice the face stays only in its own episode; elsewhere it could hint at an expected answer.
     const measuredId = hasChoices ? buttons.find(entry => entry[2])?.[2] : undefined;
     // The last errand action belongs to the line below it. Keep every

@@ -5,13 +5,13 @@
   z-index: 100;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto;
   justify-content: center;
   justify-items: center;
   align-items: center;
   gap: 8px 12px;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
   background: var(--night, #17142B);
   color: var(--astral-text, #F6F3FC);
   /* The game overlay that hosts this is pointer-events: none, so a tap would fall through to the world. */
@@ -43,14 +43,17 @@
   box-shadow: inset 0 -4px 0 var(--star-edge);
 }
 .cinematic.waiting button:first-of-type::before { content: "▶︎"; margin-right: 8px; }
-.cinematic.waiting button:last-of-type {
+/* Preserve the hit target if playback starts or fails while a finger is down. */
+.cinematic:is(.waiting, .fallback) button:last-of-type {
   position: absolute;
   bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   right: calc(12px + env(safe-area-inset-right, 0px));
 }
-.cinematic.fallback { grid-template-columns: repeat(2, auto); grid-template-rows: auto auto; align-content: center; }
+.cinematic.fallback { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; align-content: center; }
 .cinematic.fallback p { padding: 12px; background: var(--astral); }
 .cinematic:not(.waiting, .fallback) button { grid-row: 2; }
+.cinematic:not(.waiting, .fallback) button:nth-of-type(2) { justify-self: start; }
+.cinematic:not(.waiting, .fallback) button:last-of-type { grid-column: 3; }
 .cinematic video[hidden], .cinematic button[hidden] { display: none; }
 .cinematic p { grid-column: 1 / -1; margin: 0; text-align: center; }
 .cinematic p:empty { display: none; }
