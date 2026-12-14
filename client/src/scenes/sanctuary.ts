@@ -234,7 +234,8 @@ export class Sanctuary {
     }
     const fixtures = stone.mesh(), jewels = glass.mesh(false);
     fixtures.name = "landmarks"; jewels.name = "inlaid-glass";
-    applyReveal(fixtures.material, true); applyReveal(jewels.material, true);
+    // The brass inlay lies below .05. A passing pair must not punch holes in the floor.
+    applyReveal(fixtures.material, true, .06); applyReveal(jewels.material, true);
     this.indices.push(new SceneryIndex(fixtures.geometry, stone.ends, true), new SceneryIndex(jewels.geometry, glass.ends, false));
     fixtures.castShadow = fixtures.receiveShadow = true;
     scene.add(fixtures, jewels);

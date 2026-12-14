@@ -40,10 +40,12 @@ float revealAt(vec3 vp, float edge) {
 
 // Screen-door transparency: no sorting, no blending, no extra pass. Interleaved gradient noise spreads the dropped
 // fragments evenly, so at phone pixel density the crown reads as see-through, not as holes.
-const revealBody = (basic: boolean, opacity: number) => /* glsl */`
+// The court and the tall fixtures share a mesh. The Y column of the view matrix
+// projects a view-space offset back onto world up, without a new varying.
+const revealBody = (basic: boolean, opacity: number, floorY?: number) => /* glsl */`
 {
   vec3 vp = ${basic ? "vRevealPosition" : "-vViewPosition"};
-  float see = revealAt(vp, .025);
+  float see = ${floorY === undefined ? "" : `cameraPosition.y + dot(vp, viewMatrix[1].xyz) < ${floorY.toFixed(4)} ? 0. : `}revealAt(vp, .025);
   float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   if (see * mix(${opacity.toFixed(2)}, 1., smoothstep(.76, 1., see)) > dither) discard;
 }
@@ -53,13 +55,13 @@ const revealBody = (basic: boolean, opacity: number) => /* glsl */`
  * Lets characters show through trees and bushes that stand in front of them. Chains onto the material's existing
  * `onBeforeCompile` (wind). The shadow pass keeps its own depth material, so crowns still cast whole shadows.
  */
-export function applyReveal(material: THREE.Material, foreground = false): void {
+export function applyReveal(material: THREE.Material, foreground = false, floorY?: number): void {
   // Basic materials don't expose vViewPosition. Carry the same position through
   // for unlit pinwheels and jewels so only their foreground pixels disappear.
   const basic = material instanceof THREE.MeshBasicMaterial;
   const opacityCut = foreground ? 1 : CROWN_EDGE;
   const base = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${key()}-reveal-${opacityCut}`;
+  material.customProgramCacheKey = () => `${key()}-reveal-${opacityCut}-${floorY ?? "all"}`;
   material.onBeforeCompile = (shader, renderer) => {
     base(shader, renderer);
     shader.uniforms.uReveal = reveal.uReveal;
@@ -68,7 +70,7 @@ export function applyReveal(material: THREE.Material, foreground = false): void 
       .replace("#include <project_vertex>", "#include <project_vertex>\nvRevealPosition = mvPosition.xyz;");
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${revealMask}${basic ? "varying vec3 vRevealPosition;" : ""}`)
-      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${revealBody(basic, opacityCut)}`);
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${revealBody(basic, opacityCut, floorY)}`);
   };
   material.needsUpdate = true;
 }
