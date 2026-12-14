@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { reveal } from "./nature-reveal";
+import { reveal, revealMask } from "./nature-reveal";
 
 const KINDS = { pool: 0, lamp: 1, ember: 2, star: 3, veil: 4, footprint: 5 } as const;
 type Light = { kind: keyof typeof KINDS; x: number; y: number; z: number; radius: number; color: string; power: number; fragment?: number };
@@ -12,7 +12,7 @@ attribute vec4 anchor;
 attribute vec4 tint;
 attribute vec3 lamp;
 uniform float clockTime, fragments, quiet;
-uniform vec4 hero;
+${revealMask}
 varying vec2 p;
 varying vec3 glow;
 varying float kind;
@@ -39,15 +39,14 @@ void main() {
     strength *= .86 + .24 * pulse;
   }
   vec4 camera = viewMatrix * vec4(origin, 1.);
-  if (kind > .5 && kind < 3.5 && hero.w > .5) {
-    vec2 dist = (camera.xy - hero.xy) / vec2(.47, .70);
-    strength *= 1. - smoothstep(.0, .35, camera.z - hero.z) * (1. - smoothstep(.48, 1., length(dist)));
-  }
   if (kind < .5 || kind > 4.5) {
     camera += viewMatrix * vec4(p.x * radius, 0., p.y * radius, 0.);
   } else {
-    camera.xy += p * radius * (kind > 3.5 ? vec2(.56, 1.) : vec2(1.));
     camera.z += min(.18, radius * .32);
+    // Fade the whole halo when its centre crosses a face. The ground pools
+    // and the curtain inside the gate keep their own depth-tested falloff.
+    if (kind < 3.5) strength *= 1. - revealAt(camera.xyz, .12);
+    camera.xy += p * radius * (kind > 3.5 ? vec2(.56, 1.) : vec2(1.));
   }
   glow = tint.rgb * strength;
   gl_Position = projectionMatrix * camera;
@@ -141,7 +140,7 @@ export class LanternLight {
       transparent: true, blending: THREE.AdditiveBlending, premultipliedAlpha: true, depthWrite: false, toneMapped: false,
       // A ground quad and a camera-facing quad have opposite winding.
       side: THREE.DoubleSide, forceSinglePass: true, vertexShader, fragmentShader,
-      uniforms: { hero: { value: reveal.uReveal.value[0] }, clockTime: this.time, fragments: this.fragments, quiet: this.quiet },
+      uniforms: { ...reveal, clockTime: this.time, fragments: this.fragments, quiet: this.quiet },
     });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = "lantern-light"; mesh.frustumCulled = false; mesh.renderOrder = 1;

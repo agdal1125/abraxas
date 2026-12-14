@@ -19,15 +19,10 @@ export const reveal = { uReveal: { value: Array.from({ length: REVEAL_SLOTS }, (
 const roots = (size: number) => ({ value: Array.from({ length: size }, () => new THREE.Vector2(1e4, 1e4)) });
 export const pathFeet = roots(2), meadowFeet = roots(REVEAL_SLOTS);
 
-const PARS = /* glsl */`
+// Mesh fragments and halo centres must agree on which side of a face they are on.
+export const revealMask = /* glsl */`
 uniform vec4 uReveal[${REVEAL_SLOTS}];
-`;
-
-// Screen-door transparency: no sorting, no blending, no extra pass. Interleaved gradient noise spreads the dropped
-// fragments evenly, so at phone pixel density the crown reads as see-through, not as holes.
-const revealBody = (basic: boolean, opacity: number) => /* glsl */`
-{
-  vec3 vp = ${basic ? "vRevealPosition" : "-vViewPosition"};
+float revealAt(vec3 vp, float edge) {
   float see = 0.;
   for (int i = 0; i < ${REVEAL_SLOTS}; i++) {
     vec4 c = uReveal[i];
@@ -37,8 +32,18 @@ const revealBody = (basic: boolean, opacity: number) => /* glsl */`
     // Upright cards lean in view space. Measure from the plane at this pixel,
     // not its centre, so foliage at the feet clears without erasing the backdrop.
     float front = vp.z - c.z - delta.y * ${TILT.toFixed(5)};
-    see = max(see, (1. - smoothstep(.68, 1., length(d))) * smoothstep(-.025, .025, front));
+    see = max(see, (1. - smoothstep(.68, 1., length(d))) * smoothstep(-edge, edge, front));
   }
+  return see;
+}
+`;
+
+// Screen-door transparency: no sorting, no blending, no extra pass. Interleaved gradient noise spreads the dropped
+// fragments evenly, so at phone pixel density the crown reads as see-through, not as holes.
+const revealBody = (basic: boolean, opacity: number) => /* glsl */`
+{
+  vec3 vp = ${basic ? "vRevealPosition" : "-vViewPosition"};
+  float see = revealAt(vp, .025);
   float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
   if (see * mix(${opacity.toFixed(2)}, 1., smoothstep(.76, 1., see)) > dither) discard;
 }
@@ -62,7 +67,7 @@ export function applyReveal(material: THREE.Material, foreground = false): void 
       .replace("#include <common>", "#include <common>\nvarying vec3 vRevealPosition;")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvRevealPosition = mvPosition.xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${PARS}${basic ? "varying vec3 vRevealPosition;" : ""}`)
+      .replace("#include <common>", `#include <common>\n${revealMask}${basic ? "varying vec3 vRevealPosition;" : ""}`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${revealBody(basic, opacityCut)}`);
   };
   material.needsUpdate = true;
@@ -70,10 +75,16 @@ export function applyReveal(material: THREE.Material, foreground = false): void 
 
 const point = new THREE.Vector3();
 
-/** Writes the view-space middles of up to REVEAL_SLOTS characters, nearest to `focus` first. */
+/** Retain the two lead figures, then fill the remaining slots nearest to focus. */
 export function updateReveal(figures: readonly THREE.Vector3[], focus: THREE.Vector3, camera: THREE.Camera): void {
   camera.updateMatrixWorld();
-  const order = figures.length > REVEAL_SLOTS ? [...figures].sort((a, b) => a.distanceToSquared(focus) - b.distanceToSquared(focus)) : figures;
+  let order = figures;
+  if (figures.length > REVEAL_SLOTS) {
+    const sorted = [...figures].sort((a, b) => a.distanceToSquared(focus) - b.distanceToSquared(focus));
+    // The focus is the player. The dog may be several paces behind.
+    if (sorted.indexOf(figures[1]!) >= REVEAL_SLOTS) sorted[REVEAL_SLOTS - 1] = figures[1]!;
+    order = sorted;
+  }
   const slots = reveal.uReveal.value;
   for (let i = 0; i < REVEAL_SLOTS; i++) {
     if (i < pathFeet.value.length) pathFeet.value[i]!.set(figures[i]?.x ?? 1e4, figures[i]?.z ?? 1e4);

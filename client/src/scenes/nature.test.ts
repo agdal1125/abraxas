@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import * as THREE from "three";
 import { GroundSampler, blocked } from "./nature-grass";
 import { Birds } from "./nature-fauna";
-import { meadowFeet, pathFeet, updateReveal } from "./nature-reveal";
+import { LanternLight } from "./lantern-light";
+import { meadowFeet, pathFeet, reveal, REVEAL_SLOTS, updateReveal } from "./nature-reveal";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -46,6 +47,23 @@ it("parts short grass for Demi even in a crowd and releases every empty slot whe
     expect(feet.value[0]!.toArray()).toEqual([1, -1]);
     expect(feet.value.slice(1).every(p => p.length() > 100)).toBe(true);
   }
+});
+
+it("shares the foreground cutout with the lantern halos and keeps the travelling pair in a crowd", () => {
+  const scene = new THREE.Scene(), lights = new LanternLight();
+  lights.lamp(-.86, .66, .64, .69, "#ffb641");
+  lights.build(scene);
+  const pass = scene.getObjectByName("lantern-light") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  expect(pass.material.uniforms.uReveal).toBe(reveal.uReveal);
+  const player = new THREE.Vector3(), dog = new THREE.Vector3(-1.23, 0, .27);
+  const crowd = Array.from({ length: 16 }, (_, i) => new THREE.Vector3(i * .05, 0, .5));
+  const camera = new THREE.OrthographicCamera();
+  updateReveal([player, dog, ...crowd], player, camera);
+  const slots = reveal.uReveal.value;
+  expect(slots.filter(p => p.w === 1)).toHaveLength(REVEAL_SLOTS);
+  expect(slots.some(p => p.x === dog.x && p.z === dog.z && p.w === 1)).toBe(true);
+  updateReveal([player], player, camera);
+  expect(slots.slice(1).every(p => p.w === 0)).toBe(true);
 });
 
 it("startles perched birds by distance alone, and not at all under reduced motion", () => {
