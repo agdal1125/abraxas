@@ -926,6 +926,16 @@ export class Game {
     this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = destinations(available); this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
   }
   private answered(segment: string): number { return data.items.filter(item => item.segment === segment && this.state.log.some(entry => entry.id === item.id)).length; }
+  // Keep these optional greetings independent of answers. The short local walk
+  // skips the four private stories at the end of the full errands.
+  private idleLine(id: string): string {
+    const lines = this.ui.idle;
+    const owner = ids["ABCD".indexOf(id)] ?? ids[quests.indexOf(id)];
+    if (!owner || !Object.hasOwn(lines, id)) return this.state.lang === "ko" ? "지금은 다른 곳을 살펴보자." : "Let's look somewhere else for now.";
+    const voice = lines[id as keyof typeof lines];
+    if (!this.state.completed.includes(owner)) return voice.before;
+    return this.snapshot && "memory" in voice ? voice.memory : voice.after;
+  }
   private interact(id: string): void {
     if (id.startsWith("examine:")) {
       const key = id.slice(8), lines = translations(this.state.lang).examine[key];
@@ -948,8 +958,7 @@ export class Game {
     if (segment === "hub") { const index = "ABCD".indexOf(id); if (index >= 0 && !this.state.completed.includes(ids[index]!)) { const npcId = ids[index]!; if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => { playMotif(npcId as EndingNPC, "arrive"); if (npcId === "moka") void this.openMoka(); else this.world(); }); else { playMotif(npcId as EndingNPC, "arrive"); void this.open(`ep_${npcId}`); } return; } }
     else if (segment.startsWith("ep_")) { const index = ids.indexOf(segment.slice(3)); const stage = episodeStage(this.answered(segment)); if (id === (stage === "quest" ? quests[index] : "ABCD"[index])) { void this.open(segment); return; } }
     else if ((segment.startsWith("interlude_") && id === "lake") || (segment === "festival" && id === "plaza") || (segment === "gate" && id === "gate")) { void this.lateScene(); return; }
-    const idle = (this.ui as typeof this.ui & { idle?: Record<string, string> }).idle?.[id];
-    this.panel(idle ?? (this.state.lang === "ko" ? "지금은 다른 곳을 살펴보자." : "Let's look somewhere else for now."), [[this.ui.next, () => this.world()]], "dialogue", id);
+    this.panel(this.idleLine(id), [[this.ui.next, () => this.world()]], "dialogue", id);
   }
   private async open(segment: string): Promise<void> {
     if (segment.startsWith("ep_") && !this.snapshot) {

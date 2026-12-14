@@ -34,12 +34,40 @@ it("shows the idle villager's name and returns to exploration", () => {
   game.panel = vi.fn();
   game.interact("s1j2");
   expect(game.panel.mock.calls[0][3]).toBe("s1j2");
-  expect(game.panel.mock.calls[0][0]).toBe("지금은 다른 곳을 살펴보자.");
+  expect(game.panel.mock.calls[0][0]).toBe(game.ui.idle.s1j2.before);
   expect(game.village.focusSpeaker).toHaveBeenCalledWith("s1j2");
   game.panel.mock.calls[0][1][0][1]();
   expect(game.world).toHaveBeenCalledOnce();
 });
 
+
+it("keeps each optional greeting with its own pair and saves private callbacks for the full walk", () => {
+  const owners = ["lumi", "moka", "echo", "or"];
+  const sprites = ["s1j2", "v1j2", "t1p2", "s2j2"];
+  const game = Object.create(Game.prototype) as any;
+  for (const lang of ["ko", "en"]) {
+    game.state = { lang, segment: "interlude_1", completed: [] };
+    const unique = new Set<string>();
+    for (const [index, owner] of owners.entries()) {
+      for (const id of ["ABCD"[index]!, sprites[index]!]) {
+        const lines = game.ui.idle[id];
+        game.state.completed = owners.filter(other => other !== owner);
+        game.snapshot = {};
+        expect(game.idleLine(id)).toBe(lines.before);
+        game.state.completed = [owner];
+        expect(game.idleLine(id)).toBe(id === sprites[index] ? lines.after : lines.memory);
+        game.snapshot = null;
+        expect(game.idleLine(id)).toBe(lines.after);
+        for (const text of Object.values(lines) as string[]) {
+          expect(text.trim()).not.toBe("");
+          expect(text).not.toMatch(/[:\n]/); // The panel parses a name before a colon.
+          unique.add(text);
+        }
+      }
+    }
+    expect(unique.size).toBe(20);
+  }
+});
 
 it("respects a wrapped bottom hint and newly arrived toast on every animation frame", () => {
   for (let i = 0; i < 48; i++) {
