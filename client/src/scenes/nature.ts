@@ -2,7 +2,8 @@ import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
 import { GroundSampler, blocked } from "./nature-grass";
 import { BiomeMap, paintGround } from "./nature-biome";
-import { Meadow, nextPlantingTurn } from "./nature-flora";
+import { nextLoadingTurn } from "./loading";
+import { Meadow } from "./nature-flora";
 import { Backdrop } from "./nature-backdrop";
 import { Birds, Butterflies } from "./nature-fauna";
 import { LakeWater } from "./nature-water";
@@ -89,7 +90,7 @@ export class Nature {
   /** Called once the terrain mesh is in the scene: everything that needs to know where the grass is. */
   async build(terrain: THREE.Object3D, colliders: Collider[]): Promise<void> {
     const ground = new GroundSampler(terrain, .1, this.pathField, this.relief && ((x, z) => this.relief!.heightAt(x, z)));
-    await nextPlantingTurn();
+    await nextLoadingTurn();
     const biomes = new BiomeMap(this.map.zones);
     paintGround(terrain, biomes, this.pathField);
     // The mounds share the terrain's (painted) material and take the terrain colour under them, so no seam shows.

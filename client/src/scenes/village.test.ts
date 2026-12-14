@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { Village } from "./village";
 import { firstStep } from "./opening-path";
@@ -6,6 +6,27 @@ import { Sanctuary } from "./sanctuary";
 import { Demi } from "./demi";
 import { walkable } from "../core/world/move";
 import map from "../../../content/world/village.json";
+
+it("lets the title handle input before each pair of sprite sheets reaches the GPU", async () => {
+  vi.useFakeTimers();
+  try {
+    const cards = Array.from({ length: 5 }, () => ({ figure: { mesh: { material: { map: new THREE.Texture() } } } }));
+    const uploaded: THREE.Texture[] = [];
+    const v = Object.assign(Object.create(Village.prototype), {
+      demi: cards[0], characters: cards.slice(1),
+      renderer: { initTexture: (texture: THREE.Texture) => uploaded.push(texture) },
+    });
+    const ready = v.prepareCards();
+    expect(uploaded).toHaveLength(0);
+    for (const count of [2, 4, 5]) {
+      await vi.runOnlyPendingTimersAsync();
+      expect(uploaded).toEqual(cards.slice(0, count).map(card => card.figure.mesh.material.map));
+    }
+    await ready;
+  } finally {
+    vi.useRealTimers();
+  }
+});
 
 function stageOpening() {
   const village = Object.assign(Object.create(Village.prototype), {

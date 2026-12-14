@@ -9,6 +9,7 @@ import { destinations, nearest, targetDistance } from "../core/world/nearby";
 import type { Bounds, Collider, Vec2 } from "../core/world/types";
 import { translations } from "../content";
 import { DreamEffects } from "./dream-effects";
+import { nextLoadingTurn } from "./loading";
 import { Nature } from "./nature";
 import { Becoming } from "./becoming";
 import { Homeward, prepareShore } from "./homeward";
@@ -256,9 +257,14 @@ export class Village {
       this.groundCover.build();
       this.updateCamera(0, true);
       this.effects?.update(0, this.player.position, this.camera);
-      await Promise.all([this.renderer.compileAsync(this.scene, this.camera), this.prepareCards()]);
+      // compileAsync sets up the programs synchronously. Give input a turn on
+      // both sides so a tap need not wait for upload, compilation and draw.
+      await this.prepareCards();
+      await nextLoadingTurn();
+      await this.renderer.compileAsync(this.scene, this.camera);
       prepared();
       performance.mark("village:compiled");
+      await nextLoadingTurn();
       this.renderer.render(this.scene, this.camera);
       performance.mark("village:first-render");
       await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
@@ -1246,12 +1252,12 @@ export class Village {
     if (cover) this.groundCover.add(object);
     return object;
   }
-  /** A camera cut can reveal two new paintings in the same shadow pass.
-   * Spread uploads across frames while shader compilation runs. */
+  /** Warm each picture before the camera can reveal it in a shadow pass.
+   * The first pair also yields. A frame callback can run before queued input. */
   private async prepareCards(): Promise<void> {
     const cast = [this.demi, ...this.characters];
     for (const [index, { figure }] of cast.entries()) {
-      if (index && index % 2 === 0) await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      if (index % 2 === 0) await nextLoadingTurn();
       const painting = figure.mesh.material.map;
       if (painting) this.renderer.initTexture(painting);
     }

@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
+import { nextLoadingTurn } from "./loading";
 import { BiomeMap, groundPatch, patchNoise, type Biome } from "./nature-biome";
 import { GroundSampler, Obstacles, TINTS, flatIcosahedron, seeded, tuftGeometry } from "./nature-grass";
 import { ScatterLayer } from "./nature-layer";
@@ -251,11 +252,6 @@ export function clutterFactor(x: number, z: number, pathEdgeDist: number, object
   return clusterMask(x, z) * pathFalloff * objectFalloff;
 }
 
-/** A new browser task leaves room for a menu tap or a paint while the landscape is being built. */
-export function nextPlantingTurn(): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, 0));
-}
-
 /**
  * The whole ground cover: grass, wildflowers, clover and leaf litter, low bushes, mushrooms, and tall grass in the
  * corners. Everything is scattered once, from the position alone, and drawn as eight instanced meshes.
@@ -314,11 +310,11 @@ export class Meadow {
     };
     // Yield between rows only. Slice duration must never change the walk through the seeded field.
     // Queue the following turn before doing the work so its timer delay overlaps this slice.
-    let nextTurn = nextPlantingTurn(), sliceEnd = 0;
+    let nextTurn = nextLoadingTurn(), sliceEnd = 0;
     for (let z = b.minZ; z < b.maxZ; z += step) for (let x = b.minX; x < b.maxX; x += step) {
       if (x === b.minX && performance.now() >= sliceEnd) {
         await nextTurn;
-        nextTurn = nextPlantingTurn();
+        nextTurn = nextLoadingTurn();
         sliceEnd = performance.now() + PLANTING_BUDGET_MS;
       }
       const px = x + (random() - .5) * step * 1.7, pz = z + (random() - .5) * step * 1.7;
