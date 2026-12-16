@@ -223,13 +223,20 @@ async function cardFile(card: ShareCard): Promise<File | null> {
 
 /** Opens the native share sheet with the card image where the device allows files, and with the words and link alone elsewhere. */
 export async function shareResultCard(card: ShareCard, text: string): Promise<void> {
-  const file = await cardFile(card), message = shareMessage(text);
-  try { await navigator.share(file && navigator.canShare?.({ files: [file] }) ? { files: [file], text: message } : { text: message }); } catch { /* The player closed the share sheet. */ }
+  const payload: ShareData = { text: shareMessage(text) };
+  if (navigator.canShare) {
+    // Keep the link usable even when this browser cannot render or attach a PNG.
+    const file = await cardFile(card).catch(() => null);
+    if (file && navigator.canShare({ files: [file], text: payload.text })) payload.files = [file];
+  }
+  try { await navigator.share(payload); } catch (error) {
+    if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
+  }
 }
 
 /** Saves the card image as a file. */
 export async function saveResultCard(card: ShareCard): Promise<void> {
-  const file = await cardFile(card); if (!file) return;
+  const file = await cardFile(card); if (!file) throw new Error("Could not create the result image");
   const link = document.createElement("a"), url = URL.createObjectURL(file);
   link.href = url; link.download = file.name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);

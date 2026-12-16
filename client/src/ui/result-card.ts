@@ -81,6 +81,9 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   frame.append(glass);
 
   const text = element("div", "mirror-text");
+  text.tabIndex = 0;
+  text.setAttribute("role", "region");
+  text.setAttribute("aria-label", view.label);
   const head = element("p", "mirror-label");
   head.append(element("span", "", view.label));
   const pager = element("span", "mirror-pager");
@@ -125,10 +128,8 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
 
   const bar = element("div", "mirror-actions");
   actions.forEach((button, i) => { if (i === 0) button.classList.add("is-primary"); bar.append(button); });
-  if (view.experiment) {
-    bar.prepend(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
-    // Keep keyboard navigation in the same order as the visible row.
-    if (actions[0]) bar.append(actions[0]);
-  }
+  if (view.experiment) bar.prepend(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
+  // The primary action is visually last on every mirror.
+  if (actions[0]) bar.append(actions[0]);
   return [card, bar];
 }

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyGameLink, drawShareCard, gameUrl, shareMessage, SHARE_COLORS, SHARE_MEDALLION, wrapText, type ShareCard } from "./share-card";
+import { copyGameLink, drawShareCard, gameUrl, saveResultCard, shareMessage, shareResultCard, SHARE_COLORS, SHARE_MEDALLION, wrapText, type ShareCard } from "./share-card";
 import ko from "../../../content/i18n/ko/ui.json";
 import en from "../../../content/i18n/en/ui.json";
 import { ARCHETYPE_CODES } from "./emblems";
@@ -108,6 +108,27 @@ describe("share link", () => {
     vi.stubGlobal("location", { href: "https://abraxas.example/play/?debug=1#top" });
     expect(gameUrl()).toBe("https://abraxas.example/play/");
     expect(shareMessage("hello")).toBe("hello\nhttps://abraxas.example/play/");
+  });
+
+  it("falls back to text when rendering fails and reports an unavailable download", async () => {
+    const share = vi.fn();
+    vi.stubGlobal("location", { href: "https://a.example/?private=1" });
+    vi.stubGlobal("navigator", { share, canShare: () => true });
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => { throw new Error("canvas unavailable"); } }) });
+    await shareResultCard(card, "hello");
+    expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/" });
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
+    await expect(saveResultCard(card)).rejects.toThrow();
+  });
+
+  it("stays quiet on cancellation but surfaces real share errors", async () => {
+    const share = vi.fn().mockRejectedValueOnce(new DOMException("cancelled", "AbortError"))
+      .mockRejectedValueOnce(new DOMException("not allowed", "NotAllowedError"));
+    vi.stubGlobal("navigator", { share });
+    vi.stubGlobal("location", { href: "https://a.example/" });
+    await expect(shareResultCard(card, "hello")).resolves.toBeUndefined();
+    await expect(shareResultCard(card, "hello")).rejects.toMatchObject({ name: "NotAllowedError" });
+    expect(share).toHaveBeenCalledTimes(2);
   });
 
   it("copies through the clipboard when it works", async () => {

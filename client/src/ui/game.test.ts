@@ -161,6 +161,27 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(moments).not.toMatch(/OHVG|IHVC|ILKC|\d/);
   expect(shown).not.toContain(pickText);
   expect(shown).not.toContain("‘");
+
+  // Backtracking changes the display only, and never brings sharing onto a later mirror.
+  for (const index of [2, 1]) {
+    const actions = panel.mock.calls[index]![1] as [string, () => void, string][];
+    expect(actions.some(([, , id]) => ["result-copy", "result-save", "result-share"].includes(id))).toBe(false);
+    actions.find(([, , id]) => id === "result-previous")![1]();
+    expect(panel.mock.calls.at(-1)![4].index).toBe(index - 1);
+  }
+  expect(game.snapshot.answers).toEqual(answers);
+});
+
+test("the last scene can reopen the mirrors without starting a new game", async () => {
+  const result = vi.fn(), panel = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() },
+    overlay: { dataset: {}, querySelectorAll: () => [] }, narrative: vi.fn(), result, panel,
+  });
+  await game.finalWalk();
+  expect(game.overlay.dataset.scene).toBe("ending-done");
+  panel.mock.calls[0]![1].find((entry: string[]) => entry[2] === "result-review")[1]();
+  expect(result).toHaveBeenCalledWith(0);
 });
 
 test.each(["ko", "en"] as const)("each archetype offers one distinct everyday experiment (%s)", lang => {
