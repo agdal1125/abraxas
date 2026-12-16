@@ -53,6 +53,8 @@ async function loadDialogueFonts(content: string): Promise<void> {
   finally { clearTimeout(timer); }
 }
 
+type PanelAction = [label: string, action: () => void, id?: string, mode?: "stay"];
+
 export class Game {
   private state: Save;
   private snapshot: PlaySnapshot | null = null;
@@ -125,13 +127,19 @@ export class Game {
   }
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
   private restart(): void { this.local = false; this.snapshot = null; this.clearViews(); this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "title" }; this.title(); }
-  private settings(page: "settings" | "confirm" | "credits" | "howTo" = "settings"): void {
+  private settings(page: "settings" | "confirm" | "credits" | "howTo" | "resultRestart" = "settings"): void {
     this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false; clearTimeout(this.autoTimer); this.autoTimer = 0;
     const card = document.createElement("div"); card.className = "hud-menu-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings);
-    const heading = document.createElement("h2"); heading.textContent = page === "confirm" ? this.ui.hud.confirm : page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings; card.append(heading);
+    const heading = document.createElement("h2"); heading.textContent = page === "resultRestart" ? this.ui.result.confirmRestart : page === "confirm" ? this.ui.hud.confirm : page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings; card.append(heading);
     const add = (label: string, action: () => void) => { const button = document.createElement("button"); button.textContent = label; button.addEventListener("click", action); card.append(button); };
     const close = () => this.closeMenu(this.settingsButton);
-    if (page === "confirm") { add(this.ui.hud.restart, () => { close(); this.restart(); }); add(this.ui.hud.cancel, () => this.settings()); }
+    if (page === "resultRestart") {
+      card.setAttribute("aria-label", this.ui.result.confirmRestart);
+      const cancel = () => this.closeMenu(this.overlay.querySelector<HTMLElement>('[data-action="result-restart"]')!);
+      add(this.ui.hud.cancel, cancel);
+      add(this.ui.result.restart, () => { close(); this.restart(); });
+      card.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); });
+    } else if (page === "confirm") { add(this.ui.hud.restart, () => { close(); this.restart(); }); add(this.ui.hud.cancel, () => this.settings()); }
     else if (page === "howTo") {
       const steps = document.createElement("ol"), copy = this.ui.howTo;
       for (const text of [copy[moveHintKey()], copy.examine, copy.dog, this.ui.intent.prompt, copy.visit, ...copy.choose.split("\n")]) { const step = document.createElement("li"); step.textContent = text; steps.append(step); }
@@ -247,16 +255,26 @@ export class Game {
     this.direction.style.setProperty("--bearing", `${point.angle}rad`);
     if (this.direction.hidden) this.direction.hidden = false;
   };
-  private panel(text: string, buttons: [string, () => void, string?][], kind: "dialogue" | "title" | "result" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
+  private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
     this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
     const panel = document.createElement("div"); panel.className = "panel";
     const run = (action: () => void) => { if (token === this.token) { this.token++; action(); } };
-    const button = (label: string, action: () => void, itemId?: string) => { const element = document.createElement("button"); element.textContent = label; if (itemId) element.dataset.itemId = itemId; else element.dataset.action = label === this.ui.next ? "next" : "select"; element.addEventListener("click", () => run(action)); return element; };
+    const button = ([label, action, itemId, mode]: PanelAction) => {
+      const element = document.createElement("button");
+      element.textContent = label;
+      if (itemId) element.dataset.itemId = itemId;
+      else element.dataset.action = label === this.ui.next ? "next" : "select";
+      element.addEventListener("click", () => {
+        if (mode !== "stay") run(action);
+        else if (token === this.token) action();
+      });
+      return element;
+    };
     if (kind === "title") {
       const [name, subtitle] = text.split("\n\n"); const heading = document.createElement("h1"); heading.textContent = name ?? ""; const p = document.createElement("p"); p.textContent = subtitle ?? ""; panel.append(heading, p);
-      const controls = document.createElement("div"); controls.className = "title-controls"; for (const [label, action] of [...buttons].reverse()) { const element = button(label, action); if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); } else controls.append(element); } const size = document.createElement("button"); size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-label", this.state.lang === "ko" ? "글자 크기 변경" : "Change text size"); size.setAttribute("aria-pressed", String(this.largeText)); size.addEventListener("click", () => { this.largeText = !this.largeText; document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ } size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-pressed", String(this.largeText)); }); controls.append(size); const guide = installGuideFor(currentDisplayEnv()); if (guide) { const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button; open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close })); controls.append(open); } this.overlay.append(panel, controls); return;
+      const controls = document.createElement("div"); controls.className = "title-controls"; for (const [label, action] of [...buttons].reverse()) { const element = button([label, action]); if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); } else controls.append(element); } const size = document.createElement("button"); size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-label", this.state.lang === "ko" ? "글자 크기 변경" : "Change text size"); size.setAttribute("aria-pressed", String(this.largeText)); size.addEventListener("click", () => { this.largeText = !this.largeText; document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ } size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-pressed", String(this.largeText)); }); controls.append(size); const guide = installGuideFor(currentDisplayEnv()); if (guide) { const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button; open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close })); controls.append(open); } this.overlay.append(panel, controls); return;
     }
-    if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(([label, action, itemId]) => button(label, action, itemId)))); return; }
+    if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(button))); return; }
     const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
     const rawSpeaker = match?.[1]?.trim() ?? speaker;
     const isPlayer = rawSpeaker === "주인공" || rawSpeaker === "You";
@@ -280,7 +298,7 @@ export class Game {
     this.portraitFrame = portrait ? portraitElement(portrait, portrait !== this.lastPortrait && !hasChoices) : null;
     if (this.portraitFrame) { preloadPortraits(); this.overlay.append(this.portraitFrame); }
     this.lastPortrait = portrait;
-    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = "choices"; for (const [label, action, itemId] of buttons) choices.append(button(label, action, itemId)); this.overlay.append(choices); this.choicesBox = choices; this.syncChoicesFocus(); }
+    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = "choices"; for (const entry of buttons) choices.append(button(entry)); this.overlay.append(choices); this.choicesBox = choices; this.syncChoicesFocus(); }
     fitPortrait(this.portraitFrame, this.overlay);
   }
   private lastPortrait: PortraitFile | null = null;
@@ -788,10 +806,11 @@ export class Game {
       : card === 1
         ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: resonantGuardian, size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, ...(companion ? [{ kind: "note", text: this.ui.festival.companion[companion] } as const] : []), { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
-    const buttons: [string, () => void, string?][] = [];
+    const buttons: PanelAction[] = [];
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
     if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, momentLines), "result-moments"]);
-    else buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
+    if (card === 2) buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
+    if (card > 0) buttons.push([this.ui.result.previous, () => this.result(card - 1), "result-previous"]);
     if (card === 0) {
       const experiment = this.ui.result.experiment;
       const idea = experiment.ideas[result.type as keyof typeof experiment.ideas];
@@ -799,12 +818,23 @@ export class Game {
       // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
       const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
-      const again = (id: string) => { this.result(card); return this.overlay.querySelector<HTMLButtonElement>(`[data-action="${id}"]`); };
-      if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => { void shareResultCard(image, text); again("result-share")?.focus(); }, "result-share"]);
-      buttons.push([sharing.copyLink, () => { const button = again("result-copy"); button?.focus(); void copyGameLink(sharing.manual).then(copied => { if (copied) { if (button) button.textContent = sharing.copied; this.flashNotice(sharing.copied, 2000); } }); }, "result-copy"]);
-      buttons.push([sharing.save, () => { void saveResultCard(image); again("result-save")?.focus(); }, "result-save"]);
+      // Sharing keeps the current card, scroll position and keyboard focus intact.
+      const notify = (message: string) => {
+        const token = this.token;
+        return () => { if (token === this.token) this.flashNotice(message, 3200); };
+      };
+      if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => {
+        void shareResultCard(image, text).catch(notify(sharing.shareFailed));
+      }, "result-share", "stay"]);
+      buttons.push([sharing.copyLink, () => {
+        const copied = notify(sharing.copied);
+        void copyGameLink(sharing.manual).then(ok => { if (ok) copied(); });
+      }, "result-copy", "stay"]);
+      buttons.push([sharing.save, () => {
+        void saveResultCard(image).catch(notify(sharing.saveFailed));
+      }, "result-save", "stay"]);
     }
-    buttons.push([this.ui.result.restart, () => this.restart(), "result-restart"]);
+    buttons.push([this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"]);
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
     this.markResultPanel();
   }
@@ -813,13 +843,17 @@ export class Game {
     this.panel([this.ui.result.moments.title, ...copy].join("\n\n"), [[this.ui.result.moments.back, () => this.result(0), "result-moments-back"]]);
     this.markResultPanel();
   }
-  private markResultPanel(): void {
-    if (this.overlay.dataset) this.overlay.dataset.scene = "result-card";
+  private markResultPanel(scene = "result-card"): void {
+    if (this.overlay.dataset) this.overlay.dataset.scene = scene;
     this.overlay.querySelectorAll<HTMLElement>("[data-item-id^='result-']").forEach(button => { button.dataset.action = button.dataset.itemId; delete button.dataset.itemId; });
   }
   private async finalWalk(): Promise<void> {
     this.village.setStoryScene("ending"); this.village.setDemiMode("ending");
     await this.narrative("ending", "ending_walk");
-    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [[this.ui.result.restart, () => this.restart()]]); this.overlay.dataset.scene = "ending-done";
+    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [
+      [this.ui.result.review, () => this.result(0), "result-review"],
+      [this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"],
+    ]);
+    this.markResultPanel("ending-done");
   }
 }
