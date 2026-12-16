@@ -145,6 +145,7 @@
 - 위임 · Codex 사용 한도는 하루에 두 번 걸렸다(2026-12-13, 15:14·20:15 KST 초기화). 한도에 걸리면 작업이 커밋 없이 멈춘다 → 큰 작업은 작은 커밋 단위로 나눠 맡기고, 급한 것은 Claude 하위 에이전트로 돌린다. 사람이 모델을 지정한 작업(인트로 v6)은 바꾸지 않고 기다린다.
 - 위임 · "Astra 6.3"은 agy의 영상 모델이 아니라 Codex 세션의 모델(`gpt-6.3-astra`)이다. agy에 보냈다가 생성 0건으로 돌아왔다 → 모델 이름을 들으면 어느 세션의 모델인지 먼저 확인한다.
 - 위임 · Orca 채팅 세션은 `orca agent send` → `orca agent wait`(한 번에 최대 600초, `timed_out`이면 다시) → `orca agent read`로 다룬다. 터미널 세션(agy)은 `orca orchestration send --type dispatch`.
-- 검사 · `scripts/e2e-play.mjs`는 출력 폴더의 부모(`.e2e/`)가 없으면 바로 죽는다. 새 worktree에서는 `mkdir -p .e2e` 먼저. 브라우저 stderr 줄을 오류로 세어 종료 코드는 늘 1이다 → 통과는 `run-summary.json`의 `reached: true`·답 42·비정상 응답 0으로 본다.
+- 검사 · macOS Chrome에서 SwiftShader로 첫 화면이 멈추면 환경 변수 `ABRAXAS_BROWSER_METAL`을 `1`로 설정해 E2E를 실행한다. #211부터 알려진 디스플레이 진단과 종료 중 메시지만 구분한다. 실행 종료값 0과 `run-summary.json`의 완주·답 42개·오류 0·비정상 응답 0을 함께 확인한다. 게임 실행 중 다른 오류나 오프닝 누락을 무시하지 않는다.
 - 검사 · E2E 봇은 화면의 첫 버튼을 누른다. 결과 카드 맨 앞에 버튼(작은 실험, #203)을 넣자 봇이 열고 닫기를 반복해 걸음 한도(6000)에 걸렸고, CI는 E2E를 돌리지 않아 병합 뒤에야 드러났다(#205로 고침) → 결과·대사 화면에 버튼을 더하는 PR은 병합 전에 E2E를 한 번 돌린다.
 - 검사 · 경로 테스트(`move.replay`·`moka-reach`·`move.invariants`)는 E2E나 Blender가 도는 동안 로컬에서 시간 초과가 난다. 혼자 돌리거나 CI 결과로 판단한다.
+- 검사 · Blender 셰이더 준비, 여러 브라우저, 이동 경로 테스트가 겹쳐 시간 초과가 났다. 렌더와 브라우저 실행을 나누고 클라이언트 테스트를 `npm --prefix client test -- --maxWorkers=1`로 다시 돌리자 기본 제한 시간 안에 전부 통과했다.
