@@ -43,3 +43,6 @@ __pycache__/
 
 # Opening film workspace, kept in its own repository
 abraxas-opening/
+
+# Local staging and emulator scratch files
+/.staging/
