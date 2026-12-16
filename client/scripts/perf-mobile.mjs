@@ -75,7 +75,7 @@ async function firstLoad() {
     let bytes = 0, cinematicRequests = 0;
     const inFlight = new Set();
     listen(message => {
-      if (message.method === 'Network.requestWillBeSent' && /\/cinematics\/prelude-v5\.mp4(?:\?|$)/.test(message.params.request.url)) cinematicRequests++;
+      if (message.method === 'Network.requestWillBeSent' && /\/cinematics\/prelude-v\d+\.mp4(?:\?|$)/.test(message.params.request.url)) cinematicRequests++;
       if (message.method === 'Network.requestWillBeSent' && /\.(glb|wasm|js|json|css)(?:\?|$)/.test(message.params.request.url)) inFlight.add(message.params.requestId);
       if (message.method === 'Network.loadingFinished') bytes += message.params.encodedDataLength;
       if (message.method === 'Network.loadingFinished' || message.method === 'Network.loadingFailed') inFlight.delete(message.params.requestId);
