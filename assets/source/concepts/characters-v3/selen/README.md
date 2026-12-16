@@ -36,3 +36,13 @@ Post-processing (`build_cards.py`):
 - An anchor audit of all atlases showed that in `selen-extra.jpg` the galaxy tail comes down to the ground line next to the feet. The default anchor (centre of the bottom 5% silhouette rows) therefore sat on the tail side: 30 px off in side90 and 50 px off in back34. In the game the body would slide sideways when the view switches.
 - `build_cards.py` now sets `EXTRA_ANCHOR_FRAC[("selen", "side90")] = 0.31` and `[("selen", "back34")] = 0.26`. These are the centre of the two feet as a fraction of the figure width, read from the opaque runs of the built cells. The front, front34 and back columns already had the anchor at the feet and are unchanged.
 - The shared cell widens because the tail now extends further from the anchor: cell 304x309, atlas 1520x309, `selen.webp` 70,190 B. `SPRITES`: `"char-c": { file: "selen", height: .765, aspect: .9838, cols: 5 }` (aspect was .7573; height unchanged).
+
+## 셀렌 대화용 초상화 · 2026-12-16
+
+- 기준은 `80f4eea`의 `client/public/assets/abraxas/portraits/selen.webp`다. Gemini Mac 앱의 이미지 만들기에서 1회 편집했다. 앱은 이미지 모델 버전을 표시하지 않았다.
+- 눈꺼풀을 조금 올리고 한쪽 입꼬리가 올라가 보이던 인상을 줄였다. 초승달, 외알 렌즈, 꼬리와 걷기 원화는 유지했다.
+- 2048×2048 PNG를 `cwebp -q 96 -sharp_yuv -m 6 -resize 768 768`로 변환해 `selen-portrait.webp`로 보관했다. `python ../build_portraits.py --no-preview selen`이 녹색 배경과 가장자리 색을 정리해 192×192 투명 WebP를 만든다. 꼬리 때문에 얼굴이 오른쪽으로 밀리지 않도록 초상화 원본의 가로 중심을 유지한다.
+
+### 요청
+
+> IMPORTANT: call your image generation tool EXACTLY ONCE. Edit only the expression of this original violet fox spirit portrait. Preserve the exact square crop, silhouette, tall ears, brass monocle on our left, silver crescent moon, galaxy tail, violet and lavender fur, soft 3D illustration and upper-left key light. Make the face attentive and neutral: relax the heavy eyelids, remove the sideways smirk, give both eyes an even calm forward gaze under soft level lids, a tiny closed straight mouth with level corners. Neither angry nor smiling. No new brows, blush, eyelashes, objects, text or border. Replace all transparent background with perfectly uniform flat chroma green #00FF00. No rim light, halo or shadow behind. One square image, the same close-up framing, tips of the ears touching the top edge and chest reaching the bottom edge.

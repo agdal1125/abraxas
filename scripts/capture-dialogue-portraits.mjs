@@ -38,6 +38,7 @@ const scenes = lang => ({
   // A festival item has no npc: the asking guardian's face is hidden while its choices show (G1, 2026-12-11).
   "festival-choice": { text: ink(lang, "festival.ink", 22), item: "festival_02", choices: [choiceText(ink(lang, "festival.ink", 23)), choiceText(ink(lang, "festival.ink", 25))] },
   "tors-choice": { text: ink(lang, "ep_or.ink", 8), item: "or_01", choices: [choiceText(ink(lang, "ep_or.ink", 9)), choiceText(ink(lang, "ep_or.ink", 11))] },
+  "selen-choice": { text: ink(lang, "ep_echo.ink", 8), item: "echo_01", choices: [choiceText(ink(lang, "ep_echo.ink", 9)), choiceText(ink(lang, "ep_echo.ink", 11))] },
 });
 
 const measure = `(() => {

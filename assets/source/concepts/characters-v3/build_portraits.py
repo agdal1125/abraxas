@@ -1,7 +1,6 @@
-"""Builds square dialogue portraits (head and shoulders) from the front figure of each v3 turnaround sheet.
+"""Builds square dialogue portraits from a portrait source or the front figure of each v3 turnaround sheet.
 
-Uses the same green-screen key and figure split as `build_cards.py`, so a portrait is the exact painting the player
-sees walking in the sanctum, only closer. No new art is generated. Writes `<out_dir>/<sprite>.webp` (RGBA, SIZE px
+Uses the green-screen key from `build_cards.py`. Writes `<out_dir>/<sprite>.webp` (RGBA, SIZE px
 square) and a QA sheet `_check/portraits.png` (night-slate tiles at the in-game 64 px and 2x sizes).
 
 Usage: python build_portraits.py [--out-dir DIR] [--no-preview] [id ...]
@@ -79,14 +78,15 @@ def front_figure(char_id: str, cache: str | None) -> tuple[np.ndarray, np.ndarra
 
 def build_portrait(char_id: str, cache: str | None = None) -> Image.Image:
     override = portrait_override(char_id)
-    rgb, alpha, (x0, y0, x1, y1) = front_figure(char_id, cache)
+    rgb, alpha, (_, y0, _, y1) = front_figure(char_id, cache)
     if override:
         frame = {"side": 1.0, "top": 0.0, "dx": 0.0}
     else:
         frame = {**DEFAULT_FRAME, **FRAME.get(char_id, {})}
     height = y1 - y0 + 1
     side = round(height * frame["side"])
-    cx = (x0 + x1) / 2 + frame["dx"] * side if override else head_centre(alpha, y0, y1) + frame["dx"] * side
+    # Portrait sources are already framed. Selen's tail would pull the silhouette centre away from the face.
+    cx = (rgb.shape[1] - 1) / 2 if override else head_centre(alpha, y0, y1) + frame["dx"] * side
     left, top = round(cx - side / 2), round(y0 - frame["top"] * height)
 
     # Paste into a transparent square so a frame that reaches past the sheet edge stays empty, not stretched.

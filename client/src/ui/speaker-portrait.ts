@@ -2,9 +2,8 @@ import { assetUrl } from "../asset-url";
 import type { UI } from "../content";
 
 /**
- * Head-and-shoulders portraits beside the dialogue, cut from the same front paintings as the sprite cards
- * (assets/source/concepts/characters-v3/build_portraits.py). One neutral picture per speaker: no expressions, so a
- * portrait never hints at how a speaker would like you to answer.
+ * One static portrait per speaker. Selen and Tors use dedicated neutral paintings so their
+ * expressions stay the same before and after either answer.
  */
 export const PORTRAIT_FILES = ["sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b"] as const;
 export type PortraitFile = typeof PORTRAIT_FILES[number] | "player";

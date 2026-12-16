@@ -35,3 +35,17 @@ Post-processing (`build_cards.py`):
 - Not added to `FULL_DESPILL`, because the teal shell has natural green. The bells have no green fringe (4x zoom on magenta), and semi-transparent edge pixels with green excess > 8 number 0–3 per cell. No detached alpha islands.
 - Build: `python build_cards.py tors` → cols 5, cell 248x317, atlas 1240x317, `tors.webp` 86,278 B (was 50,614 B as 3 columns, 1.70x). `SPRITES`: `"char-d": { file: "tors", height: .785, aspect: .7823, cols: 5 }`.
 - Open defect: the back34 turn is weak (close to the back column), and side90 is slightly less than a full profile. This is a candidate for regeneration if the human wants a stronger rear three-quarter.
+
+## 토르스 대화용 초상화 · 2026-12-16
+
+- 기준은 `80f4eea`의 `client/public/assets/abraxas/portraits/tors.webp`다. Gemini Mac 앱의 이미지 만들기에서 2회 편집했다. 앱은 이미지 모델 버전을 표시하지 않았다.
+- 1차에서 눈꼬리가 여전히 날카로워 2차로 눈을 둥글게 열었다. 걷기 원화와 아틀라스는 유지했다.
+- 2차 2048×2048 PNG를 `cwebp -q 96 -sharp_yuv -m 6 -resize 768 768`로 변환해 `tors-portrait.webp`로 보관했다. `python ../build_portraits.py --no-preview tors`가 녹색 배경과 가장자리 색을 정리해 192×192 투명 WebP를 만든다.
+
+### 첫 요청
+
+> IMPORTANT: call your image generation tool EXACTLY ONCE. Edit only this attached square portrait of our original little tortoise spirit. Keep the same composition, head size, forward gaze, shoulders, rocky horns, scale pattern, shell, bronze hammer, soft painted 3D rendering and frontal upper-left key light. Change only the expression so it feels calm and unjudging: relax the angry inward slant of both top eyelids; open the round dark eyes modestly, level both brows and draw a very small, straight closed mouth with level corners. Neither a smile nor a frown. No human eyebrows, no blush. Substitute pure flat chroma green #00FF00 for all transparent background pixels. No green within the figure, no shadow behind it, no rim light, lettering, border or extra objects. Return one square image in the original tight crop, shoulders reaching the lower edge.
+
+### 두 번째 요청
+
+> IMPORTANT: call your image generation tool EXACTLY ONCE. Please edit the previous green-screen tortoise image again. The eyes are still very angry and diagonal. Replace both eyes with gentle, round, open, centered dark brown bead-like eyes with little white highlights, round like two circles, horizontal lower lids and ZERO slant. Remove the furrowed brow ridge completely. Barely visible flat straight mouth. The tortoise is quietly listening to a story. Keep the same age, horns, shell, body, hammer, colors, soft lighting, square composition and flat chroma green #00FF00 background unchanged.
