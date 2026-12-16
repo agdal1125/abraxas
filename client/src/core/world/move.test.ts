@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { step } from './move';
+import { step, walkable } from './move';
 import { nearest } from './nearby';
 import type { Bounds, Collider, Vec2 } from './types';
 
@@ -13,6 +13,18 @@ const walk = (pos: Vec2, input: Vec2, count: number, colliders: Collider[] = [],
 };
 
 describe('world movement', () => {
+  it('checks the entire route, including thin fences and endpoints inside large boxes', () => {
+    const clear = walkable([
+      { type: 'box', x: 0, z: 0, halfX: .01, halfZ: 1, rot: Math.PI / 4 },
+      { type: 'box', x: 3, z: 3, halfX: 1, halfZ: 1, rot: 0 },
+      { type: 'circle', x: 0, z: -3, radius: .5 },
+    ], bounds);
+    expect(clear({ x: -4, z: 0 }, { x: 4, z: 0 })).toBe(false);
+    expect(clear({ x: 3, z: 3 }, { x: 3.1, z: 3 })).toBe(false);
+    expect(clear({ x: -4, z: -3 }, { x: 4, z: -3 })).toBe(false);
+    expect(clear({ x: -4, z: -4 }, { x: 4, z: -4 })).toBe(true);
+  });
+
   it('limits diagonal input and elapsed time', () => {
     const straight = step({ x: 0, z: 0 }, { x: 1, z: 0 }, 1, [], bounds);
     const diagonal = step({ x: 0, z: 0 }, { x: 1, z: 1 }, 1, [], bounds);

@@ -113,16 +113,30 @@ function distanceToSegment(p: Vec2, edge: Segment): number {
   return Math.hypot(p.x - (edge.a.x + dx * t), p.z - (edge.a.z + dz * t));
 }
 
+// An edge outside this square cannot touch the swept player circle.
+function beyondReach(edge: Segment, p: Vec2, reach: number): boolean {
+  return Math.min(edge.a.x, edge.b.x) - reach > p.x || Math.max(edge.a.x, edge.b.x) + reach < p.x
+    || Math.min(edge.a.z, edge.b.z) - reach > p.z || Math.max(edge.a.z, edge.b.z) + reach < p.z;
+}
+
 export function walkable(colliders: Collider[], bounds: Bounds, radius = 0.18): (a: Vec2, b: Vec2) => boolean {
   const edges = boundaries(bounds), boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
   const circles = colliders.filter((c): c is Extract<Collider, { type: 'circle' }> => c.type === 'circle');
   const allEdges = [...edges, ...boxes.flat()];
-  return (a, b) => allowed(b, bounds)
-    && edges.every(edge => distanceToSegment(b, edge) >= radius - EPS)
-    && circles.every(c => length(sub(b, c)) >= radius + c.radius - EPS)
-    && boxes.every(box => !inside(b, box.map(edge => edge.a)) && box.every(edge => distanceToSegment(b, edge) >= radius - EPS))
-    && allEdges.every(edge => !segmentHit(a, sub(b, a), edge, radius))
-    && circles.every(c => !circleHit(a, sub(b, a), c, radius + c.radius));
+  const polygons = boxes.map(box => box.map(edge => edge.a));
+  return (a, b) => {
+    if (!allowed(b, bounds) || polygons.some(box => inside(b, box))) return false;
+    const v = sub(b, a), reach = radius + length(v) * 1.000001 + 1e-6;
+    for (const edge of allEdges) {
+      if (beyondReach(edge, a, reach)) continue;
+      if (distanceToSegment(b, edge) < radius - EPS || segmentHit(a, v, edge, radius)) return false;
+    }
+    for (const c of circles) {
+      if (Math.abs(a.x - c.x) > reach + c.radius || Math.abs(a.z - c.z) > reach + c.radius) continue;
+      if (length(sub(b, c)) < radius + c.radius - EPS || circleHit(a, v, c, radius + c.radius)) return false;
+    }
+    return true;
+  };
 }
 
 /** How far each shape intrudes into the player's circle at p: bounds edges, then boxes, then circles. */
@@ -177,8 +191,7 @@ export function step(pos: Vec2, input: Vec2, dt: number, colliders: Collider[], 
       const reach = radius + length(remaining) * 1.000001 + 1e-6;
       let hit: Hit | undefined;
       for (const edge of solid) {
-        if (Math.min(edge.a.x, edge.b.x) - reach > candidate.x || Math.max(edge.a.x, edge.b.x) + reach < candidate.x
-          || Math.min(edge.a.z, edge.b.z) - reach > candidate.z || Math.max(edge.a.z, edge.b.z) + reach < candidate.z) continue;
+        if (beyondReach(edge, candidate, reach)) continue;
         const found = segmentHit(candidate, remaining, edge, radius);
         if (found && (!hit || found.t < hit.t)) hit = found;
       }
