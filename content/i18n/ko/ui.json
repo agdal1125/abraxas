@@ -9,6 +9,37 @@
     "text": "오래 잠들어 있던 알에 가느다란 금이 간다.\n이 성소에서는 누구에게 잘 보이려 애쓰지 않아도 된다.\n마음이 기우는 쪽으로 걷다 보면, 나의 우주가 모습을 드러낼 것이다.",
     "prompt": "화면을 눌러 이야기를 이어 가세요"
   },
+  "discoveries": {
+    "title": "발견 수첩",
+    "found": "수첩에 담았어요 · {name}",
+    "count": "발견한 풍경 {n}",
+    "empty": "물건을 살펴보면 여기에 첫인상이 남아요.",
+    "ending": {
+      "none": "데미와 나란히 걸었던 별모래 길이 마음에 남아요.",
+      "few": "‘{first}’ 앞에서 잠시 걸음을 멈췄던 순간이 떠올라요.",
+      "many": "‘{first}’에서 ‘{last}’까지, 걸음을 멈춘 곳들이 별자리처럼 이어져요.",
+      "all": "별꽃과 물꽃, 나무와 이정표가 한데 모여 오늘의 성소를 그려요."
+    },
+    "names": {
+      "flowers": "별꽃",
+      "tree-round": "둥근 나무",
+      "tree-layered": "층층나무",
+      "tree-slender": "키 큰 나무",
+      "tree-young": "어린 나무",
+      "well": "빛샘",
+      "streetlight": "별등롱",
+      "bench": "초승달 좌대",
+      "water-flower": "물꽃",
+      "water-reed": "갈대",
+      "book-stack": "기록석",
+      "bread-crate": "밤돌 접시",
+      "barrel": "수정 화분",
+      "memory-gate": "기억의 문",
+      "festival-stage": "성좌의 제단",
+      "tool-rack": "태엽 아치",
+      "signboard": "이정표"
+    }
+  },
   "howTo": {
     "moveTouch": "땅을 눌러 걸어 보세요",
     "moveKeys": "방향키나 WASD로 걸어 보세요",

@@ -11,7 +11,8 @@ import { npcChanges, reflection, resonantPartner, walkKnot, type Moment } from "
 import type { Village } from "../scenes/village";
 import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
-import { directionPoint, objectiveKey } from "./hud";
+import { directionPoint, discoveryButton, objectiveKey, showDiscovery } from "./hud";
+import { Discoveries } from "../core/discoveries";
 import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
 import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
@@ -375,9 +376,16 @@ export class Game {
       if (!response.ok) throw new Error("ink_unavailable");
       const { Story } = await import("inkjs");
       const content = await response.text(); await loadDialogueFonts(content);
-      const story = new Story(content); story.ChoosePathString(knot);
       if (token !== this.token) return;
-      if (choice) { this.story = story; this.lastLine = ""; await new Promise<void>(resolve => { this.openingDone = () => { this.reloadDialogue = null; resolve(); }; this.reloadDialogue = () => { void this.narrative(file, knot, true).then(resolve); }; this.advance(); }); return; }
+      const story = new Story(content);
+      // The first festival prompt ends the intro. Read it from the current locale even on a direct resume.
+      let prompt = "";
+      if (knot === "festival_01") {
+        story.ChoosePathString("festival_intro");
+        while (story.canContinue) prompt = (story.Continue() ?? "").trim() || prompt;
+      }
+      story.ChoosePathString(knot);
+      if (choice) { this.story = story; this.lastLine = prompt; await new Promise<void>(resolve => { this.openingDone = () => { this.reloadDialogue = null; resolve(); }; this.reloadDialogue = () => { void this.narrative(file, knot, true).then(resolve); }; this.advance(); }); return; }
       await new Promise<void>(resolve => {
         this.reloadDialogue = () => { void this.narrative(file, knot).then(resolve); };
         let beat = 0, arrival: Promise<void> | undefined;
@@ -385,6 +393,7 @@ export class Game {
           while (story.canContinue) {
             let line = (story.Continue() ?? "").trim();
             if (!line) continue;
+            if (knot === "festival_intro" && !story.canContinue) break;
             beat++;
             if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
@@ -484,19 +493,42 @@ export class Game {
     await this.narrative(segment, segment === "interlude_2" ? `${segment}_outro_${lastPick}` : `${segment}_outro`);
     this.village.setDemiMode("follow"); this.finish();
   }
-  private showWorld(available: string[]): void { this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = available; this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true); }
+  private notebook?: Discoveries;
+  private notesButton?: HTMLButtonElement;
+  private get discoveries(): Discoveries {
+    if (!this.notebook || this.notebook.playId !== this.state.playId) this.notebook = new Discoveries(this.state.playId);
+    return this.notebook;
+  }
+  private showWorld(available: string[]): void {
+    if (!this.notesButton) {
+      this.notesButton = discoveryButton(() => this.state.lang, () => this.discoveries, reading => {
+        // A panel can open while the notebook is up; closing it must not wake the world underneath.
+        const active = !reading && this.exploring;
+        this.controls.setActive(active, this.state.lang);
+        this.village.setEnabled(active);
+      });
+      this.mapButton.after(this.notesButton);
+    }
+    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = available; this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
+  }
   private answered(segment: string): number { return data.items.filter(item => item.segment === segment && this.state.log.some(entry => entry.id === item.id)).length; }
   private interact(id: string): void {
-    if (this.snapshot?.segment === "ep_moka") { this.interactMoka(id); return; }
-    if (this.snapshot && this.resident()) { this.interactResident(this.resident()!, id); return; }
     if (id.startsWith("examine:")) {
-      const lines = translations(this.state.lang).examine[id.slice(8)];
+      const key = id.slice(8), lines = translations(this.state.lang).examine[key];
       if (lines?.length) {
-        this.panel(lines[Math.floor(Math.random() * lines.length)]!, [[this.ui.next, () => { this.worldApi.focusSpeaker?.(null); this.exploring = true; if (this.goal) this.updateHud(); this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); this.overlay.replaceChildren(); }]]);
-        this.overlay.querySelector<HTMLElement>(".continue")?.focus();
+        const line = Math.floor(Math.random() * lines.length), found = this.discoveries.record(key, line);
+        this.panel(lines[line]!, [[this.ui.next, () => { this.worldApi.focusSpeaker?.(null); this.exploring = true; if (this.goal) this.updateHud(); this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); this.overlay.replaceChildren(); }]]);
+        const panel = this.overlay.querySelector<HTMLElement>(".continue");
+        if (panel && found) {
+          const copy = this.ui.discoveries;
+          showDiscovery(this.overlay, copy.found.replace("{name}", copy.names[found]));
+        }
+        panel?.focus();
       }
       return;
     }
+    if (this.snapshot?.segment === "ep_moka") { this.interactMoka(id); return; }
+    if (this.snapshot && this.resident()) { this.interactResident(this.resident()!, id); return; }
     this.worldApi.focusSpeaker?.(id);
     const segment = this.state.segment;
     if (segment === "hub") { const index = "ABCD".indexOf(id); if (index >= 0 && !this.state.completed.includes(ids[index]!)) { const npcId = ids[index]!; if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => { playMotif(npcId as EndingNPC, "arrive"); if (npcId === "moka") void this.openMoka(); else this.world(); }); else { playMotif(npcId as EndingNPC, "arrive"); void this.open(`ep_${npcId}`); } return; } }
@@ -655,7 +687,7 @@ export class Game {
           const line = (this.story.Continue() ?? "").trim();
           if (!line) continue;
           this.lastLine = line;
-          if (segment === "prologue" && this.story.currentChoices.length) break;
+          if (this.story.currentChoices.length) break;
           this.panel(line, [[this.ui.next, () => this.advance()]]); return;
         }
         if (this.story.currentChoices.length) { const choices = this.story.currentChoices; this.panel(this.lastLine, choices.map(choice => [choice.text, () => { const id = choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim(); const pick = choice.tags?.find(tag => tag.startsWith("pick:"))?.slice(5).trim(); const item = (segment === "gate" ? data.tiebreakers : data.items.filter(candidate => candidate.segment === segment)).find(candidate => candidate.id === id); if ((id || pick) && (!item || !pick || !item.picks[pick] || this.state.log.some(entry => entry.id === id))) { this.story = null; this.advance(); return; } const proceed = () => { try { this.story?.ChooseChoiceIndex(choice.index); } catch { this.story = null; } }; if (item && pick) this.choose(item, pick, proceed); else { proceed(); this.advance(); } }, choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim()])); return; }
@@ -788,6 +820,6 @@ export class Game {
   private async finalWalk(): Promise<void> {
     this.village.setStoryScene("ending"); this.village.setDemiMode("ending");
     await this.narrative("ending", "ending_walk");
-    this.panel(this.ui.result.disclaimer, [[this.ui.result.restart, () => this.restart()]]); this.overlay.dataset.scene = "ending-done";
+    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [[this.ui.result.restart, () => this.restart()]]); this.overlay.dataset.scene = "ending-done";
   }
 }
