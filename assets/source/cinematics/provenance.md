@@ -33,3 +33,18 @@ node scripts/render-prelude.mjs encode                                    # prel
 `prelude-audio-v4.m4a`는 `prelude-v4/build_audio.mjs`가 합성한 거울 바다 드론·도자기 균열음·연꽃 개화 화음·물결 파문·데미 인사 종소리 위에 `prelude-audio-v1.m4a`의 후반 순수 연주 구간을 크로스페이드해 만든 24.0초 AAC 128kbps 트랙이다. 출처 목록은 `client/public/cinematics/prelude-v5-credits.txt`에 있다.
 
 - 음악: "HoneyTune - The Day We Smiled (60s Edit)" by HoneyTune, Internet Archive, CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/).
+
+## 오프닝 v6 제작본 (2026-12-16, 게임 적용 전)
+
+게임은 위의 v5 영상과 포스터, 출처를 계속 쓴다. T035 제작본은 `prelude-v6/build_film.py`에서 렌더한다. 황혼 물빛과 진주 알의 반사를 구분하고, 금빛 균열 안쪽의 빛이 박동에 맞춰 퍼지게 했다. 별아이 후드와 별자리 망토, 데미의 늘어진 귀와 둥근 꼬리, 두 인물에 비치는 조명을 다시 만들었다. 성소의 가로등과 빛의 꽃에 조명을 추가하고, 신수의 빛기둥은 제목 아래에 맺히도록 짧게 했다. v4의 제목 프레임과 24초 오디오를 재사용한다.
+
+```bash
+node scripts/render-prelude.mjs frames --version 6 --draft --cpu --samples 2 --t 2.2,7.3,10.2,16.25,18.6,23.9
+node scripts/render-prelude.mjs frames --version 6
+node scripts/render-prelude.mjs encode --version 6
+```
+
+- 첫 명령은 구도 확인용 448×252 CPU 스틸이다. 전체 렌더는 macOS에서 Metal, 그 외에는 OptiX를 기본으로 선택한다. Blender와 FFmpeg 실행 파일은 `ABRAXAS_BLENDER`, `ABRAXAS_FFMPEG`로 지정할 수 있다.
+- 나눠 렌더할 때는 `--start 0 --end 120`처럼 시작 번호를 포함하고 끝 번호를 제외한다. 이어 할 때는 첫 누락 번호를 `--start`로 지정한다. 시작 번호 없이 전체 렌더를 요청하면 기존 작업 프레임을 지운다.
+- 0000~0575 중 한 장이라도 없으면 인코딩 전에 중단한다. 결과는 `prelude-v6/out/` 안의 MP4와 PNG다. 포스터는 53번 프레임에서 만든다. 작업 폴더는 Git과 게임 배포에서 제외된다.
+- 영상이 완성되면 [검수 기록](../../../docs/reviews/2026-12-13-prelude-v6/README.md)에 같은 시각의 최종 스틸을 남긴다. 1280×720, 24fps, 576프레임, 24초, H.264 High yuv420p, AAC, faststart, 영상 8.5MB 이하, 포스터 300KB 이하를 확인한다. 그 뒤에만 영상·포스터·출처를 함께 교체하고 재생·건너뛰기·불러오기 실패를 게임에서 다시 확인한다.
