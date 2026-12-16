@@ -73,6 +73,8 @@ export function stderrClassifier(source, line) {
   const clean = line.replace(/\x1b\[[0-9;]*m/g, "");
   if (source === "vite" && /^(?:(?:(?:오전|오후) )?\d{1,2}:\d{2}:\d{2}(?: [AP]M)? \[vite\] (?:\(client\) )?)?\[console\.warn\] THREE\.WebGLRenderer: KHR_parallel_shader_compile extension not supported\.$/.test(clean)) return "warning";
   if (source === "browser") {
+    // Headless Chrome on macOS also reports this missing display clock on about:blank.
+    if (/^\[\d+:\d+:[\d/.]+:ERROR:ui\/display\/mac\/cv_display_link_mac\.mm:\d+\] CVDisplayLinkCreateWithCGDisplay failed\. CVReturn: -6670$/.test(clean)) return "warning";
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]fallback_task_provider\.cc(?::\d+|\(\d+\))\] Every renderer should have at least one task provided by a primary task provider(?:\..*)?$/.test(clean)) return "warning";
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]on_device_model[\\/]public[\\/]cpp[\\/]service_client\.cc(?::\d+|\(\d+\))\] Unexpected on_device_model service disconnect;.*$/.test(clean)) return "warning";
     return /\b(?:ERROR|FATAL):/.test(clean) ? "error" : "warning";

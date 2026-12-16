@@ -112,6 +112,12 @@ test("only the exact known stderr diagnostics become warnings", () => {
   assert.equal(stderrClassifier("vite", `오후 11:36:44 [vite] (client) ${warning}\nerror`), "error");
   assert.equal(stderrClassifier("vite", `${warning} extra error`), "error");
   assert.equal(stderrClassifier("server", warning), "error");
+  const display = "[86667:1165393:1216/131442.902620:ERROR:ui/display/mac/cv_display_link_mac.mm:221] CVDisplayLinkCreateWithCGDisplay failed. CVReturn: -6670";
+  assert.equal(stderrClassifier("browser", display), "warning");
+  assert.equal(stderrClassifier("browser", display.replace("-6670", "-6671")), "error");
+  assert.equal(stderrClassifier("browser", display.replace("cv_display_link_mac.mm", "other.mm")), "error");
+  assert.equal(stderrClassifier("browser", display.replace("ERROR:", "FATAL:")), "error");
+  assert.equal(stderrClassifier("browser", display + " extra error"), "error");
   const edge = "[123:456:1102/120000.000:ERROR:chrome/browser/task_manager/providers/fallback_task_provider.cc:123] Every renderer should have at least one task provided by a primary task provider.";
   assert.equal(stderrClassifier("browser", edge), "warning");
   assert.equal(stderrClassifier("browser", edge.replace("fallback_task_provider.cc", "other.cc")), "error");
