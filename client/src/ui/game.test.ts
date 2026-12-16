@@ -341,6 +341,20 @@ test("Demi's displayed name changes only after the reveal", () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("restart moves keyboard focus to the new title after unlocking the overlay", () => {
+  const overlay = { inert: true, querySelector: vi.fn() };
+  const start = { focus: vi.fn(() => expect(overlay.inert).toBe(false)) };
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en", segment: "result" }, overlay, settingsMenu: { hidden: false },
+    clearViews: vi.fn(), title: () => overlay.querySelector.mockReturnValue(start),
+  });
+  game.restart();
+  expect(game.state).toMatchObject({ lang: "en", segment: "title" });
+  expect(game.settingsMenu.hidden).toBe(true);
+  expect(overlay.querySelector).toHaveBeenCalledWith(".title-controls .is-primary");
+  expect(start.focus).toHaveBeenCalledOnce();
+});
+
 test("settings opens credits and returns to settings", () => {
   const nodes: { tag: string; textContent: string; href: string; target: string; rel: string; listeners: Record<string, () => void> }[] = [];
   const element = (tag = "div") => { const node = { tag, textContent: "", href: "", target: "", rel: "", listeners: {} as Record<string, () => void>, append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; } }; nodes.push(node); return node; };
