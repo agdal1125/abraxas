@@ -60,7 +60,7 @@ export function responseClassifier() {
   let checked = false;
   return (method, url, status) => {
     const current = method === "GET" && url === "http://127.0.0.1:5173/v1/plays/current";
-    const expected = status === 404 && ((current && !checked) || (method === "GET" && url === "http://127.0.0.1:5173/cinematics/prelude-v5.mp4"));
+    const expected = status === 404 && current && !checked;
     if (current || (method === "POST" && url === "http://127.0.0.1:5173/v1/plays")) checked = true;
     return expected ? "expected" : status >= 400 ? "abnormal" : "ok";
   };
@@ -73,6 +73,8 @@ export function stderrClassifier(source, line) {
   const clean = line.replace(/\x1b\[[0-9;]*m/g, "");
   if (source === "vite" && /^(?:(?:(?:오전|오후) )?\d{1,2}:\d{2}:\d{2}(?: [AP]M)? \[vite\] (?:\(client\) )?)?\[console\.warn\] THREE\.WebGLRenderer: KHR_parallel_shader_compile extension not supported\.$/.test(clean)) return "warning";
   if (source === "browser") {
+    // Headless Chrome on macOS also reports this missing display clock on about:blank.
+    if (/^\[\d+:\d+:[\d/.]+:ERROR:ui\/display\/mac\/cv_display_link_mac\.mm:\d+\] CVDisplayLinkCreateWithCGDisplay failed\. CVReturn: -6670$/.test(clean)) return "warning";
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]fallback_task_provider\.cc(?::\d+|\(\d+\))\] Every renderer should have at least one task provided by a primary task provider(?:\..*)?$/.test(clean)) return "warning";
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]on_device_model[\\/]public[\\/]cpp[\\/]service_client\.cc(?::\d+|\(\d+\))\] Unexpected on_device_model service disconnect;.*$/.test(clean)) return "warning";
     return /\b(?:ERROR|FATAL):/.test(clean) ? "error" : "warning";
@@ -177,10 +179,14 @@ try {
   await ready("http://127.0.0.1:5173/", vite, "ready in");
   if (server.exitCode !== null || errors.length) throw new Error("Demo processes failed before browser startup");
   const debugPort = 9400 + Math.floor(Math.random() * 500);
-  const chrome = start(browser, ["--headless=new", `--remote-debugging-port=${debugPort}`, "--disable-extensions", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", ...(process.env.ABRAXAS_BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu-sandbox"] : []), `--user-data-dir=${join(temp, "browser")}`, "about:blank"], { env });
+  // Opt into hardware rendering when SwiftShader cannot initialise on macOS.
+  const graphics = process.platform === "darwin" && process.env.ABRAXAS_BROWSER_METAL === "1"
+    ? ["--use-angle=metal"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+  const chrome = start(browser, ["--headless=new", `--remote-debugging-port=${debugPort}`, "--disable-extensions", ...graphics, ...(process.env.ABRAXAS_BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu-sandbox"] : []), `--user-data-dir=${join(temp, "browser")}`, "about:blank"], { env });
   chrome.stderr.on("data", data => { browserLog = (browserLog + String(data)).slice(-4000); });
   createInterface({ input: chrome.stderr }).on("line", line => {
-    if (line.trim()) (stderrClassifier("browser", line) === "error" ? errors : warnings).push(`Browser stderr: ${line}`);
+    // Killing the process group also terminates the network and GPU services.
+    if (!stopping && line.trim()) (stderrClassifier("browser", line) === "error" ? errors : warnings).push(`Browser stderr: ${line}`);
   });
   const pages = await (await ready(`http://127.0.0.1:${debugPort}/json`, chrome)).json();
   const page = pages.find(item => item.type === "page");
