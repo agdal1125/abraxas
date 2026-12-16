@@ -1641,9 +1641,9 @@ def shot_encounter(t):
     dx, dy = place(DEMI_KEYS, t)
     meet = ease(SHOT_DEMI, DEMI_TOUCH - 0.1, t)
     follow = ease(DEMI_LEAD - 0.36, SHOT_REVEAL, t)
-    az = mix(-1.77, -1.65, meet) - 1.57 * follow
-    target = Vector(((hx + dx) * 0.5, (hy + dy) * 0.5 + 0.8 * follow, 0.46 + ground(hy) + 0.09 * follow))
-    distance = mix(3.6, 2.38, meet) + 1.68 * follow
+    az = mix(mix(-1.77, -1.32, meet), -3.22, follow)
+    target = Vector(((hx + dx) * 0.5, (hy + dy) * 0.5 + 0.8 * follow, 0.46 + ground(hy) - 0.02 * follow))
+    distance = mix(3.6, 2.38, meet) + 2.36 * follow
     eye = target + Vector((math.sin(az) * distance, math.cos(az) * distance, 0.17 + 1.0 * follow))
     return view(eye, target, mix(31, 28, meet) + 3 * follow, mix(4.0, 6.0, follow))
 
@@ -1651,9 +1651,9 @@ def shot_encounter(t):
 def shot_reveal(t):
     # 20.0-24.0s: crane up behind the pair as the floating sanctum rises above its own reflection; title at 20.4s.
     k = ease(SHOT_REVEAL, DURATION, t)
-    hx, hy = place(HERO_KEYS, t)
-    eye = (mix(0.32, -4.1, k), mix(hy - 2.6, -6.0, k), mix(1.65, 15.5, k))
-    look = (0.0, mix(hy + 0.9, SANCTUM_ORIGIN[1], k), mix(0.63, 10.65, k))
+    follow = shot_encounter(t)
+    eye = follow["eye"].lerp(Vector((-4.1, -6.0, 15.5)), k)
+    look = follow["look"].lerp(Vector((0.0, SANCTUM_ORIGIN[1], 10.65)), k)
     return view(eye, look, mix(31.0, 34.0, k))
 
 
