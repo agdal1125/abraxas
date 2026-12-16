@@ -1,7 +1,7 @@
-// Renders and encodes prelude-v6. Pass --version 5 to reproduce the previous film.
+// Renders prelude-v5 by default. Use --version 6 for the unshipped film.
 // Both versions use the title wordmark and the sound track from prelude-v4.
 // See assets/source/cinematics/provenance.md.
-//   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--start N] [--end N] [--samples N]
+//   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6] [--cpu] [--start N] [--end N] [--samples N]
 //   node scripts/render-prelude.mjs encode
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'assets/source/cinematics');
 const [command, ...args] = process.argv.slice(2);
-const version = args.includes('--version') ? option(args, '--version') : '6';
+const version = args.includes('--version') ? option(args, '--version') : '5';
 if (!['5', '6'].includes(version)) throw Error('Expected --version 5 or --version 6');
 const film = `prelude-v${version}`;
 const out = join(source, film, 'out');
@@ -48,8 +48,12 @@ function renderFrames(args) {
   const end = option(args, '--end');
   const samples = option(args, '--samples') ?? SAMPLES;
   const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, film, 'build_film.py'), '--'];
+  if (args.includes('--cpu')) {
+    if (version !== '6') throw Error('--cpu requires --version 6');
+    script.push('--cpu');
+  }
   if (stills) {
-    run(blender, [...script, '--t', stills, '--out', join(out, 'stills'), '--samples', samples, ...(draft ? ['--width', '640'] : [])]);
+    run(blender, [...script, '--t', stills, '--out', join(out, 'stills'), '--samples', samples, ...(draft ? ['--width', version === '6' ? '448' : '640'] : [])]);
   } else if (draft) {
     run(blender, [...script, '--out', join(out, 'draft'), '--width', '640', '--samples', '16', '--fps', '12']);
   } else {
@@ -91,4 +95,4 @@ function encode() {
 
 if (command === 'frames') renderFrames(args);
 else if (command === 'encode') encode();
-else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--start N] [--end N] [--samples N] | encode');
+else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6] [--cpu] [--start N] [--end N] [--samples N] | encode');

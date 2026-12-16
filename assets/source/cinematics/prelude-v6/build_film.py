@@ -398,6 +398,9 @@ class Sky:
     def __init__(self):
         world = bpy.data.worlds.new("AstralSky")
         bpy.context.scene.world = world
+        # Rebuild only a coarse importance map for this animated, diffuse sky.
+        world.cycles.sampling_method = "MANUAL"
+        world.cycles.sample_map_resolution = 128
         world.use_nodes = True
         nodes, links = world.node_tree.nodes, world.node_tree.links
         coords = nodes.new("ShaderNodeTexCoord")
@@ -415,11 +418,10 @@ class Sky:
         for stops in (self.DUSK, self.NIGHT):
             ramp = nodes.new("ShaderNodeValToRGB")
             elements = ramp.color_ramp.elements
-            while len(elements) < len(stops):
-                elements.new(0.5)
-            for element, (position, color) in zip(elements, stops):
-                element.position = position
-                element.color = rgba(color)
+            elements[0].color = rgba(stops[0][1])
+            elements[1].color = rgba(stops[-1][1])
+            for position, color in stops[1:-1]:
+                elements.new(position).color = rgba(color)
             links.new(height.outputs["Result"], ramp.inputs["Fac"])
             ramps.append(ramp)
         self.blend = nodes.new("ShaderNodeMix")
@@ -796,8 +798,8 @@ class CosmicEgg:
         links.new(coord.outputs["Object"], radius.inputs[0])
         halo = nodes.new("ShaderNodeValToRGB")
         halo.color_ramp.elements[0].color = rgba("#FFF6AC")
-        halo.color_ramp.elements.new(0.34).color = rgba("#FE813B")
         halo.color_ramp.elements[1].color = rgba("#2B1739")
+        halo.color_ramp.elements.new(0.34).color = rgba("#FE813B")
         links.new(radius.outputs["Value"], halo.inputs["Fac"])
         links.new(halo.outputs["Color"], nodes["Principled BSDF"].inputs["Emission Color"])
         self.inner_glow = self._inner_face(self.shell)
@@ -1683,23 +1685,29 @@ def build_camera():
 def setup_render(args):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
-    preferences = bpy.context.preferences.addons["cycles"].preferences
-    preferences.compute_device_type = "OPTIX"
-    preferences.get_devices()
-    use_gpu = False
-    for device in preferences.devices:
-        device.use = device.type == "OPTIX"
-        if device.use:
-            print("FILM OptiX:", device.name, flush=True)
-        use_gpu = use_gpu or device.use
-    if not use_gpu:
-        raise RuntimeError("prelude-v6 requires an OptiX GPU")
-    scene.cycles.device = "GPU"
+    backend = "METAL" if sys.platform == "darwin" else "OPTIX"
+    if args.cpu:
+        backend = "CPU"
+        scene.cycles.device = "CPU"
+    else:
+        preferences = bpy.context.preferences.addons["cycles"].preferences
+        preferences.compute_device_type = backend
+        preferences.get_devices()
+        for device in preferences.devices:
+            device.use = device.type == backend
+            if device.use:
+                print("FILM", backend, device.name, flush=True)
+        if not any(device.use for device in preferences.devices):
+            raise RuntimeError(f"prelude-v6 requires a {backend} GPU or --cpu")
+        scene.cycles.device = "GPU"
     scene.cycles.samples = args.samples
     scene.cycles.use_adaptive_sampling = True
     scene.cycles.adaptive_threshold = 0.02
     scene.cycles.use_denoising = True
-    scene.cycles.denoiser = "OPTIX"
+    scene.cycles.denoiser = "OPTIX" if backend == "OPTIX" else "OPENIMAGEDENOISE"
+    if backend != "OPTIX":
+        scene.cycles.denoising_use_gpu = backend == "METAL"
+        scene.cycles.denoising_prefilter = "FAST"
     scene.render.image_settings.compression = 10
     scene.cycles.seed = 17
     scene.cycles.max_bounces = 6
@@ -1726,6 +1734,7 @@ def setup_render(args):
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     parser = argparse.ArgumentParser()
+    parser.add_argument("--cpu", action="store_true")
     parser.add_argument("--t", default="")
     parser.add_argument("--out", required=True)
     parser.add_argument("--width", type=int, default=1280)
