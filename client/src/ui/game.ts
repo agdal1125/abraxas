@@ -126,7 +126,12 @@ export class Game {
     this.autoTimer = window.setTimeout(() => { this.autoTimer = 0; if (pending.token === this.token && this.autoPending === pending && this.autoAdvance && this.settingsMenu.hidden) { this.autoPending = null; pending.fire(); } }, pending.ms);
   }
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
-  private restart(): void { this.local = false; this.snapshot = null; this.clearViews(); this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "title" }; this.title(); }
+  private restart(): void {
+    this.local = false; this.snapshot = null; this.clearViews();
+    this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "title" };
+    this.title();
+    this.closeMenu(this.overlay.querySelector<HTMLElement>(".title-controls .is-primary"));
+  }
   private settings(page: "settings" | "confirm" | "credits" | "howTo" | "resultRestart" = "settings"): void {
     this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false; clearTimeout(this.autoTimer); this.autoTimer = 0;
     const card = document.createElement("div"); card.className = "hud-menu-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings);
@@ -135,11 +140,11 @@ export class Game {
     const close = () => this.closeMenu(this.settingsButton);
     if (page === "resultRestart") {
       card.setAttribute("aria-label", this.ui.result.confirmRestart);
-      const cancel = () => this.closeMenu(this.overlay.querySelector<HTMLElement>('[data-action="result-restart"]')!);
+      const cancel = () => this.closeMenu(this.overlay.querySelector<HTMLElement>('[data-action="result-restart"]'));
       add(this.ui.hud.cancel, cancel);
-      add(this.ui.result.restart, () => { close(); this.restart(); });
+      add(this.ui.result.restart, () => this.restart());
       card.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); });
-    } else if (page === "confirm") { add(this.ui.hud.restart, () => { close(); this.restart(); }); add(this.ui.hud.cancel, () => this.settings()); }
+    } else if (page === "confirm") { add(this.ui.hud.restart, () => this.restart()); add(this.ui.hud.cancel, () => this.settings()); }
     else if (page === "howTo") {
       const steps = document.createElement("ol"), copy = this.ui.howTo;
       for (const text of [copy[moveHintKey()], copy.examine, copy.dog, this.ui.intent.prompt, copy.visit, ...copy.choose.split("\n")]) { const step = document.createElement("li"); step.textContent = text; steps.append(step); }
@@ -162,10 +167,10 @@ export class Game {
     }
     this.settingsMenu.replaceChildren(card); card.querySelector("button")?.focus();
   }
-  private closeMenu(focus: HTMLElement): void {
+  private closeMenu(focus: HTMLElement | null): void {
     this.settingsMenu.hidden = true; this.settingsMenu.onclick = null; this.overlay.inert = false; this.resumeAuto();
     if (this.exploring) { this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); }
-    focus.focus();
+    focus?.focus();
   }
   private openMap(): void {
     this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false;
