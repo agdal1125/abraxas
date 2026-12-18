@@ -5,6 +5,6 @@
 | 시안 | 요청 | 생성 원본 | 검토 상태 |
 | --- | --- | --- | --- |
 | [천구의와 별조각](armillary-v1.prompt.md) | 1회 | [864×1152 JPEG](armillary-v1.jpg) | 배치 검토용 |
-| [호숫가 성소](lakeside-v1.prompt.md) | 1회 | 없음 | 이미지 서버 용량 부족으로 HTTP 503 |
+| [호숫가 성소](lakeside-v1.prompt.md) | 2회 | [864×1152 JPEG](lakeside-v1.jpg) | 첫 요청이 HTTP 503으로 끝나 두 번째 요청으로 확보 |
 
-두 요청 모두 `agy --disable-slash-commands --model gemini-4-neon-high --print-timeout 300s --print`에 각 기록의 영문 프롬프트를 한 인수로 전달했다. 내장 이미지 도구에 Nano Banana 3를 지정하고 한 번씩 순서대로 요청했다. 프롬프트에 [미술 기준](../../../../docs/art/art-bible.md)과 [디자인 시스템](../../../../docs/art/design-system.md)의 색과 조명을 설명했다. 참조 파일을 첨부하지 않았다. 시드가 제공되지 않아 같은 프롬프트로 다시 요청해도 그림이 달라질 수 있다.
+두 요청 모두 `agy --disable-slash-commands --model gemini-4-neon-high --print-timeout 300s --print`에 각 기록의 영문 프롬프트를 한 인수로 전달했다. 내장 이미지 도구에 Nano Banana 3를 지정하고 순서대로 요청했다. 프롬프트에 [미술 기준](../../../../docs/art/art-bible.md)과 [디자인 시스템](../../../../docs/art/design-system.md)의 색과 조명을 설명했다. 참조 파일을 첨부하지 않았다. 시드가 제공되지 않아 같은 프롬프트로 다시 요청해도 그림이 달라질 수 있다.
