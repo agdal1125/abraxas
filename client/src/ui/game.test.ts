@@ -727,6 +727,23 @@ test("settings opens credits and returns to settings", () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("the last confirmed placement unlocks the transition to the next board", () => {
+  const saved: (() => void)[] = [];
+  const confirm = vi.fn(), next = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    activeBoard: { confirm, refresh: vi.fn() },
+    command: (_command: unknown, apply: () => void) => saved.push(apply),
+  });
+  game.sendChain([{ kind: "place" }, { kind: "place" }], next);
+  expect(saved).toHaveLength(1);
+  saved[0]!();
+  expect(saved).toHaveLength(2);
+  expect(confirm).not.toHaveBeenCalled();
+  saved[1]!();
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(next);
+  expect(next).not.toHaveBeenCalled();
+});
+
 test.each(["lumi", "moka"] as const)("the %s confirmation follows an open dialogue's language", async npc => {
   const ink = new Compiler(`-> END\n=== ${npc}_report ===\nGood night.\n-> END`).Compile().ToJson()!;
   vi.stubGlobal("fetch", async () => new Response(ink));
