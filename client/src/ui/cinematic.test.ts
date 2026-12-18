@@ -11,9 +11,11 @@ class Element extends EventTarget {
   hidden = false;
   muted = false;
   paused = true;
+  inert = false;
+  closest() { return this.inert ? this : null; }
   playsInline = false;
   preload = "";
-  play = vi.fn(() => Promise.reject(new Error("blocked")));
+  play = vi.fn(() => Promise.reject<void>(new Error("blocked")));
   pause = vi.fn();
   append(...children: Element[]) { this.children.push(...children); }
   remove() { this.removed = true; }
@@ -23,10 +25,16 @@ class Element extends EventTarget {
 }
 
 const copy = { play: "Play", pause: "Pause", skip: "Skip", mute: "Mute", unmute: "Unmute", fallback: "Awake" };
+function mockDocument(video = new Element()) {
+  const page = Object.assign(new EventTarget(), { hidden: false, createElement: (name: string) => name === "video" ? video : new Element() });
+  vi.stubGlobal("document", page);
+  vi.stubGlobal("window", new EventTarget());
+  return page;
+}
 afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
 
 it("offers a fallback after a missing video and cleans up on continue", async () => {
-  vi.stubGlobal("document", { createElement: () => new Element() });
+  mockDocument();
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   const host = new Element();
   const done = playPrelude(host as unknown as HTMLElement, "en", copy);
@@ -45,7 +53,7 @@ it("keeps the poster until manual playback and hides sound until the film starts
   vi.useFakeTimers();
   const video = new Element();
   video.play.mockRejectedValueOnce(new DOMException("blocked", "NotAllowedError"));
-  vi.stubGlobal("document", { createElement: (name: string) => name === "video" ? video : new Element() });
+  mockDocument(video);
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   const host = new Element();
   const done = playPrelude(host as unknown as HTMLElement, "en", copy);
@@ -65,7 +73,7 @@ it("keeps the poster until manual playback and hides sound until the film starts
 
 it("offers replay after autoplay rejection and falls back after ten seconds", async () => {
   vi.useFakeTimers();
-  vi.stubGlobal("document", { createElement: () => new Element() });
+  mockDocument();
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   const host = new Element();
   const done = playPrelude(host as unknown as HTMLElement, "en", copy);
@@ -81,7 +89,7 @@ it("offers replay after autoplay rejection and falls back after ten seconds", as
 });
 
 it("allows skipping while waiting and reduced motion avoids loading video", async () => {
-  vi.stubGlobal("document", { createElement: () => new Element() });
+  mockDocument();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const host = new Element();
   const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
@@ -90,4 +98,32 @@ it("allows skipping while waiting and reduced motion avoids loading video", asyn
   overlay.children.find(child => child.textContent === "Skip")!.click();
   await done;
   expect(overlay.removed).toBe(true);
+});
+
+it("stops behind the rotate notice or a background tab without overriding manual pause", async () => {
+  vi.useFakeTimers();
+  const host = new Element(), video = new Element(), page = mockDocument(video);
+  video.play.mockImplementation(async () => { video.paused = false; video.dispatchEvent(new Event("playing")); });
+  video.pause.mockImplementation(() => { video.paused = true; video.dispatchEvent(new Event("pause")); });
+  const rotate = (portrait: boolean) => { host.inert = portrait; window.dispatchEvent(new Event("abraxas:viewport")); };
+  const hide = (hidden: boolean) => { page.hidden = hidden; page.dispatchEvent(new Event("visibilitychange")); };
+  const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
+  const overlay = host.children[0]!;
+  expect(video.paused).toBe(false);
+  rotate(true);
+  expect(video.paused).toBe(true);
+  hide(true);
+  rotate(false);
+  await vi.advanceTimersByTimeAsync(12_000);
+  expect(video.paused).toBe(true);
+  hide(false);
+  expect(video.paused).toBe(false);
+  overlay.children.find(child => child.textContent === "Pause")!.click();
+  hide(true); hide(false);
+  expect(video.paused).toBe(true);
+  expect(video.play).toHaveBeenCalledTimes(2);
+  overlay.children.find(child => child.textContent === "Skip")!.click();
+  await done;
+  rotate(true); rotate(false);
+  expect(video.play).toHaveBeenCalledTimes(2);
 });
