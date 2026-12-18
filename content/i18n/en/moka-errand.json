@@ -54,7 +54,14 @@
     "round": "{n}/{total}"
   },
   "status": {
+    "checking": "Checking your progress.",
     "saving": "Saving your choice.",
+    "savingProgress": "Saving your progress.",
+    "storage": "Can’t read or write a temporary save on this device. Check the available space and your browser’s storage permissions.",
+    "missingPlay": "We couldn’t find your previous playthrough. Your last action is still on this device, waiting for confirmation.",
+    "useCurrent": "Continue current game",
+    "confirmDiscard": "Clear the previous game’s pending action from this device? It can’t be sent again. Your saves on the server will stay as they are.",
+    "discard": "Clear and continue",
     "retry": "You can continue when you're connected.",
     "reconnect": "Reconnect",
     "contentUnavailable": "Couldn't load the story.",

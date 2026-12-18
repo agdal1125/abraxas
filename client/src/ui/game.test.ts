@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { Game } from "./game";
 import * as shareCard from "./share-card";
 import { configurePlayTransport } from "../net/plays";
-import { loadPending, savePending } from "../net/pending";
+import { clearPending, loadPending, savePending } from "../net/pending";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
 import balanced from "../../../content/scoring/golden/balanced.json";
 import type { PlaySnapshot } from "../core/play";
@@ -333,7 +333,8 @@ test("an invalid command response shows one error without a retry action", async
   await game.command({ kind: "open_episode", npcId: "echo" }, vi.fn());
   expect(fetcher).toHaveBeenCalledOnce();
   expect(panel).toHaveBeenCalledTimes(2);
-  expect(panel.mock.calls[1]![1]).toEqual([]);
+  expect(panel.mock.calls[1]![1]).toEqual([[translations("ko").ui.hud.restart, expect.any(Function)]]);
+  expect(loadPending()).not.toBeNull();
 });
 
 test("dialogue focuses the actor named by the speaker", () => {
@@ -391,6 +392,79 @@ test("restart moves keyboard focus to the new title after unlocking the overlay"
   expect(game.settingsMenu.hidden).toBe(true);
   expect(overlay.querySelector).toHaveBeenCalledWith(".title-controls .is-primary");
   expect(start.focus).toHaveBeenCalledOnce();
+});
+
+function pendingStartup(lang: "ko" | "en", playId = "old", status = 404, code = "play_not_found") {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const current = { ...fixture.initial, playId: "current-id", segment: "prologue" };
+  const pending = { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice" as const, itemId: "prologue_01", pick: "b" as const } };
+  savePending(playId, pending);
+  const fetcher = vi.fn(async (url: string) => url.endsWith("/current") ? Response.json(current) : Response.json({ error: code }, { status }));
+  vi.stubGlobal("fetch", fetcher);
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const panel = vi.fn(), world = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang }, snapshot: current, panel, world, loadDisplay: vi.fn(), applySnapshot: vi.fn(() => true),
+  });
+  const click = (name: string) => panel.mock.calls.at(-1)![1].find(([label]: string[]) => label === name)[1]();
+  return { game, panel, world, click, pending, fetcher };
+}
+
+test.each(["ko", "en"] as const)("a missing previous play can only be cleared after confirmation (%s)", async lang => {
+  const { game, panel, world, click, pending, fetcher } = pendingStartup(lang);
+  const { ui, moka: { status } } = translations(lang);
+  await game.startServer();
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.missingPlay);
+  expect(world).not.toHaveBeenCalled();
+  click(status.useCurrent);
+  click(ui.hud.cancel);
+  expect(loadPending()?.pending).toEqual(pending);
+  click(status.useCurrent);
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.confirmDiscard);
+  click(status.discard);
+  await vi.waitFor(() => expect(world).toHaveBeenCalledOnce());
+  expect(loadPending()).toBeNull();
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["/v1/plays/current", "/v1/plays/old", "/v1/plays/current"]);
+});
+
+test.each([["current-id", 404, "play_not_found"], ["old", 404, "unexpected"], ["old", 503, "play_not_found"]] as const)(
+  "keeps a queued action when the previous play is not confirmed missing (%s, %s, %s)", async (playId, http, code) => {
+    const { game, panel, world, pending } = pendingStartup("ko", playId, http, code);
+    await game.startServer();
+    expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").moka.status.retry);
+    expect(loadPending()?.pending).toEqual(pending);
+    expect(world).not.toHaveBeenCalled();
+  });
+
+test("a stale discard confirmation cannot delete another tab's pending action", async () => {
+  const { game, click, pending } = pendingStartup("ko");
+  const { status } = translations("ko").moka;
+  await game.startServer();
+  click(status.useCurrent);
+  clearPending("old", pending.key);
+  const other = { ...pending, key: crypto.randomUUID() };
+  savePending("another", other);
+  click(status.discard);
+  expect(loadPending()).toEqual({ playId: "another", pending: other });
+});
+
+test("a blocked device save offers a storage retry and never sends an unrecorded command", async () => {
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new DOMException("full", "QuotaExceededError"); } });
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), after = vi.fn(), { status } = translations("en").moka;
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, snapshot: { playId: "play", revision: 0 }, panel, token: 0,
+  });
+  await game.command({ kind: "finish_segment" }, after);
+  expect(panel.mock.calls[0]![0]).toBe(status.savingProgress);
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.storage);
+  expect(panel.mock.calls.at(-1)![1][0][0]).toBe(status.tryAgain);
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
 });
 
 test("startup accepts the server answer when a different tab has already answered", async () => {

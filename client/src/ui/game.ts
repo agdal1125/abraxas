@@ -25,7 +25,7 @@ import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
 import { fitPortrait, measuredPortrait, portraitElement, portraitFor, preloadPortraits, type PortraitFile } from "./speaker-portrait";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { contentVersionMatches, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
-import { createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
+import { createPlay, loadCurrentPlay, recoverPending, sendCommand, MissingPendingPlay, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
 import { clearPending, loadPending } from "../net/pending";
 import { confirmedCommand } from "./moka-errand";
 import quest from "../../../content/quests/moka-errand.json";
@@ -361,13 +361,36 @@ export class Game {
     this.worldApi.setLumiView(residentView(snapshot, "lumi")); this.worldApi.setEchoView(residentView(snapshot, "echo")); this.worldApi.setOrView(residentView(snapshot, "or"));
     return true;
   }
+  private saveProblem(error: unknown, retry: () => void): void {
+    const missing = error instanceof MissingPendingPlay && this.snapshot && error.playId !== this.snapshot.playId;
+    const storage = error instanceof Error && (error.message === "pending_unavailable" || error.message === "dev_auth_storage_unavailable");
+    const show = (confirm: boolean) => {
+      this.reloadDialogue = () => show(confirm);
+      const status = translations(this.state.lang).moka.status;
+      const title: PanelAction = [this.ui.hud.restart, () => this.restart()];
+      if (missing) {
+        if (!confirm) this.panel(status.missingPlay, [[status.tryAgain, retry], [status.useCurrent, () => show(true)], title]);
+        else this.panel(status.confirmDiscard, [[this.ui.hud.cancel, () => show(false)], [status.discard, () => {
+          try { clearPending(error.playId, error.key); }
+          catch (failure) {
+            if (!(failure instanceof Error && failure.message === "pending_mismatch")) { this.saveProblem(failure, retry); return; }
+          }
+          retry();
+        }]]);
+      } else if (error instanceof ResponseValidationError) this.panel(status.invalidResponse, [title]);
+      else if (storage) this.panel(status.storage, [[status.tryAgain, retry], title]);
+      else this.panel(status.retry, [[status.reconnect, retry], title]);
+    };
+    show(false);
+  }
   private async startServer(replayOf?: string, key = crypto.randomUUID()): Promise<void> {
-    this.panel(translations(this.state.lang).moka.status.saving, []);
+    this.reloadDialogue = null;
+    this.panel(translations(this.state.lang).moka.status.checking, []);
     const token = this.token;
     try {
       let snapshot: PlaySnapshot; let created = false;
       try { snapshot = await loadCurrentPlay(); } catch (error) {
-        if (!(error instanceof PlayApiError) || error.status !== 404) throw error;
+        if (!(error instanceof PlayApiError) || error.status !== 404 || error.code !== "play_not_found") throw error;
         snapshot = await createPlay(key); created = true;
       }
       // A stale results tab must not replace a newer play. Repeated starts share one key per ending.
@@ -398,24 +421,19 @@ export class Game {
       } else this.world();
     } catch (error) {
       if (token !== this.token) return;
-      const status = translations(this.state.lang).moka.status;
-      if (error instanceof ResponseValidationError) this.panel(status.invalidResponse, []);
-      else this.panel(status.retry, [[status.reconnect, () => void this.startServer(replayOf, key)]]);
+      this.saveProblem(error, () => void this.startServer(replayOf, key));
     }
   }
   private async command(command: Command, after: (result: CommandResult) => void, retry = false): Promise<void> {
     if (!this.snapshot) return;
     this.reloadDialogue = null;
-    this.panel(translations(this.state.lang).moka.status.saving, []);
+    const status = translations(this.state.lang).moka.status;
+    this.panel(command.kind === "choice" ? status.saving : status.savingProgress, []);
     const token = this.token;
-    const reconnect = () => {
-      this.reloadDialogue = reconnect;
-      const status = translations(this.state.lang).moka.status;
-      this.panel(status.retry, [[status.reconnect, () => void this.command(command, after, true)]]);
-    };
+    const failed = (error: unknown) => this.saveProblem(error, () => void this.command(command, after, true));
     const apply = (result: CommandResult) => {
       if (token !== this.token) return;
-      if (!result.pendingCleared) { reconnect(); return; }
+      if (!result.pendingCleared) { failed(new Error("pending_unavailable")); return; }
       if (this.applySnapshot(result.snapshot)) after(result);
     };
     try {
@@ -431,9 +449,8 @@ export class Game {
       }
     } catch (error) {
       if (token !== this.token) return;
-      if (error instanceof ResponseValidationError) { this.panel(translations(this.state.lang).moka.status.invalidResponse, []); return; }
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot && error.pendingKey) {
-        try { clearPending(error.snapshot.playId, error.pendingKey); } catch { reconnect(); return; }
+        try { clearPending(error.snapshot.playId, error.pendingKey); } catch (failure) { failed(failure); return; }
         if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => {
           // Discard the interrupted dialogue before resuming the other tab's segment.
           this.restart();
@@ -441,7 +458,7 @@ export class Game {
         }]]);
         return;
       }
-      reconnect();
+      failed(error);
     }
   }
   private startLocal(): void {

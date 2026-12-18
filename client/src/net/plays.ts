@@ -14,6 +14,9 @@ export class PlayApiError extends Error {
   pendingKey?: string;
   constructor(public status: number, public code: string, public snapshot?: PlaySnapshot) { super(code); }
 }
+export class MissingPendingPlay extends Error {
+  constructor(readonly playId: string, readonly key: string) { super("pending_play_not_found"); }
+}
 export class ResponseValidationError extends Error {
   constructor() { super("invalid_response"); }
 }
@@ -136,10 +139,13 @@ export async function loadCurrentPlay(): Promise<PlaySnapshot> {
 export async function recoverPending(): Promise<CommandResult | { snapshot: PlaySnapshot; pendingCleared: true; conflict: true } | null> {
   const record = loadPending();
   if (!record) return null;
-  await loadPlay(record.playId);
   try {
+    await loadPlay(record.playId);
     return await sendCommand(record.playId, record.pending);
   } catch (error) {
+    if (error instanceof PlayApiError && error.status === 404 && error.code === "play_not_found") {
+      throw new MissingPendingPlay(record.playId, record.pending.key);
+    }
     if (!(error instanceof PlayApiError && error.status === 409 && error.snapshot)) throw error;
     // Only a validated copy of the owned play can supersede the queued answer.
     clearPending(record.playId, record.pending.key);
