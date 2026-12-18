@@ -17,7 +17,7 @@ export type Command =
   | { kind: "festival_companion"; npcId: EndingNPC }
   | { kind: "confess"; npcId: EndingNPC; idealAura: IdealAura; idealBond: IdealBond; reason: ConfessionReason }
   | { kind: "auto_arrange" | "finish_segment" };
-export type PlaySnapshot = { playId: string; contentVersion: string; revision: number; segment: string; completedEpisodes: string[]; answers: Choice[]; moka: MokaState; lumi: LumiState; echo: EchoState; or: OrState; episodeEnd?: { npcId: string; hearts: number }; festivalCompanion?: EndingNPC | null; confession?: { npcId: EndingNPC; idealAura: IdealAura; idealBond: IdealBond; reason: ConfessionReason; outcome: ConfessionOutcome } | null; result?: { type: string; modifier: string; resonantNpcId: EndingNPC; resonantType: string; npcTypes: Record<EndingNPC, string> } | null };
+export type PlaySnapshot = { playId: string; replay?: boolean; contentVersion: string; revision: number; segment: string; completedEpisodes: string[]; answers: Choice[]; moka: MokaState; lumi: LumiState; echo: EchoState; or: OrState; episodeEnd?: { npcId: string; hearts: number }; festivalCompanion?: EndingNPC | null; confession?: { npcId: EndingNPC; idealAura: IdealAura; idealBond: IdealBond; reason: ConfessionReason; outcome: ConfessionOutcome } | null; result?: { type: string; modifier: string; resonantNpcId: EndingNPC; resonantType: string; npcTypes: Record<EndingNPC, string> } | null };
 export type PendingCommand = { key: string; expectedRevision: number; command: Command };
 
 export function contentVersionMatches(snapshot: PlaySnapshot, buildVersion: string): boolean {

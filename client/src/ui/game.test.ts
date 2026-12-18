@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import { Game } from "./game";
 import * as shareCard from "./share-card";
 import { configurePlayTransport } from "../net/plays";
+import { loadPending, savePending } from "../net/pending";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
 import balanced from "../../../content/scoring/golden/balanced.json";
 import type { PlaySnapshot } from "../core/play";
@@ -233,6 +234,13 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
     expect(image.mirrorSummary).toBeUndefined();
+    expect(image.first).toContain(ui.result.first);
+    game.snapshot.replay = true;
+    game.result(0);
+    const [replayText, replayButtons] = panel.mock.calls.at(-1)!;
+    expect(replayText).not.toContain(ui.result.first);
+    send(replayButtons);
+    expect(share.mock.calls.at(-1)![0].first).toBe(ui.result.title);
     for (const copy of [text, ...Object.values(image).flat(), message]) {
       expect(copy).not.toContain(ui.result.experiment.ideas.OHVG);
       expect(copy).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|\{gate\}|\{walk\}/);
@@ -346,13 +354,93 @@ test("restart moves keyboard focus to the new title after unlocking the overlay"
   const start = { focus: vi.fn(() => expect(overlay.inert).toBe(false)) };
   const game = Object.assign(Object.create(Game.prototype), {
     state: { lang: "en", segment: "result" }, overlay, settingsMenu: { hidden: false },
+    openingActive: true, hubActive: true, openingDone: vi.fn(), reloadDialogue: vi.fn(), story: {},
     clearViews: vi.fn(), title: () => overlay.querySelector.mockReturnValue(start),
   });
   game.restart();
   expect(game.state).toMatchObject({ lang: "en", segment: "title" });
+  expect(game).toMatchObject({ openingActive: false, hubActive: false, openingDone: null, reloadDialogue: null, story: null });
   expect(game.settingsMenu.hidden).toBe(true);
   expect(overlay.querySelector).toHaveBeenCalledWith(".title-controls .is-primary");
   expect(start.focus).toHaveBeenCalledOnce();
+});
+
+test("startup accepts the server answer when a different tab has already answered", async () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const saved = { ...fixture.initial, playId: "same", segment: "prologue", revision: 1, answers: [{ id: "prologue_01", pick: "a" }] };
+  savePending("same", { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice", itemId: "prologue_01", pick: "b" } });
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json(saved)).mockResolvedValueOnce(Response.json(saved))
+    .mockResolvedValueOnce(Response.json({ error: "choice_locked" }, { status: 409 })).mockResolvedValueOnce(Response.json(saved));
+  vi.stubGlobal("fetch", fetcher);
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), world: vi.fn(), loadDisplay: vi.fn(), applySnapshot: vi.fn(() => true),
+  });
+  await game.startServer();
+  expect(loadPending()).toBeNull();
+  expect(game.applySnapshot).toHaveBeenLastCalledWith(saved);
+  expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("ko").moka.status.otherTab);
+  game.panel.mock.calls.at(-1)[1][0][1]();
+  expect(game.world).toHaveBeenCalledOnce();
+  expect(fetcher).toHaveBeenCalledTimes(4);
+});
+
+test("retrying with a different pending answer resumes its play without applying the wrong callback", async () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, snapshot: { playId: "same", revision: 0 }, panel: vi.fn(), restart: vi.fn(), startServer: vi.fn(),
+  });
+  const pending = { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice" as const, itemId: "prologue_01", pick: "a" as const } };
+  savePending("same", pending);
+  const after = vi.fn();
+  await game.command({ ...pending.command, pick: "b" }, after, true);
+  expect(game.startServer).toHaveBeenCalledOnce();
+  expect(after).not.toHaveBeenCalled();
+  expect(loadPending()?.pending).toEqual(pending);
+});
+
+test("a late save error cannot replace the title after returning to it", async () => {
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, token: 2, snapshot: { playId: "play", revision: 0 },
+    panel: vi.fn(), reloadDialogue: vi.fn(),
+  });
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("offline"); } });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const pending = game.command({ kind: "choice", itemId: "prologue_01", pick: "a" }, vi.fn());
+  game.token++;
+  await pending;
+  expect(game.panel).toHaveBeenCalledOnce();
+  expect(game.reloadDialogue).toBeNull();
+});
+
+test("only an explicit restart of the current server ending creates a new play", async () => {
+  const ended = { ...fixture.initial, playId: "old", segment: "result" };
+  const fresh = { ...fixture.initial, playId: "new", replay: true, segment: "prologue" };
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json(ended))
+    .mockResolvedValueOnce(Response.json(ended)).mockResolvedValueOnce(Response.json(fresh))
+    .mockResolvedValueOnce(Response.json(fresh));
+  vi.stubGlobal("localStorage", { getItem: () => null });
+  vi.stubGlobal("fetch", fetcher);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), world: vi.fn(), loadDisplay: vi.fn(),
+    applySnapshot: vi.fn(() => true),
+  });
+  await game.startServer();
+  expect(game.applySnapshot).toHaveBeenLastCalledWith(ended);
+  await game.startServer("old");
+  expect(game.applySnapshot).toHaveBeenLastCalledWith(fresh);
+  expect(game.resumed).toBe(false);
+  await game.startServer("old");
+  expect(fetcher.mock.calls.map(([url, init]) => [init.method, url])).toEqual([
+    ["GET", "/v1/plays/current"], ["GET", "/v1/plays/current"], ["POST", "/v1/plays"], ["GET", "/v1/plays/current"],
+  ]);
+  expect(game.world).toHaveBeenCalledTimes(3);
 });
 
 test("settings opens credits and returns to settings", () => {
@@ -419,6 +507,20 @@ test("title does not request ink content", () => {
   const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, localSave: null, village: {}, panel: vi.fn() });
   try { game.title(); expect(fetcher).not.toHaveBeenCalled(); } finally { vi.unstubAllGlobals(); }
+});
+
+test("starting another local play asks before replacing the previous save", () => {
+  const panel = vi.fn(), settings = vi.fn(), save = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, localSave: { segment: "prologue", playId: "kept", log: [{ id: "prologue_01", pick: "a" }] },
+    village: {}, panel, settings, save, clearViews: vi.fn(),
+  });
+  game.title();
+  const start = panel.mock.calls[0]![1].find(([label]: string[]) => label === translations("ko").ui.newLocal);
+  start[1]();
+  expect(settings).toHaveBeenCalledWith("newLocal");
+  expect(save).not.toHaveBeenCalled();
+  expect(game.localSave.playId).toBe("kept");
 });
 
 test("resident dialogue parser failure offers a retry and resumes the selected knot", async () => {

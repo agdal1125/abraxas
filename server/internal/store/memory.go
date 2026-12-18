@@ -11,7 +11,6 @@ import (
 
 var ErrNotFound = errors.New("play_not_found")
 var ErrConflict = errors.New("revision_conflict")
-var ErrReplay = errors.New("replay_not_ready")
 
 // Store implementations must run callbacks inside the same transaction as the
 // play, receipts and events. Callbacks may be retried and must have no side effects.
@@ -43,13 +42,17 @@ func (m *Memory) Create(ctx context.Context, uid, key string, doc play.Doc) (pla
 	if err := ctx.Err(); err != nil {
 		return play.Doc{}, false, err
 	}
+	if id := m.creates[uid][key]; id != "" {
+		return copyDoc(m.docs[uid][id]), false, nil
+	}
 	if id := m.current[uid]; id != "" {
 		d := m.docs[uid][id]
-		if d.Snapshot.Segment == "result" && m.creates[uid][key] == "" {
-			return play.Doc{}, false, ErrReplay
+		if d.Snapshot.Segment != "result" {
+			m.creates[uid][key] = id
+			return copyDoc(d), false, nil
 		}
-		m.creates[uid][key] = id
-		return copyDoc(d), false, nil
+		doc.Snapshot.Replay = true
+		doc.FirstResult = d.FirstResult
 	}
 	if m.docs[uid] == nil {
 		m.docs[uid] = map[string]play.Doc{}
