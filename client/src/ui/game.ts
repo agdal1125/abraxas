@@ -772,15 +772,15 @@ export class Game {
     this.playerName = display.name ?? "";
     this.demiRevealed = display.demiRevealed ?? false;
   }
-  private narrative(file: string, knot: string, choice = false): Promise<void> {
+  private narrative(file: string, knot: string, choice = false, onCard?: (beat: number) => void): Promise<void> {
     return new Promise(resolve => {
       if (choice) this.openingDone = () => { this.reloadDialogue = null; resolve(); };
-      void this.playKnot(file, knot, resolve, choice);
+      void this.playKnot(file, knot, resolve, choice, undefined, onCard);
     });
   }
-  private playKnot(file: string, knot: string, after: (arrival?: Promise<void>) => void, choice = false, finalLabel?: () => string): Promise<void> {
+  private playKnot(file: string, knot: string, after: (arrival?: Promise<void>) => void, choice = false, finalLabel?: () => string, onCard?: (beat: number) => void): Promise<void> {
     // Count dismissed cards, not raw Ink lines or choices. A language change keeps the current card open.
-    let dismissed = 0, arrival: Promise<void> | undefined;
+    let dismissed = 0, shown = 0, arrival: Promise<void> | undefined;
     const done = () => { this.reloadDialogue = null; after(arrival); };
     const play = async () => {
       const token = ++this.token;
@@ -824,7 +824,9 @@ export class Game {
             if (!this.demiRevealed && knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
             const portrait = story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim();
             const button: PanelAction = finalLabel && !story.canContinue ? [finalLabel(), done] : [this.ui.next, () => { dismissed++; next(); }];
-            this.panel(line, [button], "dialogue", undefined, undefined, portrait); return;
+            this.panel(line, [button], "dialogue", undefined, undefined, portrait);
+            if (beat > shown) { shown = beat; onCard?.(beat); }
+            return;
           }
           done();
         };
@@ -912,7 +914,13 @@ export class Game {
     const pending = items.filter(item => !this.state.log.some(answer => answer.id === item.id));
     if (segment !== "festival" || pending.length === items.length) await this.narrative(segment, `${segment}_intro`);
     for (const item of pending) {
-      if (segment === "festival" && item.id === "festival_05") await this.narrative(segment, "festival_lights");
+      if (segment === "festival" && item.id === "festival_05") {
+        const fresh = pending.some(entry => entry.id === "festival_04");
+        await this.narrative(segment, "festival_lights", false, beat => {
+          if (fresh && beat === 1) this.village.setFestivalLights(true);
+        });
+        if (fresh) this.village.setFestivalLights(false);
+      }
       await this.question(segment, item.id, item.id);
     }
     if (segment === "festival") {

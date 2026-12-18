@@ -34,6 +34,8 @@ export class Sanctuary {
   private wheels: THREE.Mesh[] = [];
   private lights: THREE.Mesh;
   private ends = [0];
+  private festivalTime?: number;
+  private tips: { vertex: number; y: number; delay: number }[] = [];
 
   constructor(scene: THREE.Scene, height: (x: number, z: number) => number, props: (Vec2 & { asset: string })[]) {
     const stone = batch(), glass = batch(), stars = batch();
@@ -159,11 +161,44 @@ export class Sanctuary {
     scene.add(fixtures, glass.mesh(false));
     this.lights = stars.mesh(false);
     this.lights.geometry.setDrawRange(0, 0); scene.add(this.lights);
+    // Only the top vertices rise above the star's rim and the links between stars.
+    const position = this.lights.geometry.getAttribute("position");
+    for (let i = 0; i < MAX_FRAGMENTS; i++) {
+      for (let vertex = this.ends[i]!; vertex < this.ends[i + 1]!; vertex++) {
+        const y = position.getY(vertex);
+        if (y > .06) this.tips.push({ vertex, y, delay: i * .16 });
+      }
+    }
   }
 
-  setFragments(count: number): void { this.lights.geometry.setDrawRange(0, this.ends[count]!); }
+  setFragments(count: number): void {
+    const end = this.ends[count]!;
+    if (this.lights.geometry.drawRange.count === end) return;
+    this.setFestivalLights(false);
+    this.lights.geometry.setDrawRange(0, end);
+  }
+
+  setFestivalLights(on: boolean): void {
+    if (on) this.festivalTime = 0;
+    else if (this.festivalTime !== undefined) this.liftStars(Infinity);
+  }
+
+  private liftStars(time: number): void {
+    const geometry = this.lights.geometry, position = geometry.getAttribute("position");
+    let done = true;
+    for (const { vertex, y, delay } of this.tips) {
+      if (vertex >= geometry.drawRange.count) break;
+      const t = time - delay;
+      const rise = THREE.MathUtils.smoothstep(t, 0, .11) - THREE.MathUtils.smoothstep(t, .11, .46);
+      position.setY(vertex, y + .096 * rise);
+      if (t < .46) done = false;
+    }
+    position.needsUpdate = true;
+    this.festivalTime = done ? undefined : time;
+  }
 
   update(dt: number): void {
+    if (this.festivalTime !== undefined) this.liftStars(this.festivalTime + dt);
     this.wheels.forEach((wheel, i) => { wheel.rotation.z -= dt * (1.2 + i * .35); });
   }
 }
