@@ -1,6 +1,6 @@
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import { translations } from "../content";
-import { diamondPath, toMapPoint, villageMapScene } from "./village-map";
+import { diamondPath, renderVillageMap, toMapPoint, villageMapScene } from "./village-map";
 
 it("keeps the directions the player sees on the village screen", () => {
   const origin = toMapPoint({ x: 0, z: 0 });
@@ -28,6 +28,20 @@ it("frames every labelled place inside the picture", () => {
     expect(zone.y).toBeGreaterThan(top);
     expect(zone.y).toBeLessThan(top + height);
   }
+});
+
+it("keeps the destination visible when the player stands on it", () => {
+  const markers: Record<string, string>[] = [];
+  vi.stubGlobal("document", { createElementNS: () => ({
+    attributes: {} as Record<string, string>,
+    setAttribute(name: string, value: string) { this.attributes[name] = value; },
+    append(child: { attributes: Record<string, string> }) { markers.push(child.attributes); },
+  }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const player = { x: 0, z: 0 };
+  renderVillageMap({ player, targets: [player] }, "Map", translations("en").ui.map.zones);
+  expect(markers.at(-2)).toMatchObject({ class: "map-player", cx: "0.00", cy: "0.00" });
+  expect(markers.at(-1)).toMatchObject({ class: "map-target", d: diamondPath({ x: 0, y: 0 }, .55) });
 });
 
 it("draws a target as a diamond centred on its point", () => {
