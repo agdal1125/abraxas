@@ -444,6 +444,12 @@ test("episode completion displays the neutral resonance chime without hearts", (
   expect(panel).toHaveBeenCalledOnce();
   expect(panel.mock.calls[0]![0]).toBe(translations("ko").ui.hud.resonanceChime);
   expect(panel.mock.calls[0]![0]).not.toMatch(/[♥♡]/);
+  game.state.lang = "en"; game.reloadDialogue();
+  expect(panel.mock.calls[1]![0]).toBe(translations("en").ui.hud.resonanceChime);
+  expect(world).not.toHaveBeenCalled();
+  panel.mock.calls[1]![1][0][1]();
+  expect(world).toHaveBeenCalledOnce();
+  expect(game.reloadDialogue).toBeNull();
 });
 
 test("Demi's displayed name changes only after the reveal", () => {
