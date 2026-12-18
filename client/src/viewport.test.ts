@@ -108,6 +108,28 @@ it("offers a manual reload after renderer creation fails", async () => {
   expect(reload).toHaveBeenCalledOnce();
 });
 
+it("restores the map button only after the last covering notice goes away", async () => {
+  const { app, win } = await start(undefined);
+  const rotate = (portrait: boolean) => {
+    win.innerWidth = portrait ? 320 : 568;
+    win.innerHeight = portrait ? 568 : 320;
+    win.dispatchEvent(new Event("resize"));
+  };
+  rotate(false);
+  const button = { isConnected: true, focus: vi.fn() };
+  Object.assign(document, { activeElement: button });
+  Object.assign(app, { contains: (node: unknown) => node === button });
+  rotate(true);
+  Object.assign(document, { activeElement: document.body });
+  app.dispatchEvent(new Event("webglcontextlost"));
+  rotate(false);
+  expect(button.focus).not.toHaveBeenCalled();
+  app.dispatchEvent(new Event("webglcontextrestored"));
+  expect(button.focus).toHaveBeenCalledExactlyOnceWith({ preventScroll: true });
+  rotate(false);
+  expect(button.focus).toHaveBeenCalledOnce();
+});
+
 it("suspends input on context loss and still respects rotation on restore", async () => {
   const { app, body, win } = await start(undefined);
   win.innerWidth = 844; win.innerHeight = 390;

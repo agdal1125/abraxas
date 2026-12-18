@@ -5,7 +5,7 @@ it("pauses a dialog behind recovery without dismissing it or losing the reader's
   const viewport = Object.assign(new EventTarget(), { innerWidth: 568, innerHeight: 320 });
   vi.stubGlobal("window", viewport);
   onTestFinished(() => { vi.unstubAllGlobals(); });
-  const list = Object.assign(new EventTarget(), { scrollTop: 72, focus: vi.fn() });
+  const list = Object.assign(new EventTarget(), { scrollTop: 72 });
   const trigger = { focus: vi.fn() }, dismiss = vi.fn();
   let blocked = false;
   const dialog = Object.assign(new EventTarget(), {
@@ -26,7 +26,6 @@ it("pauses a dialog behind recovery without dismissing it or losing the reader's
   expect(dialog.open).toBe(true);
   expect(dismiss).not.toHaveBeenCalled();
   expect(list.scrollTop).toBe(72);
-  expect(list.focus).toHaveBeenCalledOnce();
   dialog.close();
   dialog.dispatchEvent(new Event("close"));
   update(true);

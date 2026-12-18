@@ -4,7 +4,6 @@ export function showGameDialog(dialog: HTMLDialogElement, opener: HTMLElement, o
   const listeners = new AbortController();
   const options = { signal: listeners.signal };
   let paused = false, offset = 0;
-  let focus: HTMLElement | null = null;
   reading?.addEventListener("scroll", () => {
     if (!paused && window.innerHeight <= window.innerWidth) offset = reading.scrollTop;
   }, options);
@@ -12,13 +11,11 @@ export function showGameDialog(dialog: HTMLDialogElement, opener: HTMLElement, o
     if (dialog.closest("[inert]")) {
       if (!dialog.open) return;
       paused = true;
-      focus = dialog.querySelector<HTMLElement>(":focus");
       dialog.close();
     } else if (paused) {
       paused = false;
       dialog.showModal();
       if (reading) reading.scrollTop = offset;
-      focus?.focus({ preventScroll: true });
     }
   }, options);
   dialog.addEventListener("close", () => {
