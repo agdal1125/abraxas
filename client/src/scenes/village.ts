@@ -443,6 +443,11 @@ export class Village {
       }).finally(() => { this.mokaLoading = undefined; });
     }
   }
+  // Hold only the scenery during a confirmed action's caption. The target stays retired.
+  setLumiWorkVisible(id: string, visible: boolean): void {
+    const prop = this.residentProps.lumi?.objects.get(id);
+    if (prop) prop.visible = visible;
+  }
   setLumiView(view: ResidentView<"lumi"> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
   setEchoView(view: ResidentView<"echo"> | null): void { this.echoView = view; this.setResidentView("echo"); }
   setOrView(view: ResidentView<"or"> | null): void { this.orView = view; this.setResidentView("or"); }

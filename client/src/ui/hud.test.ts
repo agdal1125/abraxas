@@ -94,6 +94,15 @@ it.each(["ko", "en"] as const)("shows only the chosen destination after a fork (
   } finally { vi.unstubAllGlobals(); }
 });
 
+it("does not repeat an English destination already named in the goal", () => {
+  const { objective, items } = translations("en").residents.lumi;
+  const goal = { textContent: "", append: vi.fn() };
+  const game = Object.assign(Object.create(Game.prototype), { goal, targets: ["lumi-stage-workbench"] });
+  game.showErrandGoal(objective.material_delivery, items, null);
+  expect(goal.textContent).toBe(objective.material_delivery);
+  expect(goal.append).not.toHaveBeenCalled();
+});
+
 it("selects the objective for each exploration stage", () => {
   expect(objectiveKey("hub", "character")).toBe("hub");
   expect(objectiveKey("ep_lumi", "character")).toBe("character");

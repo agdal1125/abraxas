@@ -49,6 +49,30 @@ Sola: Which song should open the night?
 * [Start with the sanctum's familiar old march # item:lumi_06 # pick:b]
 -> END
 
+=== lumi_table_a ===
+You tie the light ribbons at the table.
+-> END
+
+=== lumi_table_b ===
+You weave a star-flower garland together.
+-> END
+
+=== lumi_card_a ===
+You place the shadow play card on the altar.
+-> END
+
+=== lumi_card_b ===
+You place the lantern rite card on the altar.
+-> END
+
+=== lumi_welcome_a ===
+You hand the spirits star cards at the entrance.
+-> END
+
+=== lumi_welcome_b ===
+You greet the spirits in the middle of the court.
+-> END
+
 === lumi_notice_first_a ===
 Little Sprite: Thanks for telling me. I'll come when it starts.
 -> END
@@ -67,11 +91,11 @@ You hang a notice on the lane lantern.
 -> END
 
 === lumi_stagekeeper ===
-Garland Sprite: One altar pillar is short a garland. Could you find more?
+Garland Sprite: We could use a hand at the altar. Could you check with Sola?
 -> END
 
 === lumi_report ===
-Sola: Done already? We're all set to welcome the spirits!
+Sola: The musicians have the score! We’re ready for the Night!
 -> END
 
 === lumi_completed ===

@@ -706,6 +706,28 @@ test("resident interaction uses the confirmed branch and rejects inactive target
   expect(command.mock.calls[0]![0]).toEqual({ kind: "talk", targetId: "lumi-neighbor-1" });
 });
 
+test.each([
+  ["table", "lumi_01", "a", "lumi-table-alone"],
+  ["card", "lumi_02", "b", "lumi-card-traditional"],
+  ["welcome", "lumi_05", "a", "lumi-welcome-postcard"],
+] as const)("Sola's %s caption and scenery wait for a confirmed action", (phase, id, pick, targetId) => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = "ep_lumi"; snapshot.lumi.phase = phase; snapshot.answers = [{ id, pick }];
+  const command = vi.fn(), world = vi.fn(), residentNarrative = vi.fn(), setLumiWorkVisible = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, command, world, residentNarrative, village: { setLumiWorkVisible } });
+  game.interactResident("lumi", targetId);
+  expect(command.mock.calls[0]![0]).toEqual({ kind: "act", targetId });
+  expect(residentNarrative).not.toHaveBeenCalled();
+  expect(setLumiWorkVisible).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]();
+  expect(setLumiWorkVisible).toHaveBeenCalledExactlyOnceWith(targetId, true);
+  expect(residentNarrative).toHaveBeenCalledExactlyOnceWith("lumi", `lumi_${phase}_${pick}`, expect.any(Function));
+  expect(world).not.toHaveBeenCalled();
+  residentNarrative.mock.calls[0]![2]();
+  expect(setLumiWorkVisible).toHaveBeenLastCalledWith(targetId, false);
+  expect(world).toHaveBeenCalledOnce();
+});
+
 test("snapshot sends completed and locked resident views to the world", () => {
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
   snapshot.contentVersion = __CONTENT_VERSION__; snapshot.segment = "ep_echo";
