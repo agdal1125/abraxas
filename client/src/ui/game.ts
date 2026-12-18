@@ -11,7 +11,7 @@ import { npcChanges, reflection, resonantPartner, walkKnot, type Moment } from "
 import type { Village } from "../scenes/village";
 import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
-import { directionPoint, discoveryButton, objectiveKey, showDiscovery } from "./hud";
+import { directionPoint, discoveryButton, guideTargets, objectiveKey, showDiscovery } from "./hud";
 import { Discoveries } from "../core/discoveries";
 import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
 import { residentView, type ResidentView } from "../core/residents";
@@ -84,7 +84,7 @@ export class Game {
   private hudTop = document.createElement("div");
   private fragmentChip = document.createElement("div");
   private fragmentSeen: { playId: string; count: number } | null = null;
-  private direction = document.createElement("div");
+  private direction = document.createElement("button");
   private mapButton = document.createElement("button");
   private settingsButton = document.createElement("button");
   private settingsMenu = document.createElement("div");
@@ -104,7 +104,11 @@ export class Game {
     document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px");
     this.overlay.className = "overlay"; app.append(this.overlay);
     this.notice.className = "world-notice"; this.notice.setAttribute("role", "status"); app.append(this.notice);
-    this.goal.className = "hud-goal"; this.goal.hidden = true; this.direction.className = "hud-direction"; this.direction.hidden = true; this.direction.setAttribute("aria-hidden", "true");
+    this.goal.className = "hud-goal"; this.goal.hidden = true; this.direction.className = "hud-direction"; this.direction.hidden = true; this.direction.type = "button";
+    this.direction.addEventListener("click", () => {
+      const id = this.direction.dataset.target;
+      if (id && this.exploring && this.settingsMenu.hidden && this.targets.includes(id)) this.village.interactTarget(id);
+    });
     this.settingsButton.className = "hud-settings-button"; this.settingsButton.textContent = "⚙︎"; this.settingsButton.addEventListener("click", () => this.settings());
     this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
@@ -193,7 +197,7 @@ export class Game {
     const card = document.createElement("div"); card.className = "hud-menu-card map-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", copy.title);
     const side = document.createElement("div"); side.className = "map-side";
     const heading = document.createElement("h2"); heading.textContent = copy.title;
-    const goal = document.createElement("p"); goal.textContent = this.goal.firstChild?.textContent ?? "";
+    const goal = document.createElement("p"); this.goal.childNodes.forEach(node => goal.append(node.cloneNode(true)));
     const done = document.createElement("button"); done.textContent = this.ui.hud.close; done.addEventListener("click", close);
     side.append(heading, goal, mapLegend(copy.here, copy.target), done);
     card.append(renderVillageMap(this.village.mapMarkers(this.targets), copy.title, copy.zones), side);
@@ -213,13 +217,20 @@ export class Game {
     if (this.exploring && this.snapshot?.segment === "ep_moka") {
       const view = mokaView(this.snapshot), copy = translations(this.state.lang).moka;
       const key = view.objectiveKey.split(".").at(-1) as keyof typeof copy.objective;
-      this.goal.textContent = copy.objective[key];
-      const carrying = document.createElement("span"); carrying.className = "moka-carry"; carrying.textContent = `${this.ui.carrying}: ${copy.items[view.basket === "player" ? "basket" : "empty"]}`; this.goal.append(carrying);
+      this.showErrandGoal(copy.objective[key], copy.items, view.basket === "player" ? "basket" : null);
     } else if (this.exploring && this.snapshot && this.resident()) {
       const npc = this.resident()!, view = this.residentView(npc), copy = translations(this.state.lang).residents[npc];
-      this.goal.textContent = copy.objective[view.objectiveKey.split(".").at(-1)!] ?? "";
-      const carrying = document.createElement("span"); carrying.className = "moka-carry"; carrying.textContent = `${this.ui.carrying}: ${copy.items[view.carriedObjectId ?? "empty"] ?? ""}`; this.goal.append(carrying);
+      this.showErrandGoal(copy.objective[view.objectiveKey.split(".").at(-1)!] ?? "", copy.items, view.carriedObjectId);
     } else if (this.exploring) this.goal.textContent = this.ui.hud.goal[objectiveKey(this.state.segment, episodeStage(this.answered(this.state.segment)))];
+  }
+  private showErrandGoal(goal: string, items: Record<string, string>, carried: string | null): void {
+    this.goal.textContent = goal;
+    const destination = this.targets.length === 1 ? items[this.targets[0]!] : undefined;
+    const line = (text: string) => {
+      const detail = document.createElement("span"); detail.className = "moka-carry"; detail.textContent = text; this.goal.append(detail);
+    };
+    if (destination && !goal.includes(destination)) line(destination);
+    if (carried && items[carried]) line(`${this.ui.carrying}: ${items[carried]}`);
   }
   private fragmentGroups(): FragmentGroups { return { prologue: data.items.filter(item => item.segment === "prologue").map(item => item.id), festival: data.items.filter(item => item.segment === "festival").map(item => item.id), tiebreakers: data.tiebreakers.map(item => item.id) }; }
   private fragmentTotal(): number { return fragmentCount(this.state.log.map(entry => entry.id), this.state.completed, this.fragmentGroups()); }
@@ -265,7 +276,8 @@ export class Game {
     const { id, pos } = target;
     const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height, bottom - rect.top);
     if (!point) { this.direction.hidden = true; return; }
-    if (this.direction.hidden || this.direction.dataset.target !== id) {
+    if (this.direction.hidden || this.direction.dataset.target !== id || this.direction.lang !== this.state.lang) {
+      this.direction.lang = this.state.lang;
       const ui = this.ui;
       this.direction.dataset.target = id;
       this.direction.textContent = Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
@@ -598,7 +610,7 @@ export class Game {
       });
       this.mapButton.after(this.notesButton);
     }
-    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = available; this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
+    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = guideTargets(available); this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
   }
   private answered(segment: string): number { return data.items.filter(item => item.segment === segment && this.state.log.some(entry => entry.id === item.id)).length; }
   private interact(id: string): void {

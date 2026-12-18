@@ -44,7 +44,7 @@
   "howTo": {
     "moveTouch": "땅을 눌러 걸어 보세요",
     "moveKeys": "방향키나 WASD로 걸어 보세요",
-    "examine": "정령이나 물건을 눌러 살펴보세요",
+    "examine": "신수와 정령, 물건을 눌러 보세요",
     "dog": "곁의 작은 흰 강아지를 누르면 가까이 부를 수 있어요",
     "visit": "신수를 찾아가 부탁을 들어 보세요",
     "choose": "마음 가는 쪽을 고르세요.\n고른 뒤에는 되돌릴 수 없지만, 정답은 없습니다."
@@ -244,7 +244,7 @@
   },
   "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
   "hud": {
-    "goal": { "hub": "성좌의 밤 준비를 도울 신수를 찾아보자", "character": "기다리는 신수를 찾아가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
+    "goal": { "hub": "도울 신수를 찾아보자", "character": "기다리는 신수를 찾아가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
     "resonanceChime": "✦ 성좌에 고요한 공명이 맺혔다",
     "settings": "설정", "close": "닫기", "language": "언어", "largeText": "글자 크게", "sound": "소리", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜기", "off": "끄기", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요? 저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
     "loadFailed": "성소를 불러오지 못했어요. 새로고침해 주세요.",

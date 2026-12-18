@@ -44,7 +44,7 @@
   "howTo": {
     "moveTouch": "Tap the ground to walk",
     "moveKeys": "Use the arrow keys or WASD to walk",
-    "examine": "Tap spirits and things to look closer",
+    "examine": "Tap a guardian, spirit, or object",
     "dog": "Tap the little white puppy beside you to call them close",
     "visit": "Visit the guardians and hear their requests",
     "choose": "Pick whichever feels right to you.\nYou can't take a choice back, but there are no right answers."
@@ -244,7 +244,7 @@
   },
   "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
   "hud": {
-    "goal": { "hub": "Find a guardian preparing the Night of Constellations", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Head to the Gate of Memory" },
+    "goal": { "hub": "Find a guardian to help", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Head to the Gate of Memory" },
     "resonanceChime": "✦ A quiet resonance settles in the stars",
     "settings": "Settings", "close": "Close", "language": "Language", "largeText": "Large text", "sound": "Sound", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen? You can continue from your last save.", "cancel": "Cancel", "share": "Share",
     "loadFailed": "Couldn't load the sanctum. Please refresh the page.",
