@@ -77,9 +77,14 @@ export function guideTargets(available: string[]): string[] {
 export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number) {
   const cx = width / 2, cy = height / 2;
   const top = hudBottom + 24;
-  // A tall, wrapped objective can briefly leave no room above the player on short screens.
-  if (top > cy || cx < 84 || (y < 0 && cy - top < 48)) return null;
+  if (top > cy || cx < 84) return null;
   const scale = Math.min((cx - 84) / Math.max(1, Math.abs(x)), (cy - (y < 0 ? top : 92)) / Math.max(1, Math.abs(y)));
+  // On short screens leave half the widest label plus the player's head clear.
+  if (y < 0 && cy - top < 48 && Math.abs(x * scale) < 112) {
+    if (cx < 84 + 112) return null;
+    const dx = x < 0 ? -112 : 112;
+    return { left: cx + dx, top, angle: Math.atan2(y + cy - top, x - dx) };
+  }
   return { left: cx + x * scale, top: cy + y * scale, angle: Math.atan2(y, x) };
 }
 
