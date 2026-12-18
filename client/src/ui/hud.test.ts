@@ -26,6 +26,13 @@ it("puts the guide alongside the player when a three-line objective crowds the t
   }
 });
 
+it("keeps the table route beside the guardian blocking the path", () => {
+  const point = directionPoint(110, -220, 740, 360, 91)!;
+  expect(point.left).toBeGreaterThanOrEqual(482);
+  expect(point.top).toBe(115);
+  expect(point.angle).toBeCloseTo(Math.atan2(-155, -2));
+});
+
 it("points to the delivery destination until an item is set down", () => {
   expect(guideTargets(["lumi-board", "lumi-rest"])).toEqual(["lumi-board"]);
   expect(guideTargets(["lumi-rest"])).toEqual(["lumi-rest"]);

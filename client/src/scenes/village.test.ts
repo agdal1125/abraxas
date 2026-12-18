@@ -94,6 +94,26 @@ it("lets a visible quest marker receive taps over a different scenery prop", () 
   expect(village.hitTargetAt(410, 60)).toBe("flowers");
 });
 
+it("uses the exact prop marker for directions and taps, never the optional stand", () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.z = 5; camera.updateMatrixWorld();
+  const propMarker = new THREE.Sprite();
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, ready: true, enabled: true, actors: new Map(), propMarker,
+    props: new Map([["lumi-board", { x: 0, z: 0 }], ["lumi-rest", { x: 1, z: 0 }]]),
+    propObjects: new Map(), collidersOf: () => [],
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400 }) } },
+  });
+  village.setAvailable(["lumi-board", "lumi-rest"], "lumi-board");
+  propMarker.position.y = .8; propMarker.visible = true;
+  expect(village.targetScreenPos("lumi-board").y).toBeCloseTo(60);
+  expect(village.targetScreenPos("lumi-rest")).toMatchObject({ x: 610, y: 220 });
+  expect(village.hitTargetAt(433, 60)).toBe("lumi-board");
+  village.setAvailable(["lumi-rest"], null);
+  expect(propMarker.visible).toBe(false);
+  expect(village.hitTargetAt(433, 60)).not.toBe("lumi-board");
+});
+
 it("hides the current speaker marker during dialogue and restores available markers afterward", () => {
   const village = Object.create(Village.prototype) as any;
   const first = { object: new THREE.Group(), marker: new THREE.Sprite() };

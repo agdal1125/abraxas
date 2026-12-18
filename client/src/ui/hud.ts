@@ -79,8 +79,8 @@ export function directionPoint(x: number, y: number, width: number, height: numb
   const top = hudBottom + 24;
   if (top > cy || cx < 84) return null;
   const scale = Math.min((cx - 84) / Math.max(1, Math.abs(x)), (cy - (y < 0 ? top : 92)) / Math.max(1, Math.abs(y)));
-  // On short screens leave half the widest label plus the player's head clear.
-  if (y < 0 && cy - top < 48 && Math.abs(x * scale) < 112) {
+  // On short screens keep the label to one side of the player and nearby speaker.
+  if (y < 0 && cy - top < 112 && Math.abs(x * scale) < 112) {
     if (cx < 84 + 112) return null;
     const dx = x < 0 ? -112 : 112;
     return { left: cx + dx, top, angle: Math.atan2(y + cy - top, x - dx) };

@@ -133,6 +133,8 @@ export class Village {
   private nearbyMarker = this.ring("#9CE8F2", .44);
   private tapMarker = createTapRing();
   private destinationMarker = createDestinationRing();
+  private propTarget: string | null = null;
+  private propMarker?: THREE.Sprite;
   private tapAge = Infinity;
   private portrait = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
@@ -385,7 +387,8 @@ export class Village {
   }
   targetScreenPos(id: string): { x: number; y: number; onScreen: boolean } | null {
     const target = this.target(id); if (!target) return null;
-    const point = new THREE.Vector3(target.x, 0, target.z).project(this.camera);
+    const marker = this.visibleMarker(id);
+    const point = (marker?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(target.x, 0, target.z)).project(this.camera);
     const rect = this.renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2, onScreen: Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1 };
   }
@@ -393,7 +396,17 @@ export class Village {
     const { x, z } = this.player.position;
     return { player: { x, z }, targets: ids.flatMap(id => { const target = this.target(id); return target ? [{ x: target.x, z: target.z }] : []; }) };
   }
-  setAvailable(ids: string[]): void { this.available = new Set(ids); for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (this.enabled || id !== this.speaker); }
+  setAvailable(ids: string[], goal = this.propTarget): void {
+    this.available = new Set(ids);
+    this.propTarget = goal && this.available.has(goal) && !this.actors.has(goal) ? goal : null;
+    if (this.propMarker) this.propMarker.visible = false;
+    for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (this.enabled || id !== this.speaker);
+  }
+  private visibleMarker(id: string): THREE.Sprite | undefined {
+    const actor = this.actors.get(id);
+    const marker = actor?.object.visible ? actor.marker : id === this.propTarget ? this.propMarker : undefined;
+    return marker?.visible ? marker : undefined;
+  }
   setMokaView(view: MokaView | null): void {
     this.mokaView = view;
     this.feelCarry();
@@ -708,9 +721,9 @@ export class Village {
     // Markers float above their owners' hit boxes and can overlap scenery.
     let marked: string | null = null, closest = MARKER_SIZE_PX;
     for (const id of this.available) {
-      const actor = this.actors.get(id);
-      if (!actor?.object.visible || !actor.marker.visible) continue;
-      const p = actor.marker.getWorldPosition(new THREE.Vector3()).project(this.camera);
+      const marker = this.visibleMarker(id);
+      if (!marker) continue;
+      const p = marker.getWorldPosition(new THREE.Vector3()).project(this.camera);
       if (Math.abs(p.z) > 1) continue;
       const distance = Math.hypot(clientX - rect.left - (p.x + 1) * rect.width / 2, clientY - rect.top - (1 - p.y) * rect.height / 2);
       if (distance < closest) { marked = id; closest = distance; }
@@ -858,13 +871,25 @@ export class Village {
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
       const box = actor.character ? new THREE.Box3().setFromObject(actor.character.object) : new THREE.Box3().setFromCenterAndSize(actor.object.position.clone().add(new THREE.Vector3(0, .3, 0)), new THREE.Vector3(0, .6, 0));
-      const size = box.getSize(new THREE.Vector3());
-      const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
-      actor.marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
-      actor.marker.position.copy(actor.object.worldToLocal(box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + bob + MARKER_SIZE_PX / 2) * pixel)));
+      this.placeMarker(actor.marker, box, up, pixel, bob);
     }
+    // Reuse one marker for the confirmed destination, even while a stand is also tappable.
+    const prop = this.enabled && this.propTarget ? this.propObjects.get(this.propTarget) : undefined;
+    if (prop?.visible) {
+      if (!this.propMarker) { this.propMarker = this.label(); this.scene.add(this.propMarker); }
+      const box = new THREE.Box3().setFromObject(prop);
+      this.propMarker.visible = !box.isEmpty();
+      if (this.propMarker.visible) this.placeMarker(this.propMarker, box, up, pixel, bob);
+    } else if (this.propMarker) this.propMarker.visible = false;
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
     this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
+  }
+  private placeMarker(marker: THREE.Sprite, box: THREE.Box3, up: THREE.Vector3, pixel: number, bob: number): void {
+    const size = box.getSize(new THREE.Vector3());
+    const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
+    marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
+    const point = box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + bob + MARKER_SIZE_PX / 2) * pixel);
+    marker.position.copy(marker.parent!.worldToLocal(point));
   }
   /** Moves to a lower quality step chosen by the frame-time governor. */
   private applyQuality(step: number): void {
