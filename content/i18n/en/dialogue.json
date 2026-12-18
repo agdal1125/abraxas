@@ -137,17 +137,17 @@
     },
     "or_01": {
       "speaker": "or",
-      "empathy": "Good. Let's try it.",
+      "empathy": "Let's set the heat.",
       "thinking": "Let's see how the fire turns out."
     },
     "or_02": {
       "speaker": "or",
-      "empathy": "Good. Go ahead.",
+      "empathy": "I'll wait here.",
       "thinking": "Curious what you will find out there."
     },
     "or_03": {
       "speaker": "or",
-      "empathy": "Good. Let's hang it.",
+      "empathy": "Let's hang this one.",
       "thinking": "Let's see how the bell rings."
     },
     "or_04": {
@@ -157,12 +157,12 @@
     },
     "or_05": {
       "speaker": "or",
-      "empathy": "Good. Let's work on it.",
+      "empathy": "Let's shape the hanger.",
       "thinking": "Let's see how the hanger turns out."
     },
     "or_06": {
       "speaker": "or",
-      "empathy": "Good. Let's do that.",
+      "empathy": "I leave that to you.",
       "thinking": "Let's see what sounds fill that hour."
     },
     "festival_01": {
