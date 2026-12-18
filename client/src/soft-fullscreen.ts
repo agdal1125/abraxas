@@ -10,23 +10,32 @@ const COPY: Record<"ko" | "en", Copy> = {
   en: { title: "Swipe up", detail: "The address bar folds away and the screen gets bigger", skip: "Skip" },
 };
 
-export function offerSwipeToHideToolbar(win: Window = window, doc: Document = document): void {
-  const copy = COPY[(win.navigator?.language ?? "ko").toLowerCase().startsWith("ko") ? "ko" : "en"];
+export function offerSwipeToHideToolbar(win: Window, doc: Document, changed: () => void): HTMLElement {
   doc.documentElement.classList.add("soft-fullscreen");
   const spacer = doc.createElement("div"), hint = doc.createElement("div");
   const title = doc.createElement("strong"), detail = doc.createElement("span"), skip = doc.createElement("button");
   spacer.className = "soft-fullscreen-spacer"; spacer.setAttribute("aria-hidden", "true");
   hint.className = "swipe-hint"; hint.setAttribute("role", "status");
-  title.textContent = copy.title; detail.textContent = copy.detail;
-  skip.type = "button"; skip.textContent = copy.skip;
+  skip.type = "button";
   hint.append(title, detail, skip); doc.body.append(spacer, hint);
 
   let skipped = false;
   // Scrolled at all means the browser has folded its bars; back at the very top means they are showing again.
-  const update = () => { hint.hidden = skipped || win.scrollY > 0; };
+  const update = () => {
+    const hidden = skipped || win.scrollY > 0;
+    const lang = doc.documentElement.lang === "en" ? "en" : "ko";
+    if (!hidden && hint.lang !== lang) {
+      hint.lang = lang;
+      const copy = COPY[lang];
+      title.textContent = copy.title; detail.textContent = copy.detail; skip.textContent = copy.skip;
+    }
+    if (hidden === hint.hidden) return;
+    hint.hidden = hidden; changed();
+  };
   skip.addEventListener("click", () => { skipped = true; update(); });
   win.addEventListener("scroll", update, { passive: true });
   win.addEventListener("resize", update);
   win.addEventListener("orientationchange", update);
   update();
+  return hint;
 }

@@ -149,11 +149,7 @@ export class Game {
     this.settingsButton.className = "hud-settings-button"; this.settingsButton.textContent = "⚙︎"; this.settingsButton.addEventListener("click", () => this.settings());
     this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
-    let lang: Lang = this.readLocal()?.lang === "en" ? "en" : "ko";
-    try {
-      const preferred = localStorage.getItem("abraxas-language");
-      if (preferred === "ko" || preferred === "en") lang = preferred;
-    } catch { /* Use the previous local play's language. */ }
+    const lang = document.documentElement.lang === "en" ? "en" : "ko";
     this.state = { lang, playId: this.newId(), log: [], completed: [], segment: "title" };
     window.addEventListener("pagehide", () => this.releaseWrite?.());
     village.onInteract = id => this.interact(id);
@@ -480,7 +476,7 @@ export class Game {
       const guide = installGuideFor(currentDisplayEnv());
       if (guide) {
         const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button;
-        open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close }));
+        open.addEventListener("click", () => openInstallGuide(controls, open, { title: copy.button, steps: copy[guide], close: copy.close }));
         controls.append(open);
       }
       this.overlay.append(panel, controls); return;

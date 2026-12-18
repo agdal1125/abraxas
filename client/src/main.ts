@@ -7,19 +7,34 @@ import { offerSwipeToHideToolbar } from "./soft-fullscreen";
 import "./style.css";
 import { watchErrors } from "./net/events";
 
+function initialLanguage(): "ko" | "en" {
+  try {
+    const preferred = localStorage.getItem("abraxas-language");
+    if (preferred === "ko" || preferred === "en") return preferred;
+    const legacy = JSON.parse(localStorage.getItem("abraxas-prototype") ?? "null")?.lang;
+    if (legacy === "ko" || legacy === "en") return legacy;
+  } catch { /* Use the browser language when local storage is unavailable. */ }
+  return navigator.language?.toLowerCase().startsWith("en") ? "en" : "ko";
+}
+
+const language = initialLanguage();
+document.documentElement.lang = language;
 const app = document.querySelector<HTMLElement>("#app")!;
 const loading = document.createElement("div");
 loading.className = "loading-screen"; loading.setAttribute("role", "status");
-loading.textContent = "성소를 불러오는 중이에요"; app.append(loading);
+loading.textContent = translations(language).ui.loading; app.append(loading);
 const rotate = document.createElement("div");
 rotate.className = "rotate-notice"; rotate.setAttribute("role", "status");
 document.body.append(rotate);
+let swipeHint: HTMLElement | undefined;
 const updateViewport = () => {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
   Object.assign(app.style, { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` });
   const portrait = height > width;
-  app.inert = portrait; rotate.hidden = !portrait;
+  rotate.hidden = !portrait;
+  if (swipeHint) swipeHint.inert = portrait;
+  app.inert = portrait || !!swipeHint && !swipeHint.hidden;
   const lang = document.documentElement.lang === "en" ? "en" : "ko";
   if (portrait && rotate.lang !== lang) {
     rotate.lang = lang;
@@ -37,13 +52,13 @@ window.addEventListener("orientationchange", scheduleViewport);
 window.visualViewport?.addEventListener("resize", scheduleViewport);
 window.visualViewport?.addEventListener("scroll", scheduleViewport);
 document.addEventListener("fullscreenchange", scheduleViewport);
-updateViewport();
 
 if (fullscreenSupported()) {
   enterFullscreenOnTouch();
 } else if (window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(display-mode: standalone)").matches && !window.matchMedia("(display-mode: fullscreen)").matches && !(navigator as Navigator & { standalone?: boolean }).standalone) {
-  offerSwipeToHideToolbar();
+  swipeHint = offerSwipeToHideToolbar(window, document, scheduleViewport);
 }
+updateViewport();
 
 watchErrors(window);
 const village = new Village(app);
