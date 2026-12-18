@@ -118,9 +118,15 @@ test("a double click sends the festival companion command once", async () => {
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, snapshot: {}, token: 0, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() }, updateHud: vi.fn(), command });
   try {
     const result = game.companion();
-    const button = nodes.find(node => node.dataset.action === "companion-lumi")!;
+    const first = nodes.find(node => node.dataset.action === "companion-lumi")!;
+    game.state.lang = "en"; game.reloadDialogue();
+    first.listeners.click!();
+    expect(command).not.toHaveBeenCalled();
+    const button = nodes.find(node => node.dataset.action === "companion-lumi" && node !== first)!;
+    expect(button.textContent).toBe(translations("en").ui.festival.companion.lumi);
     button.listeners.click!(); button.listeners.click!();
     await expect(result).resolves.toBe("lumi");
+    expect(game.reloadDialogue).toBeNull();
     expect(command).toHaveBeenCalledOnce();
     expect(command.mock.calls[0]![0]).toEqual({ kind: "festival_companion", npcId: "lumi" });
   } finally { vi.unstubAllGlobals(); }
@@ -308,6 +314,20 @@ test("resuming before the name was saved asks for it again", async () => {
   const game = Object.assign(Object.create(Game.prototype), { resumed: true, display: () => ({}), loadDisplay: vi.fn(), nameInput });
   await expect(game.opening()).rejects.toThrow("name requested");
   expect(nameInput).toHaveBeenCalledOnce();
+});
+
+test("language changes refresh a pending confession prompt without advancing it", async () => {
+  const panel = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "en" }, panel, overlay: { querySelectorAll: () => [] } });
+  const choice = game.selectEnding(() => game.ui.confession.reasonPrompt, ["drawn", "unsure"], (value: string) => game.ui.confession.reason[value], "confess-reason");
+  expect(panel.mock.calls[0]![0]).toBe(translations("en").ui.confession.reasonPrompt);
+  game.state.lang = "ko"; game.reloadDialogue();
+  const [prompt, buttons] = panel.mock.calls[1]!;
+  expect(prompt).toBe(translations("ko").ui.confession.reasonPrompt);
+  expect(buttons[1][0]).toBe(translations("ko").ui.confession.reason.unsure);
+  buttons[1][1]();
+  await expect(choice).resolves.toBe("unsure");
+  expect(game.reloadDialogue).toBeNull();
 });
 
 test.each(["aligned", "crossed"] as const)("confession sends four ideal reflection fields and follows server outcome %s", async outcome => {

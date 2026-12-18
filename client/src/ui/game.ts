@@ -715,14 +715,11 @@ export class Game {
       if (!this.state.log.some(answer => answer.id === id)) await new Promise<void>(resolve => { const status = translations(this.state.lang).moka.status; this.panel(status.contentUnavailable, [[status.tryAgain, resolve]]); });
     }
   }
-  private companion(): Promise<NonNullable<Save["festivalCompanion"]>> {
+  private async companion(): Promise<NonNullable<Save["festivalCompanion"]>> {
+    const npc = await this.selectEnding(() => "", ["lumi", "moka", "echo", "or"] as const, id => this.ui.festival.companion[id], "companion");
     return new Promise(resolve => {
-      const npcs = ["lumi", "moka", "echo", "or"] as const;
-      this.panel("", npcs.map(npc => [this.ui.festival.companion[npc], () => {
-        if (this.snapshot) void this.command({ kind: "festival_companion", npcId: npc }, () => resolve(npc));
-        else void this.saveLocal({ ...this.state, festivalCompanion: npc }).then(saved => { if (saved) resolve(npc); });
-      }, `companion-${npc}`]));
-      this.overlay.querySelectorAll<HTMLElement>("[data-item-id^='companion-']").forEach(button => { button.dataset.action = button.dataset.itemId; delete button.dataset.itemId; });
+      if (this.snapshot) void this.command({ kind: "festival_companion", npcId: npc }, () => resolve(npc));
+      else void this.saveLocal({ ...this.state, festivalCompanion: npc }).then(saved => { if (saved) resolve(npc); });
     });
   }
   private async lateScene(): Promise<void> {
@@ -977,10 +974,14 @@ export class Game {
     const done = segment.startsWith("ep_") && !completed.includes(segment.slice(3)) ? [...completed, segment.slice(3)] : completed;
     if (await this.saveLocal({ ...this.state, completed: done, segment: nextSegment(segment, done.length) })) this.world();
   }
-  private selectEnding<T extends string>(prompt: string, values: readonly T[], label: (value: T) => string, action: string): Promise<T> {
+  private selectEnding<T extends string>(prompt: () => string, values: readonly T[], label: (value: T) => string, action: string): Promise<T> {
     return new Promise(resolve => {
-      this.panel(prompt, values.map(value => [label(value), () => resolve(value), `${action}-${value}`]));
-      this.overlay.querySelectorAll<HTMLElement>(`[data-item-id^='${action}-']`).forEach(button => { button.dataset.action = button.dataset.itemId; delete button.dataset.itemId; });
+      const select = (value: T) => { this.reloadDialogue = null; resolve(value); };
+      this.reloadDialogue = () => {
+        this.panel(prompt(), values.map(value => [label(value), () => select(value), `${action}-${value}`]));
+        this.overlay.querySelectorAll<HTMLElement>(`[data-item-id^='${action}-']`).forEach(button => { button.dataset.action = button.dataset.itemId; delete button.dataset.itemId; });
+      };
+      this.reloadDialogue();
     });
   }
   private confirmedInput(): Input {
@@ -998,10 +999,10 @@ export class Game {
     if (!confession) {
       await this.lastWalk();
       await this.narrative("confession", "confession_intro");
-      const idealAura = await this.selectEnding(this.ui.confession.auraPrompt, ["shelter", "spark"] as const, value => this.ui.confession.aura[value], "confess-aura");
-      const idealBond = await this.selectEnding(this.ui.confession.bondPrompt, ["mirror", "horizon"] as const, value => this.ui.confession.bond[value], "confess-bond");
-      const npcId = await this.selectEnding(this.ui.confession.targetPrompt, ["lumi", "moka", "echo", "or"] as const, npc => this.ui.npc[npc], "confess-target");
-      const reason = await this.selectEnding(this.ui.confession.reasonPrompt, ["similar", "drawn", "both", "unsure"] as const, value => this.ui.confession.reason[value], "confess-reason");
+      const idealAura = await this.selectEnding(() => this.ui.confession.auraPrompt, ["shelter", "spark"] as const, value => this.ui.confession.aura[value], "confess-aura");
+      const idealBond = await this.selectEnding(() => this.ui.confession.bondPrompt, ["mirror", "horizon"] as const, value => this.ui.confession.bond[value], "confess-bond");
+      const npcId = await this.selectEnding(() => this.ui.confession.targetPrompt, ["lumi", "moka", "echo", "or"] as const, npc => this.ui.npc[npc], "confess-target");
+      const reason = await this.selectEnding(() => this.ui.confession.reasonPrompt, ["similar", "drawn", "both", "unsure"] as const, value => this.ui.confession.reason[value], "confess-reason");
       await this.narrative("confession", "confession_send");
       if (this.snapshot) {
         confession = await new Promise(resolve => { void this.command({ kind: "confess", npcId, idealAura, idealBond, reason }, result => resolve(result.snapshot.confession!)); });
