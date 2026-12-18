@@ -1,4 +1,5 @@
 import "./minigames.css";
+import { visibleClock } from "./visible-clock";
 import { sfx } from "./sfx";
 import { aligned, gauge, inZone, scrambled, seeded, sequence, shelfHint, shuffledOrder, sorted, swap, turn } from "../core/minigames";
 
@@ -18,33 +19,8 @@ const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(pre
 // Static, trusted markup only: the art below never contains player or server text.
 const art = (className: string, markup: string): HTMLElement => { const node = document.createElement("span"); node.className = className; node.setAttribute("aria-hidden", "true"); node.innerHTML = markup; return node; };
 
-// Only the time a player can see and operate the board counts toward its cues and completion.
-function boardClock(board: HTMLElement) {
-  let elapsed = 0, last = 0, frame = 0;
-  let draw: ((ms: number) => void) | undefined;
-  const pending = new Set<{ at: number; run: () => void }>();
-  const tick = (now: number) => {
-    if (!board.isConnected) return;
-    if (document.hidden || board.closest("[inert]")) last = 0;
-    else {
-      // A suspended tab can resume without a single hidden frame.
-      if (last) elapsed += Math.min(100, Math.max(0, now - last));
-      last = now;
-      for (const task of pending) if (task.at <= elapsed) { pending.delete(task); task.run(); }
-      draw?.(elapsed);
-    }
-    frame = draw || pending.size ? requestAnimationFrame(tick) : 0;
-  };
-  const start = () => { if (!frame) { last = 0; frame = requestAnimationFrame(tick); } };
-  return {
-    after: (ms: number, run: () => void) => { pending.add({ at: elapsed + ms, run }); start(); },
-    animate: (paint: (ms: number) => void) => { draw = paint; start(); },
-    stop: () => { cancelAnimationFrame(frame); frame = 0; pending.clear(); draw = undefined; },
-  };
-}
-
 type Hint = "howto" | "watch" | "yourTurn" | "retry" | "early" | "late" | "cleared";
-type Game = (stage: HTMLElement, say: (key: Hint) => void, round: Round, win: () => void, time: ReturnType<typeof boardClock>) => (copy: MinigameCopy) => void;
+type Game = (stage: HTMLElement, say: (key: Hint) => void, round: Round, win: () => void, time: ReturnType<typeof visibleClock>) => (copy: MinigameCopy) => void;
 
 export function minigameBoard(round: Round, text: () => BoardCopy, controls: Controls, save: () => void, boardClass = "resident-board") {
   const board = document.createElement("div"); board.className = `panel ${boardClass} minigame minigame-${round.kind}`;
@@ -53,7 +29,7 @@ export function minigameBoard(round: Round, text: () => BoardCopy, controls: Con
   const status = document.createElement("p"); status.className = "minigame-status"; status.setAttribute("role", "status");
   const stage = document.createElement("div"); stage.className = "minigame-stage";
   const footer = document.createElement("div"); footer.className = "minigame-footer";
-  const time = boardClock(board);
+  const time = visibleClock(board);
   let message: Hint = "howto", done = false;
   const say = (key: Hint) => { message = key; status.textContent = text().game[key]; };
   const finish = (action: () => void) => {
