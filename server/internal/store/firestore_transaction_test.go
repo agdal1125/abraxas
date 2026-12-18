@@ -92,7 +92,7 @@ func testFirestore(t *testing.T) (*Firestore, *fakeTransactions) {
 
 func TestFirestoreReplay(t *testing.T) {
 	s, _ := testFirestore(t)
-	testReplay(t, s)
+	testReplay(t, s, "owner")
 }
 
 func TestFirestoreTransactionRetryAndAtomicWrites(t *testing.T) {
