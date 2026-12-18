@@ -45,6 +45,7 @@ const scoring = JSON.parse(await read('content/scoring/items.json'));
 const items = [...scoring.items, ...scoring.tiebreakers];
 const english = JSON.parse(await read('content/i18n/en/items.json'));
 const failures = [];
+const lineCounts = new Map();
 for (const lang of ['ko', 'en']) {
   const allChoices = [];
   for (const [file, knots] of Object.entries(required)) {
@@ -73,7 +74,13 @@ for (const lang of ['ko', 'en']) {
       const compiler = new Compiler(source); const compiled = compiler.Compile().ToJson();
       if (compiler.errors.length) throw new Error(compiler.errors.join('; '));
       for (const knot of found) {
-        const story = new Story(compiled); story.ChoosePathString(knot); while (story.canContinue) story.Continue();
+        const story = new Story(compiled); story.ChoosePathString(knot);
+        let lines = 0;
+        while (story.canContinue) if (story.Continue()?.trim()) lines++;
+        // Reloading the current card in the other language relies on the same positions.
+        const key = file + '/' + knot;
+        if (lang === 'ko') lineCounts.set(key, lines);
+        else if (lineCounts.get(key) !== lines) failures.push(key + ': unequal line counts between languages');
         const id = choiceKnots[knot];
         const expected = id ? [`item:${id}`, 'pick:a', `item:${id}`, 'pick:b'] : [];
         if (JSON.stringify(story.currentChoices.flatMap(c => c.tags || [])) !== JSON.stringify(expected)) failures.push(`${lang}/${file}: ${knot} runtime choice tags`);

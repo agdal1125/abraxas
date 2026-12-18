@@ -26,6 +26,39 @@ test.each(["pending", "failed"])("dialogue continues when font loading is %s", a
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("switching languages keeps the card, the walk and the unanswered question in sync", async () => {
+  const source = (lang: string) => new Compiler(readFileSync(new URL(`../../../content/ink/${lang}/prologue.ink`, import.meta.url), "utf8")).Compile().ToJson()!;
+  const ko = source("ko"), en = source("en");
+  vi.stubGlobal("fetch", async (url: string) => new Response(url.includes("/ko/") ? ko : en));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), walkOpening = vi.fn(() => Promise.resolve());
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: "prologue", log: [] }, village: { walkOpening }, token: 0, panel,
+  });
+  const next = () => panel.mock.calls.at(-1)![1][0][1]();
+  const opening = game.narrative("prologue", "demi_follow");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalled());
+  next(); next();
+  game.state.lang = "en";
+  game.reloadDialogue();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(4));
+  expect(panel.mock.calls.at(-1)![0]).toContain("puppy");
+  expect(walkOpening).toHaveBeenCalledTimes(1);
+  next(); next();
+  await opening;
+  panel.mockClear();
+  void game.narrative("prologue", "prologue_01", true);
+  await vi.waitFor(() => expect(panel).toHaveBeenCalled());
+  next();
+  game.state.lang = "ko";
+  game.reloadDialogue();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(3));
+  const [prompt, options] = panel.mock.calls.at(-1)!;
+  expect(prompt).toContain("어디부터");
+  expect(options.map((o: string[]) => o[2])).toEqual(["prologue_01", "prologue_01"]);
+  expect(game.state.log).toHaveLength(0);
+});
+
 test.each(["ko", "en"])("measured prompts appear once with their choices, including the split festival opening (%s)", async lang => {
   const source = readFileSync(new URL(`../../../content/ink/${lang}/festival.ink`, import.meta.url), "utf8");
   const story = new Compiler(source).Compile();

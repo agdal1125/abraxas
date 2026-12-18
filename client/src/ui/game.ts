@@ -703,49 +703,71 @@ export class Game {
     this.playerName = display.name ?? "";
     this.demiRevealed = display.demiRevealed ?? false;
   }
-  private async narrative(file: string, knot: string, choice = false): Promise<void> {
-    const token = ++this.token;
-    try {
-      const response = await fetch(`./ink/${this.state.lang}/${file}.json`);
-      if (!response.ok) throw new Error("ink_unavailable");
-      const { Story } = await import("inkjs");
-      const content = await response.text(); await loadDialogueFonts(content);
-      if (token !== this.token) return;
-      const story = new Story(content);
-      // The first festival prompt ends the intro. Read it from the current locale even on a direct resume.
-      let prompt = "";
-      if (knot === "festival_01") {
-        story.ChoosePathString("festival_intro");
-        while (story.canContinue) prompt = (story.Continue() ?? "").trim() || prompt;
-      }
-      story.ChoosePathString(knot);
-      if (choice) { this.story = story; this.lastLine = prompt; await new Promise<void>(resolve => { this.openingDone = () => { this.reloadDialogue = null; resolve(); }; this.reloadDialogue = () => { void this.narrative(file, knot, true).then(resolve); }; this.advance(); }); return; }
-      await new Promise<void>(resolve => {
-        this.reloadDialogue = () => { void this.narrative(file, knot).then(resolve); };
-        let beat = 0, arrival: Promise<void> | undefined;
+  private narrative(file: string, knot: string, choice = false): Promise<void> {
+    return new Promise(resolve => {
+      if (choice) this.openingDone = () => { this.reloadDialogue = null; resolve(); };
+      void this.playKnot(file, knot, resolve, choice);
+    });
+  }
+  private playKnot(file: string, knot: string, after: (arrival?: Promise<void>) => void, choice = false, finalLabel?: () => string): Promise<void> {
+    // Count dismissed cards, not raw Ink lines or choices. A language change keeps the current card open.
+    let dismissed = 0, arrival: Promise<void> | undefined;
+    const done = () => { this.reloadDialogue = null; after(arrival); };
+    const play = async () => {
+      const token = ++this.token;
+      this.reloadDialogue = play;
+      try {
+        const response = await fetch(`./ink/${this.state.lang}/${file}.json`);
+        if (!response.ok) throw new Error("ink_unavailable");
+        const { Story } = await import("inkjs");
+        const content = await response.text(); await loadDialogueFonts(content);
+        if (token !== this.token) return;
+        const story = new Story(content);
+        if (!choice && file.startsWith("ep_") && !story.KnotContainerWithName(knot)) { done(); return; }
+        // The first festival prompt ends the intro. Use the current locale even on a direct resume.
+        let prompt = "";
+        if (knot === "festival_01") {
+          story.ChoosePathString("festival_intro");
+          while (story.canContinue) prompt = (story.Continue() ?? "").trim() || prompt;
+        }
+        story.ChoosePathString(knot);
+        if (choice) {
+          for (let i = 0; i < dismissed && story.canContinue;) if (story.Continue()?.trim()) i++;
+          this.story = story; this.lastLine = prompt;
+          this.advance(() => dismissed++);
+          return;
+        }
+        let beat = 0;
         const next = () => {
           while (story.canContinue) {
             let line = (story.Continue() ?? "").trim();
             if (!line) continue;
             if (knot === "festival_intro" && !story.canContinue) break;
             beat++;
-            if (knot === "interlude_1_outro") this.village.showCrossing(beat === 1);
-            if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
-            if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
-            // Pair the wisp's short consecutive sentences on the same card in both languages.
+            // The wisp's short consecutive sentences share a card in both languages.
             if (story.canContinue && (knot === "postman_name" || (beat === 2 && (knot === "postman_intro" || knot === "postman_named")))) {
               line += " " + (story.Continue() ?? "").trim().replace(/^[^:]+:\s*/, "");
             }
-            if (knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
-            this.panel(line, [[this.ui.next, next]]); return;
+            if (beat <= dismissed) continue;
+            if (knot === "interlude_1_outro") this.village.showCrossing(beat === 1);
+            if (knot === "demi_follow" && beat === 3) arrival ??= this.village.walkOpening("wisp");
+            if (knot === "postman_named" && beat === 2) arrival ??= this.village.walkOpening("fork");
+            if (!this.demiRevealed && knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
+            const portrait = story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim();
+            const button: PanelAction = finalLabel && !story.canContinue ? [finalLabel(), done] : [this.ui.next, () => { dismissed++; next(); }];
+            this.panel(line, [button], "dialogue", undefined, undefined, portrait); return;
           }
-          this.reloadDialogue = null; resolve(arrival);
+          done();
         };
         next();
-      });
-    } catch {
-      if (token === this.token) await new Promise<void>(resolve => { const status = translations(this.state.lang).moka.status; this.panel(status.contentUnavailable, [[status.tryAgain, () => { void this.narrative(file, knot, choice).then(resolve); }]]); });
-    }
+      } catch {
+        if (token !== this.token) return;
+        const copy = translations(this.state.lang), npc = this.resident(file);
+        const status = npc ? copy.residents[npc].status : copy.moka.status;
+        this.panel(status.contentUnavailable, [[status.tryAgain, play]]);
+      }
+    };
+    return play();
   }
   private nameInput(): Promise<void> {
     this.panel(this.ui.nameInput.prompt, []);
@@ -900,66 +922,17 @@ export class Game {
     const knots: Partial<Record<PlaySnapshot["moka"]["phase"], string>> = { choose_route: "moka_meet", reservation: "moka_reservation", choose_display: "moka_choose_display", share: "moka_share", order: "moka_order", feedback: "moka_feedback" };
     const knot = knots[this.snapshot.moka.phase];
     if (!knot) { this.world(); return; }
-    this.village.setDemiMode("sit"); const token = ++this.token;
-    try {
-      const response = await fetch(`./ink/${this.state.lang}/ep_moka.json`);
-      if (!response.ok) throw new Error("ink_unavailable");
-      const { Story } = await import("inkjs");
-      const content = await response.text(); await loadDialogueFonts(content);
-      const story = new Story(content); story.ChoosePathString(knot);
-      if (token !== this.token) return;
-      this.reloadDialogue = () => { void this.openMoka(); };
-      this.story = story; this.lastLine = ""; this.advance();
-    } catch { if (token === this.token) this.panel(translations(this.state.lang).moka.status.contentUnavailable, [[translations(this.state.lang).moka.status.tryAgain, () => void this.openMoka()]]); }
+    this.village.setDemiMode("sit");
+    return this.playKnot("ep_moka", knot, () => this.world(), true);
   }
-  private async mokaNarrative(knot: string, after: () => void, finalLabel?: () => string): Promise<void> {
-    const token = ++this.token;
-    try {
-      const response = await fetch(`./ink/${this.state.lang}/ep_moka.json`);
-      if (!response.ok) throw new Error("ink_unavailable");
-      const { Story } = await import("inkjs");
-      const content = await response.text(); await loadDialogueFonts(content);
-      const story = new Story(content);
-      if (token !== this.token) return;
-      if (!story.KnotContainerWithName(knot)) { after(); return; }
-      story.ChoosePathString(knot);
-      this.reloadDialogue = () => { void this.mokaNarrative(knot, after, finalLabel); };
-      this.playLines(story, after, finalLabel);
-    } catch { if (token === this.token) this.panel(translations(this.state.lang).moka.status.contentUnavailable, [[translations(this.state.lang).moka.status.tryAgain, () => void this.mokaNarrative(knot, after, finalLabel)]]); }
+  private mokaNarrative(knot: string, after: () => void, finalLabel?: () => string): Promise<void> {
+    return this.playKnot("ep_moka", knot, after, false, finalLabel);
   }
-  // Shows each line with a Next tap; finalLabel replaces Next on the last line so a closing line can carry its own action.
-  private playLines(story: Story, after: () => void, finalLabel?: () => string): void {
-    const done = () => { this.reloadDialogue = null; after(); };
-    const next = () => {
-      while (story.canContinue) {
-        const line = (story.Continue() ?? "").trim();
-        if (!line) continue;
-        const closing = finalLabel && !story.canContinue;
-        this.panel(line, [closing ? [finalLabel(), done] : [this.ui.next, next]], "dialogue", undefined, undefined, story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim());
-        return;
-      }
-      done();
-    };
-    next();
-  }
-  private resident(): Resident | null { const id = this.state.segment.slice(3); return this.state.segment.startsWith("ep_") && (id === "lumi" || id === "echo" || id === "or") ? id : null; }
+  private resident(segment: string = this.state.segment): Resident | null { const id = segment.slice(3); return segment.startsWith("ep_") && (id === "lumi" || id === "echo" || id === "or") ? id : null; }
   private residentView(npc: Resident) { return residentView(this.snapshot!, npc); }
-  private async residentNarrative(npc: Resident, knot: string, after: () => void, choice = false, finalLabel?: () => string): Promise<void> {
+  private residentNarrative(npc: Resident, knot: string, after: () => void, choice = false, finalLabel?: () => string): Promise<void> {
     if (choice) this.village.setDemiMode("sit");
-    const token = ++this.token;
-    try {
-      const response = await fetch(`./ink/${this.state.lang}/ep_${npc}.json`);
-      if (!response.ok) throw new Error("ink_unavailable");
-      const { Story } = await import("inkjs");
-      const content = await response.text(); await loadDialogueFonts(content);
-      const story = new Story(content);
-      if (token !== this.token) return;
-      if (!choice && !story.KnotContainerWithName(knot)) { after(); return; }
-      story.ChoosePathString(knot);
-      this.reloadDialogue = () => { void this.residentNarrative(npc, knot, after, choice, finalLabel); };
-      if (choice) { this.story = story; this.lastLine = ""; this.advance(); return; }
-      this.playLines(story, after, finalLabel);
-    } catch { if (token === this.token) { const status = translations(this.state.lang).residents[npc].status; this.panel(status.contentUnavailable, [[status.tryAgain, () => void this.residentNarrative(npc, knot, after, choice, finalLabel)]]); } }
+    return this.playKnot(`ep_${npc}`, knot, after, choice, finalLabel);
   }
   private interactResident(npc: Resident, id: string): void {
     const snapshot = this.snapshot, view = snapshot && residentView(snapshot, npc);
@@ -1025,7 +998,7 @@ export class Game {
     if (!first) { after(); return; }
     void this.command(first, () => this.sendChain(rest, after));
   }
-  private advance(): void {
+  private advance(onNext?: () => void): void {
     const segment = this.state.segment;
     if (!this.openingDone && !this.snapshot && segment.startsWith("ep_") && segment !== "ep_moka" && this.episodeLimit < 6 && this.answered(segment) >= this.episodeLimit) { this.world(); return; }
     if (this.story) {
@@ -1035,7 +1008,7 @@ export class Game {
           if (!line) continue;
           this.lastLine = line;
           if (this.story.currentChoices.length) break;
-          this.panel(line, [[this.ui.next, () => this.advance()]]); return;
+          this.panel(line, [[this.ui.next, () => { onNext?.(); this.advance(onNext); }]]); return;
         }
         if (this.story.currentChoices.length) { const choices = this.story.currentChoices; this.panel(this.lastLine, choices.map(choice => [choice.text, () => { const id = choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim(); const pick = choice.tags?.find(tag => tag.startsWith("pick:"))?.slice(5).trim(); const item = (segment === "gate" ? data.tiebreakers : data.items.filter(candidate => candidate.segment === segment)).find(candidate => candidate.id === id); if ((id || pick) && (!item || !pick || !item.picks[pick] || this.state.log.some(entry => entry.id === id))) { this.story = null; this.advance(); return; } const proceed = () => { try { this.story?.ChooseChoiceIndex(choice.index); } catch { this.story = null; } }; if (item && pick) this.choose(item, pick, proceed); else { proceed(); this.advance(); } }, choice.tags?.find(tag => tag.startsWith("item:"))?.slice(5).trim()])); return; }
       } catch { /* Continue with remaining questions. */ }
