@@ -1,7 +1,7 @@
 -> interlude_2_intro
 
 === interlude_2_intro ===
-You sit on a mossy stone bench in the soft twilight.
+Twilight settles on a mossy stone bench.
 The white puppy gives a little shake, then curls up at your feet.
 You: Caught some star sand, did you?
 -> END
@@ -23,7 +23,7 @@ You: What should I do with this slot?
 -> END
 
 === interlude_2_outro_a ===
-You tuck the key into your cloak and close the box.
+You tuck the key into your cloak.
 You: Time to head back.
 -> END
 
