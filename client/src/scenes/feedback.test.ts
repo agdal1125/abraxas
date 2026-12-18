@@ -16,6 +16,13 @@ it("frames nearby characters above the dialogue without changing their scale", (
   }
 });
 
+it("stays at the delivery when the speaking spirit is across the village", () => {
+  const player = new THREE.Vector3(14, 0, 6.1), remote = new THREE.Vector3(10.8, 0, -2.1);
+  for (const choices of [undefined, { top: 110, viewportHeight: 360 }]) {
+    expect(dialogueFocus(player, remote, 2.1, choices)).toEqual(dialogueFocus(player, player, 2.1, choices));
+  }
+});
+
 function feetTopPx(width: number, height: number, halfHeight: number, choicesTop?: number): number {
   const player = new THREE.Vector3(0, 0, 0), speaker = new THREE.Vector3(.8, 0, 0);
   const target = dialogueFocus(player, speaker, halfHeight, choicesTop === undefined ? undefined : { top: choicesTop, viewportHeight: height });
