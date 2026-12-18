@@ -97,9 +97,13 @@ export class ResidentProps {
     else this.setOr(view as ResidentView<"or">);
   }
 
+  private hold(object: THREE.Object3D): void {
+    this.player.add(object); object.position.set(.18, .18, .14); object.scale.setScalar(.7); object.visible = true;
+  }
+
   private move(key: string, location: string, destination: string): void {
     const object = this.carried.get(key)!;
-    if (location === "player") { this.player.add(object); object.position.set(.24, .35, .34); object.scale.setScalar(.7); object.visible = true; }
+    if (location === "player") this.hold(object);
     else if (location === `${this.npc}-rest` || location === "delivered") {
       const target = this.objects.get(location === "delivered" ? destination : `${this.npc}-rest`);
       if (target) { target.add(object); object.position.set(0, .51, 0); object.scale.setScalar(.8); object.visible = true; target.visible = true; }
@@ -134,7 +138,7 @@ export class ResidentProps {
   private moveEcho(id: string, location: string, destination: string): void {
     const key = `echo:${id}`; const object = this.carried.get(key)!;
     object.visible = false; object.removeFromParent();
-    if (location === "player") { this.player.add(object); object.position.set(.24, .35, .34); object.scale.setScalar(.7); object.visible = true; }
+    if (location === "player") this.hold(object);
     else if (location === "echo-rest" || location === "delivered") {
       const target = this.objects.get(location === "delivered" ? destination : "echo-rest");
       if (target) { target.add(object); object.position.set(0, location === "delivered" && destination === "echo-cooking-shelf" ? .3 : location === "delivered" && destination === "echo-story" ? .45 : .51, 0); object.scale.setScalar(.8); object.visible = true; target.visible = true; }

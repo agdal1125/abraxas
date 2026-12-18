@@ -50,7 +50,7 @@ export class MokaProps {
     if (!this.group.visible || !view) return;
     for (const [id, object] of this.objects) if (!["moka-display", "moka-rest", "moka-workshop-dropoff", "moka-basket-source", "moka-tired-neighbor"].includes(id)) object.visible = view.activeTargetIds.includes(id);
     if (view.basket === "player") {
-      this.player.add(this.basket); this.basket.position.set(0, .3, .5); this.basket.scale.setScalar(.65);
+      this.player.add(this.basket); this.basket.position.set(0, .125, .22); this.basket.scale.setScalar(.65);
     } else {
       const point = this.point(view.basket === "source" ? "moka-basket-source" : view.basket === "moka-rest" ? "moka-rest" : "moka-workshop-dropoff");
       this.group.add(this.basket); this.basket.position.set(point.x, .51, point.z); this.basket.scale.setScalar(1);
