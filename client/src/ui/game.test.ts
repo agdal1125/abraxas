@@ -713,18 +713,19 @@ test.each([
 ] as const)("Sola's %s caption and scenery wait for a confirmed action", (phase, id, pick, targetId) => {
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
   snapshot.segment = "ep_lumi"; snapshot.lumi.phase = phase; snapshot.answers = [{ id, pick }];
-  const command = vi.fn(), world = vi.fn(), residentNarrative = vi.fn(), setLumiWorkVisible = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { snapshot, command, world, residentNarrative, village: { setLumiWorkVisible } });
+  const command = vi.fn(), world = vi.fn(), residentNarrative = vi.fn(), release = vi.fn(), holdLumiWork = vi.fn(() => release);
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, command, world, residentNarrative, village: { holdLumiWork } });
   game.interactResident("lumi", targetId);
   expect(command.mock.calls[0]![0]).toEqual({ kind: "act", targetId });
   expect(residentNarrative).not.toHaveBeenCalled();
-  expect(setLumiWorkVisible).not.toHaveBeenCalled();
+  expect(holdLumiWork).not.toHaveBeenCalled();
   command.mock.calls[0]![1]();
-  expect(setLumiWorkVisible).toHaveBeenCalledExactlyOnceWith(targetId, true);
+  expect(holdLumiWork).toHaveBeenCalledExactlyOnceWith(targetId);
+  expect(release).not.toHaveBeenCalled();
   expect(residentNarrative).toHaveBeenCalledExactlyOnceWith("lumi", `lumi_${phase}_${pick}`, expect.any(Function));
   expect(world).not.toHaveBeenCalled();
   residentNarrative.mock.calls[0]![2]();
-  expect(setLumiWorkVisible).toHaveBeenLastCalledWith(targetId, false);
+  expect(release).toHaveBeenCalledOnce();
   expect(world).toHaveBeenCalledOnce();
 });
 

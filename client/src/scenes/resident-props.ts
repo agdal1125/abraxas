@@ -37,6 +37,16 @@ export class ResidentProps {
       const object = this.make(key); object.visible = false; this.carried.set(key, object);
     }
     if (npc === "lumi") {
+      for (const id of ["lumi-table-alone", "lumi-table-together"]) {
+        const thread = this.make("prop-lumi-material");
+        thread.position.set(0, .238, .035); thread.scale.setScalar(1.18);
+        this.objects.get(id)?.add(thread);
+      }
+      // These cards have no collider. Float them above the flowers, facing the camera.
+      for (const id of ["lumi-card-new", "lumi-card-traditional", "lumi-welcome-postcard"]) {
+        const card = this.objects.get(id); if (!card) continue;
+        card.position.y = .46; card.rotation.set(.91, Math.PI / 4, 0, "YXZ"); card.scale.setScalar(1.6);
+      }
       const mailbox = new THREE.Mesh(new THREE.BoxGeometry(.3, .23, .2), new THREE.MeshStandardMaterial({ color: "#9E8FC7" }));
       mailbox.position.y = .625; this.objects.get("lumi-mailbox")?.add(mailbox);
     }
