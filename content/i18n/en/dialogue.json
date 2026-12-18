@@ -3,17 +3,17 @@
     "prologue_01": {
       "speaker": "player",
       "empathy": "Either way gives me a look around.",
-      "thinking": "What kind of day waits for me in this sanctum?"
+      "thinking": "Now I know where I want to go first."
     },
     "prologue_02": {
       "speaker": "player",
       "empathy": "Any path I wander onto is fine.",
-      "thinking": "What will I find down this path?"
+      "thinking": "I'd like to walk down this path."
     },
     "prologue_03": {
       "speaker": "player",
       "empathy": "I'll follow whatever catches my eye.",
-      "thinking": "How will today unfold?"
+      "thinking": "Let's start with this."
     },
     "lumi_01": {
       "speaker": "lumi",

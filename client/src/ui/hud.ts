@@ -68,6 +68,11 @@ export function discoveryButton(language: () => string, book: () => Discoveries,
   return open;
 }
 
+// A stand is optional while carrying an item, but becomes the destination after putting it down.
+export function guideTargets(available: string[]): string[] {
+  return available.length > 1 ? available.filter(id => !id.endsWith("-rest")) : available;
+}
+
 // Intersect the bearing from screen centre with the frame below the top HUD.
 export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number) {
   const cx = width / 2, cy = height / 2;

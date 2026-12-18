@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { directionPoint, objectiveKey } from "./hud";
+import { directionPoint, guideTargets, objectiveKey } from "./hud";
 import { Game } from "./game";
 import { vi } from "vitest";
 
@@ -14,6 +14,12 @@ it("keeps the arrow below notices and clear of corner buttons and the first move
     }
   }
   expect(directionPoint(0, -800, 640, 320, 105)).toBeNull();
+});
+
+it("points to the delivery destination until an item is set down", () => {
+  expect(guideTargets(["lumi-board", "lumi-rest"])).toEqual(["lumi-board"]);
+  expect(guideTargets(["lumi-rest"])).toEqual(["lumi-rest"]);
+  expect(guideTargets(["A", "B", "C", "D"])).toEqual(["A", "B", "C", "D"]);
 });
 
 it("selects the objective for each exploration stage", () => {

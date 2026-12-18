@@ -21,7 +21,7 @@ Threshold Wisp: What shall I call you?
 === postman_named ===
 Threshold Wisp: Welcome. Here, take this memory fragment.
 Threshold Wisp: The sanctum is busy preparing for the Night of Constellations.
-Threshold Wisp: Until the stars wake, spend the day however you like.
+Threshold Wisp: The paths ahead meet again at the edge of the court.
 -> END
 
 === prologue_01 ===
