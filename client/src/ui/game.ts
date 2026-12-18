@@ -17,6 +17,7 @@ import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
 import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
+import { visibleClock } from "./visible-clock";
 import { setSound, sfx, soundOn } from "./sfx";
 import { playMotif } from "./motifs";
 import { copyGameLink, saveResultCard, shareResultCard } from "./share-card";
@@ -124,7 +125,9 @@ export class Game {
   private targets: string[] = [];
   private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null, saving?: boolean) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
   constructor(private readonly app: HTMLElement, private village: Village) {
-    document.addEventListener("visibilitychange", () => this.resumeAuto());
+    const syncVisibility = () => { app.toggleAttribute("data-background", document.hidden); this.resumeAuto(); };
+    document.addEventListener("visibilitychange", syncVisibility);
+    syncVisibility();
     window.addEventListener("abraxas:viewport", () => {
       this.resumeAuto();
       // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
@@ -387,20 +390,28 @@ export class Game {
   }
   private flashNotice(text: string, ms: number): void { this.notice.textContent = text; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, ms); }
   private fragmentsReveal(): Promise<void> {
-    this.exploring = false; this.updateHud(); this.token++; this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.replaceChildren();
-    const total = this.fragmentTotal(), root = document.createElement("div");
-    root.className = "fragment-reveal"; root.setAttribute("role", "status");
-    const dots = document.createElement("div"); dots.className = "fragment-dots";
+    this.panel("", []);
+    const total = this.fragmentTotal(), root = document.createElement("button");
+    root.className = "fragment-reveal";
+    const dots = document.createElement("span"); dots.className = "fragment-dots";
     for (let index = 0; index < MAX_FRAGMENTS; index++) { const dot = document.createElement("span"); if (index < total) dot.className = "is-found"; dots.append(dot); }
-    const label = document.createElement("p"); label.textContent = this.ui.hud.fragmentsGate;
-    const count = document.createElement("strong"); count.textContent = this.fragmentText("fragments", total);
-    const hint = document.createElement("small"); hint.textContent = this.ui.hud.fragmentsContinue;
+    const label = document.createElement("span"), count = document.createElement("strong"), hint = document.createElement("small");
+    this.reloadDialogue = () => {
+      label.textContent = this.ui.hud.fragmentsGate;
+      count.textContent = this.fragmentText("fragments", total);
+      hint.textContent = this.ui.hud.fragmentsContinue;
+    };
+    this.reloadDialogue();
     root.append(label, dots, count, hint);
-    this.overlay.parentElement?.append(root);
+    this.overlay.append(root);
+    root.focus({ preventScroll: true });
     return new Promise<void>(resolve => {
-      let timer = 0;
-      const done = () => { window.clearTimeout(timer); root.remove(); resolve(); };
-      timer = window.setTimeout(done, 3200);
+      const time = visibleClock(root);
+      const done = () => {
+        if (!root.isConnected) return;
+        time.stop(); root.remove(); this.reloadDialogue = null; resolve();
+      };
+      time.after(3200, done);
       root.addEventListener("click", done);
     });
   }
@@ -1128,7 +1139,7 @@ export class Game {
     if (!confession) return;
     await this.narrative("confession", `confession_${confession.npcId}_${confession.outcome}`);
     this.panel("", []); const egg = document.createElement("div"); egg.className = "ending-egg"; egg.setAttribute("aria-hidden", "true"); egg.append(document.createElement("span"), document.createElement("span")); this.overlay.append(egg);
-    await new Promise<void>(resolve => window.setTimeout(resolve, matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 900));
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise<void>(resolve => visibleClock(egg).after(900, resolve));
     await this.narrative("ending", "ending_shell");
     await this.narrative("ending", "ending_cards");
     this.result(0);

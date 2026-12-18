@@ -128,6 +128,33 @@ test("interlude resumes at each unanswered knot with Demi seated", async () => {
   expect(events).toEqual(["interlude", "sit", "prepare", "interlude_1_intro", "interlude_1_02", "interlude_1_outro", "follow", "finish"]);
 });
 
+test("the fragment reveal belongs to the overlay and cannot advance after returning to the title", async () => {
+  const page = { hidden: true, createElement: () => ({ isConnected: true, closest: () => null, append: vi.fn(), focus: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() }) };
+  const append = vi.fn(), next = vi.fn();
+  let frame: FrameRequestCallback | undefined;
+  vi.stubGlobal("document", page);
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => { frame = run; return 1; });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), overlay: { append }, fragmentTotal: () => 7,
+  });
+  void game.fragmentsReveal().then(next);
+  const root = append.mock.calls[0]![0];
+  const [label, , count] = root.append.mock.calls[0];
+  expect(label.textContent).toBe(translations("ko").ui.hud.fragmentsGate);
+  game.state.lang = "en"; game.reloadDialogue();
+  expect(count.textContent).toBe(game.fragmentText("fragments", 7));
+  for (let i = 1; i <= 40; i++) frame!(i * 100);
+  expect(root.remove).not.toHaveBeenCalled();
+  page.hidden = false;
+  frame!(4100);
+  root.isConnected = false;
+  const last = frame!; frame = undefined; last(9000);
+  await Promise.resolve();
+  expect(frame).toBeUndefined();
+  expect(next).not.toHaveBeenCalled();
+});
+
 test("gate asks all unanswered questions in order while Demi waits", async () => {
   const events: string[] = [];
   const game = Object.assign(Object.create(Game.prototype), { state: { segment: "gate", log: [] }, fragmentsReveal: async () => {}, village: { setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x) }, narrative: async (_file: string, knot: string, choice: boolean) => { events.push(knot); if (choice) game.state.log.push({ id: knot, pick: "a" }); }, finish: () => events.push("finish") });
