@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { loadSpriteTexture, screenSide, SpriteFigure } from "./sprite-figure";
+import { screenSide } from "./sprite-figure";
+import { TurnFigure } from "./turn-figure";
 import type { DemiGesture } from "../core/world/demi-play";
 import type { Vec2 } from "../core/world/types";
 import { arrivalPace, paceToward } from "./motion";
@@ -34,15 +35,13 @@ function buildPetSpark(): THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMateria
   return spark;
 }
 
-// Demi is the small white Maltese-Shih Tzu puppy of the opening film, drawn from its painted card (characters-v2/demi).
+// The small white puppy follows the silhouette of the opening film and characters-v2/demi.
 export class Demi {
   readonly object = new THREE.Group();
-  /** Resolves once the painting is loaded (immediately where there is no browser, as in unit tests). */
-  readonly ready: Promise<void>;
   private mode: DemiMode = "hidden";
   private trail: Vec2[] = [];
   private last: Vec2;
-  private figure = new SpriteFigure("demi");
+  private figure = new TurnFigure("demi");
   private time = 0;
   private held = false;
   private gesture: DemiGesture | null = null;
@@ -59,8 +58,6 @@ export class Demi {
   constructor(position: Vec2) {
     this.object.add(this.figure.object, this.spark);
     this.last = { ...position }; this.reset(position); this.object.visible = false;
-    this.ready = typeof document === "undefined" ? Promise.resolve()
-      : loadSpriteTexture("demi").then(texture => { this.figure.texture = texture; }, error => { console.warn("Demi sprite failed to load", error); });
   }
 
   reset(position: Vec2): void {
@@ -105,7 +102,7 @@ export class Demi {
     const at = this.object.position, distance = Math.hypot(at.x - this.seen.x, at.z - this.seen.z);
     this.seen = { x: at.x, z: at.z };
     const walking = distance > 1e-4 && dt > 0 && !this.gesture;
-    if (walking) this.figure.setPace(1.2 * distance / (1.4 * dt));
+    if (walking) this.figure.advanceStride(distance);
     this.figure.play(walking ? "walk" : "idle");
     if (this.mode !== "hidden") this.figure.update(dt);
   }
