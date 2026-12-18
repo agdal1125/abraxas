@@ -235,7 +235,7 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     expect(text).toContain(expectedLines.join("\n"));
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
-    expect(image.mirrorSummary).toBeUndefined();
+    expect(image).not.toHaveProperty("mirrorSummary");
     expect(image.first).toContain(ui.result.first);
     game.snapshot.replay = true;
     game.result(0);
