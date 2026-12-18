@@ -91,9 +91,13 @@ export class Game {
   private exploring = false;
   private targets: string[] = [];
   private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
-  constructor(app: HTMLElement, private village: Village) {
-    // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
-    window.addEventListener("abraxas:viewport", () => requestAnimationFrame(() => { this.syncChoicesFocus(); fitPortrait(this.portraitFrame, this.overlay); }));
+  constructor(private readonly app: HTMLElement, private village: Village) {
+    document.addEventListener("visibilitychange", () => this.resumeAuto());
+    window.addEventListener("abraxas:viewport", () => {
+      this.resumeAuto();
+      // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
+      requestAnimationFrame(() => { this.syncChoicesFocus(); fitPortrait(this.portraitFrame, this.overlay); });
+    });
     this.controls = new Controls(app, village as Village & VillageInput);
     try { this.largeText = localStorage.getItem("abraxas-large-text") === "true"; } catch { /* Continue in memory if storage is unavailable. */ }
     try { this.autoAdvance = localStorage.getItem("abraxas-auto-advance") === "true"; } catch { /* Continue in memory if storage is unavailable. */ }
@@ -119,11 +123,19 @@ export class Game {
   private setAutoAdvance(value: boolean): void { this.autoAdvance = value; try { localStorage.setItem("abraxas-auto-advance", String(value)); } catch { /* Continue in memory if storage is unavailable. */ } }
   private autoDelay(text: string): number { return Math.min(5000, Math.max(1200, Math.round(text.length / 6 * 1000))); }
   private clearAuto(): void { clearTimeout(this.autoTimer); this.autoTimer = 0; this.autoPending = null; }
-  // Counts from zero each time it runs, so closing the settings menu restarts the wait.
+  // A pause restores the full reading time. Viewport scrolls leave an active timer alone.
   private resumeAuto(): void {
-    clearTimeout(this.autoTimer); this.autoTimer = 0; const pending = this.autoPending;
-    if (!pending || !this.autoAdvance || !this.settingsMenu.hidden) return;
-    this.autoTimer = window.setTimeout(() => { this.autoTimer = 0; if (pending.token === this.token && this.autoPending === pending && this.autoAdvance && this.settingsMenu.hidden) { this.autoPending = null; pending.fire(); } }, pending.ms);
+    const pending = this.autoPending;
+    if (!pending) return;
+    const canAdvance = () => pending.token === this.token && this.autoAdvance && this.settingsMenu.hidden && !this.app.inert && !document.hidden;
+    if (!canAdvance()) { clearTimeout(this.autoTimer); this.autoTimer = 0; return; }
+    if (this.autoTimer) return;
+    this.autoTimer = window.setTimeout(() => {
+      this.autoTimer = 0;
+      if (this.autoPending === pending && canAdvance()) {
+        this.autoPending = null; pending.fire();
+      }
+    }, pending.ms);
   }
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
   private restart(replayOf?: string): void {
@@ -190,6 +202,7 @@ export class Game {
     done.focus();
   }
   private updateHud(): void {
+    document.documentElement.lang = this.state.lang;
     this.settingsButton.hidden = this.state.segment === "title" || this.state.segment === "result";
     this.settingsButton.setAttribute("aria-label", this.ui.hud.settings);
     this.mapButton.hidden = !this.exploring; this.mapButton.textContent = this.ui.map.open;

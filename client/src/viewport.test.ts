@@ -20,7 +20,7 @@ async function start(ready: Promise<void> | undefined) {
   const doc = Object.assign(new EventTarget(), { body, documentElement: root, querySelector: () => app, createElement: () => new Element(), fullscreenEnabled: false });
   const win = Object.assign(new EventTarget(), { innerWidth: 390, innerHeight: 844, visualViewport: null, matchMedia: () => ({ matches: true }), localStorage: { getItem: () => "1", setItem: () => {} } });
   vi.stubGlobal("document", doc); vi.stubGlobal("window", win);
-  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 1; });
+  vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 0; });
   await import("./main");
   return { app, body, win };
 }
@@ -38,6 +38,26 @@ it("waits for village readiness before opening the game and sends the current vi
   expect(state.games).toBe(1);
   expect(app.inert).toBe(true);
   expect(events).toContainEqual({ portrait: true, width: 390, height: 844 });
+});
+
+it("keeps the rotation notice and input lock together on phones and tablets", async () => {
+  const { app, body, win } = await start(undefined);
+  const notice = body.children.find(child => child.className === "rotate-notice")!;
+  expect(notice.hidden).toBe(false);
+  expect(notice.textContent).toContain("가로");
+  const resize = (width: number, height: number) => {
+    win.innerWidth = width; win.innerHeight = height;
+    win.dispatchEvent(new Event("resize"));
+  };
+  resize(844, 390);
+  document.documentElement.lang = "en";
+  resize(640, 800);
+  expect(app.inert).toBe(true);
+  expect(notice.hidden).toBe(false);
+  expect(notice.textContent).toContain("landscape");
+  resize(800, 640);
+  expect(app.inert).toBe(false);
+  expect(notice.hidden).toBe(true);
 });
 
 it("does not open the game when village readiness fails", async () => {

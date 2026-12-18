@@ -313,7 +313,17 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 
 .panel, .choices, .hud-menu-card { scrollbar-width: thin; scrollbar-color: var(--slate-edge) transparent; }
-.panel form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; margin-top: 8px; }
+/* A keyboard can shrink the game box while the layout viewport stays full height. */
+.dialogue .panel:has(> form) {
+  display: block;
+  max-width: calc(var(--body-size) * 29);
+  max-height: 100%;
+  padding-block: 8px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.panel form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; margin-top: 4px; }
 .panel form label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .panel form input { flex: 1; min-width: 0; width: 100%; }
 .panel form p { grid-column: 1 / -1; grid-row: 2; color: var(--star); }
