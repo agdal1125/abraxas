@@ -25,7 +25,9 @@
 .choices button[data-action^="confess-target-"]{width:100%;max-width:100%}
 @media (max-height:360px){.overlay.result .panel{padding:10px 14px;gap:10px}.result .result-intro h2{font-size:22px}.result .result-details ul{font-size:13px}.result .result-details .disclaimer{font-size:11px}}
 .hud-menu-card ol{margin:0;padding-left:22px;font-size:var(--body-size,15px);line-height:1.5}
-.install-guide{width:min(460px,calc(100% - 32px))}
+.hud-menu-card.install-guide{width:min(460px,calc(100% - 32px));grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+.install-guide ol{overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.install-guide ol:focus-visible{outline:2px solid var(--focus-ink);outline-offset:2px}
 .intent-card{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;width:100%;height:100%;padding:24px;clip-path:none;box-shadow:none;background:var(--night);color:var(--astral-text);font-weight:400;pointer-events:auto;animation:intent-in 900ms ease-out}
 .intent-card:active{transform:none;box-shadow:none}
 .intent-card p{margin:0;font-size:var(--body-size,17px);line-height:1.9;white-space:pre-line;text-align:center}

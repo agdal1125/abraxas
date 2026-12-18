@@ -42,11 +42,6 @@ const OPENING_STOPS = {
   slate: { x: 1.45, z: 2.51 },
 };
 type OpeningStop = keyof typeof OPENING_STOPS;
-/** The language the game saved, else the browser's; used where no game state exists yet, such as a failed load. */
-function savedLang(): "ko" | "en" {
-  try { const saved = JSON.parse(localStorage.getItem("abraxas-prototype") || "null") as { lang?: string } | null; if (saved?.lang === "ko" || saved?.lang === "en") return saved.lang; } catch { /* Storage may be unavailable. */ }
-  return typeof navigator !== "undefined" && navigator.language?.startsWith("en") ? "en" : "ko";
-}
 const reducedMotion = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
@@ -136,7 +131,7 @@ export class Village {
   private propTarget: string | null = null;
   private propMarker?: THREE.Sprite;
   private tapAge = Infinity;
-  private portrait = false;
+  private paused = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
   private lastTime = 0;
   private frameCount = 0;
@@ -233,10 +228,13 @@ export class Village {
       performance.measure("village:prepare", "village:start", "village:ready");
     }).catch(error => {
       console.error("Village assets failed to load", error); this.enabled = false;
-      const message = document.createElement("div"); message.textContent = translations(savedLang()).ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
+      const message = document.createElement("div"); message.textContent = translations(document.documentElement.lang === "en" ? "en" : "ko").ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
       throw error;
     });
-    window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
+    window.addEventListener("abraxas:viewport", () => {
+      this.resize();
+      if (this.paused) { this.input = { x: 0, z: 0 }; this.auto = undefined; }
+    });
     document.addEventListener("visibilitychange", () => {
       cancelAnimationFrame(this.frame);
       if (!document.hidden) { this.lastTime = 0; this.governor.resetWindow(); this.frame = requestAnimationFrame(() => this.tick()); }
@@ -586,7 +584,7 @@ export class Village {
     this.cameraTarget.copy(this.player.position);
     return true;
   }
-  setMoveInput(x: number, y: number): void { if (x || y) this.auto = undefined; this.input = !this.ready || !this.enabled || this.portrait ? { x: 0, z: 0 } : { x: (x - y) / Math.SQRT2, z: (-x - y) / Math.SQRT2 }; }
+  setMoveInput(x: number, y: number): void { if (x || y) this.auto = undefined; this.input = !this.ready || !this.enabled || this.paused ? { x: 0, z: 0 } : { x: (x - y) / Math.SQRT2, z: (-x - y) / Math.SQRT2 }; }
   private addColliders(placement: Placement, owner?: string): void {
     const asset = manifest[placement.asset]; if (!asset) throw new Error(`Missing asset: ${placement.asset}`);
     const scale = asset.scale * (placement.scale ?? 1), rot = placement.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot);
@@ -656,7 +654,7 @@ export class Village {
     return nearest(pos, propTargets(prop => !this.activeTargets(prop.id) || this.available.has(prop.id)), NEARBY_RANGE, previous);
   }
   interactNearby(): void {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return;
+    if (!this.enabled || !this.ready || this.paused || this.talking) return;
     this.retryResidentLoading();
     const id = this.findNearby(); if (!id) return;
     this.interactTarget(id);
@@ -669,7 +667,7 @@ export class Village {
     return undefined;
   }
   walkToGround(x: number, y: number): void {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return;
+    if (!this.enabled || !this.ready || this.paused || this.talking) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height), this.camera);
@@ -686,7 +684,7 @@ export class Village {
     this.tapMarker.position.set(point.x, .05, point.z); this.tapMarker.scale.setScalar(1); this.tapAge = 0;
   }
   interactTarget(id: string): void {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return;
+    if (!this.enabled || !this.ready || this.paused || this.talking) return;
     if (id === DEMI_ID) { this.tapDemi(); return; }
     const target = this.target(id); if (!target) return;
     if ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id)) return;
@@ -714,7 +712,7 @@ export class Village {
     this.onInteract(examining ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
   }
   hitTargetAt(clientX: number, clientY: number): string | null {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return null;
+    if (!this.enabled || !this.ready || this.paused || this.talking) return null;
     this.retryResidentLoading();
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
@@ -834,9 +832,10 @@ export class Village {
     return Math.max(1, Math.hypot(size.x, size.z) / .6);
   }
   private resize(keepCamera = false): void {
-    const w = this.renderer.domElement.parentElement!.clientWidth, h = this.renderer.domElement.parentElement!.clientHeight;
+    const parent = this.renderer.domElement.parentElement!;
+    const w = parent.clientWidth, h = parent.clientHeight;
     if (!w || !h) return;
-    this.viewAspect = w / h; this.portrait = h > w; if (!keepCamera) this.choicesTop = null;
+    this.viewAspect = w / h; this.paused = h > w || parent.inert; if (!keepCamera) this.choicesTop = null;
     const mobile = navigator.maxTouchPoints > 0 || Math.min(w, h) < 600;
     const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2, QUALITY_STEPS[this.qualityStep]!.pixelRatio);
     const shadowSize = Math.min(mobile ? 1024 : 2048, Math.max(512, 2 ** Math.ceil(Math.log2(Math.max(w, h) * ratio))));
@@ -905,10 +904,10 @@ export class Village {
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
-    if (this.openingWalk && this.ready && !this.portrait) {
+    if (this.openingWalk && this.ready && !this.paused) {
       distance = this.stepOpening(elapsed);
       moving = distance > 1e-6;
-    } else if (this.enabled && this.ready && !this.portrait && this.auto) {
+    } else if (this.enabled && this.ready && !this.paused && this.auto) {
       const target = this.auto.id ? this.target(this.auto.id) : this.auto.path.at(-1);
       if (!target) this.auto = undefined;
       else {
@@ -922,7 +921,7 @@ export class Village {
         this.auto.path = result.path; this.auto.best = result.best; this.auto.stalled = result.stalled;
         if (result.status !== "walking") { const id = this.auto.id; this.auto = undefined; if (result.status === "blocked") this.onPathBlocked(); else if (id) this.interactTarget(id); }
       }
-    } else if (this.enabled && this.ready && !this.portrait && (this.input.x || this.input.z || (this.glide && this.pace > .02))) {
+    } else if (this.enabled && this.ready && !this.paused && (this.input.x || this.input.z || (this.glide && this.pace > .02))) {
       // Held input walks at full pace; after a release the walk carries on in the same direction while the pace runs out.
       const held = !!(this.input.x || this.input.z);
       if (held) this.glide = { ...this.input };
@@ -959,7 +958,7 @@ export class Village {
     const talking = this.briefing ? this.speaker : this.talking;
     for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && talking === id && this.choicesTop === null ? "talk" : "idle");
     this.attendSpeaker();
-    const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
+    const nearby = this.enabled && this.ready && !this.paused && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
     this.nearbyMarker.visible = !!nearby;
     if (nearby) { const target = this.target(nearby)!; this.nearbyMarker.position.set(target.x, .04, target.z); }

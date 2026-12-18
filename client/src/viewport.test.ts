@@ -14,11 +14,12 @@ class Element extends EventTarget {
   setAttribute() {}
 }
 
-async function start(ready: Promise<void> | undefined) {
+async function start(ready: Promise<void> | undefined, swipe = false, language = "ko") {
   vi.resetModules(); state.ready = ready; state.games = 0;
   const app = new Element(), body = new Element(), root = new Element();
   const doc = Object.assign(new EventTarget(), { body, documentElement: root, querySelector: () => app, createElement: () => new Element(), fullscreenEnabled: false });
-  const win = Object.assign(new EventTarget(), { innerWidth: 390, innerHeight: 844, visualViewport: null, matchMedia: () => ({ matches: true }), localStorage: { getItem: () => "1", setItem: () => {} } });
+  const win = Object.assign(new EventTarget(), { innerWidth: 390, innerHeight: 844, visualViewport: null, scrollY: 0, matchMedia: (query: string) => ({ matches: !swipe || !query.includes("display-mode") }), localStorage: { getItem: () => "1", setItem: () => {} } });
+  vi.stubGlobal("navigator", { language });
   vi.stubGlobal("document", doc); vi.stubGlobal("window", win);
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => { callback(0); return 0; });
   await import("./main");
@@ -59,6 +60,38 @@ it("keeps the rotation notice and input lock together on phones and tablets", as
   expect(app.inert).toBe(false);
   expect(notice.hidden).toBe(true);
 });
+
+it("keeps title controls inactive while the toolbar hint or rotation notice covers them", async () => {
+  const { app, body, win } = await start(undefined, true);
+  const hint = body.children.find(child => child.className === "swipe-hint")!;
+  expect(hint.inert).toBe(true);
+  win.innerWidth = 844; win.innerHeight = 390;
+  win.dispatchEvent(new Event("resize"));
+  expect(hint.inert).toBe(false);
+  expect(app.inert).toBe(true);
+  win.scrollY = 20; win.dispatchEvent(new Event("scroll"));
+  expect(app.inert).toBe(false);
+  win.scrollY = 0; win.dispatchEvent(new Event("scroll"));
+  expect(app.inert).toBe(true);
+  hint.children.at(-1)!.dispatchEvent(new Event("click"));
+  expect(app.inert).toBe(false);
+});
+
+it("uses the chosen language for loading, rotation and the toolbar even before game startup", async () => {
+  vi.stubGlobal("localStorage", { getItem: (key: string) => key === "abraxas-language" ? "en" : '{"lang":"ko"}' });
+  const { app, body } = await start(new Promise(() => {}), true);
+  expect(document.documentElement.lang).toBe("en");
+  expect(app.children[0]!.textContent).toContain("Loading");
+  expect(body.children.find(child => child.className === "rotate-notice")?.textContent).toContain("landscape");
+  expect(body.children.find(child => child.className === "swipe-hint")?.children[0]?.textContent).toBe("Swipe up");
+});
+
+it.each([[null, "en-US", "en"], ['{"lang":"ko"}', "en-US", "ko"], ["{", "ko-KR", "ko"]] as const)(
+  "uses the saved game language before the browser fallback (%s, %s)", async (raw, language, expected) => {
+    vi.stubGlobal("localStorage", { getItem: (key: string) => key === "abraxas-prototype" ? raw : null });
+    await start(undefined, false, language);
+    expect(document.documentElement.lang).toBe(expected);
+  });
 
 it("does not open the game when village readiness fails", async () => {
   let reject!: (error: Error) => void;

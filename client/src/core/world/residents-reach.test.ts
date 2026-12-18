@@ -116,7 +116,7 @@ describe("resident village integration", () => {
   });
   it("requires availability for an active prop and sends its id instead of examine", () => {
     const village = world(), state = snapshot(); state.lumi.phase = "table"; state.answers.push({ id: "lumi_01", pick: "a" });
-    Object.assign(village, { enabled: true, ready: true, portrait: false, tapMarker: new THREE.Group(), visible: () => true, onInteract: vi.fn() });
+    Object.assign(village, { enabled: true, ready: true, paused: false, tapMarker: new THREE.Group(), visible: () => true, onInteract: vi.fn() });
     (village as unknown as { residentProps: Record<string, unknown> }).residentProps.lumi = fakeProps();
     village.setLumiView(residentView(state, "lumi"));
     const prop = map.props.find(p => p.id === "lumi-table-alone")!;

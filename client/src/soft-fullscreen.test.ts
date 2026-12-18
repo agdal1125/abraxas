@@ -13,7 +13,7 @@ function phone() {
   const root = new Node(), body = new Node();
   const doc = { documentElement: root, body, createElement: () => new Node() };
   const win = Object.assign(new EventTarget(), { scrollY: 0, navigator: { language: "ko-KR" } });
-  offerSwipeToHideToolbar(win as unknown as Window, doc as unknown as Document);
+  offerSwipeToHideToolbar(win as unknown as Window, doc as unknown as Document, () => {});
   const hint = body.children.find(child => child.className === "swipe-hint")!;
   const scrollTo = (y: number) => { win.scrollY = y; win.dispatchEvent(new Event("scroll")); };
   return { root, hint, scrollTo, skip: hint.children.at(-1)! };

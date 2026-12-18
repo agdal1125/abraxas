@@ -263,7 +263,9 @@ try {
   async function startPage(resuming = false) {
     for (let i = 0; i < 150 && !await evaluate("!!window.__abraxas?.game"); i++) await sleep(200);
     if (!await evaluate("!!window.__abraxas?.game")) throw new Error("Game did not load");
-    if (!resuming && lang === "en") await evaluate("[...document.querySelectorAll('.overlay button')].find(b => b.textContent.trim() === 'English')?.click()");
+    if (!resuming && await evaluate("window.__abraxas.game.state.lang") !== lang) {
+      await evaluate("[...document.querySelectorAll('.title-controls button')].find(b => /^(English|한국어)$/.test(b.textContent.trim()))?.click()");
+    }
     if (await evaluate("window.__abraxas.game.state.lang") !== lang) throw new Error(`Could not select language: ${lang}`);
     const clicked = await evaluate("(() => { const b = [...document.querySelectorAll('.overlay button')].find(b => /^(시작하기|Start)$/.test(b.textContent.trim())); if (!b) return false; b.click(); return true; })()");
     if (!clicked) throw new Error("Start button not found");
