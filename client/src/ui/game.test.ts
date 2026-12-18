@@ -511,6 +511,23 @@ test("title does not request ink content", () => {
   try { game.title(); expect(fetcher).not.toHaveBeenCalled(); } finally { vi.unstubAllGlobals(); }
 });
 
+test("switching title language remembers the preference without replacing a local play", () => {
+  const setItem = vi.fn();
+  vi.stubGlobal("localStorage", { setItem });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, localSave: { lang: "ko", segment: "hub" }, village: {}, panel: vi.fn(),
+  });
+  game.title();
+  game.panel.mock.calls[0][1][0][1]();
+  expect(game.state.lang).toBe("en");
+  expect(setItem).toHaveBeenCalledExactlyOnceWith("abraxas-language", "en");
+  expect(game.localSave.lang).toBe("ko");
+  setItem.mockImplementation(() => { throw new Error("storage unavailable"); });
+  game.panel.mock.calls[1][1][0][1]();
+  expect(game.state.lang).toBe("ko");
+});
+
 test("starting another local play asks before replacing the previous save", () => {
   const panel = vi.fn(), settings = vi.fn(), save = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), {
