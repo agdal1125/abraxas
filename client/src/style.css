@@ -196,9 +196,10 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .dialogue.has-choices .panel, .dialogue.has-choices .choices { width: var(--choice-width); max-width: none; min-height: 0; }
 .dialogue.has-choices .panel { grid-row: 3; align-self: end; max-height: calc(40vh - 12px); overflow: auto; }
 .dialogue.has-choices .panel p { flex: none; max-height: none; overflow: visible; }
-.dialogue.has-choices .panel.narration p { text-wrap: balance; }
+.dialogue .panel.narration p { text-wrap: balance; }
 .dialogue.has-choices .choices { grid-row: 2; max-height: calc(60dvh - 32px); grid-auto-rows: 1fr; overflow-y: auto; }
 @media (max-height: 420px) {
+  .dialogue .panel.continue { max-height: 46dvh; padding-block: 8px 12px; line-height: 1.35; }
   /* Leave room on either side for the settings button when the choices move up. */
   .dialogue.has-choices:not([data-scene]) { --choice-width: min(calc(var(--body-size) * 29), calc(100% - 104px)); }
   .dialogue.has-choices:not([data-scene]) .panel { max-height: 40dvh; padding: 6px 12px 10px; line-height: 1.35; }
