@@ -11,12 +11,18 @@
     "prologue_02": {
       "speaker": "player",
       "empathy": "Any path I wander onto is fine.",
-      "thinking": "I'd like to walk down this path."
+      "thinking": {
+        "a": "I'll go through the starstone cloister.",
+        "b": "I'll take the trail past the pinwheels."
+      }
     },
     "prologue_03": {
       "speaker": "player",
       "empathy": "I'll follow whatever catches my eye.",
-      "thinking": "Let's start with this."
+      "thinking": {
+        "a": "I'll start with the starlit market.",
+        "b": "I'll look over the whole map first."
+      }
     },
     "lumi_01": {
       "speaker": "lumi",
