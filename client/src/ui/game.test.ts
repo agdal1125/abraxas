@@ -319,6 +319,8 @@ test("dialogue focuses the actor named by the speaker", () => {
   const focusSpeaker = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn(), focusSpeaker }, updateHud: vi.fn(), token: 0 });
   try {
+    game.panel("", []);
+    expect(game.overlay.append).not.toHaveBeenCalled();
     game.panel("포무: 안녕", []);
     game.panel("온기 정령: 안녕", []);
     game.panel("안녕", [], "dialogue", "s1j2");
