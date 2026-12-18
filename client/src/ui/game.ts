@@ -490,8 +490,13 @@ export class Game {
   /** Tells the camera where the choices box starts so the speaking pair stays above it. */
   private choicesBox: HTMLElement | null = null;
   private syncChoicesFocus(): void { const box = this.choicesBox; this.worldApi.setChoicesTop?.(box?.isConnected ? box.getBoundingClientRect().top : null); }
+  private versionNotice(): void {
+    this.reloadDialogue = () => this.versionNotice();
+    const status = translations(this.state.lang).moka.status;
+    this.panel(status.version, [[status.reload, () => location.reload()], [this.ui.hud.restart, () => this.restart()]]);
+  }
   private applySnapshot(snapshot: PlaySnapshot): boolean {
-    if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.panel(translations(this.state.lang).moka.status.version, []); return false; }
+    if (!contentVersionMatches(snapshot, __CONTENT_VERSION__)) { this.versionNotice(); return false; }
     this.snapshot = snapshot;
     this.state = { ...this.state, playId: snapshot.playId, log: snapshot.answers, completed: snapshot.completedEpisodes, segment: snapshot.segment };
     trackSegment(snapshot.segment, this.state.lang);
@@ -514,7 +519,8 @@ export class Game {
           }
           retry();
         }]]);
-      } else if (error instanceof ResponseValidationError) this.panel(status.invalidResponse, [title]);
+      } else if (error instanceof Error && error.message === "content_version_unavailable") this.versionNotice();
+      else if (error instanceof ResponseValidationError) this.panel(status.invalidResponse, [title]);
       else if (storage) this.panel(status.storage, [[status.tryAgain, retry], title]);
       else this.panel(status.retry, [[status.reconnect, retry], title]);
     };
@@ -590,6 +596,7 @@ export class Game {
     } catch (error) {
       if (token !== this.token) return;
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot && error.pendingKey) {
+        if (!contentVersionMatches(error.snapshot, __CONTENT_VERSION__)) { this.versionNotice(); return; }
         try { clearPending(error.snapshot.playId, error.pendingKey); } catch (failure) { failed(failure); return; }
         if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => {
           // Discard the interrupted dialogue before resuming the other tab's segment.
