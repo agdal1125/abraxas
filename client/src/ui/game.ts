@@ -956,14 +956,15 @@ export class Game {
     this.finish();
   }
   private async choose(item: Item, pick: string, proceed = () => {}): Promise<void> {
+    if (pick !== "a" && pick !== "b") return;
     const showReaction = (kind: "empathy" | "thinking") => {
       this.reloadDialogue = () => showReaction(kind);
       const reaction = translations(this.state.lang).dialogue.reactions[item.id]!;
       const name = reaction.speaker === "player" ? this.ui.names.player : this.ui.npc[reaction.speaker as keyof typeof this.ui.npc];
-      this.panel(`${name}: ${reaction[kind]}`, [[this.ui.next, () => { this.reloadDialogue = null; this.state.segment.startsWith("ep_") && this.snapshot ? this.world() : this.advance(); }]]);
+      const line = reaction[kind];
+      this.panel(`${name}: ${typeof line === "string" ? line : line[pick]}`, [[this.ui.next, () => { this.reloadDialogue = null; this.state.segment.startsWith("ep_") && this.snapshot ? this.world() : this.advance(); }]]);
     };
     if (this.snapshot) {
-      if (pick !== "a" && pick !== "b") return;
       void this.command({ kind: "choice", itemId: item.id, pick }, result => { proceed(); showReaction(item.npc ? result.receipt.reaction ?? "thinking" : "thinking"); }); return;
     }
     const entry = { id: item.id, pick }; const match = item.npc ? npcMatches(this.state, data, entry) : false;

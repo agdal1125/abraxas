@@ -24,6 +24,6 @@ You: Where do I look first?
 -> END
 
 === interlude_1_outro ===
-The two spirits part ways, making room for each other.
-You close the notebook and walk back to Starlight Court.
+In the lake’s reflection, the two spirits make way for each other.
+You close your notebook. Time to leave the lake.
 -> END

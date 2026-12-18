@@ -22,6 +22,6 @@ You: What should I do with this marble?
 -> END
 
 === interlude_3_outro ===
-Marble in tow, you walk back to Starlight Court.
+From the lakeshore, you look toward Starlight Court.
 Night draws near, and the constellation lights begin to wake.
 -> END

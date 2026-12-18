@@ -3,7 +3,10 @@
     "prologue_01": {
       "speaker": "player",
       "empathy": "Either way gives me a look around.",
-      "thinking": "Now I know where I want to go first."
+      "thinking": {
+        "a": "I remember the voices in the court.",
+        "b": "I remember the path by Mirror Lake."
+      }
     },
     "prologue_02": {
       "speaker": "player",

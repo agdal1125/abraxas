@@ -126,12 +126,18 @@ test("a double click sends the festival companion command once", async () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
-test("a confirmed non-NPC choice shows its thinking reaction", () => {
+test.each(["a", "b"] as const)("recalls the first path only after saving and keeps it on language change (%s)", pick => {
   const item = data.items.find(candidate => candidate.id === "prologue_01")!;
-  const panel = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command: (_command: unknown, after: (result: unknown) => void) => after({ receipt: { reaction: null } }) });
-  game.choose(item, "a");
-  expect(panel.mock.calls[0]![0]).toContain(translations("ko").dialogue.reactions.prologue_01!.thinking);
+  const panel = vi.fn(), command = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command });
+  game.choose(item, pick);
+  expect(panel).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]({ receipt: { reaction: null } });
+  expect(panel.mock.calls[0]![0]).toContain(pick === "a" ? "성좌의 마당" : "거울 호숫길");
+  game.state.lang = "en";
+  game.reloadDialogue();
+  expect(panel.mock.calls[1]![0]).toContain(pick === "a" ? "voices in the court" : "path by Mirror Lake");
+  expect(command).toHaveBeenCalledOnce();
 });
 
 test("result cards present the Three Mirrors without displaying internal codes or numbers", () => {
