@@ -3,17 +3,17 @@
     "prologue_01": {
       "speaker": "player",
       "empathy": "어느 쪽이든 둘러볼 수 있어.",
-      "thinking": "이 성소에선 어떤 하루가 기다릴까?"
+      "thinking": "이제 어디부터 가고 싶은지 알겠어."
     },
     "prologue_02": {
       "speaker": "player",
       "empathy": "발길 닿는 길도 괜찮아.",
-      "thinking": "이 길 끝에선 뭘 만나게 될까?"
+      "thinking": "이 길을 따라 걸어 보고 싶어."
     },
     "prologue_03": {
       "speaker": "player",
       "empathy": "마음 가는 대로 살펴보자.",
-      "thinking": "오늘 풍경은 어떻게 펼쳐질까?"
+      "thinking": "그럼 이것부터 한번 살펴보자."
     },
     "lumi_01": {
       "speaker": "lumi",
