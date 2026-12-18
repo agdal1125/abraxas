@@ -314,14 +314,6 @@ test("the last walk is skipped once the confession is confirmed", async () => {
   expect(events).toEqual(["confession_echo_crossed"]);
 });
 
-test("a local choice is not confirmed when storage fails", () => {
-  vi.stubGlobal("localStorage", { setItem: () => { throw new Error("storage unavailable"); } });
-  const item = data.items.find(candidate => candidate.id === "prologue_01")!;
-  const panel = vi.fn(), proceed = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: null, panel });
-  try { game.choose(item, "a", proceed); expect(game.state.log).toEqual([]); expect(proceed).not.toHaveBeenCalled(); expect(panel).toHaveBeenCalledOnce(); } finally { vi.unstubAllGlobals(); }
-});
-
 test("an invalid command response shows one error without a retry action", async () => {
   const data = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
@@ -555,39 +547,119 @@ test("dialogue parser load failure offers a retry", async () => {
 
 test("title does not request ink content", () => {
   const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, localSave: null, village: {}, panel: vi.fn() });
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, village: {}, panel: vi.fn() });
   try { game.title(); expect(fetcher).not.toHaveBeenCalled(); } finally { vi.unstubAllGlobals(); }
 });
 
-test("switching title language remembers the preference without replacing a local play", () => {
-  const setItem = vi.fn();
-  vi.stubGlobal("localStorage", { setItem });
+function localTitle(saved: string | null) {
+  vi.stubGlobal("navigator", {});
+  const storage = new Map<string, string>();
+  if (saved) storage.set("abraxas-prototype", saved);
+  const setItem = vi.fn((key: string, value: string) => { storage.set(key, value); });
+  vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null, setItem });
   onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), settings = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "ko" }, localSave: { lang: "ko", segment: "hub" }, village: {}, panel: vi.fn(),
+    state: { lang: "ko", segment: "title" }, token: 0, village: {}, panel, settings, clearViews: vi.fn(), loadDisplay: vi.fn(),
   });
   game.title();
-  game.panel.mock.calls[0][1][0][1]();
+  const click = (name: string) => panel.mock.calls.at(-1)![1].find(([label]: string[]) => label === name)[1]();
+  return { game, storage, setItem, click, panel, settings };
+}
+
+const savedPlay = { lang: "ko", segment: "prologue", playId: "kept", log: [{ id: "prologue_01", pick: "a" }], completed: [] };
+const laterPlay = JSON.stringify({ ...savedPlay, log: [...savedPlay.log, { id: "prologue_02", pick: "b" }] });
+
+test("switching title language remembers the preference without replacing a local play", () => {
+  const { game, storage, setItem, click } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.title.language);
   expect(game.state.lang).toBe("en");
   expect(setItem).toHaveBeenCalledExactlyOnceWith("abraxas-language", "en");
-  expect(game.localSave.lang).toBe("ko");
+  expect(storage.get("abraxas-prototype")).toBe(JSON.stringify(savedPlay));
   setItem.mockImplementation(() => { throw new Error("storage unavailable"); });
-  game.panel.mock.calls[1][1][0][1]();
+  click(translations("en").ui.title.language);
   expect(game.state.lang).toBe("ko");
 });
 
 test("starting another local play asks before replacing the previous save", () => {
-  const panel = vi.fn(), settings = vi.fn(), save = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "ko" }, localSave: { segment: "prologue", playId: "kept", log: [{ id: "prologue_01", pick: "a" }] },
-    village: {}, panel, settings, save, clearViews: vi.fn(),
-  });
-  game.title();
-  const start = panel.mock.calls[0]![1].find(([label]: string[]) => label === translations("ko").ui.newLocal);
-  start[1]();
+  const { settings, click, setItem } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.newLocal);
   expect(settings).toHaveBeenCalledWith("newLocal");
-  expect(save).not.toHaveBeenCalled();
-  expect(game.localSave.playId).toBe("kept");
+  expect(setItem).not.toHaveBeenCalled();
+});
+
+test("continuing reads the latest local answers without writing the title tab's copy", () => {
+  const { game, storage, setItem, click } = localTitle(JSON.stringify(savedPlay));
+  storage.set("abraxas-prototype", laterPlay);
+  click(translations("ko").ui.continueLocal);
+  expect(game.state.log).toEqual(JSON.parse(laterPlay).log);
+  expect(setItem).not.toHaveBeenCalled();
+});
+
+test.each([null, JSON.stringify(savedPlay)])("an old title or overwrite confirmation cannot replace a newer save (%s)", async original => {
+  const { game, storage, setItem, panel } = localTitle(original);
+  storage.set("abraxas-prototype", laterPlay);
+  await game.startLocal();
+  expect(setItem).not.toHaveBeenCalled();
+  expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localChanged);
+});
+
+test.each([laterPlay, JSON.stringify({ ...savedPlay, playId: "other" }), null])("a stale choice never replaces a changed or cleared local play (%s)", async next => {
+  const { game, storage, setItem, click, panel } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  if (next) storage.set("abraxas-prototype", next);
+  else storage.delete("abraxas-prototype");
+  const proceed = vi.fn();
+  await game.choose(data.items.find(item => item.id === "prologue_02"), "a", proceed);
+  expect(setItem).not.toHaveBeenCalled();
+  expect(proceed).not.toHaveBeenCalled();
+  expect(game.state.log).toEqual(savedPlay.log);
+  expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localChanged);
+});
+
+test("a local write checks the version after taking the lock", async () => {
+  const { game, storage, click, setItem } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  const request = vi.fn(async (_key: string, _options: LockOptions, commit: (lock: object) => void) => {
+    storage.set("abraxas-prototype", laterPlay);
+    commit({});
+  });
+  vi.stubGlobal("navigator", { locks: { request } });
+  await game.finish();
+  expect(request).toHaveBeenCalledOnce();
+  expect(setItem).not.toHaveBeenCalled();
+  expect(game.state.segment).toBe("prologue");
+});
+
+test("an already claimed version is protected even while storage reads are stale", async () => {
+  const { game, click, setItem, panel } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  const request = vi.fn(async (_key: string, options: LockOptions, commit: (lock: null) => void) => {
+    expect(options.ifAvailable).toBe(true);
+    commit(null);
+  });
+  vi.stubGlobal("navigator", { locks: { request } });
+  await game.finish();
+  expect(request).toHaveBeenCalledOnce();
+  expect(setItem).not.toHaveBeenCalled();
+  expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localChanged);
+});
+
+test("a failed local choice explains device storage and retries that choice once", async () => {
+  const { game, storage, setItem, click, panel } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  setItem.mockImplementationOnce(() => { throw new DOMException("full", "QuotaExceededError"); });
+  const proceed = vi.fn();
+  const saved = game.choose(data.items.find(item => item.id === "prologue_02"), "b", proceed);
+  await vi.waitFor(() => expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localSaveFailed));
+  expect(proceed).not.toHaveBeenCalled();
+  expect(game.state.log).toEqual(savedPlay.log);
+  game.toggleLanguage();
+  game.reloadDialogue();
+  click(translations("en").moka.status.tryAgain);
+  await saved;
+  expect(proceed).toHaveBeenCalledOnce();
+  expect(JSON.parse(storage.get("abraxas-prototype")!)).toMatchObject({ ...JSON.parse(laterPlay), lang: "en" });
 });
 
 test("resident dialogue parser failure offers a retry and resumes the selected knot", async () => {
