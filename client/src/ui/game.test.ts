@@ -647,6 +647,7 @@ test("a live conflict leaves the interrupted opening and resumes the server play
   });
   const after = vi.fn();
   await game.command({ kind: "choice", itemId: "prologue_01", pick: "b" }, after);
+  expect(game.panel.mock.calls[0]).toEqual([translations("ko").moka.status.saving, [], "saving"]);
   expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("ko").moka.status.otherTab);
   game.panel.mock.calls.at(-1)[1][0][1]();
   expect(game.openingActive).toBe(false);

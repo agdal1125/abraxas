@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
 import { Village } from "./village";
+import { measureQuiet } from "../ui/sfx";
 import { Sanctuary } from "./sanctuary";
 import { Demi } from "./demi";
 import { walkable } from "../core/world/move";
@@ -51,6 +52,17 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
   expect(village.openingWalk).toBeUndefined();
   await village.walkOpening("wisp", true);
   expect(resumed).toBe(false);
+});
+
+it("stays neutral while a choice is saving without a choices box", () => {
+  const village = Object.assign(Object.create(Village.prototype), { demi: { finishSit: () => {} } });
+  village.setChoicesTop(126);
+  village.setChoicesTop(null, true);
+  expect(village.choiceHeld).toBe(true);
+  expect(measureQuiet(performance.now() + 10_000)).toBe(true);
+  village.setChoicesTop(null);
+  expect(village.choiceHeld).toBe(false);
+  expect(measureQuiet(performance.now() + 10_000)).toBe(false);
 });
 
 it("keeps the player's view when the cart is missing and restores it after a successful retry", async () => {

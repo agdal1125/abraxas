@@ -111,10 +111,9 @@ export class Village {
   private briefing = false;
   private crossing?: LakeCrossing;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
-  private choicesTopValue: number | null = null;
-  private get choicesTop(): number | null { return this.choicesTopValue; }
-  /** Open choices put the sound in measurement quiet (see sfx.ts), whatever closes them. */
-  private set choicesTop(value: number | null) { this.choicesTopValue = value; setMeasureQuiet(value !== null); }
+  private choicesTop: number | null = null;
+  // A save or a resize may remove the box before the player gets a response.
+  private choiceHeld = false;
   private available = new Set<string>();
   private mokaView: MokaView | null = null;
   private mokaProps?: MokaProps;
@@ -240,7 +239,7 @@ export class Village {
     });
     if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
   }
-  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.choicesTop = null; this.talking = undefined; this.speaker = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
+  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.setChoicesTop(null); this.talking = undefined; this.speaker = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
   setDemiMode(mode: DemiMode): void {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
@@ -312,9 +311,11 @@ export class Village {
     const spot = map.zones["ending-player"];
     if (this.gathered && !wasGathered && spot) { this.player.position.set(spot.x, 0, spot.z); this.cameraTarget.copy(this.player.position); }
   }
-  setChoicesTop(top: number | null): void {
+  setChoicesTop(top: number | null, saving = false): void {
     if (top !== null) this.demi.finishSit();
     this.choicesTop = top;
+    this.choiceHeld = saving || top !== null;
+    setMeasureQuiet(this.choiceHeld);
   }
   async prepareCrossing(): Promise<void> {
     if (this.crossing) return;
@@ -333,7 +334,7 @@ export class Village {
     this.updateCamera(0, true);
   }
   focusSpeaker(id: string | null, briefing = false): void {
-    if (!id) this.choicesTop = null;
+    if (!id) this.setChoicesTop(null);
     this.speaker = id && this.target(id) ? id : null;
     this.briefing = briefing;
     // Cut to each distant guardian instead of crossing the whole village between lines.
@@ -838,7 +839,7 @@ export class Village {
    * conversation partner only, and stops while choices are on screen so no actor is singled out during a choice.
    */
   private attendSpeaker(): void {
-    const speaking = this.talking && !this.enabled && this.choicesTop === null ? this.actors.get(this.talking) : undefined;
+    const speaking = this.talking && !this.enabled && !this.choiceHeld ? this.actors.get(this.talking) : undefined;
     const side = speaking ? screenSide(speaking.object.position.x - this.player.position.x, speaking.object.position.z - this.player.position.z) : 0;
     this.playerCharacter?.figure.attend(side);
     for (const actor of this.actors.values()) actor.character?.figure.attend(actor === speaking ? -side : 0);
@@ -985,9 +986,9 @@ export class Village {
     } else this.stride = 0;
     setAmbience(true);
     // Demi is smaller than the player, so its flank step checks a narrower clearance.
-    if (this.choicesTop === null) this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b));
-    if (this.choicesTop === null) this.updateDemiPlay(dt, moving);
-    if (this.choicesTop === null && this.demiPath && Math.hypot(this.player.position.x - this.demi.object.position.x, this.player.position.z - this.demi.object.position.z) < 1.5) {
+    if (!this.choiceHeld) this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b));
+    if (!this.choiceHeld) this.updateDemiPlay(dt, moving);
+    if (!this.choiceHeld && this.demiPath && Math.hypot(this.player.position.x - this.demi.object.position.x, this.player.position.z - this.demi.object.position.z) < 1.5) {
       const result = followPath({ position: this.demi.object.position, ...this.demiPath, status: "walking" }, this.demiPath.target, this.colliders, map.bounds, dt);
       const dx = result.position.x - this.demi.object.position.x, dz = result.position.z - this.demi.object.position.z;
       this.demi.object.position.set(result.position.x, 0, result.position.z);
@@ -997,7 +998,7 @@ export class Village {
     }
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
     const talking = this.briefing ? this.speaker : this.talking;
-    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && talking === id && this.choicesTop === null ? "talk" : "idle");
+    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && talking === id && !this.choiceHeld ? "talk" : "idle");
     this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.paused && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
@@ -1025,7 +1026,7 @@ export class Village {
     near.forEach(({ character }, rank) => {
       if (rank >= FULL_RATE && (rank + this.frameCount) % 2) return;
       const elapsed = character.pending!; character.pending = 0;
-      character.figure.update(elapsed, this.choicesTop !== null);
+      character.figure.update(elapsed, this.choiceHeld);
     });
     if (!storyPaused) this.crossing?.update(dt, !!reducedMotion?.matches);
     this.blobs.update();
