@@ -110,7 +110,12 @@ export class Game {
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
     let saved: Save | null = null; try { saved = JSON.parse(localStorage.getItem(storageKey) || "null") as Save | null; } catch { /* Storage may be unavailable. */ }
     this.localSave = saved?.playId && Array.isArray(saved.log) && Array.isArray(saved.completed) ? saved : null;
-    this.state = { lang: this.localSave?.lang ?? "ko", playId: this.newId(), log: [], completed: [], segment: "title" };
+    let lang: Lang = this.localSave?.lang === "en" ? "en" : "ko";
+    try {
+      const preferred = localStorage.getItem("abraxas-language");
+      if (preferred === "ko" || preferred === "en") lang = preferred;
+    } catch { /* Use the previous local play's language. */ }
+    this.state = { lang, playId: this.newId(), log: [], completed: [], segment: "title" };
     village.onInteract = id => this.interact(id);
     village.onPathBlocked = () => { this.notice.textContent = this.ui.pathBlocked; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, 2400); };
     this.title();
@@ -119,6 +124,10 @@ export class Game {
   private newId(): string { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; }
   private save(): void { if (this.local) try { localStorage.setItem(storageKey, JSON.stringify(this.state)); this.localSave = this.state; } catch { /* Continue in memory if storage is unavailable. */ } }
   private get ui() { return translations(this.state.lang).ui; }
+  private toggleLanguage(): void {
+    this.state.lang = this.state.lang === "ko" ? "en" : "ko";
+    try { localStorage.setItem("abraxas-language", this.state.lang); } catch { /* Continue in memory if storage is unavailable. */ }
+  }
   private setTextSize(value: boolean): void { this.largeText = value; document.documentElement.style.setProperty("--body-size", value ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(value)); } catch { /* Continue in memory if storage is unavailable. */ } }
   private setAutoAdvance(value: boolean): void { this.autoAdvance = value; try { localStorage.setItem("abraxas-auto-advance", String(value)); } catch { /* Continue in memory if storage is unavailable. */ } }
   private autoDelay(text: string): number { return Math.min(5000, Math.max(1200, Math.round(text.length / 6 * 1000))); }
@@ -173,7 +182,7 @@ export class Game {
       add(this.ui.hud.back, () => this.settings());
     }
     else {
-      add(`${this.ui.hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.state.lang = this.state.lang === "ko" ? "en" : "ko"; this.save(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
+      add(`${this.ui.hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.save(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
       add(`${this.ui.hud.largeText}: ${this.largeText ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setTextSize(!this.largeText); this.settings(); });
       add(`${this.ui.hud.autoAdvance}: ${this.autoAdvance ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setAutoAdvance(!this.autoAdvance); this.settings(); });
       add(`${this.ui.hud.sound}: ${soundOn() ? this.ui.hud.on : this.ui.hud.off}`, () => { setSound(!soundOn()); this.settings(); });
@@ -427,7 +436,7 @@ export class Game {
   }
   private title(replayOf?: string): void {
     this.worldApi.focusSpeaker?.(null); this.state.segment = "title";
-    const buttons: PanelAction[] = [[this.ui.title.language, () => { this.state.lang = this.state.lang === "ko" ? "en" : "ko"; this.title(replayOf); }], [this.ui.title.start, () => void this.startServer(replayOf)]];
+    const buttons: PanelAction[] = [[this.ui.title.language, () => { this.toggleLanguage(); this.title(replayOf); }], [this.ui.title.start, () => void this.startServer(replayOf)]];
     if (this.localSave && this.localSave.segment !== "title") {
       buttons.push([this.ui.newLocal, () => this.settings("newLocal"), undefined, "stay"]);
       buttons.push([this.ui.continueLocal, () => {
@@ -509,9 +518,19 @@ export class Game {
     this.panel(this.ui.nameInput.prompt, []);
     const panel = this.overlay.querySelector(".panel")!;
     const form = document.createElement("form"), label = document.createElement("label"), input = document.createElement("input"), error = document.createElement("p"), confirm = document.createElement("button"), skip = document.createElement("button");
-    label.textContent = this.ui.nameInput.label; input.name = "name"; input.autocomplete = "off"; label.append(input); error.setAttribute("role", "alert"); confirm.type = "submit"; confirm.textContent = this.ui.nameInput.confirm; confirm.dataset.action = "name-confirm"; skip.type = "button"; skip.textContent = this.ui.nameInput.skip; skip.dataset.action = "name-skip"; form.append(label, error, confirm, skip); panel.append(form); input.focus();
+    const prompt = panel.querySelector("p")!, caption = document.createTextNode("");
+    input.name = "name"; input.autocomplete = "off"; label.append(caption, input); error.setAttribute("role", "alert");
+    confirm.type = "submit"; confirm.dataset.action = "name-confirm"; skip.type = "button"; skip.dataset.action = "name-skip";
+    this.reloadDialogue = () => {
+      const copy = this.ui.nameInput;
+      prompt.textContent = copy.prompt; caption.data = copy.label;
+      confirm.textContent = copy.confirm; skip.textContent = copy.skip;
+      if (error.textContent) error.textContent = copy.error;
+    };
+    this.reloadDialogue();
+    form.append(label, error, confirm, skip); panel.append(form); input.focus();
     return new Promise(resolve => {
-      const finish = (value: string) => { const name = validName(value); if (name === null) { error.textContent = this.ui.nameInput.error; return; } this.playerName = name; this.saveDisplay({ name }); resolve(); };
+      const finish = (value: string) => { const name = validName(value); if (name === null) { error.textContent = this.ui.nameInput.error; return; } this.reloadDialogue = null; this.playerName = name; this.saveDisplay({ name }); resolve(); };
       form.addEventListener("submit", event => { event.preventDefault(); finish(input.value); }); skip.addEventListener("click", () => finish(""));
     });
   }

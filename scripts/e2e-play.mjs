@@ -253,10 +253,10 @@ try {
   await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
   if (pointerInput(scenario) === "touch") await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
   await send("Page.navigate", { url: "http://127.0.0.1:5173/" });
-  async function startPage() {
+  async function startPage(resuming = false) {
     for (let i = 0; i < 150 && !await evaluate("!!window.__abraxas?.game"); i++) await sleep(200);
     if (!await evaluate("!!window.__abraxas?.game")) throw new Error("Game did not load");
-    if (lang === "en") await evaluate("[...document.querySelectorAll('.overlay button')].find(b => b.textContent.trim() === 'English')?.click()");
+    if (!resuming && lang === "en") await evaluate("[...document.querySelectorAll('.overlay button')].find(b => b.textContent.trim() === 'English')?.click()");
     if (await evaluate("window.__abraxas.game.state.lang") !== lang) throw new Error(`Could not select language: ${lang}`);
     const clicked = await evaluate("(() => { const b = [...document.querySelectorAll('.overlay button')].find(b => /^(시작하기|Start)$/.test(b.textContent.trim())); if (!b) return false; b.click(); return true; })()");
     if (!clicked) throw new Error("Start button not found");
@@ -306,7 +306,7 @@ try {
     });
     await send("Page.reload");
     await loaded;
-    await startPage();
+    await startPage(true);
     if (createdPlays !== createsBefore) throw new Error(`New play created during resume: ${npc}/${checkpoint}`);
     for (let i = 0; i < 150 && !await evaluate("window.__abraxas.game.exploring"); i++) await sleep(200);
     if (!await evaluate("window.__abraxas.game.exploring && !document.querySelector('.overlay .panel')")) throw new Error(`Resume did not return to exploration: ${npc}/${checkpoint}`);
