@@ -90,9 +90,9 @@ test("resuming the opening restores the first unanswered stop and walks onward b
 
 test("interlude resumes at each unanswered knot with Demi seated", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "interlude_1", log: [{ id: "interlude_1_01", pick: "a" }] }, village: { setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x) }, narrative: async (_file: string, knot: string, choice: boolean) => { events.push(knot); if (choice) game.state.log.push({ id: knot, pick: "a" }); }, finish: () => events.push("finish") });
+  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "interlude_1", log: [{ id: "interlude_1_01", pick: "a" }] }, village: { prepareCrossing: () => events.push("prepare"), setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x) }, narrative: async (_file: string, knot: string, choice: boolean) => { events.push(knot); if (choice) game.state.log.push({ id: knot, pick: "a" }); }, finish: () => events.push("finish") });
   await game.lateScene();
-  expect(events).toEqual(["interlude", "sit", "interlude_1_intro", "interlude_1_02", "interlude_1_outro", "follow", "finish"]);
+  expect(events).toEqual(["interlude", "sit", "prepare", "interlude_1_intro", "interlude_1_02", "interlude_1_outro", "follow", "finish"]);
 });
 
 test("gate asks all unanswered questions in order while Demi waits", async () => {
@@ -428,7 +428,7 @@ test("restart moves keyboard focus to the new title after unlocking the overlay"
   const overlay = { inert: true, querySelector: vi.fn() };
   const start = { focus: vi.fn(() => expect(overlay.inert).toBe(false)) };
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "en", segment: "result" }, overlay, settingsMenu: { hidden: false },
+    state: { lang: "en", segment: "result" }, overlay, settingsMenu: { hidden: false }, village: { cancelStory: vi.fn() },
     openingActive: true, hubActive: true, openingDone: vi.fn(), reloadDialogue: vi.fn(), story: {},
     clearViews: vi.fn(), title: () => overlay.querySelector.mockReturnValue(start),
   });
@@ -436,6 +436,7 @@ test("restart moves keyboard focus to the new title after unlocking the overlay"
   expect(game.state).toMatchObject({ lang: "en", segment: "title" });
   expect(game).toMatchObject({ openingActive: false, hubActive: false, openingDone: null, reloadDialogue: null, story: null });
   expect(game.settingsMenu.hidden).toBe(true);
+  expect(game.village.cancelStory).toHaveBeenCalledOnce();
   expect(overlay.querySelector).toHaveBeenCalledWith(".title-controls .is-primary");
   expect(start.focus).toHaveBeenCalledOnce();
 });
@@ -609,7 +610,7 @@ test("a live conflict leaves the interrupted opening and resumes the server play
   const game = Object.assign(Object.create(Game.prototype), {
     state: { lang: "ko", segment: "prologue" }, snapshot: { playId: "live", revision: 0 }, openingActive: true,
     panel: vi.fn(), applySnapshot: vi.fn(() => true), title: vi.fn(), clearViews: vi.fn(), startServer: vi.fn(),
-    overlay: { querySelector: () => null }, settingsMenu: {},
+    overlay: { querySelector: () => null }, settingsMenu: {}, village: { cancelStory: vi.fn() },
   });
   const after = vi.fn();
   await game.command({ kind: "choice", itemId: "prologue_01", pick: "b" }, after);
