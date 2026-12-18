@@ -12,7 +12,7 @@ import { join, resolve } from "node:path";
 
 const [origin = "http://127.0.0.1:5173", outArg = ".e2e/result-cards", lang = "ko", pattern = "strong"] = process.argv.slice(2);
 const out = resolve(outArg);
-const viewports = [[740, 360], [844, 390]];
+const viewports = [[568, 320], [740, 360], [844, 390]];
 // Moments of the entrance, in ms after the card opens: landing, emblem drawing, stars, settled.
 const frames = [60, 260, 520, 1400];
 
@@ -48,13 +48,18 @@ const setup = `(async () => {
     result: { type: result.type, modifier: result.modifier, resonantNpcId: partner.resonantNpcId, resonantType: partner.resonantType, npcTypes: { lumi: "OHVG", moka: "OHKC", echo: "ILVC", or: "ILKG" } } };
   return { type: result.type, resonantType: partner.resonantType, resonantNpcId: partner.resonantNpcId };
 })()`;
-// Measures what a player would need to scroll: the card's overflow and whether every action is on screen.
+// Long readings may scroll. The disclaimer and touch targets must always be visible.
 const measure = `(() => {
-  const card = document.querySelector(".mirror-card"), text = document.querySelector(".mirror-text"), actions = [...document.querySelectorAll(".mirror-actions button")];
-  const r = card.getBoundingClientRect();
-  return { card: [Math.round(r.top), Math.round(r.bottom)], textOverflow: Math.max(0, text.scrollHeight - text.clientHeight), actionsVisible: actions.every(b => { const a = b.getBoundingClientRect(); return a.top >= 0 && a.bottom <= innerHeight && a.height >= 47.9; }), viewport: [innerWidth, innerHeight, devicePixelRatio] };
+  const card = document.querySelector(".mirror-card"), text = card.querySelector(".mirror-text"), actions = [...document.querySelectorAll(".mirror-actions button")];
+  const r = card.getBoundingClientRect(), footer = card.querySelector(".mirror-disclaimer").getBoundingClientRect();
+  const inside = b => b.top >= 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
+  const disclaimerVisible = inside(footer) && footer.height > 0 && footer.bottom <= r.bottom && footer.top >= text.getBoundingClientRect().bottom;
+  const actionsVisible = actions.length > 0 && actions.every(button => {
+    const b = button.getBoundingClientRect();
+    return inside(b) && b.width >= 48 && b.height >= 48 && button.scrollWidth <= button.clientWidth + 1 && button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+  });
+  return { card: [Math.round(r.top), Math.round(r.bottom)], textOverflow: Math.max(0, text.scrollHeight - text.clientHeight), disclaimerVisible, actionsVisible, viewport: [innerWidth, innerHeight, devicePixelRatio] };
 })()`;
-
 try {
   let pages;
   for (let i = 0; i < 100 && !pages; i++) { try { const res = await fetch(`http://127.0.0.1:${port}/json`); if (res.ok) pages = await res.json(); } catch { await sleep(150); } }
@@ -86,7 +91,7 @@ try {
       }
       await sleep(frames.at(-1));
       await shot(`${lang}-${width}x${height}-card${card}`);
-      report.cards.push({ width, height, card, ...await evaluate(measure) });
+      report.cards.push({ width, height, index: card, ...await evaluate(measure) });
     }
     // The same first card with reduced motion: everything is in its final place at once.
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
@@ -97,6 +102,7 @@ try {
   writeFileSync(join(out, `${lang}-${pattern}-report.json`), JSON.stringify(report, null, 2));
   console.log(JSON.stringify(report));
   socket.close();
+  if (report.cards.some(card => !card.disclaimerVisible || !card.actionsVisible)) throw new Error("A mirror disclaimer or action is obscured");
 } finally {
   child.kill();
   await sleep(300);
