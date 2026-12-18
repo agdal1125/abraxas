@@ -26,11 +26,14 @@ export function isEndingNPC(value: unknown): boolean {
 
 export function isConfession(value: unknown): value is NonNullable<PlaySnapshot["confession"]> {
   if (!value || typeof value !== "object" || Array.isArray(value) || Object.keys(value).length !== 5) return false;
-  const { npcId, idealAura, idealBond, reason, outcome } = value as Record<string, unknown>;
+  const fields = value as Record<string, unknown>;
+  return isConfessionChoice(fields) && (fields.outcome === "aligned" || fields.outcome === "crossed");
+}
+
+export function isConfessionChoice({ npcId, idealAura, idealBond, reason }: Record<string, unknown>): boolean {
   return isEndingNPC(npcId) && (idealAura === "shelter" || idealAura === "spark") &&
     (idealBond === "mirror" || idealBond === "horizon") &&
-    (reason === "similar" || reason === "drawn" || reason === "both" || reason === "unsure") &&
-    (outcome === "aligned" || outcome === "crossed");
+    (reason === "similar" || reason === "drawn" || reason === "both" || reason === "unsure");
 }
 
 export function contentVersionMatches(snapshot: PlaySnapshot, buildVersion: string): boolean {
