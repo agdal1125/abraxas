@@ -207,32 +207,46 @@ export const gameUrl = (): string => location.href.split(/[?#]/)[0]!;
 /** The words that go out with a share: the player's line, then the game link. */
 export const shareMessage = (text: string, url = gameUrl()): string => `${text}\n${url}`;
 
-async function cardFile(card: ShareCard): Promise<File | null> {
+async function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([work, new Promise<null>(resolve => { timer = setTimeout(resolve, ms, null); })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function cardFile(card: ShareCard, encodeMs: number): Promise<File | null> {
   const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d"); if (!ctx) return null;
   const { emblem: _emblem, ...words } = card;
-  await Promise.all([500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, Object.values(words).flat().join("") + "Abraxas"))).catch(() => {});
+  const sample = Object.values(words).flat().join("") + "Abraxas";
+  const fonts = [500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, sample));
+  await within(Promise.all(fonts), 250).catch(() => {});
   drawShareCard(ctx, card);
-  const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/png"));
+  const blob = await within(new Promise<Blob | null>(done => canvas.toBlob(done, "image/png")), encodeMs);
   return blob && new File([blob], "abraxas.png", { type: "image/png" });
 }
 
 /** Opens the native share sheet with the card image where the device allows files, and with the words and link alone elsewhere. */
-export async function shareResultCard(card: ShareCard, text: string): Promise<void> {
+export async function shareResultCard(card: ShareCard, text: string, current = () => true): Promise<void> {
   const payload: ShareData = { text: shareMessage(text) };
-  if (navigator.canShare) {
-    // Keep the link usable even when this browser cannot render or attach a PNG.
-    const file = await cardFile(card).catch(() => null);
-    if (file && navigator.canShare({ files: [file], text: payload.text })) payload.files = [file];
-  }
+  // A slow encoder must not consume the whole transient user activation window.
+  try {
+    if (navigator.canShare) {
+      const file = await cardFile(card, 550);
+      if (file && current() && navigator.canShare({ files: [file], text: payload.text })) payload.files = [file];
+    }
+  } catch { /* Some browsers throw when probing file support. The words and link still work. */ }
+  if (!current()) return;
   try { await navigator.share(payload); } catch (error) {
     if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
   }
 }
 
 /** Saves the card image as a file. */
-export async function saveResultCard(card: ShareCard): Promise<void> {
-  const file = await cardFile(card); if (!file) throw new Error("Could not create the result image");
+export async function saveResultCard(card: ShareCard, current = () => true): Promise<void> {
+  const file = await cardFile(card, 4500);
+  if (!current()) return;
+  if (!file) throw new Error("Could not create the result image");
   const link = document.createElement("a"), url = URL.createObjectURL(file);
   link.href = url; link.download = file.name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -242,8 +256,8 @@ export async function saveResultCard(card: ShareCard): Promise<void> {
  * Copies the game link. Where the clipboard is missing or refused (in-app browsers), the link is shown in a prompt
  * titled `manualLabel` so the player can copy it by hand. Returns whether the clipboard took it.
  */
-export async function copyGameLink(manualLabel: string, url = gameUrl()): Promise<boolean> {
+export async function copyGameLink(manualLabel: string, url = gameUrl(), current = () => true): Promise<boolean> {
   try { await navigator.clipboard.writeText(url); return true; } catch { /* Fall through to the manual prompt. */ }
-  window.prompt(manualLabel, url);
+  if (current()) window.prompt(manualLabel, url);
   return false;
 }

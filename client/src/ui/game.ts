@@ -1152,21 +1152,38 @@ export class Game {
       // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
       const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: first ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
-      // Sharing keeps the current card, scroll position and keyboard focus intact.
-      const notify = (message: string) => {
-        const token = this.token;
-        return () => { if (token === this.token) this.flashNotice(message, 3200); };
+      // Keep focus on the selected action, but ignore repeat taps until the browser finishes.
+      let busy = false;
+      const run = async (action: "share" | "copy" | "save") => {
+        if (busy) return;
+        const token = this.token, attempt = new AbortController();
+        const current = () => !attempt.signal.aborted && token === this.token && !this.overlay.inert &&
+          !this.app.inert && !document.hidden && !this.overlay.querySelector("dialog[open]");
+        // Closing a dialog or returning to the tab must not revive a pending share.
+        const check = () => { if (!current()) attempt.abort(); };
+        document.addEventListener("visibilitychange", check, { signal: attempt.signal });
+        document.addEventListener("focusin", check, { signal: attempt.signal });
+        if (this.notice.textContent === sharing.saveFailed || this.notice.textContent === sharing.shareFailed) {
+          clearTimeout(this.noticeTimer); this.notice.textContent = "";
+        }
+        const controls = this.overlay.querySelectorAll<HTMLButtonElement>('[data-action="result-share"],[data-action="result-copy"],[data-action="result-save"]');
+        busy = true;
+        controls.forEach(button => button.setAttribute("aria-disabled", "true"));
+        try {
+          if (action === "share") await shareResultCard(image, text, current);
+          else if (action === "save") await saveResultCard(image, current);
+          else if (await copyGameLink(sharing.manual, undefined, current) && current()) this.flashNotice(sharing.copied, 3200);
+        } catch {
+          if (current()) this.flashNotice(action === "save" ? sharing.saveFailed : sharing.shareFailed, 3200);
+        } finally {
+          attempt.abort();
+          busy = false;
+          controls.forEach(button => button.removeAttribute("aria-disabled"));
+        }
       };
-      if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => {
-        void shareResultCard(image, text).catch(notify(sharing.shareFailed));
-      }, "result-share", "stay"]);
-      buttons.push([sharing.copyLink, () => {
-        const copied = notify(sharing.copied);
-        void copyGameLink(sharing.manual).then(ok => { if (ok) copied(); });
-      }, "result-copy", "stay"]);
-      buttons.push([sharing.save, () => {
-        void saveResultCard(image).catch(notify(sharing.saveFailed));
-      }, "result-save", "stay"]);
+      if (typeof navigator.share === "function") buttons.push([this.ui.hud.share, () => void run("share"), "result-share", "stay"]);
+      buttons.push([sharing.copyLink, () => void run("copy"), "result-copy", "stay"]);
+      buttons.push([sharing.save, () => void run("save"), "result-save", "stay"]);
     }
     buttons.push([this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"]);
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
