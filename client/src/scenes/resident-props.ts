@@ -22,7 +22,7 @@ export class ResidentProps {
   private group = new THREE.Group();
   private pieces = new Map<string, THREE.Object3D>();
   private carried = new Map<string, THREE.Object3D>();
-  private link?: THREE.Line;
+  private link?: THREE.Mesh;
   readonly objects = new Map<string, THREE.Object3D>();
 
   private constructor(private npc: Npc, scene: THREE.Scene, private player: THREE.Group, placements: Placement[], private models: Map<string, GLTF>) {
@@ -74,8 +74,12 @@ export class ResidentProps {
     if (npc === "or") {
       const diagram = this.objects.get("or-lantern-link");
       if (!diagram) throw new Error("Missing lantern diagram");
-      const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.18, .1, 0), new THREE.Vector3(0, .1, -.1), new THREE.Vector3(.18, .1, 0)]);
-      this.link = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: "#FFE082" })); this.link.name = "lantern-link"; this.link.visible = false; diagram.add(this.link);
+      // The missing edge runs from the teal trace to the lamp. Single-pixel lines disappear on the pale slate.
+      diagram.scale.setScalar(1.7); diagram.position.y = .02;
+      this.link = new THREE.Mesh(new THREE.BoxGeometry(.25, .017, .052), new THREE.MeshBasicMaterial({ color: "#473456" }));
+      this.link.position.set(-.005, .084, .086); this.link.name = "lantern-link"; this.link.visible = false;
+      const gold = new THREE.Mesh(new THREE.BoxGeometry(.236, .018, .029), new THREE.MeshBasicMaterial({ color: "#FFCA45" }));
+      gold.position.y = .007; this.link.add(gold); diagram.add(this.link);
     }
     this.group.visible = false;
   }

@@ -812,6 +812,29 @@ test.each(["lumi", "moka"] as const)("the %s confirmation follows an open dialog
   expect(command).toHaveBeenCalledOnce();
 });
 
+test("the lantern hint names the manual action, and only a confirmed link advances the diagram", () => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = "ep_or"; snapshot.or.phase = "lantern_link";
+  const panel = vi.fn(), world = vi.fn(), command = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    snapshot, state: { lang: "ko" }, panel, command, world,
+    residentNarrative: (_npc: string, _knot: string, after: () => void) => after(),
+  });
+  const targetId = "or-lantern-link";
+  game.interactResident("or", targetId);
+  panel.mock.calls[0]![1][1][1]();
+  expect(panel.mock.calls[1]![0]).toContain(panel.mock.calls[1]![1][0][0]);
+  game.state.lang = "en"; game.reloadDialogue();
+  const [hint, actions] = panel.mock.calls[2]!;
+  expect(hint).toContain(actions[0][0]);
+  expect(command).not.toHaveBeenCalled();
+  actions[0][1]();
+  expect(command).toHaveBeenCalledExactlyOnceWith({ kind: "act", targetId }, expect.any(Function));
+  expect(world).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]();
+  expect(world).toHaveBeenCalledOnce();
+});
+
 test("resident interaction uses the confirmed branch and rejects inactive targets", () => {
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
   snapshot.segment = "ep_lumi";

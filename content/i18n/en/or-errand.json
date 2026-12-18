@@ -13,7 +13,7 @@
     "assistant": "Meet the Anvil Sprite",
     "choose_04": "Choose how to study the lantern diagram",
     "review": "Study the lantern diagram",
-    "lantern_link": "Connect the lantern diagram joint",
+    "lantern_link": "Draw a line on the lantern diagram",
     "choose_05": "Choose how to improve the lantern hanger",
     "hook": "Improve the lantern hanger",
     "choose_06": "Choose how to finish",
@@ -62,7 +62,7 @@
     "selected": "Selected",
     "placed": "Placed",
     "empty": "Empty place",
-    "linkHint": "Connect the marked joint.",
+    "linkHint": "Select “Connect” once to reveal a gold line on the diagram.",
     "linkAuto": "Connect automatically"
   },
   "game": {

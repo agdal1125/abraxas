@@ -1018,7 +1018,7 @@ export class Game {
       const show = (hint = false) => {
         const copy = translations(this.state.lang).residents[npc];
         this.reloadDialogue = () => show(hint);
-        const actions: PanelAction[] = [[copy.items[id] ?? "", send]];
+        const actions: PanelAction[] = [[this.ui.linkLantern, send]];
         if (!hint) actions.push([copy.puzzle.hint, () => show(true)]);
         actions.push([copy.puzzle.linkAuto, send], [copy.puzzle.close, () => this.world()]);
         this.panel(hint ? copy.puzzle.linkHint : copy.objective.lantern_link ?? "", actions);

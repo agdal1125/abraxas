@@ -59,10 +59,15 @@ it("restores Or's empty and filled bucket and delivered bell", async () => {
   props.setView({ ...v, phase: "sand_delivery", activeTargetIds: ["or-rest"], carriedObjectId: null, objects: { bucket: "or-rest", bell: "source" } });
   expect(player.children.some(o => o.name === "prop-or-bucket-empty")).toBe(false);
   expect(props.objects.get("or-rest")?.children.some(o => o.name === "prop-or-bucket-sand" && o.visible)).toBe(true);
+  const link = props.objects.get("or-lantern-link")!.getObjectByName("lantern-link")!;
+  props.setView({ ...v, phase: "lantern_link", activeTargetIds: ["or-lantern-link"], carriedObjectId: null });
+  expect(link.visible).toBe(false);
+  props.setView({ ...v, phase: "choose_05", activeTargetIds: ["D"], carriedObjectId: null });
+  expect(link.visible).toBe(true);
   props.setView({ ...v, phase: "completed", activeTargetIds: [], carriedObjectId: null, objects: { bucket: "delivered", bell: "delivered" }, placements: { "axle-circle": "gear-circle" } });
   expect(props.objects.get("or-plaza-stand")?.children.some(o => o.name === "prop-or-bell" && o.visible)).toBe(true);
   expect(props.objects.get("or-clock-board")?.getObjectByName("piece:axle-circle")?.visible).toBe(true);
-  expect(props.objects.get("or-lantern-link")?.getObjectByName("lantern-link")?.visible).toBe(true);
+  expect(link.visible).toBe(true);
   expect(loaded.some(key => key.startsWith("prop-lumi-") || key.startsWith("prop-echo-"))).toBe(false);
 });
 
