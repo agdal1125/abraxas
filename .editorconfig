@@ -8,6 +8,9 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
+[client/public/cinematics/prelude-v6-credits.txt]
+charset = utf-8-bom
+
 [*.go]
 indent_style = tab
 
