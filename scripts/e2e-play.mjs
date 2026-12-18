@@ -182,9 +182,10 @@ try {
   await ready("http://127.0.0.1:5173/", vite, "ready in");
   if (server.exitCode !== null || errors.length) throw new Error("Demo processes failed before browser startup");
   const debugPort = 9400 + Math.floor(Math.random() * 500);
-  // Opt into hardware rendering when SwiftShader cannot initialise on macOS.
+  // Hardware runs are opt-in. Keep the same software renderer in CI.
   const graphics = process.platform === "darwin" && process.env.ABRAXAS_BROWSER_METAL === "1"
-    ? ["--use-angle=metal"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
+    ? ["--use-angle=metal"] : process.platform === "win32" && process.env.ABRAXAS_BROWSER_D3D11 === "1"
+      ? ["--use-angle=d3d11"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
   const chrome = start(browser, ["--headless=new", `--remote-debugging-port=${debugPort}`, "--disable-extensions", ...graphics, ...(process.env.ABRAXAS_BROWSER_NO_SANDBOX === "1" ? ["--no-sandbox", "--disable-gpu-sandbox"] : []), `--user-data-dir=${join(temp, "browser")}`, "about:blank"], { env });
   chrome.stderr.on("data", data => { browserLog = (browserLog + String(data)).slice(-4000); });
   createInterface({ input: chrome.stderr }).on("line", line => {
