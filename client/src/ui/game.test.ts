@@ -132,17 +132,24 @@ test("a double click sends the festival companion command once", async () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
-test.each(["a", "b"] as const)("recalls the first path only after saving and keeps it on language change (%s)", pick => {
-  const item = data.items.find(candidate => candidate.id === "prologue_01")!;
+test.each([
+  ["prologue_01", "a", "성좌의 마당", "voices in the court"],
+  ["prologue_01", "b", "거울 호숫길", "path by Mirror Lake"],
+  ["prologue_02", "a", "옛 별돌 회랑", "starstone cloister"],
+  ["prologue_02", "b", "빛바람개비 길", "pinwheels"],
+  ["prologue_03", "a", "별빛 장터", "starlit market"],
+  ["prologue_03", "b", "전체 지도", "whole map"],
+])("recalls %s %s only after saving and keeps it on language change", (id, pick, ko, en) => {
+  const item = data.items.find(candidate => candidate.id === id)!;
   const panel = vi.fn(), command = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command });
   game.choose(item, pick);
   expect(panel).not.toHaveBeenCalled();
   command.mock.calls[0]![1]({ receipt: { reaction: null } });
-  expect(panel.mock.calls[0]![0]).toContain(pick === "a" ? "성좌의 마당" : "거울 호숫길");
+  expect(panel.mock.calls[0]![0]).toContain(ko);
   game.state.lang = "en";
   game.reloadDialogue();
-  expect(panel.mock.calls[1]![0]).toContain(pick === "a" ? "voices in the court" : "path by Mirror Lake");
+  expect(panel.mock.calls[1]![0]).toContain(en);
   expect(command).toHaveBeenCalledOnce();
 });
 

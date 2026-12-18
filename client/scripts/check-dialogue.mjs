@@ -93,10 +93,10 @@ for (const lang of ['ko', 'en']) {
     const dialogue = JSON.parse(await read(`content/i18n/${lang}/dialogue.json`));
     for (const item of items) {
       const reaction = dialogue.reactions?.[item.id];
-      const thoughts = item.id === 'prologue_01' ? [reaction?.thinking?.a, reaction?.thinking?.b] : [reaction?.thinking];
+      const thoughts = item.id.startsWith('prologue_') ? [reaction?.thinking?.a, reaction?.thinking?.b] : [reaction?.thinking];
       const lines = [reaction?.empathy, ...thoughts];
       if (!reaction || !['player', ...residents].includes(reaction.speaker) || !lines.every(text => typeof text === 'string' && text.trim())) { failures.push(`${lang}: ${item.id} missing reaction`); continue; }
-      if (thoughts.length === 2 && (reaction.speaker !== 'player' || length(thoughts[0]) !== length(thoughts[1]))) failures.push(`${lang}: unbalanced first memories`);
+      if (thoughts.length === 2 && (reaction.speaker !== 'player' || length(thoughts[0]) !== length(thoughts[1]))) failures.push(`${lang}: ${item.id} unbalanced opening memories`);
       for (const text of lines) if (forbidden(text) || length(text) > (lang === 'ko' ? 44 : 80)) failures.push(`${lang}: ${item.id} reaction forbidden or too long`);
     }
   } catch (error) { if (error.code !== 'ENOENT') throw error; failures.push(`${lang}: missing dialogue.json`); }

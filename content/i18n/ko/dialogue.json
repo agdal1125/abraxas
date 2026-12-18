@@ -11,12 +11,18 @@
     "prologue_02": {
       "speaker": "player",
       "empathy": "발길 닿는 길도 괜찮아.",
-      "thinking": "이 길을 따라 걸어 보고 싶어."
+      "thinking": {
+        "a": "옛 별돌 회랑을 따라가 볼래.",
+        "b": "빛바람개비 길을 따라가 볼래."
+      }
     },
     "prologue_03": {
       "speaker": "player",
       "empathy": "마음 가는 대로 살펴보자.",
-      "thinking": "그럼 이것부터 한번 살펴보자."
+      "thinking": {
+        "a": "별빛 장터부터 살펴볼래.",
+        "b": "전체 지도부터 살펴볼래."
+      }
     },
     "lumi_01": {
       "speaker": "lumi",
