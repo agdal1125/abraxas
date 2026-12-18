@@ -908,7 +908,7 @@ export class Game {
       this.story = story; this.lastLine = ""; this.advance();
     } catch { if (token === this.token) this.panel(translations(this.state.lang).moka.status.contentUnavailable, [[translations(this.state.lang).moka.status.tryAgain, () => void this.openMoka()]]); }
   }
-  private async mokaNarrative(knot: string, after: () => void, finalLabel?: string): Promise<void> {
+  private async mokaNarrative(knot: string, after: () => void, finalLabel?: () => string): Promise<void> {
     const token = ++this.token;
     try {
       const response = await fetch(`./ink/${this.state.lang}/ep_moka.json`);
@@ -924,14 +924,14 @@ export class Game {
     } catch { if (token === this.token) this.panel(translations(this.state.lang).moka.status.contentUnavailable, [[translations(this.state.lang).moka.status.tryAgain, () => void this.mokaNarrative(knot, after, finalLabel)]]); }
   }
   // Shows each line with a Next tap; finalLabel replaces Next on the last line so a closing line can carry its own action.
-  private playLines(story: Story, after: () => void, finalLabel?: string): void {
+  private playLines(story: Story, after: () => void, finalLabel?: () => string): void {
     const done = () => { this.reloadDialogue = null; after(); };
     const next = () => {
       while (story.canContinue) {
         const line = (story.Continue() ?? "").trim();
         if (!line) continue;
         const closing = finalLabel && !story.canContinue;
-        this.panel(line, [closing ? [finalLabel, done] : [this.ui.next, next]], "dialogue", undefined, undefined, story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim());
+        this.panel(line, [closing ? [finalLabel(), done] : [this.ui.next, next]], "dialogue", undefined, undefined, story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim());
         return;
       }
       done();
@@ -940,7 +940,7 @@ export class Game {
   }
   private resident(): Resident | null { const id = this.state.segment.slice(3); return this.state.segment.startsWith("ep_") && (id === "lumi" || id === "echo" || id === "or") ? id : null; }
   private residentView(npc: Resident) { return residentView(this.snapshot!, npc); }
-  private async residentNarrative(npc: Resident, knot: string, after: () => void, choice = false, finalLabel?: string): Promise<void> {
+  private async residentNarrative(npc: Resident, knot: string, after: () => void, choice = false, finalLabel?: () => string): Promise<void> {
     if (choice) this.village.setDemiMode("sit");
     const token = ++this.token;
     try {
@@ -982,7 +982,7 @@ export class Game {
       } else this.world();
     };
     const send = () => void this.command(command, finished);
-    if (command.kind === "complete") void this.residentNarrative(npc, npc === "or" ? `or_report_${pick}` : `${npc}_report`, send, false, this.ui.finishErrand);
+    if (command.kind === "complete") void this.residentNarrative(npc, npc === "or" ? `or_report_${pick}` : `${npc}_report`, send, false, () => this.ui.finishErrand);
     else if (branch) send(); else void this.residentNarrative(npc, `${npc}_${phase}`, send);
   }
   private residentsBoard(npc: Resident): void {
@@ -997,7 +997,7 @@ export class Game {
     const phase = this.snapshot.moka.phase;
     if (["choose_route", "reservation", "choose_display", "share", "order", "feedback"].includes(phase)) { void this.openMoka(); return; }
     if (phase === "arrange") { void this.mokaNarrative("moka_arrange", () => this.board()); return; }
-    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, () => { playMotif("moka", "ritualDone"); void this.mokaNarrative("moka_completed", () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); }), this.ui.finishErrand); return; }
+    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, () => { playMotif("moka", "ritualDone"); void this.mokaNarrative("moka_completed", () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); }), () => this.ui.finishErrand); return; }
     let command: Command;
     if (phase === "deliver") command = { kind: id === "moka-rest" ? (this.snapshot.moka.basket === "player" ? "set_down" : "pickup") : "deliver", targetId: id };
     else command = { kind: "act", targetId: id };
