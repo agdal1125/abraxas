@@ -9,7 +9,7 @@ const read = path => readFile(join(root, path), "utf8");
 const sequence = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}${String(i + 1).padStart(2, "0")}`);
 const residents = ["lumi", "moka", "echo", "or"];
 const required = {
-  prologue: ["demi_follow", "postman_intro", "postman_named", ...sequence("prologue_", 3), "prologue_outro"],
+  prologue: ["demi_follow", "postman_intro", "postman_name", "postman_named", ...sequence("prologue_", 3), "prologue_outro"],
   hub: ["hub_intro", "hub_return"],
   interlude_1: ["interlude_1_intro", ...sequence("interlude_1_", 2), "interlude_1_outro"],
   interlude_2: ["interlude_2_intro", ...sequence("interlude_2_", 2), "interlude_2_outro_a", "interlude_2_outro_b"],

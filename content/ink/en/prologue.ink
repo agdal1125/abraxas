@@ -14,7 +14,7 @@ Threshold Wisp: What you lost will be waiting for you there.
 -> END
 
 === postman_name ===
-Threshold Wisp: Like a fresh eggshell, nothing is written on you yet.
+Threshold Wisp: Where you wanted to go is part of your story now.
 Threshold Wisp: What shall I call you?
 -> END
 

@@ -137,17 +137,17 @@
     },
     "or_01": {
       "speaker": "or",
-      "empathy": "좋다. 해 보자.",
+      "empathy": "불을 맞춰 보자.",
       "thinking": "불이 어떻게 달라질지 보자."
     },
     "or_02": {
       "speaker": "or",
-      "empathy": "좋다. 다녀와.",
+      "empathy": "모루에 있겠다.",
       "thinking": "뭘 만나고 올지 궁금하군."
     },
     "or_03": {
       "speaker": "or",
-      "empathy": "좋다. 달아 보자.",
+      "empathy": "그 추로 해 보자.",
       "thinking": "종이 어떻게 울릴까."
     },
     "or_04": {
@@ -157,12 +157,12 @@
     },
     "or_05": {
       "speaker": "or",
-      "empathy": "좋다. 손봐 보자.",
+      "empathy": "걸이를 손봐 보자.",
       "thinking": "걸이가 어떻게 달라질까."
     },
     "or_06": {
       "speaker": "or",
-      "empathy": "좋다. 그러자.",
+      "empathy": "마무린 맡기마.",
       "thinking": "그 시간엔 어떤 소리가 날까."
     },
     "festival_01": {
