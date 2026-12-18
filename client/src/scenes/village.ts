@@ -705,6 +705,17 @@ export class Village {
     this.retryResidentLoading();
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+    // Markers float above their owners' hit boxes and can overlap scenery.
+    let marked: string | null = null, closest = MARKER_SIZE_PX;
+    for (const id of this.available) {
+      const actor = this.actors.get(id);
+      if (!actor?.object.visible || !actor.marker.visible) continue;
+      const p = actor.marker.getWorldPosition(new THREE.Vector3()).project(this.camera);
+      if (Math.abs(p.z) > 1) continue;
+      const distance = Math.hypot(clientX - rect.left - (p.x + 1) * rect.width / 2, clientY - rect.top - (1 - p.y) * rect.height / 2);
+      if (distance < closest) { marked = id; closest = distance; }
+    }
+    if (marked) return marked;
     const candidates: { id: string; distance: number; available: boolean }[] = [];
     for (const id of [...this.actors.keys(), ...this.props.keys(), DEMI_ID]) {
       const target = this.target(id); if (!target || ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id))) continue;

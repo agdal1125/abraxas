@@ -73,6 +73,27 @@ it("projects targets into canvas CSS coordinates and detects off-screen targets"
   expect(village.targetScreenPos("missing")).toBeNull();
 });
 
+it("lets a visible quest marker receive taps over a different scenery prop", () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.z = 5; camera.updateMatrixWorld();
+  const object = new THREE.Group(), marker = new THREE.Sprite();
+  marker.position.y = .8; object.add(marker);
+  const flowers = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2));
+  flowers.position.y = .8;
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, ready: true, enabled: true, actors: new Map([["A", { object, marker }]]),
+    props: new Map([["flowers", { x: 0, z: 0 }]]), propObjects: new Map([["flowers", flowers]]), collidersOf: () => [],
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400 }) } },
+  });
+  village.setAvailable(["A"]);
+  expect(village.hitTargetAt(410, 60)).toBe("A");
+  expect(village.hitTargetAt(428, 60)).toBe("A");
+  marker.visible = false;
+  expect(village.hitTargetAt(410, 60)).toBe("flowers");
+  village.setAvailable([]);
+  expect(village.hitTargetAt(410, 60)).toBe("flowers");
+});
+
 it("hides the current speaker marker during dialogue and restores available markers afterward", () => {
   const village = Object.create(Village.prototype) as any;
   const first = { object: new THREE.Group(), marker: new THREE.Sprite() };
