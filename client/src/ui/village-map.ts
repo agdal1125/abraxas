@@ -81,8 +81,11 @@ export function renderVillageMap(markers: VillageMapMarkers, label: string, zone
     name.textContent = zoneNames[zone.id];
     root.append(name);
   }
-  for (const target of markers.targets) root.append(svg("path", { d: diamondPath(toMapPoint(target)) }, "map-target"));
-  root.append(dot(toMapPoint(markers.player), .6, "map-player"));
+  const player = toMapPoint(markers.player), targets = markers.targets.map(toMapPoint);
+  const near = (target: MapPoint) => Math.hypot(player.x - target.x, player.y - target.y) < 1.5;
+  // At close range the circle frames the diamond. Both keep their exact map coordinates.
+  root.append(dot(player, targets.some(near) ? .95 : .6, "map-player"));
+  for (const target of targets) root.append(svg("path", { d: diamondPath(target, near(target) ? .55 : .7) }, "map-target"));
   return root;
 }
 
