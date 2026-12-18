@@ -152,6 +152,10 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(panel.mock.calls[2]![0]).toContain(ko.confession.aura.spark);
   expect(panel.mock.calls[2]![0]).toContain(ko.confession.bond.horizon);
   expect(panel.mock.calls[2]![0]).toContain(ko.npc.echo);
+  const comparison = ko.result.ideal.crossed.replace("{resonant}", ko.npc.lumi).replace("{chosen}", ko.npc.echo);
+  const third = panel.mock.calls[2]![0];
+  expect(third).toContain(comparison);
+  expect(third.indexOf(comparison)).toBeLessThan(third.indexOf(ko.festival.companionMemory.moka));
   expect(panel.mock.calls[2]![0]).toContain(ko.festival.companionMemory.moka);
   expect(panel.mock.calls[2]![0]).not.toContain(ko.festival.companion.moka);
   expect(panel.mock.calls[2]![0]).toContain(ko.result.reflection.both);
@@ -235,7 +239,11 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     expect(text).toContain(expectedLines.join("\n"));
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
+    expect(image.valuesLabel).toBe(ui.result.values);
     expect(image).not.toHaveProperty("mirrorSummary");
+    buttons.find((action: unknown[]) => action[2] === "result-moments")[1]();
+    const sections = panel.mock.calls.at(-1)![0].split("\n\n").slice(1);
+    expect(sections.map((section: string) => section.split("\n")[0])).toEqual(image.lines);
     expect(image.first).toContain(ui.result.first);
     game.snapshot.replay = true;
     game.result(0);

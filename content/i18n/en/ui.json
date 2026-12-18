@@ -173,25 +173,25 @@
       "ILKC": "Stillness-Keeping Crystal Lynx"
     },
     "gateAlignment": {
-      "matched": "The self you named at the gate and the path your steps took traced the same orbit.",
-      "shifted": "At the gate you named “{gate}”; your steps leaned toward “{walk}.” Where the two lights cross, you grow wider."
+      "matched": "Where your choices leaned one way, they matched how you saw yourself at the gate.",
+      "shifted": "At the gate you leaned toward “{gate}.” On your journey, “{walk}” came up more often."
     },
     "resonance": {
-      "guardianLabel": "The guardian who resonates with you",
-      "counterpartLabel": "An archetype to pair with your cosmos",
+      "guardianLabel": "Guardian who echoed your choices",
+      "counterpartLabel": "A possible counterpart",
       "same": "The same archetype as yours rose beside you. Like starlight mirrors like."
     },
     "ideal": {
       "portraitLabel": "The one you long for",
-      "chosenLabel": "The guardian you chose to walk beside",
-      "aligned": "Your heart reached for {chosen}, and your natural resonance is {resonant}. The two orbits overlap as one.",
-      "crossed": "Your natural resonance is {resonant}; your heart reaches toward {chosen}. Crossing starlight widens your cosmos."
+      "chosenLabel": "The guardian you were drawn to",
+      "aligned": "{chosen} appeared in the second mirror too.",
+      "crossed": "The second mirror showed {resonant}. You felt drawn to {chosen}."
     },
     "reflection": {
       "similar": "In what ways do we mirror each other?",
-      "drawn": "What did we learn from our differences?",
+      "drawn": "Which differences drew you in?",
       "both": "How do our similarities and differences blend?",
-      "unsure": "What remains at the end of being drawn in?"
+      "unsure": "Does a moment come to mind?"
     },
     "first": "Your first recorded cosmos",
     "previous": "Previous mirror",
@@ -212,7 +212,7 @@
     "disclaimer": "This is a psychology game for fun, not a professional assessment.",
     "restart": "Play again",
     "share": { "text": "In Abraxas my universe was “{type}”. What shape is yours?", "copyLink": "Copy link", "copied": "Link copied", "manual": "Copy this link", "shareFailed": "Couldn’t share. Try copying the link instead.", "saveFailed": "Couldn’t save the card. Try taking a screenshot.", "save": "Save image" },
-    "values": "What you held on to",
+    "values": "Values in your choices",
     "valueNames": { "자율": "Independence", "자극": "Excitement", "즐거움": "Enjoyment", "성취": "Achievement", "영향력": "Influence", "안전": "Security", "조화": "Harmony", "전통": "Tradition", "박애": "Caring", "보편": "Fairness" },
     "moments": { "open": "Your choices", "title": "The moments you chose", "boundary": "Both sides showed, so this choice at the Gate decided it.", "back": "Back" },
     "experiment": {
@@ -238,7 +238,7 @@
       }
     },
     "change": {
-      "deepened": "{name} today: “{from}” grew even deeper.",
+      "deepened": "“{from}” stood out more in {name} today.",
       "steady": "{name} today: still “{from}.”",
       "wavering": "{name} today: once “{from},” now also open to “{to}.”",
       "turned": "{name} today: began as “{from},” now closer to “{to}.”"
