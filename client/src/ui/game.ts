@@ -356,7 +356,9 @@ export class Game {
       this.showErrandGoal(copy.objective[key], copy.items, view.basket === "player" ? "basket" : null);
     } else if (this.exploring && this.snapshot && this.resident()) {
       const npc = this.resident()!, view = this.residentView(npc), copy = translations(this.state.lang).residents[npc];
-      this.showErrandGoal(copy.objective[view.objectiveKey.split(".").at(-1)!] ?? "", copy.items, view.carriedObjectId);
+      const carried = npc === "lumi" && view.carriedObjectId === "material" && view.choices[3]
+        ? `material_${view.choices[3]}` : view.carriedObjectId;
+      this.showErrandGoal(copy.objective[view.objectiveKey.split(".").at(-1)!] ?? "", copy.items, carried);
     } else if (this.exploring) this.goal.textContent = this.ui.hud.goal[objectiveKey(this.state.segment, episodeStage(this.answered(this.state.segment)))];
   }
   private showErrandGoal(goal: string, items: Record<string, string>, carried: string | null): void {
@@ -365,7 +367,7 @@ export class Game {
     const line = (text: string) => {
       const detail = document.createElement("span"); detail.className = "moka-carry"; detail.textContent = text; this.goal.append(detail);
     };
-    if (destination && !goal.includes(destination)) line(destination);
+    if (destination && !goal.toLowerCase().includes(destination.toLowerCase())) line(destination);
     if (carried && items[carried]) line(`${this.ui.carrying}: ${items[carried]}`);
   }
   private fragmentGroups(): FragmentGroups { return { prologue: data.items.filter(item => item.segment === "prologue").map(item => item.id), festival: data.items.filter(item => item.segment === "festival").map(item => item.id), tiebreakers: data.tiebreakers.map(item => item.id) }; }
@@ -956,8 +958,9 @@ export class Game {
     } catch { if (token === this.token) { const status = translations(this.state.lang).residents[npc].status; this.panel(status.contentUnavailable, [[status.tryAgain, () => void this.residentNarrative(npc, knot, after, choice, finalLabel)]]); } }
   }
   private interactResident(npc: Resident, id: string): void {
-    if (!this.snapshot || !this.residentView(npc).activeTargetIds.includes(id)) { this.world(); return; }
-    const snapshot = this.snapshot, phase = snapshot[npc].phase;
+    const snapshot = this.snapshot, view = snapshot && residentView(snapshot, npc);
+    if (!snapshot || !view?.activeTargetIds.includes(id)) { this.world(); return; }
+    const phase = snapshot[npc].phase;
     if (phase.startsWith("choose_")) { void this.residentNarrative(npc, `${npc}_${phase}`, () => this.world(), true); return; }
     if (phase === "arrange" || phase === "gears") { void this.residentNarrative(npc, `${npc}_${phase}`, () => this.residentsBoard(npc)); return; }
     if (phase === "lantern_link") {
@@ -966,12 +969,20 @@ export class Game {
     const command = residentCommand(snapshot, npc, id);
     if (!command) { this.world(); return; }
     if (id === `${npc}-rest`) { void this.command(command, () => this.world()); return; }
-    const choiceId = npc === "lumi" ? "lumi_03" : phase === "find_sand" ? "or_02" : phase === "review" ? "or_04" : "or_06";
-    const pick = snapshot.answers.find(answer => answer.id === choiceId)?.pick;
-    const branch = (npc === "lumi" && (phase === "notice_first" || phase === "notice_second")) || (npc === "or" && ["find_sand", "review", "finish"].includes(phase));
-    const finished = (_result: CommandResult) => {
-      const done = () => { if (command.kind !== "complete") { this.world(); return; } playMotif(npc, "ritualDone"); void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); };
-      if (branch && pick) void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, done); else done();
+    const pick = npc === "or" && phase === "report" ? view.choices[5] : view.branchPick;
+    const branch = npc === "lumi" ? view.branched : npc === "or" && ["find_sand", "review", "finish"].includes(phase);
+    const finished = () => {
+      if (command.kind === "complete") {
+        playMotif(npc, "ritualDone");
+        void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]]));
+      } else if (branch && pick) {
+        const showWork = npc === "lumi" && ["table", "card", "welcome"].includes(phase);
+        if (showWork) this.village.setLumiWorkVisible(id, true);
+        void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, () => {
+          if (showWork) this.village.setLumiWorkVisible(id, false);
+          this.world();
+        });
+      } else this.world();
     };
     const send = () => void this.command(command, finished);
     if (command.kind === "complete") void this.residentNarrative(npc, npc === "or" ? `or_report_${pick}` : `${npc}_report`, send, false, this.ui.finishErrand);
@@ -1043,7 +1054,10 @@ export class Game {
       const reaction = translations(this.state.lang).dialogue.reactions[item.id]!;
       const name = reaction.speaker === "player" ? this.ui.names.player : this.ui.npc[reaction.speaker as keyof typeof this.ui.npc];
       const line = reaction[kind];
-      this.panel(`${name}: ${typeof line === "string" ? line : line[pick]}`, [[this.ui.next, () => { this.reloadDialogue = null; this.state.segment.startsWith("ep_") && this.snapshot ? this.world() : this.advance(); }]]);
+      const material = item.id === "lumi_04" && this.snapshot?.lumi.objects.material === "player"
+        ? this.residentView("lumi").choices[3] : undefined;
+      const prefix = material ? this.ui.lumiMaterial[material] + " " : "";
+      this.panel(`${name}: ${prefix}${typeof line === "string" ? line : line[pick]}`, [[this.ui.next, () => { this.reloadDialogue = null; this.state.segment.startsWith("ep_") && this.snapshot ? this.world() : this.advance(); }]]);
     };
     if (this.snapshot) {
       void this.command({ kind: "choice", itemId: item.id, pick }, result => { proceed(); showReaction(item.npc ? result.receipt.reaction ?? "thinking" : "thinking"); }); return;

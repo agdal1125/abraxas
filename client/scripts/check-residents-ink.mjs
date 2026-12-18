@@ -26,7 +26,7 @@ for (const npc of ["lumi", "echo", "or"]) {
     const phases = Object.keys(quest.phases).filter((phase) => phase !== "locked");
     for (const phase of phases.filter((phase) => phase.startsWith("choose_") || (phase === "report" && npc !== "or"))) assert.ok(sourceKnots.includes(`${npc}_${phase}`), `${lang} ${npc}: missing ${phase}`);
     for (const knot of sourceKnots) assert.ok(knot === `${npc}_completed` || phases.some((phase) => knot === `${npc}_${phase}` || knot.startsWith(`${npc}_${phase}_`)), `${lang} ${npc}: knot ${knot} matches no phase`);
-    const branches = npc === "lumi" ? ["notice_first", "notice_second"] : npc === "or" ? ["find_sand", "review", "finish", "report"] : [];
+    const branches = npc === "lumi" ? ["table", "card", "notice_first", "notice_second", "welcome"] : npc === "or" ? ["find_sand", "review", "finish", "report"] : [];
     for (const phase of branches) for (const pick of ["a", "b"]) assert.ok(sourceKnots.includes(`${npc}_${phase}_${pick}`), `${lang} ${npc}: missing ${phase}_${pick}`);
     const choices = [...source.matchAll(/^\*\s*\[(.*?)\s+#\s*item:(\w+)\s+#\s*pick:([ab])\]\s*$/gm)].map(([, text, id, pick]) => ({ text, id, pick }));
     assert.deepEqual(choices.map(({ id, pick }) => `${id}:${pick}`), ids.flatMap((id) => [`${id}:a`, `${id}:b`]), `${lang} ${npc}: choices`);

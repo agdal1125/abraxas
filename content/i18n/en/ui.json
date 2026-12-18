@@ -148,7 +148,11 @@
   "newLocal": "New local experience",
   "confirmNewLocal": "Starting over will replace your local save on this device. Start a new game?",
   "carrying": "Carrying",
-  "finishErrand": "Finish the request",
+  "finishErrand": "Finish the errand",
+  "lumiMaterial": {
+    "a": "You brought ribbons from the storehouse.",
+    "b": "You gathered star pinecones and moon leaves."
+  },
   "result": {
     "title": "Who you are beyond the shell",
     "cards": {
