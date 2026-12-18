@@ -440,7 +440,8 @@ export class Game {
     else panel.classList.add("narration");
     panel.append(p);
     if (buttons.length === 1 && buttons[0]![0] === this.ui.next) { panel.classList.add("continue"); panel.dataset.action = "next"; panel.tabIndex = 0; panel.setAttribute("role", "button"); panel.setAttribute("aria-label", this.ui.next); panel.addEventListener("click", () => run(buttons[0]![1])); panel.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) run(buttons[0]![1]); } }); const indicator = document.createElement("span"); indicator.className = "indicator"; indicator.textContent = "▼"; indicator.setAttribute("aria-hidden", "true"); panel.append(indicator); const advance = buttons[0]![1]; this.autoPending = { token, fire: () => run(advance), ms: this.autoDelay(p.textContent ?? text) }; }
-    this.overlay.append(panel); this.resumeAuto();
+    if (text) this.overlay.append(panel);
+    this.resumeAuto();
     const hasChoices = buttons.length > 0 && !(buttons.length === 1 && buttons[0]![0] === this.ui.next);
     // Over a measured choice the face stays only in its own episode; elsewhere it could hint at an expected answer.
     const measuredId = hasChoices ? buttons.find(entry => entry[2])?.[2] : undefined;
@@ -449,7 +450,7 @@ export class Game {
     this.portraitFrame = portrait ? portraitElement(portrait, portrait !== this.lastPortrait && !hasChoices) : null;
     if (this.portraitFrame) { preloadPortraits(); this.overlay.append(this.portraitFrame); }
     this.lastPortrait = portrait;
-    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = "choices"; for (const entry of buttons) choices.append(button(entry)); this.overlay.append(choices); this.choicesBox = choices; this.syncChoicesFocus(); }
+    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = buttons.length === 4 ? "choices four" : "choices"; for (const entry of buttons) choices.append(button(entry)); this.overlay.append(choices); this.choicesBox = choices; this.syncChoicesFocus(); }
     fitPortrait(this.portraitFrame, this.overlay);
   }
   private lastPortrait: PortraitFile | null = null;
