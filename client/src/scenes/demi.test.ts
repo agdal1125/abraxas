@@ -48,17 +48,21 @@ it("hides the petting starlight mote immediately on release", () => {
   expect(spark.visible).toBe(false);
 });
 
-it("draws the white puppy as one painted card that keeps facing the camera", () => {
+it("turns a single solid puppy mesh with the owner and its shadow", () => {
   const demi = new Demi({ x: 0, z: 0 });
-  const cards: THREE.Mesh[] = [];
-  demi.object.traverse(child => { if (child instanceof THREE.Mesh && child.name === "sprite-demi") cards.push(child); });
-  expect(cards).toHaveLength(1);
+  const pups: THREE.Mesh[] = [];
+  demi.object.traverse(child => { if (child instanceof THREE.Mesh && child.name === "sculpt-demi") pups.push(child); });
+  expect(pups).toHaveLength(1);
+  expect(pups[0]!.castShadow).toBe(true);
   demi.setMode("follow", { x: 0, z: 0 });
   demi.object.rotation.y = 1.3;
   demi.update({ x: 0, z: 0 }, .1);
-  // The card's world yaw is the camera's (+x+z diagonal) whatever way Demi faces.
-  const yaw = new THREE.Euler().setFromQuaternion(cards[0]!.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
-  expect(yaw).toBeCloseTo(Math.PI / 4, 5);
+  const yaw = () => new THREE.Euler().setFromQuaternion(pups[0]!.getWorldQuaternion(new THREE.Quaternion()), "YXZ").y;
+  expect(yaw()).toBeCloseTo(1.3, 5);
+  demi.object.rotation.y = -.65;
+  demi.update({ x: 0, z: 0 }, 1 / 30);
+  expect(yaw()).toBeLessThan(1.3);
+  expect(yaw()).toBeGreaterThan(-.65);
 });
 
 it("uses follow hysteresis (0.50 start / 0.36 stop) without flickering walk/idle or heading", () => {

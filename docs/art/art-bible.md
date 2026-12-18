@@ -75,7 +75,11 @@
 
 ## 4. 캐릭터 그림 카드 규격
 
-15체 전원(`player`, `demi`, 4신수, 성소 정령 9체)을 `SpriteFigure`(`client/src/scenes/sprite-figure.ts`) 그림 카드로 렌더링한다.
+### T036 작업 브랜치의 회전 검증
+
+2026-12-18 사용자 확인 범위에서 15체의 마을 모습에 [입체 모델을 적용해 비교했다](../reviews/2026-12-18-turns/README.md). 각 인물은 `turn-figures.ts`의 형태와 `turn-rig.ts`의 공통 재질로 그린다. `turn-figure.ts`가 시선과 걸음, 꼬리를 움직이며 선택 중에는 자세를 멈춘다. 카메라와 조명 무드, 대화 초상화는 유지한다. 정식 아트 기준 변경은 실기기와 사람 검수 뒤 판단한다.
+
+기존 15체(`player`, `demi`, 4신수, 성소 정령 9체)의 `SpriteFigure`(`client/src/scenes/sprite-figure.ts`) 그림과 아래 규격은 대조와 복원에 쓴다.
 
 ### 8방향 5열 아틀라스 (2026-12-07 확정, `cols: 5`)
 
