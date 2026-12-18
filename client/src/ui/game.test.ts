@@ -789,7 +789,8 @@ test("settings preserves toggle focus and returns from credits to the same contr
     expect(focused).not.toHaveBeenCalled();
     nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
     expect(nodes.some(node => node.textContent.includes("The Day We Smiled (60s Edit)"))).toBe(true);
-    expect(nodes.find(node => node.textContent === "CC BY 3.0")).toMatchObject({ href: "http://creativecommons.org/licenses/by/3.0/", target: "_blank", rel: "noopener noreferrer" });
+    expect(nodes.find(node => node.textContent === "CC BY 3.0")).toMatchObject({ href: "https://creativecommons.org/licenses/by/3.0/", target: "_blank", rel: "noopener noreferrer" });
+    expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "cinematics/prelude-v6-credits.txt", target: "_blank", rel: "noopener noreferrer" });
     nodes.find(node => node.tag === "button" && node.textContent === "뒤로")!.listeners.click!();
     expect(focused).toHaveBeenLastCalledWith("만든 자료");
   } finally { vi.unstubAllGlobals(); }
