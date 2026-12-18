@@ -265,6 +265,30 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
   expect(boundaryText).not.toContain(ui.result.gateAlignment.shifted.split("{gate}")[0]!);
 });
 
+test("name entry translates in place, including a validation error", async () => {
+  const node = () => ({ append: vi.fn(), setAttribute: vi.fn(), addEventListener: vi.fn(), focus: vi.fn(), dataset: {}, value: "", textContent: "" });
+  const form = node(), input = node(), error = node(), prompt = node(), caption = { data: "" };
+  vi.stubGlobal("document", {
+    createTextNode: () => caption, createElement: (tag: string) => tag === "form" ? form : tag === "input" ? input : tag === "p" ? error : node(),
+  });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), saveDisplay: vi.fn(),
+    overlay: { querySelector: () => ({ append: vi.fn(), querySelector: () => prompt }) },
+  });
+  const completion = game.nameInput();
+  const submit = () => form.addEventListener.mock.calls[0]![1]({ preventDefault: vi.fn() });
+  input.value = "1234567890123"; submit();
+  expect(error.textContent).toBe(translations("ko").ui.nameInput.error);
+  game.state.lang = "en"; game.reloadDialogue();
+  const copy = translations("en").ui.nameInput;
+  expect([prompt.textContent, caption.data, error.textContent]).toEqual([copy.prompt, copy.label, copy.error]);
+  expect(input.value).toBe("1234567890123");
+  input.value = "Star"; submit(); await completion;
+  expect(game.saveDisplay).toHaveBeenCalledWith({ name: "Star" });
+  expect(game.reloadDialogue).toBeNull();
+});
+
 test("resuming before the name was saved asks for it again", async () => {
   const nameInput = vi.fn(async () => { throw new Error("name requested"); });
   const game = Object.assign(Object.create(Game.prototype), { resumed: true, display: () => ({}), loadDisplay: vi.fn(), nameInput });

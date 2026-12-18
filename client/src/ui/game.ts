@@ -514,9 +514,19 @@ export class Game {
     this.panel(this.ui.nameInput.prompt, []);
     const panel = this.overlay.querySelector(".panel")!;
     const form = document.createElement("form"), label = document.createElement("label"), input = document.createElement("input"), error = document.createElement("p"), confirm = document.createElement("button"), skip = document.createElement("button");
-    label.textContent = this.ui.nameInput.label; input.name = "name"; input.autocomplete = "off"; label.append(input); error.setAttribute("role", "alert"); confirm.type = "submit"; confirm.textContent = this.ui.nameInput.confirm; confirm.dataset.action = "name-confirm"; skip.type = "button"; skip.textContent = this.ui.nameInput.skip; skip.dataset.action = "name-skip"; form.append(label, error, confirm, skip); panel.append(form); input.focus();
+    const prompt = panel.querySelector("p")!, caption = document.createTextNode("");
+    input.name = "name"; input.autocomplete = "off"; label.append(caption, input); error.setAttribute("role", "alert");
+    confirm.type = "submit"; confirm.dataset.action = "name-confirm"; skip.type = "button"; skip.dataset.action = "name-skip";
+    this.reloadDialogue = () => {
+      const copy = this.ui.nameInput;
+      prompt.textContent = copy.prompt; caption.data = copy.label;
+      confirm.textContent = copy.confirm; skip.textContent = copy.skip;
+      if (error.textContent) error.textContent = copy.error;
+    };
+    this.reloadDialogue();
+    form.append(label, error, confirm, skip); panel.append(form); input.focus();
     return new Promise(resolve => {
-      const finish = (value: string) => { const name = validName(value); if (name === null) { error.textContent = this.ui.nameInput.error; return; } this.playerName = name; this.saveDisplay({ name }); resolve(); };
+      const finish = (value: string) => { const name = validName(value); if (name === null) { error.textContent = this.ui.nameInput.error; return; } this.reloadDialogue = null; this.playerName = name; this.saveDisplay({ name }); resolve(); };
       form.addEventListener("submit", event => { event.preventDefault(); finish(input.value); }); skip.addEventListener("click", () => finish(""));
     });
   }
