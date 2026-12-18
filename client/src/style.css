@@ -319,6 +319,22 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .move-pad.is-active { opacity: .5; }
 .move-pad::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); transform: translate(calc(-50% + var(--knob-x, 0px)), calc(-50% + var(--knob-y, 0px))); }
 
+.render-notice:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  background: var(--grain-night), var(--night);
+  color: var(--astral-text);
+  text-align: center;
+  word-break: keep-all;
+}
+.render-notice span { max-width: min(420px, 80vw); }
 .loading-screen, .rotate-notice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--slate); color: var(--ink); }
 .loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--grain-night), var(--night); color: var(--astral-text); letter-spacing: .02em; transition: opacity 180ms; }
 .loading-screen.is-ready { opacity: 0; pointer-events: none; }
