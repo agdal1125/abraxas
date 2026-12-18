@@ -20,7 +20,10 @@ export function choicesFocusShift(viewportHeight: number, halfHeight: number, ch
 export function dialogueFocus(player: THREE.Vector3, speaker: THREE.Vector3, halfHeight: number, choices?: { top: number; viewportHeight: number }): THREE.Vector3 {
   const angle = THREE.MathUtils.degToRad(35);
   const up = new THREE.Vector3(-Math.sin(angle) / Math.SQRT2, Math.cos(angle), -Math.sin(angle) / Math.SQRT2);
-  const focus = player.clone().lerp(speaker, .5).add(new THREE.Vector3(0, .35, 0)).addScaledVector(up, -halfHeight / 3);
+  // A voice across the village should not pull the shot away from the interaction.
+  const focus = player.clone();
+  if (player.distanceToSquared(speaker) <= halfHeight * halfHeight) focus.lerp(speaker, .5);
+  focus.add(new THREE.Vector3(0, .35, 0)).addScaledVector(up, -halfHeight / 3);
   if (choices) focus.addScaledVector(up, choicesFocusShift(choices.viewportHeight, halfHeight, choices.top));
   return focus;
 }
