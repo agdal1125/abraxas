@@ -1060,7 +1060,7 @@ export class Village {
     if (this.demi.object.visible) figures.push(this.demi.object.position);
     for (const actor of this.actors.values()) if (actor.character && !actor.character.far && actor.object.visible) figures.push(actor.object.position);
     for (const id of this.available) { const object = this.propObjects.get(id); if (object?.visible && object.position.distanceToSquared(this.player.position) < 64) figures.push(object.position); }
-    this.nature.update(dt, this.player.position, this.camera, figures);
+    this.nature.update(dt, this.player.position, this.camera, figures, this.enabled && !storyPaused);
     this.groundCover.update(this.camera);
     const every = QUALITY_STEPS[this.qualityStep]!.shadowEvery;
     if (every > 1) this.renderer.shadowMap.needsUpdate = this.frameCount % every === 0;

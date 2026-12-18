@@ -48,6 +48,13 @@ it("keeps the flock in one draw with separated silhouettes", () => {
   for (const [i, point] of points.entries()) {
     for (const other of points.slice(i + 1)) expect(point.distanceTo(other)).toBeGreaterThan(.55);
   }
+  birds.update(30, new THREE.Vector3(), camera, false);
+  expect(birds.flyingCount).toBe(0);
+  expect(flock.visible).toBe(false);
+  birds.update(.016, new THREE.Vector3(), camera, true);
+  expect(birds.flyingCount).toBe(0);
+  for (let i = 0; i < 90; i++) birds.update(.1, new THREE.Vector3(), camera, true);
+  expect(birds.flyingCount).toBeGreaterThan(0);
 });
 
 it("startles perched birds by distance alone, and not at all under reduced motion", () => {
@@ -64,4 +71,6 @@ it("startles perched birds by distance alone, and not at all under reduced motio
   birds.update(.016, new THREE.Vector3(home.x + 1, 0, home.z), camera, true);
   expect(birds.perchedCount).toBe(0);
   expect(birds.flyingCount).toBe(1);
+  birds.update(.016, new THREE.Vector3(home.x + 1, 0, home.z), camera, false);
+  expect(birds.flyingCount).toBe(0);
 });

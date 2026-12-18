@@ -163,7 +163,9 @@ export class Birds {
   }
 
   update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera, animate: boolean): void {
-    const calm = !animate; if (calm) dt = 0;
+    const calm = !animate;
+    // A frozen flight can obscure a speaker for the entire conversation.
+    if (calm) { dt = 0; this.flock = undefined; }
     this.time += dt;
     const flap = this.mesh.geometry.getAttribute("aFlap") as THREE.InstancedBufferAttribute;
     let shown = false;
@@ -183,6 +185,7 @@ export class Birds {
           flap.setXY(i, 0, 0);
         }
       }
+      if (calm && bird.state === "flying") { bird.state = "gone"; bird.time = 0; }
       if (bird.state === "flying") {
         bird.time += dt; bird.phase += dt * 24;
         bird.velocity.y = Math.max(.3, 1.1 - bird.time * .15);
