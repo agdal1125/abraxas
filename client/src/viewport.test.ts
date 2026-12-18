@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
-const state = vi.hoisted(() => ({ ready: undefined as Promise<void> | undefined, games: 0 }));
-vi.mock("./scenes/village", () => ({ Village: class { whenReady = state.ready; } }));
+const state = vi.hoisted(() => ({ ready: undefined as Promise<void> | undefined, games: 0, noRenderer: false }));
+vi.mock("./scenes/village", () => ({ Village: class { whenReady = state.ready; constructor() { if (state.noRenderer) throw new Error("no WebGL"); } } }));
 vi.mock("./ui/game", () => ({ Game: class { constructor() { state.games++; } } }));
 
 class Element extends EventTarget {
@@ -12,6 +12,7 @@ class Element extends EventTarget {
   remove() { this.removed = true; }
   removed = false;
   setAttribute() {}
+  focus() {}
 }
 
 async function start(ready: Promise<void> | undefined, swipe = false, language = "ko") {
@@ -26,7 +27,7 @@ async function start(ready: Promise<void> | undefined, swipe = false, language =
   return { app, body, win };
 }
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => { state.noRenderer = false; vi.unstubAllGlobals(); });
 
 it("waits for village readiness before opening the game and sends the current viewport", async () => {
   let resolve!: () => void;
@@ -93,11 +94,47 @@ it.each([[null, "en-US", "en"], ['{"lang":"ko"}', "en-US", "ko"], ["{", "ko-KR",
     expect(document.documentElement.lang).toBe(expected);
   });
 
+it("offers a manual reload after renderer creation fails", async () => {
+  state.noRenderer = true;
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  const { app, body } = await start(undefined);
+  const notice = body.children.find(child => child.className === "render-notice")!;
+  expect(notice.hidden).toBe(false);
+  expect(app.inert).toBe(true);
+  expect(state.games).toBe(0);
+  expect(reload).not.toHaveBeenCalled();
+  notice.children.at(-1)!.dispatchEvent(new Event("click"));
+  expect(reload).toHaveBeenCalledOnce();
+});
+
+it("suspends input on context loss and still respects rotation on restore", async () => {
+  const { app, body, win } = await start(undefined);
+  win.innerWidth = 844; win.innerHeight = 390;
+  win.dispatchEvent(new Event("resize"));
+  const notice = body.children.find(child => child.className === "render-notice")!;
+  app.dispatchEvent(new Event("webglcontextlost"));
+  expect(notice.hidden).toBe(false);
+  expect(app.inert).toBe(true);
+  win.innerWidth = 390; win.innerHeight = 844;
+  win.dispatchEvent(new Event("resize"));
+  expect(notice.inert).toBe(true);
+  app.dispatchEvent(new Event("webglcontextrestored"));
+  expect(notice.hidden).toBe(true);
+  expect(app.inert).toBe(true);
+  win.innerWidth = 844; win.innerHeight = 390;
+  win.dispatchEvent(new Event("resize"));
+  expect(app.inert).toBe(false);
+  expect(state.games).toBe(1);
+});
+
 it("does not open the game when village readiness fails", async () => {
   let reject!: (error: Error) => void;
   const ready = new Promise<void>((_, fail) => { reject = fail; });
-  const { app } = await start(ready);
+  const { app, body } = await start(ready);
   reject(new Error("load failed")); await ready.catch(() => {}); await Promise.resolve();
   expect(state.games).toBe(0);
   expect(app.children.some(child => child.removed)).toBe(true);
+  app.dispatchEvent(new Event("webglcontextrestored"));
+  expect(body.children.find(child => child.className === "render-notice")?.hidden).toBe(false);
 });

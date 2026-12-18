@@ -25,7 +25,12 @@ loading.className = "loading-screen"; loading.setAttribute("role", "status");
 loading.textContent = translations(language).ui.loading; app.append(loading);
 const rotate = document.createElement("div");
 rotate.className = "rotate-notice"; rotate.setAttribute("role", "status");
-document.body.append(rotate);
+const renderNotice = document.createElement("div"), message = document.createElement("span"), reload = document.createElement("button");
+renderNotice.className = "render-notice"; renderNotice.hidden = true;
+message.setAttribute("role", "alert");
+reload.addEventListener("click", () => location.reload());
+renderNotice.append(message, reload);
+document.body.append(rotate, renderNotice);
 let swipeHint: HTMLElement | undefined;
 const updateViewport = () => {
   const viewport = window.visualViewport;
@@ -33,8 +38,9 @@ const updateViewport = () => {
   Object.assign(app.style, { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` });
   const portrait = height > width;
   rotate.hidden = !portrait;
-  if (swipeHint) swipeHint.inert = portrait;
-  app.inert = portrait || !!swipeHint && !swipeHint.hidden;
+  renderNotice.inert = portrait;
+  if (swipeHint) swipeHint.inert = portrait || !renderNotice.hidden;
+  app.inert = portrait || !renderNotice.hidden || !!swipeHint && !swipeHint.hidden;
   const lang = document.documentElement.lang === "en" ? "en" : "ko";
   if (portrait && rotate.lang !== lang) {
     rotate.lang = lang;
@@ -61,8 +67,35 @@ if (fullscreenSupported()) {
 updateViewport();
 
 watchErrors(window);
-const village = new Village(app);
-void ((village as { whenReady?: Promise<void> }).whenReady ?? Promise.resolve()).then(async () => {
+let startupFailed = false;
+let previousFocus: HTMLElement | null = null;
+function showRenderNotice(): void {
+  const { ui, moka } = translations(document.documentElement.lang === "en" ? "en" : "ko");
+  message.textContent = startupFailed ? ui.hud.loadFailed : ui.hud.renderLost;
+  reload.textContent = moka.status.reload;
+  renderNotice.hidden = false;
+  updateViewport();
+  if (startupFailed) reload.focus();
+}
+
+// Context events do not bubble. Let Three.js rebuild its resources before resuming input.
+app.addEventListener("webglcontextlost", () => {
+  if (startupFailed || !renderNotice.hidden) return;
+  const active = document.activeElement;
+  previousFocus = active && app.contains(active) ? active as HTMLElement : null;
+  showRenderNotice();
+}, true);
+app.addEventListener("webglcontextrestored", () => {
+  if (startupFailed || renderNotice.hidden) return;
+  renderNotice.hidden = true;
+  const focus = previousFocus; previousFocus = null;
+  scheduleViewport();
+  requestAnimationFrame(() => { if (!app.inert && focus?.isConnected) focus.focus({ preventScroll: true }); });
+}, true);
+
+async function start(): Promise<void> {
+  const village = new Village(app);
+  await village.whenReady;
   let source: Promise<Awaited<ReturnType<typeof import("./net/select-auth").createAuthSource>>> | undefined;
   configurePlayTransport({ auth: { getIdToken: async forceRefresh => {
     const config = await (source ??= import("./net/select-auth").then(({ createAuthSource }) => createAuthSource()).then(config => {
@@ -76,4 +109,11 @@ void ((village as { whenReady?: Promise<void> }).whenReady ?? Promise.resolve())
   if (import.meta.env.DEV) Object.assign(window, { __abraxas: { village, game } });
   if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) loading.remove();
   else { loading.classList.add("is-ready"); window.setTimeout(() => loading.remove(), 180); }
-}, () => { loading.remove(); });
+}
+
+void start().catch(error => {
+  startupFailed = true;
+  loading.remove();
+  showRenderNotice();
+  console.error("Game startup failed", error);
+});

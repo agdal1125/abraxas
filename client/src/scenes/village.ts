@@ -226,10 +226,6 @@ export class Village {
       this.ready = true;
       performance.mark("village:ready");
       performance.measure("village:prepare", "village:start", "village:ready");
-    }).catch(error => {
-      console.error("Village assets failed to load", error); this.enabled = false;
-      const message = document.createElement("div"); message.textContent = translations(document.documentElement.lang === "en" ? "en" : "ko").ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
-      throw error;
     });
     window.addEventListener("abraxas:viewport", () => {
       this.resize();
