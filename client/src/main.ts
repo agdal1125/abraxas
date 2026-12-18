@@ -32,6 +32,19 @@ reload.addEventListener("click", () => location.reload());
 renderNotice.append(message, reload);
 document.body.append(rotate, renderNotice);
 let swipeHint: HTMLElement | undefined;
+// A touch can start on either side of a cover and click the restored button on release.
+let needsNewPress = false;
+const interruptPress = () => { needsNewPress = true; };
+app.addEventListener("pointerdown", event => {
+  if (event.isPrimary && !app.inert) needsNewPress = false;
+}, true);
+app.addEventListener("click", event => {
+  if (!needsNewPress || !event.detail) return; // Keyboard and assistive activations have no click count.
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}, true);
+window.addEventListener("blur", interruptPress);
+document.addEventListener("visibilitychange", () => { if (document.hidden) interruptPress(); });
 let previousFocus: HTMLElement | null = null;
 const updateViewport = () => {
   const viewport = window.visualViewport;
@@ -44,6 +57,7 @@ const updateViewport = () => {
   const blocked = portrait || !renderNotice.hidden || !!swipeHint && !swipeHint.hidden;
   // Rotation and context loss can overlap. Remember the control before the first cover.
   if (blocked && !app.inert) {
+    interruptPress();
     const active = document.activeElement;
     previousFocus = active && app.contains(active) ? active as HTMLElement : null;
   }

@@ -130,6 +130,32 @@ it("restores the map button only after the last covering notice goes away", asyn
   expect(button.focus).toHaveBeenCalledOnce();
 });
 
+it("drops clicks across covers, without consuming a keyboard activation or a new tap", async () => {
+  const { win, app } = await start(undefined);
+  const rotate = (portrait: boolean) => {
+    win.innerWidth = portrait ? 390 : 844; win.innerHeight = portrait ? 844 : 390;
+    win.dispatchEvent(new Event("resize"));
+  };
+  const down = () => app.dispatchEvent(Object.assign(new Event("pointerdown"), { isPrimary: true }));
+  const click = (detail = 1) => app.dispatchEvent(Object.assign(new Event("click", { cancelable: true }), { detail }));
+  const activate = vi.fn();
+  app.addEventListener("click", activate);
+  rotate(false);
+  down(); rotate(true); rotate(false);
+  expect(click()).toBe(false);
+  expect(activate).not.toHaveBeenCalled();
+  down(); rotate(false);
+  expect(click()).toBe(true);
+  app.dispatchEvent(new Event("webglcontextlost"));
+  win.dispatchEvent(Object.assign(new Event("pointerdown"), { isPrimary: true }));
+  app.dispatchEvent(new Event("webglcontextrestored"));
+  expect(click(0)).toBe(true);
+  expect(click()).toBe(false);
+  down();
+  expect(click()).toBe(true);
+  expect(activate).toHaveBeenCalledTimes(3);
+});
+
 it("suspends input on context loss and still respects rotation on restore", async () => {
   const { app, body, win } = await start(undefined);
   win.innerWidth = 844; win.innerHeight = 390;
