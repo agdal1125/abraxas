@@ -553,6 +553,7 @@ test("only an explicit restart of the current server ending creates a new play",
   expect(game.applySnapshot).toHaveBeenLastCalledWith(fresh);
   expect(game.resumed).toBe(false);
   await game.startServer("old");
+  expect(game.resumed).toBe(false);
   expect(fetcher.mock.calls.map(([url, init]) => [init.method, url])).toEqual([
     ["GET", "/v1/plays/current"], ["GET", "/v1/plays/current"], ["POST", "/v1/plays"], ["GET", "/v1/plays/current"],
   ]);
@@ -643,6 +644,12 @@ function localTitle(saved: string | null) {
 
 const savedPlay = { lang: "ko", segment: "prologue", playId: "kept", log: [{ id: "prologue_01", pick: "a" }], completed: [] };
 const laterPlay = JSON.stringify({ ...savedPlay, log: [...savedPlay.log, { id: "prologue_02", pick: "b" }] });
+
+test.each([0, 1])("local opening resumes only after an answer (%i saved)", count => {
+  const { game, click } = localTitle(JSON.stringify({ ...savedPlay, log: savedPlay.log.slice(0, count) }));
+  click(translations("ko").ui.continueLocal);
+  expect(game.resumed).toBe(count > 0);
+});
 
 test("switching title language remembers the preference without replacing a local play", () => {
   const { game, storage, setItem, click } = localTitle(JSON.stringify(savedPlay));

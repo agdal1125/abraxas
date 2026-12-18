@@ -487,16 +487,13 @@ export class Game {
     this.panel(translations(this.state.lang).moka.status.checking, []);
     const token = this.token;
     try {
-      let snapshot: PlaySnapshot; let created = false;
+      let snapshot: PlaySnapshot;
       try { snapshot = await loadCurrentPlay(); } catch (error) {
         if (!(error instanceof PlayApiError) || error.status !== 404 || error.code !== "play_not_found") throw error;
-        snapshot = await createPlay(key); created = true;
+        snapshot = await createPlay(key);
       }
       // A stale results tab must not replace a newer play. Repeated starts share one key per ending.
-      if (snapshot.playId === replayOf && snapshot.segment === "result") {
-        snapshot = await createPlay(replayOf);
-        created = true;
-      }
+      if (snapshot.playId === replayOf && snapshot.segment === "result") snapshot = await createPlay(replayOf);
       if (token !== this.token) return;
       if (!this.applySnapshot(snapshot)) return;
       const recovered = await recoverPending();
@@ -506,7 +503,8 @@ export class Game {
         snapshot = recovered.snapshot;
         if (!this.applySnapshot(snapshot)) return;
       }
-      this.resumed = !created || snapshot.answers.length > 0;
+      // A play exists before the first prompt. Only answers advance the opening.
+      this.resumed = snapshot.answers.length > 0;
       this.lastWorldSegment = "";
       this.loadDisplay();
       if (snapshot.segment === "ep_moka") await this.village.resumeMoka();
@@ -576,7 +574,7 @@ export class Game {
         if (!latest) { this.localNotice(); return; }
         this.snapshot = null; this.clearViews();
         this.state = { ...latest, lang: this.state.lang };
-        this.resumed = true; this.loadDisplay();
+        this.resumed = latest.log.length > 0; this.lastWorldSegment = ""; this.loadDisplay();
         this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
       }]);
     } else buttons.push([this.ui.localExperience, () => void this.startLocal()]);
