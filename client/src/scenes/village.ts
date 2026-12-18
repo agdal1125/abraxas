@@ -422,7 +422,7 @@ export class Village {
     }
     if (!this.mokaLoading) {
       const placements = map.props.filter(prop => prop.id.startsWith("moka-"));
-      this.mokaLoading = MokaProps.load(this.scene, this.player, placements.filter(prop => !SPRITES[prop.asset]), key => this.load(key)).then(props => {
+      this.mokaLoading = MokaProps.load(this.scene, this.playerCharacter?.figure.object ?? this.player, placements.filter(prop => !SPRITES[prop.asset]), key => this.load(key)).then(props => {
         for (const prop of placements) if (SPRITES[prop.asset]) {
           const group = new THREE.Group(); group.position.set(prop.x, 0, prop.z); group.rotation.y = prop.rot ?? 0;
           this.character(prop.asset, group); props.adopt(prop.id, group);
@@ -518,7 +518,7 @@ export class Village {
     }
     if (!this.residentLoading[npc]) {
       const ids = npc === "lumi" ? ["lumi-neighbor-1", "lumi-neighbor-2"] : npc === "echo" ? ["echo-borrower"] : ["or-fisher", "or-merchant"];
-      const loading = ResidentProps.load(npc, this.scene, this.player, map.props.filter(prop => prop.id.startsWith(`${npc}-`)), key => this.load(key)).then(props => {
+      const loading = ResidentProps.load(npc, this.scene, this.playerCharacter?.figure.object ?? this.player, map.props.filter(prop => prop.id.startsWith(`${npc}-`)), key => this.load(key)).then(props => {
         for (const id of ids) {
           let actor = this.actors.get(id);
           if (!actor) { const object = new THREE.Group(), marker = this.label(); object.userData.id = id; object.visible = false; object.add(marker); this.scene.add(object); actor = { object, marker }; this.actors.set(id, actor); }

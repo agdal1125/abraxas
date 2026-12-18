@@ -18,7 +18,7 @@ describe("moka props", () => {
     const basket = props.objects.get("moka-basket-source")!;
     props.setView(view);
     expect(basket.parent).toBe(player);
-    expect(basket.position.toArray()).toEqual([0, .3, .5]);
+    expect(basket.position.toArray()).toEqual([0, .125, .22]);
     expect(basket.scale.x).toBe(.65);
     const group = scene.children[0]!;
     expect(group.children.at(-1)!.children).toHaveLength(3);

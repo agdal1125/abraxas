@@ -23,7 +23,7 @@ describe("resident props", () => {
     expect(props.objects.get("lumi-horn")?.visible).toBe(false);
     props.setView(view({ phase: "notice_first", activeTargetIds: ["lumi-neighbor-1", "lumi-rest"], carriedObjectId: "notice", objects: { notice: "player", material: "source", score: "source" } }));
     expect(props.objects.get("lumi-horn")?.visible).toBe(false);
-    expect(player.children.some(o => o.name === "prop-lumi-horn" && o.visible)).toBe(true);
+    expect(player.children.find(o => o.name === "prop-lumi-horn" && o.visible)?.position.toArray()).toEqual([.18, .18, .14]);
     props.setView(view({ phase: "notice_first", activeTargetIds: ["lumi-rest"], objects: { notice: "lumi-rest", material: "source", score: "source" } }));
     expect(player.children.some(o => o.name === "prop-lumi-horn" && o.visible)).toBe(false);
     expect(props.objects.get("lumi-rest")?.children.some(o => o.name === "prop-lumi-horn" && o.visible)).toBe(true);
