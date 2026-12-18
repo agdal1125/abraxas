@@ -1,6 +1,6 @@
 import { expect, it, onTestFinished, vi } from "vitest";
 import { translations } from "../content";
-import { diamondPath, renderVillageMap, toMapPoint, villageMapScene } from "./village-map";
+import { diamondPath, renderVillageMap, toMapPoint, villageMapScene, type VillageMapMarkers } from "./village-map";
 
 it("keeps the directions the player sees on the village screen", () => {
   const origin = toMapPoint({ x: 0, z: 0 });
@@ -30,7 +30,7 @@ it("frames every labelled place inside the picture", () => {
   }
 });
 
-it("keeps the destination visible when the player stands on it", () => {
+function renderAttributes(input: VillageMapMarkers) {
   const markers: Record<string, string>[] = [];
   vi.stubGlobal("document", { createElementNS: () => ({
     attributes: {} as Record<string, string>,
@@ -38,8 +38,24 @@ it("keeps the destination visible when the player stands on it", () => {
     append(child: { attributes: Record<string, string> }) { markers.push(child.attributes); },
   }) });
   onTestFinished(() => { vi.unstubAllGlobals(); });
+  renderVillageMap(input, "Map", translations("en").ui.map.zones);
+  return markers;
+}
+
+it("keeps names away from the player, guardian pins and other names near the plaza", () => {
+  const player = { x: 1.9, z: 3.1 }, targets = [{ x: 0, z: 0 }, { x: 8, z: -3.46 }, { x: -11, z: -1.73 }, { x: 12, z: 6.93 }];
+  const labels = renderAttributes({ player, targets }).filter(item => item.class === "map-zone");
+  expect(labels).toHaveLength(7);
+  for (const [i, label] of labels.entries()) {
+    const x = Number(label.x), y = Number(label.y);
+    for (const point of [player, ...targets].map(toMapPoint)) expect(Math.abs(x - point.x) > 5.6 || Math.abs(y - point.y) > 1.7).toBe(true);
+    for (const other of labels.slice(0, i)) expect(Math.abs(x - Number(other.x)) > 9 || Math.abs(y - Number(other.y)) > 1.6).toBe(true);
+  }
+});
+
+it("keeps the destination visible when the player stands on it", () => {
   const player = { x: 0, z: 0 };
-  renderVillageMap({ player, targets: [player] }, "Map", translations("en").ui.map.zones);
+  const markers = renderAttributes({ player, targets: [player] });
   expect(markers.at(-2)).toMatchObject({ class: "map-player", cx: "0.00", cy: "0.00" });
   expect(markers.at(-1)).toMatchObject({ class: "map-target", d: diamondPath({ x: 0, y: 0 }, .55) });
 });
