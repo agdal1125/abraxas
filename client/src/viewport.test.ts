@@ -136,24 +136,30 @@ it("drops clicks across covers, without consuming a keyboard activation or a new
     win.innerWidth = portrait ? 390 : 844; win.innerHeight = portrait ? 844 : 390;
     win.dispatchEvent(new Event("resize"));
   };
-  const down = () => app.dispatchEvent(Object.assign(new Event("pointerdown"), { isPrimary: true }));
-  const click = (detail = 1) => app.dispatchEvent(Object.assign(new Event("click", { cancelable: true }), { detail }));
+  const down = () => win.dispatchEvent(Object.assign(new Event("pointerdown"), { isPrimary: true }));
+  const click = (detail = 1) => win.dispatchEvent(Object.assign(new Event("click", { cancelable: true }), { detail }));
   const activate = vi.fn();
-  app.addEventListener("click", activate);
+  win.addEventListener("click", activate);
   rotate(false);
   down(); rotate(true); rotate(false);
   expect(click()).toBe(false);
   expect(activate).not.toHaveBeenCalled();
   down(); rotate(false);
   expect(click()).toBe(true);
+  down();
   app.dispatchEvent(new Event("webglcontextlost"));
-  win.dispatchEvent(Object.assign(new Event("pointerdown"), { isPrimary: true }));
+  expect(click()).toBe(false);
+  down();
+  expect(click()).toBe(true);
+  down();
   app.dispatchEvent(new Event("webglcontextrestored"));
   expect(click(0)).toBe(true);
   expect(click()).toBe(false);
   down();
   expect(click()).toBe(true);
-  expect(activate).toHaveBeenCalledTimes(3);
+  down(); win.dispatchEvent(new Event("blur"));
+  expect(click()).toBe(false);
+  expect(activate).toHaveBeenCalledTimes(4);
 });
 
 it("suspends input on context loss and still respects rotation on restore", async () => {
