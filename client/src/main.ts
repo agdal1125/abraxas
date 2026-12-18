@@ -32,6 +32,7 @@ reload.addEventListener("click", () => location.reload());
 renderNotice.append(message, reload);
 document.body.append(rotate, renderNotice);
 let swipeHint: HTMLElement | undefined;
+let previousFocus: HTMLElement | null = null;
 const updateViewport = () => {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
@@ -40,7 +41,13 @@ const updateViewport = () => {
   rotate.hidden = !portrait;
   renderNotice.inert = portrait;
   if (swipeHint) swipeHint.inert = portrait || !renderNotice.hidden;
-  app.inert = portrait || !renderNotice.hidden || !!swipeHint && !swipeHint.hidden;
+  const blocked = portrait || !renderNotice.hidden || !!swipeHint && !swipeHint.hidden;
+  // Rotation and context loss can overlap. Remember the control before the first cover.
+  if (blocked && !app.inert) {
+    const active = document.activeElement;
+    previousFocus = active && app.contains(active) ? active as HTMLElement : null;
+  }
+  app.inert = blocked;
   const lang = document.documentElement.lang === "en" ? "en" : "ko";
   if (portrait && rotate.lang !== lang) {
     rotate.lang = lang;
@@ -48,6 +55,10 @@ const updateViewport = () => {
   }
   Object.assign(rotate.style, { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` });
   window.dispatchEvent(new CustomEvent("abraxas:viewport", { detail: { portrait, width, height } }));
+  if (!blocked && previousFocus) {
+    const focus = previousFocus; previousFocus = null;
+    if (focus.isConnected) focus.focus({ preventScroll: true });
+  }
 };
 let resizeFrame = 0;
 const scheduleViewport = () => {
@@ -68,7 +79,6 @@ updateViewport();
 
 watchErrors(window);
 let startupFailed = false;
-let previousFocus: HTMLElement | null = null;
 function showRenderNotice(): void {
   const { ui, moka } = translations(document.documentElement.lang === "en" ? "en" : "ko");
   message.textContent = startupFailed ? ui.hud.loadFailed : ui.hud.renderLost;
@@ -81,16 +91,12 @@ function showRenderNotice(): void {
 // Context events do not bubble. Let Three.js rebuild its resources before resuming input.
 app.addEventListener("webglcontextlost", () => {
   if (startupFailed || !renderNotice.hidden) return;
-  const active = document.activeElement;
-  previousFocus = active && app.contains(active) ? active as HTMLElement : null;
   showRenderNotice();
 }, true);
 app.addEventListener("webglcontextrestored", () => {
   if (startupFailed || renderNotice.hidden) return;
   renderNotice.hidden = true;
-  const focus = previousFocus; previousFocus = null;
   scheduleViewport();
-  requestAnimationFrame(() => { if (!app.inert && focus?.isConnected) focus.focus({ preventScroll: true }); });
 }, true);
 
 async function start(): Promise<void> {
