@@ -121,7 +121,7 @@ export class Game {
   private settingsMenu = document.createElement("div");
   private exploring = false;
   private targets: string[] = [];
-  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
+  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null, saving?: boolean) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
   constructor(private readonly app: HTMLElement, private village: Village) {
     document.addEventListener("visibilitychange", () => this.resumeAuto());
     window.addEventListener("abraxas:viewport", () => {
@@ -434,8 +434,10 @@ export class Game {
     this.direction.style.setProperty("--bearing", `${point.angle}rad`);
     if (this.direction.hidden) this.direction.hidden = false;
   };
-  private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
-    this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
+  private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" | "checking" | "saving" | "savingProgress" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
+    const waiting = kind === "checking" || kind === "saving" || kind === "savingProgress" ? kind : null;
+    if (waiting) kind = "dialogue";
+    this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null, waiting === "saving"); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
     if (kind === "dialogue" && !text && !buttons.length) {
       this.lastPortrait = null; this.portraitFrame = null;
       return;
@@ -487,6 +489,8 @@ export class Game {
     }
     if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(button))); return; }
     const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
+    // Translate the existing status without invalidating the request's panel token.
+    if (waiting) this.reloadDialogue = () => { p.textContent = translations(this.state.lang).moka.status[waiting]; };
     const rawSpeaker = match?.[1]?.trim() ?? speaker;
     const isPlayer = rawSpeaker === "주인공" || rawSpeaker === "You";
     const speakerName = isPlayer ? this.playerName || this.ui.names.player : rawSpeaker === "데미" || rawSpeaker === "Demi" ? this.demiRevealed ? this.ui.names.demi : this.ui.names.dogUnknown : rawSpeaker;
@@ -517,7 +521,7 @@ export class Game {
   private portraitFrame: HTMLElement | null = null;
   /** Tells the camera where the choices box starts so the speaking pair stays above it. */
   private choicesBox: HTMLElement | null = null;
-  private syncChoicesFocus(): void { const box = this.choicesBox; this.worldApi.setChoicesTop?.(box?.isConnected ? box.getBoundingClientRect().top : null); }
+  private syncChoicesFocus(): void { const box = this.choicesBox; if (box?.isConnected) this.worldApi.setChoicesTop?.(box.getBoundingClientRect().top); }
   private versionNotice(): void {
     this.reloadDialogue = () => this.versionNotice();
     const status = translations(this.state.lang).moka.status;
@@ -556,7 +560,7 @@ export class Game {
   }
   private async startServer(replayOf?: string, key = crypto.randomUUID()): Promise<void> {
     this.reloadDialogue = null;
-    this.panel(translations(this.state.lang).moka.status.checking, []);
+    this.panel(translations(this.state.lang).moka.status.checking, [], "checking");
     const token = this.token;
     try {
       let snapshot: PlaySnapshot;
@@ -596,7 +600,8 @@ export class Game {
     if (!this.snapshot) return;
     this.reloadDialogue = null;
     const status = translations(this.state.lang).moka.status;
-    this.panel(command.kind === "choice" ? status.saving : status.savingProgress, []);
+    const waiting = command.kind === "choice" ? "saving" : "savingProgress";
+    this.panel(status[waiting], [], waiting);
     const token = this.token;
     const failed = (error: unknown) => {
       if (error instanceof PendingProblem || error instanceof PlayApiError && error.rejected) {
