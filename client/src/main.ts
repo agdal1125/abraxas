@@ -33,12 +33,13 @@ renderNotice.append(message, reload);
 document.body.append(rotate, renderNotice);
 let swipeHint: HTMLElement | undefined;
 // A touch can start on either side of a cover and click the restored button on release.
+let inputLayer = app;
 let needsNewPress = false;
 const interruptPress = () => { needsNewPress = true; };
-app.addEventListener("pointerdown", event => {
-  if (event.isPrimary && !app.inert) needsNewPress = false;
+window.addEventListener("pointerdown", event => {
+  if (event.isPrimary) needsNewPress = false;
 }, true);
-app.addEventListener("click", event => {
+window.addEventListener("click", event => {
   if (!needsNewPress || !event.detail) return; // Keyboard and assistive activations have no click count.
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -54,10 +55,11 @@ const updateViewport = () => {
   rotate.hidden = !portrait;
   renderNotice.inert = portrait;
   if (swipeHint) swipeHint.inert = portrait || !renderNotice.hidden;
-  const blocked = portrait || !renderNotice.hidden || !!swipeHint && !swipeHint.hidden;
+  const layer = portrait ? rotate : !renderNotice.hidden ? renderNotice : swipeHint && !swipeHint.hidden ? swipeHint : app;
+  if (layer !== inputLayer) { interruptPress(); inputLayer = layer; }
+  const blocked = layer !== app;
   // Rotation and context loss can overlap. Remember the control before the first cover.
   if (blocked && !app.inert) {
-    interruptPress();
     const active = document.activeElement;
     previousFocus = active && app.contains(active) ? active as HTMLElement : null;
   }
