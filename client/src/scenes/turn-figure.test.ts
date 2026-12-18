@@ -80,6 +80,30 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
   });
 });
 
+it("Demi folds the hind legs, keeps front paws planted and rises before walking", () => {
+  const { figure, face } = actor("demi");
+  const p = figure.mesh.geometry.getAttribute("position");
+  const feet = () => Array.from({ length: p.count }, (_, i) => i).filter(i => p.getY(i) < .001).map(i => p.getZ(i));
+  const standing = feet();
+  figure.play("sit");
+  face(0, 1 / 30);
+  const between = feet();
+  expect(Math.min(...between)).toBeGreaterThan(Math.min(...standing));
+  for (let i = 0; i < 12; i++) face(0, 1 / 30);
+  expect(Math.min(...feet())).toBeGreaterThan(Math.min(...between));
+  expect(Math.max(...feet())).toBeCloseTo(Math.max(...standing));
+  const seated = p.array.slice();
+  face(0, .5, true);
+  expect(p.array).toEqual(seated);
+  figure.play("idle");
+  face(0, .5);
+  expect(feet()).toEqual(standing);
+  figure.play("sit");
+  face(0, .01);
+  figure.setSeat(1);
+  expect(p.array).toEqual(seated);
+});
+
 it.each(["player", "demi"])("%s keeps the planted paw on the same world point at changing speeds", key => {
   const { face, figure } = actor(key);
   const position = figure.mesh.geometry.getAttribute("position");

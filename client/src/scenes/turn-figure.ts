@@ -16,7 +16,9 @@ export class TurnFigure {
   private readonly rest: Float32Array;
   private readonly normals: Float32Array;
   private facing?: number;
-  private state: FigureState = "idle";
+  private state: FigureState | "sit" = "idle";
+  private readonly seated?: THREE.BufferGeometry;
+  private seat = 0;
   private readonly stepLength: number;
   private readonly hasTail: boolean;
   private stride = 0;
@@ -30,6 +32,7 @@ export class TurnFigure {
 
   constructor(readonly key: string) {
     const sculpt = sculptActor(key), geometry = sculpt.finish();
+    if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
     this.hasTail = this.limbs.some(limb => limb.tail);
     this.stepLength = key === "demi" ? .13 : PLAYER_STRIDE / 2;
@@ -43,7 +46,7 @@ export class TurnFigure {
     this.object.add(this.mesh);
   }
 
-  play(state: FigureState): void { this.state = state; }
+  play(state: FigureState | "sit"): void { this.state = state; }
   advanceStride(distance: number): void {
     this.stride = (this.stride + Math.PI * distance / this.stepLength) % (Math.PI * 2);
   }
@@ -79,8 +82,27 @@ export class TurnFigure {
     this.mesh.position.y = still ? 0 : this.hop + lift;
     this.mesh.scale.y = still ? 1 : 1 + breath + (speaking ? .016 * Math.sin(t * 9) : 0);
     this.mesh.rotation.z = still ? 0 : this.tilt + this.tiltNow + sway;
+    if (this.seated && (this.state === "sit" || this.seat > 0)) {
+      const target = this.state === "sit" ? 1 : 0;
+      this.setSeat(still || walking ? target : this.seat + THREE.MathUtils.clamp(target - this.seat, -5 * dt, 5 * dt));
+      if (this.seat > 0) return;
+    }
     const wag = still || !this.hasTail ? 0 : this.key === "demi" ? .49 * Math.sin(t * 14) : .115 * Math.sin(t * 2.3);
     this.pose(walking, wag);
+  }
+
+  setSeat(next: number): void {
+    if (!this.seated || next === this.seat) return;
+    this.seat = next;
+    // Both poses share a mesh. The front paws stay planted as the haunches fold.
+    const weight = THREE.MathUtils.smoothstep(next, 0, 1);
+    for (const name of ["position", "normal"]) {
+      const out = this.mesh.geometry.getAttribute(name), seated = this.seated.getAttribute(name).array;
+      const standing = name === "position" ? this.rest : this.normals;
+      for (let i = 0; i < standing.length; i++) out.array[i] = THREE.MathUtils.lerp(standing[i]!, seated[i]!, weight);
+      out.needsUpdate = true;
+    }
+    this.wasWalking = false; this.previousWag = 0;
   }
 
   // Deform from the bind pose every time, so the feet and the shadow never accumulate drift.

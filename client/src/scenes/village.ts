@@ -308,7 +308,10 @@ export class Village {
     const spot = map.zones["ending-player"];
     if (this.gathered && !wasGathered && spot) { this.player.position.set(spot.x, 0, spot.z); this.cameraTarget.copy(this.player.position); }
   }
-  setChoicesTop(top: number | null): void { this.choicesTop = top; }
+  setChoicesTop(top: number | null): void {
+    if (top !== null) this.demi.finishSit();
+    this.choicesTop = top;
+  }
   focusSpeaker(id: string | null, briefing = false): void {
     if (!id) this.choicesTop = null;
     this.speaker = id && this.target(id) ? id : null;
