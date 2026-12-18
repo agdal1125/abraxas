@@ -7,7 +7,7 @@ import lumiFixture from "../../../content/quests/fixtures/lumi-errand.json";
 import errandSnapshots from "../../../content/quests/fixtures/errand-snapshots.json";
 import { initialResident } from "../core/residents";
 
-const pending = { key: "3dbd7b9c-9c94-4acb-9e3b-7b37c3d6df81", expectedRevision: 0, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
+const pending = { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
 const snapshot = { playId: "play", contentVersion: "hash", revision: 1, segment: "ep_moka", completedEpisodes: [], answers: [{ id: "moka_01", pick: "a" }], moka: { phase: "deliver", basket: "player", placements: {}, completedAt: null }, lumi: initialResident("lumi"), echo: initialResident("echo"), or: initialResident("or") };
 const receipt = { key: pending.key, appliedRevision: 1, reaction: "empathy" };
 // Server-produced snapshots along each errand fixture path (server/internal/play/errand_snapshots_test.go).
