@@ -249,6 +249,13 @@ try {
   };
   const shot = async name => writeFileSync(join(output, `${name}.png`), Buffer.from((await send("Page.captureScreenshot", { format: "png" })).data, "base64"));
   const frames = () => evaluate("new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))");
+  // Wait for the entrance, never for looping glints or twinkling stars.
+  const settle = selector => evaluate(`(async () => {
+    const root = document.querySelector(${JSON.stringify(selector)});
+    await Promise.allSettled(root.getAnimations({ subtree: true })
+      .filter(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
+      .map(a => a.finished));
+  })()`);
   await send("Runtime.enable"); await send("Network.enable"); await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
   if (pointerInput(scenario) === "touch") await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
@@ -279,7 +286,7 @@ try {
         await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile: true });
         await evaluate(`document.documentElement.style.setProperty('--body-size', '${font}px')`);
         await frames();
-        await evaluate(`(async () => { const board = document.querySelector('.resident-board, .moka-board'); await Promise.allSettled(board.getAnimations({ subtree: true }).filter(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime)).map(a => a.finished)); })()`);
+        await settle(".resident-board, .moka-board");
         await evaluate("(() => { const board = document.querySelector('.resident-board, .moka-board'); board.scrollTop = board.scrollHeight; })()");
         await frames();
         const measured = await evaluate(`(() => { const board = document.querySelector('.resident-board, .moka-board'), rect = board.getBoundingClientRect(), close = board.querySelector('.minigame-footer > button:last-child, :scope > button:last-child'), end = close.getBoundingClientRect(), vv = window.visualViewport; const x = (end.left + end.right) / 2, y = (end.top + end.bottom) / 2, hit = document.elementFromPoint(x, y); return { viewport: { width: vv.width, height: vv.height }, fontSize: parseFloat(getComputedStyle(document.body).fontSize), board: { left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom }, horizontalOverflow: Math.max(board.scrollWidth - board.clientWidth, document.documentElement.scrollWidth - document.documentElement.clientWidth), buttonHeights: [...board.querySelectorAll('button')].map(b => b.getBoundingClientRect().height), closeVisible: !close.disabled && end.top >= rect.top + board.clientTop - .5 && end.bottom <= rect.top + board.clientTop + board.clientHeight + .5 && end.left >= 0 && end.right <= vv.width && end.top >= 0 && end.bottom <= vv.height && (hit === close || close.contains(hit)) }; })()`);
@@ -374,11 +381,15 @@ try {
         await frames();
         renderStats[segment] = await evaluate(`(() => { const info = window.__abraxas.village.renderer?.info; return info ? { calls: info.render.calls, triangles: info.render.triangles, geometries: info.memory.geometries, textures: info.memory.textures } : null; })()`);
       }
-      const resultCard = await evaluate(`(() => { const overlay = document.querySelector('.overlay[data-scene="result-card"]'); if (!overlay) return null; const hasMoments = !!overlay.querySelector('button[data-action="result-moments"]'); const hasNext = !!overlay.querySelector('button[data-action="result-next"]'); const hasBack = !!overlay.querySelector('button[data-action="result-moments-back"]'); if (hasBack) return null; return hasMoments ? 0 : hasNext ? 1 : 2; })()`);
-      if (resultCard !== null && !captures.has(`result-card-${resultCard}`)) { await shot(`result-card-${resultCard}`); captures.add(`result-card-${resultCard}`); }
+      const resultCard = await evaluate("document.querySelector('.overlay.result .mirror-card')?.dataset.mirror ?? null");
+      if (resultCard !== null && !captures.has(`result-card-${resultCard}`)) {
+        await settle(".overlay.result");
+        await shot(`result-card-${resultCard}`);
+        captures.add(`result-card-${resultCard}`);
+      }
       // The gate opens with a fragment tally that a player taps away (it also closes itself on a timer that a long headless run can throttle).
       if (await evaluate("(() => { const reveal = document.querySelector('.fragment-reveal'); if (!reveal) return false; reveal.click(); return true; })()")) { stuck = 0; await sleep(250); continue; }
-      action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(allResidents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${choiceIndex(scenario)}] : buttons.find(b => b.dataset.action === 'skip') ?? buttons.find(b => /^result-(experiment-close|next|continue)$/.test(b.dataset.action)) ?? buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
+      action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if ((overlay.querySelector('.mirror-card')?.dataset.mirror ?? null) !== ${JSON.stringify(resultCard)}) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(allResidents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${choiceIndex(scenario)}] : buttons.find(b => b.dataset.action === 'skip') ?? buttons.find(b => /^result-(experiment-close|next|continue)$/.test(b.dataset.action)) ?? buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
       // The report line opens after an ink fetch, so it can appear between the capture check and this click; shoot it here.
       if (action === "report") { await shot(`report-${npc}`); captures.add(`report-${npc}`); continue; }
       if (action === "world") {
@@ -409,6 +420,7 @@ try {
     await sleep(250);
   }
   if (scenario === "resume" && !reportResponseLossInjected) errors.push("Missing lost report verification");
+  if (reached) for (const card of [0, 1, 2]) if (!captures.has(`result-card-${card}`)) errors.push(`Missing result card: ${card}`);
   if (!reached && steps > 6000) errors.push("Step limit reached");
 } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
 finally {
