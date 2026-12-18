@@ -4,8 +4,16 @@ const KEY = "abraxas-sound";
 const VOLUME = .22;
 let context: AudioContext | null = null;
 
-export function soundOn(): boolean { try { return localStorage.getItem(KEY) !== "off"; } catch { return true; } }
-export function setSound(on: boolean): void { try { localStorage.setItem(KEY, on ? "on" : "off"); } catch { /* Sound follows the in-memory default. */ } syncBed(); }
+let unsavedSound: boolean | undefined;
+export function soundOn(): boolean {
+  if (unsavedSound !== undefined) return unsavedSound;
+  try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
+}
+export function setSound(on: boolean): void {
+  try { localStorage.setItem(KEY, on ? "on" : "off"); unsavedSound = undefined; }
+  catch { unsavedSound = on; }
+  syncBed();
+}
 
 function audio(): AudioContext | null {
   if (!soundOn() || typeof AudioContext === "undefined") return null;
