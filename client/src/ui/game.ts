@@ -375,6 +375,7 @@ export class Game {
     chart.append(renderVillageMap(markers, copy.title, copy.zones, go), mapLegend(copy.here, copy.target));
     card.append(chart, side);
     this.settingsMenu.replaceChildren(card);
+    if (goal.scrollHeight > goal.clientHeight) goal.tabIndex = 0;
     this.settingsMenu.onclick = event => { if (event.target === this.settingsMenu) close(); };
     card.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
     done.focus();
