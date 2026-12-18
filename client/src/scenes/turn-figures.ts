@@ -36,30 +36,37 @@ function player(s: Sculpt): void {
   }
 }
 
-function demi(s: Sculpt): void {
+function demi(s: Sculpt, sit: boolean): void {
   const fur = "#fff9f7";
-  s.ball([0, .156, -.034], [.116, .106, .156], fur, undefined, 16);
+  if (sit) s.ball([0, .147, -.047], [.11, .101, .164], fur, [-.98, 0, 0], 16);
+  else s.ball([0, .156, -.034], [.116, .106, .156], fur, undefined, 16);
   for (const d of sides) {
     for (const end of sides) {
       const x = .061 * d, z = end > 0 ? .054 : -.111;
       s.limb([x, .128, z], d * end, () => {
-        s.ball([x, .092, z], [.044, .073, .044], fur);
-        s.ball([x, .03, z + .01], [.045, .03, .053], fur);
+        if (sit && end < 0) {
+          s.ball([d * .082, .081, -.078], [.057, .075, .085], fur, [-.45, 0, 0]);
+          s.ball([d * .089, .03, -.022], [.043, .03, .064], fur);
+        } else {
+          s.ball([x, sit ? .12 : .092, z], [.044, sit ? .1 : .073, .044], fur);
+          s.ball([x, .03, z + .01], [.045, .03, .053], fur);
+        }
       });
     }
   }
   s.limb([0, .146, -.131], 1, () => {
-    s.ball([0, .214, -.197], [.054, .089, .05], fur, [-.33, 0, 0], 12);
-    s.ball([0, .263, -.171], [.055, .046, .069], fur, [-.12, 0, 0], 12);
+    s.ball([0, sit ? .139 : .214, -.197], [.054, .089, .05], fur, [-.33, 0, 0], 12);
+    s.ball([0, sit ? .188 : .263, -.171], [.055, .046, .069], fur, [-.12, 0, 0], 12);
   }, true);
-  s.ball([0, .278, .094], [.139, .121, .127], fur, undefined, 20);
-  s.ball([0, .268, .213], [.056, .041, .039], fur, [-.36, 0, 0], 14);
-  s.ball([0, .287, .248], [.02, .014, .013], black);
-  s.ball([0, .249, .242], [.012, .017, .008], "#f48492", [-.26, 0, 0]);
+  const y = sit ? .335 : .278, z = sit ? .027 : .094;
+  s.ball([0, y, z], [.139, .121, .127], fur, undefined, 20);
+  s.ball([0, y - .01, z + .119], [.056, .041, .039], fur, [-.36, 0, 0], 14);
+  s.ball([0, y + .009, z + .154], [.02, .014, .013], black);
+  s.ball([0, y - .029, z + .148], [.012, .017, .008], "#f48492", [-.26, 0, 0]);
   for (const d of sides) {
-    s.ball([.13 * d, .232, .084], [.048, .108, .074], "#f9f0f3", [-.22, 0, d * .28], 14);
-    s.ball([.051 * d, .303, .205], [.019, .022, .017], black, [-.28, .27 * d, 0], 12);
-    s.ball([.05 * d - .006, .315, .217], [.005, .005, .005], shine);
+    s.ball([.13 * d, y - .046, z - .01], [.048, .108, .074], "#f9f0f3", [-.22, 0, d * .28], 14);
+    s.ball([.051 * d, y + .025, z + .111], [.019, .022, .017], black, [-.28, .27 * d, 0], 12);
+    s.ball([.05 * d - .006, y + .037, z + .123], [.005, .005, .005], shine);
   }
 }
 
@@ -442,10 +449,10 @@ function drop(s: Sculpt): void {
   star(s, .022, .235, .117, .014, true);
 }
 
-export function sculptActor(key: string): Sculpt {
+export function sculptActor(key: string, sit = false): Sculpt {
   const body = new Sculpt();
   if (key === "player") player(body);
-  else if (key === "demi") demi(body);
+  else if (key === "demi") demi(body, sit);
   else if (key === "char-c") selen(body);
   else if (key === "char-a") sola(body);
   else if (key === "char-b") pomu(body);

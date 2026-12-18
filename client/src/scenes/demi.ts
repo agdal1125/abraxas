@@ -87,6 +87,10 @@ export class Demi {
     this.object.rotation.y = Math.atan2(position.x - this.object.position.x, position.z - this.object.position.z);
   }
 
+  finishSit(): void {
+    if (this.mode === "sit") this.figure.setSeat(1);
+  }
+
   setMode(mode: DemiMode, position: Vec2): void {
     if (mode === this.mode) return;
     this.mode = mode; this.object.visible = mode !== "hidden";
@@ -103,7 +107,7 @@ export class Demi {
     this.seen = { x: at.x, z: at.z };
     const walking = distance > 1e-4 && dt > 0 && !this.gesture;
     if (walking) this.figure.advanceStride(distance);
-    this.figure.play(walking ? "walk" : "idle");
+    this.figure.play(walking ? "walk" : this.mode === "sit" ? "sit" : "idle");
     if (this.mode !== "hidden") this.figure.update(dt);
   }
 
