@@ -89,7 +89,10 @@ export function demoEnv(source = process.env) {
 }
 export function javaEnv(source = process.env) {
   const java = source.JAVA_HOME || (process.platform === "win32" && existsSync("C:/Program Files/Eclipse Adoptium/jdk-21.0.13.9-hotspot") ? "C:/Program Files/Eclipse Adoptium/jdk-21.0.13.9-hotspot" : undefined);
-  return { ...(java ? { JAVA_HOME: java } : {}), PATH: java ? `${join(java, "bin")}${process.platform === "win32" ? ";" : ":"}${source.PATH}` : source.PATH };
+  if (!java) return {};
+  // demoEnv returns a plain object, so Windows' case-insensitive Path lookup no longer applies.
+  const path = Object.keys(source).find(key => key.toUpperCase() === "PATH") ?? "PATH";
+  return { JAVA_HOME: java, [path]: [join(java, "bin"), source[path]].filter(Boolean).join(process.platform === "win32" ? ";" : ":") };
 }
 async function main() {
 const { emulators, lang, output, scenario } = parseArgs(process.argv.slice(2));

@@ -57,6 +57,14 @@ test("final snapshot requires all answers and completed residents", () => {
   assert.ok(finalErrors({ ...snapshot, or: { phase: "report" } }).length);
 });
 
+test("Java startup preserves the Windows Path spelling after filtering the environment", () => {
+  const source = demoEnv({ JAVA_HOME: "jdk", Path: "other-tools" });
+  const env = { ...source, ...harness.javaEnv(source) };
+  assert.equal(Object.keys(env).filter(key => key.toUpperCase() === "PATH").length, 1);
+  assert.match(env.Path, /^jdk[\\/]bin[;:]other-tools$/);
+  assert.match(harness.javaEnv({ JAVA_HOME: "jdk", PATH: "tools" }).PATH, /^jdk[\\/]bin[;:]tools$/);
+});
+
 test("demo child environment drops inherited Firebase and credential configuration", () => {
   const env = demoEnv({ PATH: "path", GOOGLE_APPLICATION_CREDENTIALS: "private", GOOGLE_CLOUD_PROJECT: "real", VITE_FIREBASE_APP_CHECK_SITE_KEY: "real", FIREBASE_APPCHECK_DEBUG_TOKEN: "real", ABRAXAS_STORE: "firestore", CLOUDSDK_CONFIG: "private" });
   assert.equal(env.PATH, "path");
