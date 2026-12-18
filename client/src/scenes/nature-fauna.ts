@@ -28,16 +28,26 @@ const SILVER = linear("#9FBADB"), PEARL = linear("#EEE8F4"), WING = linear("#9A8
 
 function birdGeometry(): THREE.BufferGeometry {
   const m = new Mesher();
-  const F: Vertex = [0, .034, .075], B: Vertex = [0, .04, -.07], T: Vertex = [0, .09, .005], D: Vertex = [0, .004, 0], L: Vertex = [-.048, .04, 0], R: Vertex = [.048, .04, 0];
-  for (const [a, b] of [[F, R], [R, B], [B, L], [L, F]] as const) m.tri(T, a, b, SILVER).tri(D, b, a, PEARL);
-  const h: Vertex = [0, .08, .068], r = .03;
-  const ring: Vertex[] = [[h[0] + r, h[1], h[2]], [h[0], h[1], h[2] + r], [h[0] - r, h[1], h[2]], [h[0], h[1], h[2] - r]];
-  for (let i = 0; i < 4; i++) m.tri([h[0], h[1] + r, h[2]], ring[i]!, ring[(i + 1) % 4]!, SILVER).tri([h[0], h[1] - r * .8, h[2]], ring[(i + 1) % 4]!, ring[i]!, PEARL);
-  m.tri([0, .078, .126], [-.011, .086, .1], [.011, .086, .1], BEAK).tri([0, .078, .126], [-.011, .086, .1], [0, .07, .1], BEAK).tri([0, .078, .126], [.011, .086, .1], [0, .07, .1], BEAK);
-  m.tri([0, .046, -.06], [-.026, .04, -.135], [.026, .04, -.135], TAIL);
+  const feather = linear("#c4b1ee"), eye = linear("#231833");
+  const plumage = (y: number, z: number, width: number, height: number, depth: number) => {
+    const p = new THREE.SphereGeometry(1, 7, 4).scale(width, height, depth).translate(0, y, z).toNonIndexed().getAttribute("position");
+    const vertex = (i: number): Vertex => [p.getX(i), p.getY(i), p.getZ(i)];
+    for (let i = 0; i < p.count; i += 3) m.tri(vertex(i), vertex(i + 1), vertex(i + 2), p.getY(i) < y ? PEARL : SILVER);
+  };
+  plumage(.048, -.006, .052, .046, .083);
+  plumage(.084, .061, .041, .042, .046);
   for (const s of [-1, 1]) {
-    const rootF: Vertex = [s * .045, .06, .035], rootB: Vertex = [s * .045, .055, -.035], tipF: Vertex = [s * .15, .062, .02], tipB: Vertex = [s * .12, .058, -.075];
-    m.tri(rootF, tipF, tipB, WING_TIP, [0, 1, .85]).tri(rootF, tipB, rootB, WING, [0, .85, 0]);
+    m.tri([0, .074, .142], [s * .019, .077, .097], [0, .093, .091], BEAK)
+      .tri([0, .074, .142], [0, .064, .089], [s * .019, .077, .097], BEAK);
+    const x = s * .036;
+    m.tri([x, .101, .078], [x + .005 * s, .083, .071], [x - .011 * s, .086, .099], eye);
+    m.tri([0, .04, -.047], [s * .023, .052, -.046], [s * .045, .053, -.146], TAIL)
+      .tri([0, .04, -.047], [s * .045, .053, -.146], [0, .05, -.117], WING_TIP);
+    // The roots sit inside the breast, including at the top and bottom of a wingbeat.
+    const shoulder: Vertex = [s * .023, .066, .03], back: Vertex = [s * .023, .054, -.043];
+    const bend: Vertex = [s * .09, .077, .054], tip: Vertex = [s * .171, .062, -.013], rear: Vertex = [s * .117, .056, -.078];
+    m.tri(shoulder, bend, back, WING, [0, .45, 0]).tri(bend, tip, rear, WING_TIP, [.45, 1, .8])
+      .tri(bend, rear, back, feather, [.45, .8, 0]);
   }
   return m.build();
 }
@@ -82,7 +92,7 @@ type Flock = { start: THREE.Vector3; end: THREE.Vector3; time: number; duration:
 const FLOCK_SLOTS = 5;
 const SCARE_RADIUS = 1.7;
 // The models are modeled at sparrow size; at game zoom that is a handful of pixels, so draw them larger.
-const BIRD_SCALE = 2;
+const BIRD_SCALE = 1.65;
 
 /**
  * Small birds that sit in the grass and burst into flight when the player walks up to them, plus the odd flock crossing the sky.
@@ -132,14 +142,19 @@ export class Birds {
   summonFlock(camera: THREE.OrthographicCamera): void { this.spawnFlock(camera); }
 
   private spawnFlock(camera: THREE.OrthographicCamera): void {
-    const direction = camera.getWorldDirection(new THREE.Vector3()), height = 1.7 + this.random() * .9, ny = .15 + this.random() * .5;
+    const direction = camera.getWorldDirection(new THREE.Vector3()), height = 1.7 + this.random() * .9, ny = .45 + this.random() * .21;
     const ends = [-1.35, 1.35].map(nx => {
       const p = new THREE.Vector3(nx, ny, 0).unproject(camera);
       return p.addScaledVector(direction, (height - p.y) / direction.y);
     });
     const [a, b] = this.random() < .5 ? ends as [THREE.Vector3, THREE.Vector3] : [ends[1]!, ends[0]!];
     const count = 3 + Math.floor(this.random() * 3);
-    this.flock = { start: a, end: b, time: 0, duration: a.distanceTo(b) / 3.1, offsets: Array.from({ length: count }, (_, i) => new THREE.Vector3((this.random() - .5) * .5 - i * .2, (this.random() - .5) * .3, (this.random() - .5) * .6 + (i % 2 ? .25 : -.25))) };
+    const forward = b.clone().sub(a).normalize(), side = new THREE.Vector3(-forward.z, 0, forward.x);
+    const offsets = Array.from({ length: count }, (_, i) => {
+      const row = Math.ceil(i / 2);
+      return forward.clone().multiplyScalar((1 - row) * .46).addScaledVector(side, (i % 2 ? 1 : -1) * row * .46);
+    });
+    this.flock = { start: a, end: b, time: 0, duration: a.distanceTo(b) / 3.1, offsets };
   }
 
   private onScreen(point: THREE.Vector3, camera: THREE.OrthographicCamera): boolean {
