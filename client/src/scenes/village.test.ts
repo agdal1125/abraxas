@@ -44,6 +44,38 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
   expect(village.openingWalk).toBeUndefined();
   await village.walkOpening("slate", true);
   expect(player.distanceTo(end)).toBeLessThan(.001);
+  let resumed = false;
+  void village.walkOpening("wisp").then(() => { resumed = true; });
+  village.stepOpening(.2);
+  village.cancelStory();
+  expect(village.openingWalk).toBeUndefined();
+  await village.walkOpening("wisp", true);
+  expect(resumed).toBe(false);
+});
+
+it("keeps the player's view when the cart is missing and restores it after a successful retry", async () => {
+  let offline = true, cuts = 0;
+  const village = Object.assign(Object.create(Village.prototype), {
+    scene: new THREE.Scene(), player: new THREE.Group(), cameraTarget: new THREE.Vector3(),
+    updateCamera: () => cuts++, blobs: { add: () => {} },
+    load: async (key: string) => {
+      if (offline && key === "prop-lumi-decoration-circle") throw new Error("offline");
+      return { scene: new THREE.Group() };
+    },
+  });
+  village.player.position.set(3, 0, 1);
+  await village.prepareCrossing();
+  village.showCrossing(true);
+  expect(cuts).toBe(0);
+  offline = false;
+  await Promise.all([village.prepareCrossing(), village.prepareCrossing()]);
+  expect(village.scene.children).toHaveLength(1);
+  village.showCrossing(true);
+  expect(village.crossing.group.visible).toBe(true);
+  village.cancelStory();
+  expect(village.crossing.group.visible).toBe(false);
+  expect(village.cameraTarget).toEqual(village.player.position);
+  expect(cuts).toBe(2);
 });
 
 it("restores the constellation from a count and clears it for a new play", () => {

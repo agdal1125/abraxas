@@ -28,6 +28,7 @@ import { createDestinationRing, createTapRing, destinationFade, setDestinationFa
 import { MoteBursts, Pops } from "./juice";
 import { screenSide, SPRITES } from "./sprite-figure";
 import { TurnFigure, PLAYER_STRIDE } from "./turn-figure";
+import { LakeCrossing } from "./lake-crossing";
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
 import { LightFlower } from "./light-flower";
@@ -108,6 +109,7 @@ export class Village {
   private talking?: string;
   private speaker: string | null = null;
   private briefing = false;
+  private crossing?: LakeCrossing;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
   private choicesTopValue: number | null = null;
   private get choicesTop(): number | null { return this.choicesTopValue; }
@@ -132,6 +134,7 @@ export class Village {
   private propMarker?: THREE.Sprite;
   private tapAge = Infinity;
   private paused = false;
+  menuOpen = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
   private lastTime = 0;
   private frameCount = 0;
@@ -250,6 +253,11 @@ export class Village {
       if (path?.length) this.demiPath = { path, target, best: Infinity, stalled: 0 };
     }
   }
+  cancelStory(): void {
+    // Completing this walk would resume the abandoned opening over the title.
+    this.openingWalk = undefined;
+    this.showCrossing(false);
+  }
   walkOpening(stop: OpeningStop, snap = false): Promise<void> {
     const to = OPENING_STOPS[stop];
     if (this.openingWalk?.to === to) return Promise.resolve();
@@ -307,6 +315,22 @@ export class Village {
   setChoicesTop(top: number | null): void {
     if (top !== null) this.demi.finishSit();
     this.choicesTop = top;
+  }
+  async prepareCrossing(): Promise<void> {
+    if (this.crossing) return;
+    try {
+      const [dish, wheel] = await Promise.all([this.load("bread-crate"), this.load("prop-lumi-decoration-circle")]);
+      if (this.crossing) return;
+      this.crossing = new LakeCrossing(dish.scene, wheel.scene);
+      this.scene.add(this.crossing.group);
+      for (const guest of this.crossing.group.children) this.blobs.add(guest, .71);
+    } catch { /* The lake and the narration still work if a prop is unavailable. */ }
+  }
+  showCrossing(show: boolean): void {
+    if (!this.crossing || show === this.crossing.group.visible) return;
+    if (show) this.crossing.start(!!reducedMotion?.matches);
+    else { this.crossing.group.visible = false; this.cameraTarget.copy(this.player.position); }
+    this.updateCamera(0, true);
   }
   focusSpeaker(id: string | null, briefing = false): void {
     if (!id) this.choicesTop = null;
@@ -865,7 +889,8 @@ export class Village {
     const speaker = this.speaker ? this.target(this.speaker) : undefined;
     // With choices on screen the pair, or the player alone when nobody else speaks, is framed above the choices box.
     const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight: this.renderer.domElement.clientHeight };
-    const focus = this.briefing ? this.cameraTarget
+    const crossing = this.crossing?.group.visible ? this.crossing : null;
+    const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
       : this.postman.visible ? dialogueFocus(this.player.position, this.openingWalk ? this.demi.object.position : this.player.position, this.viewHalfHeight, choices)
       : !this.enabled && (speaker || choices) ? dialogueFocus(this.player.position, speaker ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position, this.viewHalfHeight, choices)
       : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
@@ -875,7 +900,7 @@ export class Village {
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     // Keep the original framing independent of the rotating silhouette.
     if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * this.renderer.domElement.clientHeight / 148, 1.78, 3.25);
-    const desired = this.viewHalfHeight;
+    const desired = crossing ? 1.28 : this.viewHalfHeight;
     this.cameraHalfHeight = snap ? desired : this.cameraHalfHeight + (desired - this.cameraHalfHeight) * (1 - Math.exp(-5 * dt));
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
     const pixel = 2 * this.cameraHalfHeight / this.renderer.domElement.clientHeight;
@@ -919,7 +944,8 @@ export class Village {
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
-    if (this.openingWalk && this.ready && !this.paused) {
+    const storyPaused = this.paused || this.menuOpen;
+    if (this.openingWalk && this.ready && !storyPaused) {
       distance = this.stepOpening(elapsed);
       moving = distance > 1e-6;
     } else if (this.enabled && this.ready && !this.paused && this.auto) {
@@ -1001,6 +1027,7 @@ export class Village {
       const elapsed = character.pending!; character.pending = 0;
       character.figure.update(elapsed, this.choicesTop !== null);
     });
+    if (!storyPaused) this.crossing?.update(dt, !!reducedMotion?.matches);
     this.blobs.update();
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);

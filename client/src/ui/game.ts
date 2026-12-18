@@ -238,6 +238,7 @@ export class Game {
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
   private restart(replayOf?: string): void {
     this.releaseWrite?.();
+    this.village.cancelStory();
     this.openingActive = false; this.hubActive = false; this.openingDone = null;
     this.reloadDialogue = null; this.story = null; this.lastLine = "";
     this.snapshot = null; this.clearViews();
@@ -283,6 +284,7 @@ export class Game {
   }
   private setMenuOpen(open: boolean): void {
     this.settingsMenu.hidden = !open;
+    this.village.menuOpen = open;
     for (const el of [this.overlay, this.hudTop, this.mapButton, this.notesButton, this.settingsButton, this.direction]) {
       if (el) el.inert = open;
     }
@@ -727,6 +729,7 @@ export class Game {
             if (!line) continue;
             if (knot === "festival_intro" && !story.canContinue) break;
             beat++;
+            if (knot === "interlude_1_outro") this.village.showCrossing(beat === 1);
             if (knot === "demi_follow" && beat === 3) arrival = this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival = this.village.walkOpening("fork");
             // Pair the wisp's short consecutive sentences on the same card in both languages.
@@ -812,6 +815,7 @@ export class Game {
     const segment = this.state.segment;
     this.village.setStoryScene(segment.startsWith("interlude_") ? "interlude" : segment === "festival" ? "festival" : "gate");
     this.village.setDemiMode(segment === "gate" ? "gate" : "sit");
+    if (segment === "interlude_1") void this.village.prepareCrossing();
     if (segment === "gate") await this.fragmentsReveal();
     await this.narrative(segment, `${segment}_intro`);
     const items = segment === "gate" ? data.tiebreakers : data.items.filter(item => item.segment === segment);

@@ -52,9 +52,11 @@ it("keeps background controls out of the map until it closes", () => {
   game.setMenuOpen(true);
   expect(elements.every(el => el.inert)).toBe(true);
   expect(game.village.setEnabled).toHaveBeenCalledWith(false);
+  expect(game.village.menuOpen).toBe(true);
   game.closeMenu({ focus });
   expect(elements.every(el => !el.inert)).toBe(true);
   expect(game.village.setEnabled).toHaveBeenLastCalledWith(true);
+  expect(game.village.menuOpen).toBe(false);
   expect(focus).toHaveBeenCalledOnce();
 });
 
