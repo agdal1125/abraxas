@@ -207,9 +207,17 @@
 }
 .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 16px; }
 @media (max-width: 724px) {
-  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions { gap: 5px; }
-  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button { padding-inline: 6px; }
-  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 10px; }
+  .overlay.result .mirror-card[data-mirror] + .mirror-actions { gap: 5px; }
+  .overlay.result .mirror-card[data-mirror] + .mirror-actions button { padding-inline: 6px; }
+  .overlay.result .mirror-card[data-mirror] + .mirror-actions button.is-primary { padding-inline: 10px; }
+}
+@media (max-width: 519px) {
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions { gap: 4px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button { padding-inline: 3px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 6px; }
+}
+@media (max-height: 272px) {
+  .overlay.result .mirror-crest { gap: 11px; }
 }
 
 @media (max-height: 420px) {
