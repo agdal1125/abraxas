@@ -58,8 +58,9 @@ type PanelAction = [label: string, action: () => void, id?: string, mode?: "stay
 export class Game {
   private state: Save;
   private snapshot: PlaySnapshot | null = null;
-  private local = false;
-  private localSave: Save | null = null;
+  private localVersion: string | null = null;
+  private localWriteId = "empty";
+  private releaseWrite?: () => void;
   private overlay = document.createElement("div");
   private token = 0;
   private story: Story | null = null;
@@ -112,21 +113,71 @@ export class Game {
     this.settingsButton.className = "hud-settings-button"; this.settingsButton.textContent = "⚙︎"; this.settingsButton.addEventListener("click", () => this.settings());
     this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
-    let saved: Save | null = null; try { saved = JSON.parse(localStorage.getItem(storageKey) || "null") as Save | null; } catch { /* Storage may be unavailable. */ }
-    this.localSave = saved?.playId && Array.isArray(saved.log) && Array.isArray(saved.completed) ? saved : null;
-    let lang: Lang = this.localSave?.lang === "en" ? "en" : "ko";
+    let lang: Lang = this.readLocal()?.lang === "en" ? "en" : "ko";
     try {
       const preferred = localStorage.getItem("abraxas-language");
       if (preferred === "ko" || preferred === "en") lang = preferred;
     } catch { /* Use the previous local play's language. */ }
     this.state = { lang, playId: this.newId(), log: [], completed: [], segment: "title" };
+    window.addEventListener("pagehide", () => this.releaseWrite?.());
     village.onInteract = id => this.interact(id);
     village.onPathBlocked = () => { this.notice.textContent = this.ui.pathBlocked; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, 2400); };
     this.title();
     requestAnimationFrame(this.updateDirection);
   }
   private newId(): string { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; }
-  private save(): void { if (this.local) try { localStorage.setItem(storageKey, JSON.stringify(this.state)); this.localSave = this.state; } catch { /* Continue in memory if storage is unavailable. */ } }
+  private readLocal(): Save | null {
+    this.localVersion = null;
+    this.localWriteId = "empty";
+    try {
+      this.localVersion = localStorage.getItem(storageKey);
+      const saved = JSON.parse(this.localVersion ?? "null") as (Save & { writeId?: string }) | null;
+      if (saved) this.localWriteId = saved.writeId ?? saved.playId ?? "legacy";
+      return saved?.playId && typeof saved.segment === "string" && saved.segment !== "title" &&
+        Array.isArray(saved.log) && Array.isArray(saved.completed) ? saved : null;
+    } catch { return null; }
+  }
+  private localNotice(retry?: () => void): void {
+    this.reloadDialogue = () => {
+      const actions: PanelAction[] = [[this.ui.hud.restart, () => this.restart()]];
+      if (retry) actions.unshift([translations(this.state.lang).moka.status.tryAgain, retry]);
+      this.panel(retry ? this.ui.localSaveFailed : this.ui.localChanged, actions);
+    };
+    this.reloadDialogue();
+  }
+  private async saveLocal(next: Save): Promise<boolean> {
+    const token = this.token, expected = this.localVersion;
+    this.reloadDialogue = null;
+    const commit = () => {
+      if (token !== this.token || localStorage.getItem(storageKey) !== expected) return false;
+      next.lang = this.state.lang;
+      const writeId = this.newId(), raw = JSON.stringify({ ...next, writeId });
+      localStorage.setItem(storageKey, raw);
+      if (localStorage.getItem(storageKey) !== raw) throw new Error("storage_unavailable");
+      this.localVersion = raw; this.localWriteId = writeId;
+      this.state = next;
+      return true;
+    };
+    try {
+      const locks = globalThis.navigator?.locks;
+      // A second tab may still see the previous localStorage value after a write.
+      // Keep that version claimed until the next write, without delaying the new one.
+      const saved = !locks ? commit() : await new Promise<boolean>((resolve, reject) => {
+        void locks.request(`${storageKey}:${this.localWriteId}`, { ifAvailable: true }, lock => {
+          if (!lock || !commit()) { resolve(false); return; }
+          this.releaseWrite?.();
+          resolve(true);
+          return new Promise<void>(release => { this.releaseWrite = release; });
+        }).catch(reject);
+      });
+      if (saved) return token === this.token;
+    } catch {
+      if (token !== this.token) return false;
+      return new Promise(resolve => this.localNotice(() => resolve(this.saveLocal(next))));
+    }
+    if (token === this.token) this.localNotice();
+    return false;
+  }
   private get ui() { return translations(this.state.lang).ui; }
   private toggleLanguage(): void {
     this.state.lang = this.state.lang === "ko" ? "en" : "ko";
@@ -152,9 +203,10 @@ export class Game {
   }
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
   private restart(replayOf?: string): void {
+    this.releaseWrite?.();
     this.openingActive = false; this.hubActive = false; this.openingDone = null;
     this.reloadDialogue = null; this.story = null; this.lastLine = "";
-    this.local = false; this.snapshot = null; this.clearViews();
+    this.snapshot = null; this.clearViews();
     this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "title" };
     this.title(replayOf);
     this.closeMenu(this.overlay.querySelector<HTMLElement>(".title-controls .is-primary"));
@@ -169,7 +221,7 @@ export class Game {
       card.setAttribute("aria-label", heading.textContent);
       const cancel = () => this.closeMenu(this.overlay.querySelector<HTMLElement>(page === "newLocal" ? '[data-action="new-local"]' : '[data-action="result-restart"]'));
       add(this.ui.hud.cancel, cancel);
-      if (page === "newLocal") add(this.ui.newLocal, () => { this.closeMenu(null); this.startLocal(); });
+      if (page === "newLocal") add(this.ui.newLocal, () => { this.closeMenu(null); void this.startLocal(); });
       else add(this.ui.result.restart, () => this.restart(this.snapshot?.playId));
       card.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); });
     } else if (page === "confirm") { add(this.ui.hud.restart, () => this.restart()); add(this.ui.hud.cancel, () => this.settings()); }
@@ -186,7 +238,7 @@ export class Game {
       add(this.ui.hud.back, () => this.settings());
     }
     else {
-      add(`${this.ui.hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.save(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
+      add(`${this.ui.hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
       add(`${this.ui.hud.largeText}: ${this.largeText ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setTextSize(!this.largeText); this.settings(); });
       add(`${this.ui.hud.autoAdvance}: ${this.autoAdvance ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setAutoAdvance(!this.autoAdvance); this.settings(); });
       add(`${this.ui.hud.sound}: ${soundOn() ? this.ui.hud.on : this.ui.hud.off}`, () => { setSound(!soundOn()); this.settings(); });
@@ -376,7 +428,6 @@ export class Game {
         created = true;
       }
       if (token !== this.token) return;
-      this.local = false;
       if (!this.applySnapshot(snapshot)) return;
       const recovered = await recoverPending();
       if (token !== this.token) return;
@@ -444,24 +495,27 @@ export class Game {
       reconnect();
     }
   }
-  private startLocal(): void {
-    this.local = true; this.snapshot = null; this.clearViews();
-    this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" };
+  private async startLocal(): Promise<void> {
+    if (!await this.saveLocal({ lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" })) return;
+    this.snapshot = null; this.clearViews();
     this.resumed = false; this.lastWorldSegment = ""; this.playerName = ""; this.demiRevealed = false;
-    this.save(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
+    this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
   }
   private title(replayOf?: string): void {
     this.worldApi.focusSpeaker?.(null); this.state.segment = "title";
     const buttons: PanelAction[] = [[this.ui.title.language, () => { this.toggleLanguage(); this.title(replayOf); }], [this.ui.title.start, () => void this.startServer(replayOf)]];
-    if (this.localSave && this.localSave.segment !== "title") {
+    const saved = this.readLocal();
+    if (this.localVersion !== null) {
       buttons.push([this.ui.newLocal, () => this.settings("newLocal"), undefined, "stay"]);
-      buttons.push([this.ui.continueLocal, () => {
-        this.local = true; this.snapshot = null; this.clearViews();
-        this.state = { ...structuredClone(this.localSave!), lang: this.state.lang };
-        this.resumed = true; this.save(); this.loadDisplay();
+      if (saved) buttons.push([this.ui.continueLocal, () => {
+        const latest = this.readLocal();
+        if (!latest) { this.localNotice(); return; }
+        this.snapshot = null; this.clearViews();
+        this.state = { ...latest, lang: this.state.lang };
+        this.resumed = true; this.loadDisplay();
         this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
       }]);
-    } else buttons.push([this.ui.localExperience, () => this.startLocal()]);
+    } else buttons.push([this.ui.localExperience, () => void this.startLocal()]);
     this.panel(`${this.ui.title.name}\n\n${this.ui.title.subtitle}`, buttons, "title");
   }
   private world(): void {
@@ -479,7 +533,7 @@ export class Game {
     if (segment.startsWith("interlude_")) { this.showWorld(["lake"]); return; }
     if (segment === "festival") { this.showWorld(["plaza"]); return; }
     if (segment === "gate") { this.showWorld(["gate"]); return; }
-    this.state.segment = "hub"; this.save();
+    this.state.segment = "hub";
     if (this.lastWorldSegment !== "hub" && !this.hubActive) { this.lastWorldSegment = "hub"; this.hubActive = true; this.village.setStoryScene("hub"); void this.hub(); return; }
     this.showWorld(ids.flatMap((id, index) => this.state.completed.includes(id) ? [] : ["ABCD"[index]!]));
   }
@@ -592,11 +646,7 @@ export class Game {
       const npcs = ["lumi", "moka", "echo", "or"] as const;
       this.panel("", npcs.map(npc => [this.ui.festival.companion[npc], () => {
         if (this.snapshot) void this.command({ kind: "festival_companion", npcId: npc }, () => resolve(npc));
-        else {
-          const next = { ...this.state, festivalCompanion: npc };
-          try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { const status = translations(this.state.lang).moka.status; this.panel(status.retry, [[status.reconnect, () => { void this.companion().then(resolve); }]]); return; }
-          this.state = next; this.localSave = next; resolve(npc);
-        }
+        else void this.saveLocal({ ...this.state, festivalCompanion: npc }).then(saved => { if (saved) resolve(npc); });
       }, `companion-${npc}`]));
       this.overlay.querySelectorAll<HTMLElement>("[data-item-id^='companion-']").forEach(button => { button.dataset.action = button.dataset.itemId; delete button.dataset.itemId; });
     });
@@ -667,7 +717,9 @@ export class Game {
   }
   private async open(segment: string): Promise<void> {
     if (segment.startsWith("ep_") && !this.snapshot) {
-      this.state.segment = segment; this.save(); this.village.setDemiMode("sit");
+      this.exploring = false; this.controls.setActive(false, this.state.lang); this.village.setEnabled(false);
+      if (segment !== this.state.segment && !await this.saveLocal({ ...this.state, segment })) return;
+      this.village.setDemiMode("sit");
       const answered = this.answered(segment), limit = answered < 3 ? 3 : answered < 5 ? 5 : 6;
       const npc = segment.slice(3), mokaKnots = ["moka_meet", "moka_reservation", "moka_choose_display", "moka_share", "moka_order", "moka_feedback"];
       const items = data.items.filter(item => item.segment === segment);
@@ -675,7 +727,7 @@ export class Game {
       this.world(); return;
     }
     const continuing = segment === this.state.segment && this.story !== null;
-    this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.state.segment = segment; this.save(); if (!continuing) { this.story = null; this.lastLine = ""; } const token = ++this.token;
+    this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.state.segment = segment; if (!continuing) { this.story = null; this.lastLine = ""; } const token = ++this.token;
     const answered = this.answered(segment); this.episodeLimit = answered < 3 ? 3 : answered < 5 ? 5 : 6;
     if (!continuing && !this.resumed && segment === "prologue") {
       try { const response = await fetch(`./ink/${this.state.lang}/${segment}.json`); if (!response.ok) throw new Error("ink_unavailable"); const { Story } = await import("inkjs"); const content = await response.text(); await loadDialogueFonts(content); if (token !== this.token) return; this.story = new Story(content); } catch { if (token === this.token) this.panel(translations(this.state.lang).moka.status.contentUnavailable, [[translations(this.state.lang).moka.status.tryAgain, () => void this.open(segment)]]); return; }
@@ -829,7 +881,7 @@ export class Game {
     if (item) { const copy = translations(this.state.lang).items[item.id]; const index = ids.indexOf(segment.slice(3)); const speaker = index >= 0 && episodeStage(this.answered(segment)) === "quest" ? quests[index] : item.npc ? this.ui.npc[item.npc as keyof typeof this.ui.npc] : undefined; this.panel(copy?.situation ?? item.situation, Object.entries(item.picks).map(([pick, value]) => [copy?.picks[pick] ?? value.text, () => this.choose(item, pick), item.id]), "dialogue", speaker); return; }
     this.finish();
   }
-  private choose(item: Item, pick: string, proceed = () => {}): void {
+  private async choose(item: Item, pick: string, proceed = () => {}): Promise<void> {
     const showReaction = (kind: "empathy" | "thinking") => {
       this.reloadDialogue = () => showReaction(kind);
       const reaction = translations(this.state.lang).dialogue.reactions[item.id]!;
@@ -841,11 +893,15 @@ export class Game {
       void this.command({ kind: "choice", itemId: item.id, pick }, result => { proceed(); showReaction(item.npc ? result.receipt.reaction ?? "thinking" : "thinking"); }); return;
     }
     const entry = { id: item.id, pick }; const match = item.npc ? npcMatches(this.state, data, entry) : false;
-    const next = { ...this.state, log: [...this.state.log, entry] };
-    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { const status = translations(this.state.lang).moka.status; this.panel(status.retry, [[status.reconnect, () => this.choose(item, pick, proceed)]]); return; }
-    this.state = next; this.localSave = next; proceed(); showReaction(match ? "empathy" : "thinking");
+    if (!await this.saveLocal({ ...this.state, log: [...this.state.log, entry] })) return;
+    proceed(); showReaction(match ? "empathy" : "thinking");
   }
-  private finish(): void { if (this.snapshot) { void this.command({ kind: "finish_segment" }, () => this.world()); return; } const segment = this.state.segment; if (segment.startsWith("ep_") && !this.state.completed.includes(segment.slice(3))) this.state.completed.push(segment.slice(3)); this.state.segment = nextSegment(segment, this.state.completed.length); this.save(); this.world(); }
+  private async finish(): Promise<void> {
+    if (this.snapshot) { void this.command({ kind: "finish_segment" }, () => this.world()); return; }
+    const { segment, completed } = this.state;
+    const done = segment.startsWith("ep_") && !completed.includes(segment.slice(3)) ? [...completed, segment.slice(3)] : completed;
+    if (await this.saveLocal({ ...this.state, completed: done, segment: nextSegment(segment, done.length) })) this.world();
+  }
   private selectEnding<T extends string>(prompt: string, values: readonly T[], label: (value: T) => string, action: string): Promise<T> {
     return new Promise(resolve => {
       this.panel(prompt, values.map(value => [label(value), () => resolve(value), `${action}-${value}`]));
@@ -878,7 +934,7 @@ export class Game {
         const local = score({ ...this.state, completedErrands: this.state.completed }, data);
         const { resonantNpcId } = resonantPartner(local.s, local.type, data);
         confession = { npcId, idealAura, idealBond, reason, outcome: npcId === resonantNpcId ? "aligned" : "crossed" };
-        this.state.confession = confession; this.state.segment = "result"; this.save();
+        if (!await this.saveLocal({ ...this.state, confession, segment: "result" })) return;
       }
     }
     if (!confession) return;
