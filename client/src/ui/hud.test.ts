@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { directionPoint, guideTargets, objectiveKey } from "./hud";
 import { Game } from "./game";
+import { translations } from "../content";
 import { vi } from "vitest";
 
 it("keeps the arrow below notices and clear of corner buttons and the first movement hint", () => {
@@ -29,6 +30,26 @@ it("points to the delivery destination until an item is set down", () => {
   expect(guideTargets(["lumi-board", "lumi-rest"])).toEqual(["lumi-board"]);
   expect(guideTargets(["lumi-rest"])).toEqual(["lumi-rest"]);
   expect(guideTargets(["A", "B", "C", "D"])).toEqual(["A", "B", "C", "D"]);
+});
+
+it.each(["ko", "en"] as const)("shows only the chosen destination after a fork (%s)", lang => {
+  vi.stubGlobal("document", { createElement: () => ({}) });
+  try {
+    for (const [npc, phase, choices, labels] of [
+      ["or", "find_sand", ["or-map", "or-fisher"], [/지도|map/i, /물가 정령|shore sprite/i]],
+      ["or", "finish", ["or-tools", "or-bell"], [/연장|tools/i, /종|bell/i]],
+      ["echo", "search", ["echo-history-shelf", "echo-attic-door"], [/서가|shelf/i, /다락|attic/i]],
+    ] as const) {
+      const { objective, items } = translations(lang).residents[npc];
+      for (const i of [0, 1] as const) {
+        const goal = { textContent: "", append(line: HTMLElement) { this.textContent += "\n" + line.textContent; } };
+        const game = Object.assign(Object.create(Game.prototype), { goal, targets: [choices[i]] });
+        game.showErrandGoal(objective[phase], items, null);
+        expect(goal.textContent).toContain(items[choices[i]]);
+        expect(goal.textContent).not.toMatch(labels[i === 0 ? 1 : 0]);
+      }
+    }
+  } finally { vi.unstubAllGlobals(); }
 });
 
 it("selects the objective for each exploration stage", () => {
