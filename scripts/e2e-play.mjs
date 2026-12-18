@@ -94,6 +94,20 @@ export function javaEnv(source = process.env) {
   const path = Object.keys(source).find(key => key.toUpperCase() === "PATH") ?? "PATH";
   return { JAVA_HOME: java, [path]: [join(java, "bin"), source[path]].filter(Boolean).join(process.platform === "win32" ? ";" : ":") };
 }
+// In the isolated game tab only, discard a real, committed response before the client reads it.
+export function dropReportResponse(page) {
+  const fetch = page.fetch;
+  page.fetch = async (input, init) => {
+    const response = await fetch.call(page, input, init);
+    if (!response.ok || init?.method !== "POST" || !response.url.endsWith("/commands")) return response;
+    const { command } = JSON.parse(init.body);
+    if (command?.kind !== "complete" || command.targetId !== "A") return response;
+    page.fetch = fetch;
+    page.__e2eLostReport = await response.json();
+    throw new TypeError("Report response lost after commit");
+  };
+}
+
 async function main() {
 const { emulators, lang, output, scenario } = parseArgs(process.argv.slice(2));
 const { quests, itemText } = loadHarnessContent(lang);
@@ -106,6 +120,7 @@ const browser = process.env.ABRAXAS_BROWSER || candidates.find(existsSync);
 if (!browser || !existsSync(browser)) throw new Error("Browser not found; set ABRAXAS_BROWSER to the Edge or Chrome executable");
 const temp = mkdtempSync(join(tmpdir(), "abraxas-e2e-"));
 const children = [], errors = [], warnings = [], segments = [], abnormalDetails = [];
+let reportArmed = false, reportResponseLossInjected = false;
 let abnormal = 0, socket, steps = 0, reached = false, stopping = false, browserLog = "";
 const residents = ["lumi", "echo", "or"], allResidents = ["lumi", "moka", "echo", "or"];
 const recovery = Object.fromEntries(residents.map(id => [id, { choice: false, rest: false, puzzle: false, report: false }]));
@@ -303,13 +318,25 @@ try {
   }
   let stuck = 0, touchPrimed = false;
   while (steps++ < 6000) {
-    const info = await evaluate(`(() => { const { game, village: v } = window.__abraxas, snapshot = game.snapshot, npc = snapshot?.segment?.slice(3); const view = npc === 'moka' ? v.mokaView : ['lumi', 'echo', 'or'].includes(npc) ? game.residentView(npc) : null; return { snapshot, view, exploring: game.exploring, walking: !!v.auto, arrivals: window.__e2eArrivals.splice(0), pending: !!localStorage.getItem('abraxas:pending-command') }; })()`);
+    const info = await evaluate(`(() => { const { game, village: v } = window.__abraxas, snapshot = game.snapshot, npc = snapshot?.segment?.slice(3); const view = npc === 'moka' ? v.mokaView : ['lumi', 'echo', 'or'].includes(npc) ? game.residentView(npc) : null; return { snapshot, view, exploring: game.exploring, walking: !!v.auto, arrivals: window.__e2eArrivals.splice(0), pending: !!localStorage.getItem('abraxas:pending-command'), lostReport: window.__e2eLostReport }; })()`);
     const snapshot = info.snapshot, segment = snapshot?.segment ?? "unknown", npc = segment.startsWith("ep_") ? segment.slice(3) : null, key = segment + (info.view ? `:${info.view.phase}` : "");
     lastSnapshot = snapshot;
     if (pendingWalk && info.walking) pendingWalk.walked = true;
     if (pendingWalk && info.arrivals.includes(pendingWalk.id)) { if (pendingWalk.pointer && pendingWalk.npc) { pointerEvidence[pendingWalk.npc]++; if (pendingWalk.input === "touch") touchEvidence[pendingWalk.npc]++; } interactionEvidence[pendingWalk.pointer ? "pointer" : "direct"]++; if (pendingWalk.pointer) interactionEvidence[pendingWalk.input]++; if (pendingWalk.walked) interactionEvidence.walked++; pendingWalk = null; }
     if (pendingWalk && !info.walking && !info.arrivals.includes(pendingWalk.id)) { const diag = await evaluate(`(() => { const v = window.__abraxas.village, id = ${JSON.stringify(pendingWalk.id)}, a = v.actors.get(id), t = v.target(id); return JSON.stringify({ now: Math.round(performance.now()), walked: ${JSON.stringify(!!pendingWalk.walked)}, blocked: window.__e2eBlocked.slice(-3), player: [v.player.position.x, v.player.position.z], target: t && [t.x, t.z], actorVisible: a?.object.visible, actorPos: a && [a.object.position.x, a.object.position.z], available: v.available.has(id), enabled: v.enabled, ready: v.ready, portrait: v.portrait, talking: v.talking, nearby: v.nearby, activeIds: v.echoView?.activeTargetIds, phase: v.echoView?.phase, far: a?.character?.far }); })()`); errors.push(`Interaction did not arrive: ${pendingWalk.id} ${diag}`); break; }
     if (segments.at(-1) !== key) { segments.push(key); await shot(`${String(segments.length).padStart(2, "0")}-${key.replace(/[^a-z0-9_]/gi, "-")}`); }
+    if (scenario === "resume" && info.lostReport) {
+      const { snapshot: committed, receipt } = info.lostReport;
+      const pending = await evaluate("JSON.parse(localStorage.getItem('abraxas:pending-command'))?.pending");
+      if (!pending || pending.key !== receipt.key || committed.playId !== snapshot.playId ||
+          committed.revision !== snapshot.revision + 1 || committed.lumi.phase !== "completed") {
+        throw new Error("Lost report does not match the pending command");
+      }
+      reportResponseLossInjected = true;
+      await reloadAt("lumi", "report", committed);
+      stuck = 0;
+      continue;
+    }
     if (scenario === "resume" && snapshot && !info.pending) {
       let checkpoint;
       for (const id of residents) {
@@ -320,6 +347,10 @@ try {
         if (checkpoint) break;
       }
       if (checkpoint) { await reloadAt(...checkpoint, snapshot); stuck = 0; continue; }
+      if (!reportArmed && snapshot.lumi.phase === "report") {
+        await evaluate(`(${dropReportResponse})(window)`);
+        reportArmed = true;
+      }
     }
     if (await evaluate(`Boolean(document.querySelector('[data-scene="ending-done"]'))`)) { errors.push(...finalErrors(snapshot)); if (scenario === "resume") for (const id of residents) for (const [checkpoint, done] of Object.entries(recovery[id])) if (!done) errors.push(`Missing resume verification: ${id}/${checkpoint}`); for (const id of allResidents) { if (!pointerEvidence[id]) errors.push(`Missing pointer interaction: ${id}`); for (const kind of ["board", "choice", "report"]) if (!captures.has(`${kind}-${id}`)) errors.push(`Missing UI capture: ${kind}-${id}`); } if (snapshot.answers.some(a => a.pick !== (choiceIndex(scenario) ? "b" : "a"))) errors.push("Unexpected scenario choice"); for (const id of residents) if (snapshot.answers.filter(a => a.id.startsWith(`${id}_`)).length !== 6) errors.push(`Unexpected answer count: ${id}`); await shot("99-ending-done"); reached = true; break; }
     if (info.walking || info.pending) { if (++stuck > 240) throw new Error(`Walking or command timed out at ${key}`); await sleep(250); continue; }
@@ -377,6 +408,7 @@ try {
     else stuck = 0;
     await sleep(250);
   }
+  if (scenario === "resume" && !reportResponseLossInjected) errors.push("Missing lost report verification");
   if (!reached && steps > 6000) errors.push("Step limit reached");
 } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }
 finally {
@@ -386,7 +418,7 @@ finally {
   await sleep(500);
   try { rmSync(temp, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (error) { errors.push(`Temporary cleanup: ${error.message}`); }
   if (!reached && browserLog) errors.push(`Browser stderr: ${browserLog}`);
-  const summary = { language: lang, scenario, reached, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(allResidents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected: false, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
+  const summary = { language: lang, scenario, reached, answersCount: lastSnapshot?.answers?.length ?? null, completed: lastSnapshot?.completedEpisodes ?? [], phases: Object.fromEntries(allResidents.map(id => [id, lastSnapshot?.[id]?.phase ?? null])), recovery, reportResponseLossInjected, pointerEvidence, touchEvidence, interactionEvidence, viewportEvidence, renderStats, pointerMismatches, steps, segments, errors, warnings, abnormalResponses: abnormal, abnormalStatuses, abnormalDetails, captures: output };
   const serialize = () => JSON.stringify(summary, (_key, value) => typeof value === "string" ? value.replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/\bdev-[A-Za-z0-9_-]+\b/g, "[redacted]").replace(/(bearer\s+)[^\s]+/ig, "$1[redacted]") : value, 2);
   try { mkdirSync(output, { recursive: true }); writeFileSync(join(output, "run-summary.json"), serialize()); } catch (error) { errors.push(`Summary write: ${error.message}`); }
   console.log(serialize());
