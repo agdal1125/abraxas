@@ -908,15 +908,17 @@ export class Game {
     this.village.setDemiMode(segment === "gate" ? "gate" : "sit");
     if (segment === "interlude_1") void this.village.prepareCrossing();
     if (segment === "gate") await this.fragmentsReveal();
-    await this.narrative(segment, `${segment}_intro`);
     const items = segment === "gate" ? data.tiebreakers : data.items.filter(item => item.segment === segment);
-    for (const item of items) {
+    const pending = items.filter(item => !this.state.log.some(answer => answer.id === item.id));
+    if (segment !== "festival" || pending.length === items.length) await this.narrative(segment, `${segment}_intro`);
+    for (const item of pending) {
       if (segment === "festival" && item.id === "festival_05") await this.narrative(segment, "festival_lights");
       await this.question(segment, item.id, item.id);
     }
     if (segment === "festival") {
-      await this.narrative(segment, "festival_companion_intro");
-      const npc = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion ?? await this.companion();
+      const saved = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
+      if (!saved) await this.narrative(segment, "festival_companion_intro");
+      const npc = saved ?? await this.companion();
       await this.narrative(segment, `festival_companion_${npc}`);
     }
     const lastPick = this.state.log.find(answer => answer.id === "interlude_2_02")?.pick;

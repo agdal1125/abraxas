@@ -163,12 +163,32 @@ test("gate asks all unanswered questions in order while Demi waits", async () =>
   expect(events).toEqual(["gate", "gate", "gate_intro", "gate_a", "gate_b", "gate_c", "gate_d", "gate_outro", "follow", "finish"]);
 });
 
+test.each([0, 1, 2, 3, 4, 5])("festival resume with %i answers keeps the next prompt without replaying finished beats", async answered => {
+  const events: string[] = [], items = data.items.filter(item => item.segment === "festival");
+  const log = items.slice(0, answered).map(item => ({ id: item.id, pick: "a" }));
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { segment: "festival", log }, village: { setStoryScene() {}, setDemiMode() {} }, finish() {},
+    narrative: async (_file: string, knot: string, choice = false) => {
+      events.push(knot);
+      if (choice) log.push({ id: knot, pick: "a" });
+    },
+    companion: async () => "moka",
+  });
+  await game.lateScene();
+  expect(events).toEqual([
+    ...(!answered ? ["festival_intro"] : []),
+    ...items.slice(answered, -1).map(item => item.id),
+    ...(answered < items.length ? ["festival_lights", "festival_05"] : []),
+    "festival_companion_intro", "festival_companion_moka", "festival_outro",
+  ]);
+});
+
 test("festival skips a companion command already confirmed by the server", async () => {
   const events: string[] = [];
   const game = Object.assign(Object.create(Game.prototype), { state: { segment: "festival", log: data.items.filter(x => x.segment === "festival").map(x => ({ id: x.id, pick: "a" })) }, snapshot: { festivalCompanion: "echo" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, narrative: async (_file: string, knot: string) => { events.push(knot); }, companion: vi.fn(), finish: vi.fn() });
   await game.lateScene();
   expect(game.companion).not.toHaveBeenCalled();
-  expect(events).toContain("festival_companion_echo");
+  expect(events).toEqual(["festival_companion_echo", "festival_outro"]);
 });
 
 test("a double click sends the festival companion command once", async () => {
