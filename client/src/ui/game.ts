@@ -1040,7 +1040,14 @@ export class Game {
     const counterpartLines = axes.map((axis, i) => this.ui.result.poles[axis][result.resonantType[i] === "OHVG"[i] ? "plus" : "minus"]);
     const gateLine = !reflected.gateAlignment.compared ? "" : !reflected.gateAlignment.matched && reflected.gateAlignment.divergentAxis ? this.ui.result.gateAlignment.shifted.replace("{gate}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.gatePole!]).replace("{walk}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.walkPole!]) : this.ui.result.gateAlignment.matched;
     const valuesList = reflected.topValues.map(value => this.ui.result.valueNames[value as keyof typeof this.ui.result.valueNames]).join(" · ");
-    const shiftLines = (npcId: EndingNPC) => { const name = this.ui.npc[npcId], start = data.npcs.find(npc => npc.id === npcId)!.start; return reflected.npcChanges[npcId]!.map(({ axis, shift }) => { const poles = this.ui.result.poles[axis], from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus; return this.ui.result.change[shift].replace("{name}", name).replace("{from}", from).replace("{to}", to); }); };
+    const shiftLines = (npcId: EndingNPC) => {
+      const start = data.npcs.find(npc => npc.id === npcId)!.start;
+      return reflected.npcChanges[npcId]!.map(({ axis, shift }) => {
+        const poles = this.ui.result.poles[axis];
+        const from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus;
+        return this.ui.result.change[shift].replace("{from}", from).replace("{to}", to);
+      });
+    };
     const companion = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
     const disclaimer = { kind: "disclaimer", text: this.ui.result.disclaimer } as const;
     const portrait = `${this.ui.confession.aura[confession.idealAura]} · ${this.ui.confession.bond[confession.idealBond]}`;
