@@ -167,9 +167,11 @@ test.each([0, 1, 2, 3, 4, 5])("festival resume with %i answers keeps the next pr
   const events: string[] = [], items = data.items.filter(item => item.segment === "festival");
   const log = items.slice(0, answered).map(item => ({ id: item.id, pick: "a" }));
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { segment: "festival", log }, village: { setStoryScene() {}, setDemiMode() {} }, finish() {},
-    narrative: async (_file: string, knot: string, choice = false) => {
+    state: { segment: "festival", log }, finish() {},
+    village: { setStoryScene() {}, setDemiMode() {}, setFestivalLights(on: boolean) { events.push(on ? "lit" : "still"); } },
+    narrative: async (_file: string, knot: string, choice = false, onCard?: (beat: number) => void) => {
       events.push(knot);
+      onCard?.(1); onCard?.(2);
       if (choice) log.push({ id: knot, pick: "a" });
     },
     companion: async () => "moka",
@@ -178,7 +180,7 @@ test.each([0, 1, 2, 3, 4, 5])("festival resume with %i answers keeps the next pr
   expect(events).toEqual([
     ...(!answered ? ["festival_intro"] : []),
     ...items.slice(answered, -1).map(item => item.id),
-    ...(answered < items.length ? ["festival_lights", "festival_05"] : []),
+    ...(answered < items.length ? ["festival_lights", ...(answered < 4 ? ["lit", "still"] : []), "festival_05"] : []),
     "festival_companion_intro", "festival_companion_moka", "festival_outro",
   ]);
 });

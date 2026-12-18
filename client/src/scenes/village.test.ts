@@ -58,7 +58,8 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
   for (const prop of [...map.props, ...map.actors]) {
     if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop);
   }
-  village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  village.sanctuary = new Sanctuary(new THREE.Scene(), () => 0, map.props);
+  village.colliders.push(...village.sanctuary.colliders);
   const clear = walkable(village.colliders, map.bounds);
   const clearDog = walkable(village.colliders, map.bounds, .12);
   player.set(map.spawn.x, 0, map.spawn.z);
@@ -111,7 +112,7 @@ it("keeps the player's view when the cart is missing and restores it after a suc
   let offline = true, cuts = 0;
   const village = Object.assign(Object.create(Village.prototype), {
     scene: new THREE.Scene(), player: new THREE.Group(), cameraTarget: new THREE.Vector3(),
-    updateCamera: () => cuts++, blobs: { add: () => {} },
+    updateCamera: () => cuts++, blobs: { add: () => {} }, sanctuary: { setFestivalLights() {} },
     load: async (key: string) => {
       if (offline && key === "prop-lumi-decoration-circle") throw new Error("offline");
       return { scene: new THREE.Group() };
@@ -145,6 +146,32 @@ it("restores the constellation from a count and clears it for a new play", () =>
   expect(previous).toBe(geometry.getAttribute("position").count);
   plaza.setFragments(0);
   expect(geometry.drawRange.count).toBe(0);
+});
+
+it("lifts only visible star tips and resets them exactly on skip and completion", () => {
+  const scene = new THREE.Scene(), plaza = new Sanctuary(scene, () => 0, map.props);
+  const lights = scene.children.find(child => child instanceof THREE.Mesh && child.geometry.drawRange.count === 0) as THREE.Mesh;
+  plaza.setFragments(9);
+  const geometry = lights.geometry, count = geometry.drawRange.count;
+  const vertices = geometry.getAttribute("position").array, rest = vertices.slice();
+  plaza.setFestivalLights(true);
+  plaza.update(.16);
+  const changed = Array.from(vertices.keys()).filter(i => vertices[i] !== rest[i]);
+  expect(changed.length).toBeGreaterThan(0);
+  expect(changed.every(i => i % 3 === 1 && i < 3 * count && rest[i]! > .06 && vertices[i]! > rest[i]!)).toBe(true);
+  plaza.setFragments(9);
+  expect(vertices).not.toEqual(rest);
+  plaza.setFestivalLights(false);
+  expect(vertices).toEqual(rest);
+  plaza.setFestivalLights(true);
+  plaza.update(.17);
+  plaza.setFragments(0);
+  expect(vertices).toEqual(rest);
+  plaza.setFragments(9);
+  plaza.setFestivalLights(true);
+  for (let i = 0; i < 120; i++) plaza.update(1 / 60);
+  expect(vertices).toEqual(rest);
+  expect(geometry.drawRange.count).toBe(count);
 });
 
 it("projects targets into canvas CSS coordinates and detects off-screen targets", () => {

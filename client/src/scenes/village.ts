@@ -261,6 +261,7 @@ export class Village {
     // Completing this walk would resume the abandoned opening over the title.
     this.openingWalk = undefined;
     this.showCrossing(false);
+    this.setFestivalLights(false);
   }
   walkOpening(stop: OpeningStop, snap = false): Promise<void> {
     const to = OPENING_STOPS[stop];
@@ -300,6 +301,7 @@ export class Village {
     return distance;
   }
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
+  setFestivalLights(on: boolean): void { this.sanctuary.setFestivalLights(on && !reducedMotion?.matches); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
     const wasGathered = this.gathered;
     this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
@@ -1051,7 +1053,8 @@ export class Village {
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);
     this.lightFlower?.update(dt, this.camera, measureQuiet());
-    if (!reducedMotion?.matches) this.sanctuary.update(dt);
+    if (reducedMotion?.matches) this.sanctuary.setFestivalLights(false);
+    else if (!storyPaused) this.sanctuary.update(dt);
     // Trees and bushes in front of a character, or of an errand prop that can be tapped now, turn see-through around it.
     const figures = [this.player.position];
     if (this.demi.object.visible) figures.push(this.demi.object.position);
