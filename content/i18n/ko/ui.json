@@ -238,10 +238,10 @@
       }
     },
     "change": {
-      "deepened": "{name}에게서 {from} 모습이 더 또렷해졌어요.",
-      "steady": "{name}의 오늘: 여전히 {from} 존재예요.",
-      "wavering": "{name}의 오늘: {from} 존재지만, {to} 마음에도 귀를 기울이게 됐어요.",
-      "turned": "{name}의 오늘: 처음엔 {from} 존재였지만, 지금은 {to} 쪽에 가까워졌어요."
+      "deepened": "{from} 모습이 더 또렷해졌어요.",
+      "steady": "여전히 {from} 편이에요.",
+      "wavering": "{from} 편이지만 {to} 모습도 보여요.",
+      "turned": "처음엔 {from} 편이었는데, 지금은 {to} 쪽에 가까워요."
     }
   },
   "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "go": "목표로 가기", "choose": "만나고 싶은 신수의 이름을 눌러요.", "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },

@@ -238,10 +238,10 @@
       }
     },
     "change": {
-      "deepened": "“{from}” stood out more in {name} today.",
-      "steady": "{name} today: still “{from}.”",
-      "wavering": "{name} today: once “{from},” now also open to “{to}.”",
-      "turned": "{name} today: began as “{from},” now closer to “{to}.”"
+      "deepened": "“{from}” stood out more.",
+      "steady": "“{from}” still fits.",
+      "wavering": "“{from}” still fits, with hints of “{to}.”",
+      "turned": "“{from}” shifted toward “{to}.”"
     }
   },
   "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "go": "Go to target", "choose": "Tap a name to meet a guardian.", "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
