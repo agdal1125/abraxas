@@ -34,9 +34,11 @@ node scripts/render-prelude.mjs encode --version 5                        # prel
 
 ## 소리
 
-`prelude-audio-v4.m4a`는 `prelude-v4/build_audio.mjs`가 합성한 거울 바다 드론·도자기 균열음·연꽃 개화 화음·물결 파문·데미 인사 종소리 위에 `prelude-audio-v1.m4a`의 후반 순수 연주 구간을 크로스페이드해 만든 24.0초 AAC 128kbps 트랙이다. 출처 목록은 `client/public/cinematics/prelude-v6-credits.txt`에 있다.
+[합성 스크립트](prelude-v4/build_audio.mjs)가 거울 바다의 울림과 균열음, 연꽃이 피는 화음, 물결과 인사 종소리를 만든다. `prelude-audio-v1.m4a`의 37.41~51.41초를 잘라 영상의 10~24초에 섞었다. 시작 3.6초 동안 원본 소리를 키우고 끝 1.4초 동안 줄인다. `prelude-audio-v4.m4a`와 v6 MP4에서 각각 AAC를 복사해 대조했다. 48kHz, 24초, 1,126프레임과 스트림 해시가 일치한다.
 
-- 음악: "HoneyTune - The Day We Smiled (60s Edit)" by HoneyTune, Internet Archive, CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/).
+첫 믹스의 출처 파일(`b24dcc2`의 `prelude-v1-credits.txt`, `3add52b`의 v3 파일과 동일)은 HoneyTune의 〈The Day We Smiled (60s Edit)〉를 Internet Archive, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)으로 기재했다. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 기재된 녹음 11건의 제목과 제작자도 [공개 목록](../../../client/public/cinematics/prelude-v6-credits.txt)에 옮겼다. 14초에 어떤 녹음이 포함됐는지 트랙별로 구분할 수 없어 원본 전체의 목록이라고 밝혔다.
+
+출시 전에는 당시 받은 파일, 내려받은 페이지와 사용 조건을 대조한다. 현재 보관한 자료만으로는 곡의 원래 배포 페이지 주소와 각 녹음의 개별 배포 기록을 확인하지 못했다.
 
 ## 오프닝 v6 제작과 재현
 

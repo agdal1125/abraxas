@@ -259,7 +259,7 @@
     "settings": "Settings", "close": "Close", "language": "Language", "largeText": "Large text", "sound": "Sound", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen? You can continue from your last save.", "cancel": "Cancel", "share": "Share",
     "loadFailed": "Couldn’t load the sanctum. Please try again in a moment.",
     "renderLost": "The game will resume when the picture returns. If it stays frozen, reload the game.",
-    "howTo": "How to play", "credits": "Credits", "creditsMusic": "Music: The Day We Smiled (60s Edit) — HoneyTune, Internet Archive", "creditsSounds": "Sound effects use CC0 materials.", "creditsList": "Full sound effects list", "back": "Back",
+    "howTo": "How to play", "credits": "Credits", "creditsMusic": "The opening uses an excerpt of “The Day We Smiled (60s Edit)” by HoneyTune from the Internet Archive.", "creditsSounds": "We made the sound of the shell cracking and the chime. The original mix also includes CC0 recordings.", "creditsList": "Opening audio credits", "back": "Back",
     "fragments": "Memory fragments {n}/{max}", "fragmentFound": "Found a memory fragment ({n}/{max})", "fragmentsGate": "Memory fragments gathered so far", "fragmentsContinue": "Tap to continue"
   }
 }

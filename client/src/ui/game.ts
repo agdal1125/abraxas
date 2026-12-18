@@ -295,9 +295,9 @@ export class Game {
         body.append(steps);
       } else {
         const music = document.createElement("p"); music.textContent = hud.creditsMusic; body.append(music);
-        const license = document.createElement("a"); license.href = "http://creativecommons.org/licenses/by/3.0/"; license.target = "_blank"; license.rel = "noopener noreferrer"; license.textContent = "CC BY 3.0"; body.append(license);
+        const license = document.createElement("a"); license.href = "https://creativecommons.org/licenses/by/3.0/"; license.target = "_blank"; license.rel = "noopener noreferrer"; license.textContent = "CC BY 3.0"; body.append(license);
         const sounds = document.createElement("p"); sounds.textContent = hud.creditsSounds; body.append(sounds);
-        const list = document.createElement("a"); list.href = "cinematics/prelude-v6-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = this.ui.hud.creditsList; body.append(list);
+        const list = document.createElement("a"); list.href = "cinematics/prelude-v6-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = hud.creditsList; body.append(list);
       }
       card.append(body); focus = body;
       back = () => this.settings("settings", hud[page]);

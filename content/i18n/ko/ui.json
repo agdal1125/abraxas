@@ -259,7 +259,7 @@
     "settings": "설정", "close": "닫기", "language": "언어", "largeText": "글자 크게", "sound": "소리", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요? 저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
     "loadFailed": "성소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
     "renderLost": "화면이 돌아오면 이어서 할 수 있어요. 계속 멈춰 있다면 게임을 다시 불러와 주세요.",
-    "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "음악: The Day We Smiled (60s Edit) — HoneyTune, Internet Archive", "creditsSounds": "효과음은 CC0 자료를 사용했습니다.", "creditsList": "효과음 전체 목록", "back": "뒤로",
+    "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "오프닝에 쓴 〈The Day We Smiled (60s Edit)〉는 HoneyTune의 곡이에요. Internet Archive에서 가져와 짧게 편집했어요.", "creditsSounds": "알이 갈라지는 소리와 종소리는 직접 만들었어요. 원본에는 CC0 녹음도 쓰였어요.", "creditsList": "오프닝 소리 출처", "back": "뒤로",
     "fragments": "기억 조각 {n}/{max}", "fragmentFound": "기억 조각을 찾았다 ({n}/{max})", "fragmentsGate": "여기까지 모은 기억 조각", "fragmentsContinue": "탭해서 계속"
   }
 }
