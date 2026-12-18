@@ -225,6 +225,7 @@ test.each(["ko", "en"] as const)("each archetype offers one distinct everyday ex
 test.each(["ko", "en"] as const)("first mirror and share image reflect boundary axes without exposing scores (%s)", lang => {
   const share = vi.spyOn(shareCard, "shareResultCard").mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { share: vi.fn() });
+  vi.stubGlobal("document", new EventTarget());
   onTestFinished(() => { share.mockRestore(); vi.unstubAllGlobals(); });
   const positivePick = (item: (typeof data.items)[number] | (typeof data.tiebreakers)[number]) =>
     (item.picks.a?.w[item.axis] ?? 0) > 0 ? "a" : "b";
@@ -243,6 +244,7 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
         result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
       },
       panel,
+      app: {}, notice: { textContent: ui.result.share.saveFailed },
       overlay: { querySelectorAll: () => [], querySelector: () => null },
     });
     game.result(0);
@@ -250,12 +252,22 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     const send = (actions: [string, () => void, string][]) => actions.find(button => button[2] === "result-share")![1]();
     send(buttons);
     const original = share.mock.calls.at(-1)!;
+    const calls = share.mock.calls.length;
+    send(buttons);
+    expect(share).toHaveBeenCalledTimes(calls);
+    expect(game.notice.textContent).toBe("");
+    const active = original[2]!;
+    expect(active()).toBe(true);
+    game.overlay.inert = true;
+    document.dispatchEvent(new Event("focusin"));
+    game.overlay.inert = false;
+    expect(active()).toBe(false);
     game.discoveries.record("well", 0);
     game.result(0);
     const [after, afterButtons] = panel.mock.calls.at(-1)!;
     expect(after).toBe(text);
     send(afterButtons);
-    expect(share.mock.calls.at(-1)).toEqual(original);
+    expect(share.mock.calls.at(-1)?.slice(0, 2)).toEqual(original.slice(0, 2));
     expect(text).toContain(expectedLines.join("\n"));
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
