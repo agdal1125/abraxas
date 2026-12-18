@@ -14,7 +14,11 @@ export type MirrorBlock =
   | { kind: "question"; text: string }
   | { kind: "disclaimer"; text: string };
 type Experiment = { lang: string; open: string; title: string; idea: string; close: string };
-export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; experiment?: Experiment };
+type Moments = {
+  open: string; title: string; back: string; boundary: string;
+  entries: { label: string; quote: string; boundary: boolean }[];
+};
+export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; moments?: Moments; experiment?: Experiment };
 
 /** The card's lines in reading order, the same text the result screen used before it had a layout. */
 export function mirrorLines(view: MirrorView): string[] {
@@ -36,12 +40,46 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 }
 
 /** A local dialog leaves the mirror and its one-shot game actions intact. */
-function experimentButton(copy: Experiment, card: HTMLElement, name: string, emblem: EmblemKey | null): HTMLButtonElement {
-  const open = element("button", "", copy.open);
-  open.dataset.action = "result-experiment";
+function dialogButton(card: HTMLElement, dialog: HTMLDialogElement, action: string, label: string, close: HTMLButtonElement): HTMLButtonElement {
+  const open = element("button", "", label);
+  open.dataset.action = action;
   open.setAttribute("aria-haspopup", "dialog");
+  if (dialog.lang) open.lang = dialog.lang;
+  dialog.append(close);
+  open.addEventListener("click", () => { card.append(dialog); dialog.showModal(); });
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", () => {
+    if (dialog.open) return;
+    dialog.remove();
+    open.focus();
+  });
+  return open;
+}
+
+function momentsButton(copy: Moments, card: HTMLElement): HTMLButtonElement {
+  const dialog = element("dialog", "panel mirror-moments");
+  const title = element("h2", "", copy.title);
+  title.id = "moments-title";
+  dialog.setAttribute("aria-labelledby", title.id);
+  const list = element("ul", "moment-list");
+  list.setAttribute("aria-labelledby", title.id);
+  list.tabIndex = 0;
+  list.autofocus = true;
+  for (const { label, quote, boundary } of copy.entries) {
+    const entry = element("li", "");
+    entry.append(element("h3", "", label), element("p", "moment-quote", `‘${quote}’`));
+    if (boundary) entry.append(element("p", "moment-boundary", copy.boundary));
+    list.append(entry);
+  }
+  dialog.append(title, list);
+  const back = element("button", "", copy.back);
+  back.dataset.action = "result-moments-back";
+  return dialogButton(card, dialog, "result-moments", copy.open, back);
+}
+
+function experimentButton(copy: Experiment, card: HTMLElement, name: string, emblem: EmblemKey | null): HTMLButtonElement {
   const dialog = element("dialog", "panel mirror-experiment");
-  open.lang = dialog.lang = copy.lang;
+  dialog.lang = copy.lang;
   const badge = element("div", "mirror-frame");
   badge.setAttribute("aria-hidden", "true");
   if (emblem) badge.innerHTML = emblemSvg(emblem);
@@ -53,11 +91,8 @@ function experimentButton(copy: Experiment, card: HTMLElement, name: string, emb
   dialog.setAttribute("aria-describedby", idea.id);
   const close = element("button", "", copy.close);
   close.dataset.action = "result-experiment-close";
-  dialog.append(badge, element("p", "experiment-name", name), title, idea, close);
-  open.addEventListener("click", () => { card.append(dialog); dialog.showModal(); });
-  close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => { dialog.remove(); open.focus(); });
-  return open;
+  dialog.append(badge, element("p", "experiment-name", name), title, idea);
+  return dialogButton(card, dialog, "result-experiment", copy.open, close);
 }
 
 /** Builds the card and the row of actions. The first action is the way forward and is drawn as the main button. */
@@ -128,6 +163,7 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
 
   const bar = element("div", "mirror-actions");
   actions.forEach((button, i) => { if (i === 0) button.classList.add("is-primary"); bar.append(button); });
+  if (view.moments) bar.prepend(momentsButton(view.moments, card));
   if (view.experiment) bar.prepend(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
   // The primary action is visually last on every mirror.
   if (actions[0]) bar.append(actions[0]);

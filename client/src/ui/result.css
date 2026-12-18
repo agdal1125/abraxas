@@ -133,7 +133,8 @@
 
 .overlay.result .mirror-poles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; padding: 0; list-style: none; font-size: var(--small); line-height: 1.4; }
 .overlay.result .mirror-poles li { position: relative; padding-left: 14px; }
-.overlay.result .mirror-poles li::before { content: ""; position: absolute; left: 1px; top: .55em; width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); }
+.overlay.result .mirror-poles li::before,
+.overlay.result .moment-list h3::before { content: ""; position: absolute; left: 1px; top: .55em; width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); }
 .overlay.result .mirror-note { padding-left: 10px; border-left: 2px solid rgb(201 162 63 / .55); font-size: calc(var(--body-size) - 3.5px); line-height: 1.42; }
 .overlay.result .mirror-question { color: var(--focus-ink); font-size: calc(var(--body-size) - 2px); font-weight: 700; line-height: 1.4; }
 .overlay.result .mirror-disclaimer {
@@ -146,6 +147,40 @@
   text-align: center;
 }
 
+.overlay.result .mirror-moments[open] {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto minmax(0, 1fr);
+  width: min(780px, 94vw);
+  max-height: 92dvh;
+  padding: 10px clamp(12px, 3vw, 24px) 16px;
+  gap: 8px;
+  border: none;
+  overflow: hidden;
+  color: var(--ink);
+  text-align: left;
+  line-height: 1.4;
+}
+.overlay.result .mirror-moments h2 { margin: 0; font: 800 1.18em/1.15 var(--font-title); }
+.overlay.result .mirror-moments button { grid-area: 1 / 2; margin: 0; }
+.overlay.result .moment-list {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+  gap: 12px 24px;
+  margin: 0;
+  padding: 2px 6px 2px 2px;
+  max-height: 100%;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  touch-action: pan-y;
+  list-style: none;
+}
+.overlay.result .moment-list:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
+.overlay.result .moment-list li { border-top: 1px solid var(--slate-edge); padding-top: 8px; }
+.overlay.result .moment-list h3 { position: relative; padding-left: 14px; margin: 0 0 4px; font-size: 1em; color: var(--focus-ink); }
+.overlay.result .moment-boundary { margin-top: 4px; color: var(--ink-soft); font-size: calc(var(--body-size) - 2px); }
+
 .overlay.result .mirror-experiment {
   width: min(600px, 94vw);
   max-height: 92dvh;
@@ -155,8 +190,8 @@
   color: var(--astral-text);
   text-align: left;
 }
-.overlay.result .mirror-experiment::backdrop { background: rgb(12 10 29 / .8); }
-.overlay.result .mirror-experiment:not([open]) { display: none; }
+.overlay.result .mirror-card dialog::backdrop { background: rgb(12 10 29 / .8); }
+.overlay.result .mirror-card dialog:not([open]) { display: none; }
 .overlay.result .mirror-experiment[open] { display: grid; grid-template-columns: 22% 1fr; gap: 8px 24px; align-items: center; }
 .overlay.result .mirror-experiment .mirror-frame { grid-row: 1 / 5; width: 100%; }
 .overlay.result .mirror-experiment svg { display: block; width: 100%; }

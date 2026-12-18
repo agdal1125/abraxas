@@ -7,7 +7,7 @@ import { data, translations } from "../content";
 import { episodeStage, nextSegment } from "../core/flow";
 import { fragmentCount, MAX_FRAGMENTS, type FragmentGroups } from "../core/fragments";
 import { npcMatches, score, type Input } from "../core/scoring";
-import { npcChanges, reflection, resonantPartner, walkKnot, type Moment } from "../core/reflection";
+import { npcChanges, reflection, resonantPartner, walkKnot } from "../core/reflection";
 import type { Village } from "../scenes/village";
 import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
@@ -1215,10 +1215,17 @@ export class Game {
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, ...(companion ? [{ kind: "note", text: this.ui.festival.companionMemory[companion] } as const] : []), { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
     const buttons: PanelAction[] = [];
     if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
-    if (card === 0) buttons.push([this.ui.result.moments.open, () => this.moments(reflected.moments, lines), "result-moments"]);
     if (card === 2) buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
     if (card > 0) buttons.push([this.ui.result.previous, () => this.result(card - 1), "result-previous"]);
     if (card === 0) {
+      view.moments = {
+        ...this.ui.result.moments,
+        entries: reflected.moments.map(({ itemId, pick, boundary }, i) => {
+          const quote = translations(this.state.lang).items[itemId]?.picks[pick] ??
+            [...data.items, ...data.tiebreakers].find(item => item.id === itemId)!.picks[pick]!.text;
+          return { label: lines[i]!, quote, boundary };
+        }),
+      };
       const experiment = this.ui.result.experiment;
       const idea = experiment.ideas[result.type as keyof typeof experiment.ideas];
       if (idea) view.experiment = { lang: this.state.lang, open: experiment.open, title: experiment.title, idea, close: this.ui.hud.close };
@@ -1260,11 +1267,6 @@ export class Game {
     }
     buttons.push([this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"]);
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
-    this.markResultPanel();
-  }
-  private moments(moments: Moment[], lines: string[]): void {
-    const copy = moments.map(({ itemId, pick, boundary }, index) => { const text = translations(this.state.lang).items[itemId]?.picks[pick] ?? [...data.items, ...data.tiebreakers].find(item => item.id === itemId)!.picks[pick]!.text; return [lines[index], `‘${text}’`, ...(boundary ? [this.ui.result.moments.boundary] : [])].join("\n"); });
-    this.panel([this.ui.result.moments.title, ...copy].join("\n\n"), [[this.ui.result.moments.back, () => this.result(0), "result-moments-back"]]);
     this.markResultPanel();
   }
   private markResultPanel(scene = "result-card"): void {
