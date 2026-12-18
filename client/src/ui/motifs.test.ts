@@ -44,6 +44,19 @@ it("schedules notes on the audio clock", async () => {
   expect(oscs.map(o => o.frequency)).toContain(MOTIFS.lumi.arrive[0]!.hz);
 });
 
+it("keeps mute in this tab when the preference cannot be saved", async () => {
+  const m = await load(true);
+  vi.spyOn(localStorage, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+  m.setSound(false);
+  expect(m.soundOn()).toBe(false);
+  m.sfx.ovenTick();
+  expect(oscs).toHaveLength(0);
+  m.setSound(true);
+  expect(store["abraxas-sound"]).toBe("on");
+  m.sfx.ovenTick();
+  expect(oscs).toHaveLength(1);
+});
+
 it("is silent before unlock, when muted, while the context is not running, and during measurement quiet", async () => {
   let m = await load(false); m.playMotif("moka", "arrive"); expect(oscs).toHaveLength(0);
   m = await load(true); m.setSound(false); m.playMotif("moka", "arrive"); expect(oscs).toHaveLength(0);
