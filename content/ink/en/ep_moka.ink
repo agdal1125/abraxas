@@ -11,8 +11,8 @@ Pomu: There are two paths up the hill. Which one will you take?
 -> END
 
 === moka_delivered ===
-Hearth Sprite: Pomu's dream seeds? A snack for the Anvil Sprites?
-Hearth Sprite: I'll share them out at the anvil. Thank you!
+You leave the dream seeds on the stand as a snack for the Anvil Sprites.
+You: Time to head back to Pomu's hearth.
 -> END
 
 === moka_reservation ===

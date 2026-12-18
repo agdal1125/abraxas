@@ -57,7 +57,7 @@ The map marks where galaxy sand gathers along the shore.
 -> END
 
 === or_find_sand_b ===
-Shore Sprite: Fine galaxy sand is down the shore. Follow the ripples.
+The Shore Sprite and the Drifter Sprite say the ripples lead to galaxy sand.
 -> END
 
 === or_assistant ===
@@ -65,7 +65,7 @@ Anvil Sprite: This is the lantern lift diagram. The hanger's here too.
 -> END
 
 === or_review_a ===
-Tors steps beside you to look over the diagram together.
+You and Tors talk through the diagram.
 -> END
 
 === or_review_b ===
@@ -77,7 +77,7 @@ Tools cleaned and hung. The spirits will carry the bell later.
 -> END
 
 === or_finish_b ===
-You lift the finished bell.
+You lift the bell. You'll chat with the spirits along the way.
 -> END
 
 === or_report_a ===

@@ -60,7 +60,7 @@ Archive Sprite: Shall we find where these stones belong?
 
 === echo_reading ===
 Archive Sprite: While sorting, I found an old dream stone.
-Selen comes to the desk and shines a light into the stone.
+A beam from Selen's lens falls on the stone.
 A message rises, left by a star that drifted to a far orbit.
 'I miss you. When the orbit comes around, I'll return.'
 The star left behind matched orbit dates with star-bridge repairs.
@@ -72,7 +72,7 @@ Selen: The shelves have found their places.
 -> END
 
 === echo_completed ===
-Selen lowers the floating lens and points at a star past the window.
+Selen starts talking about a star overhead.
 Selen: That star has no name in the records yet.
 Selen: So I have a name I call it, just me. "Achoo."
 Selen: ...I happened to sneeze the first time I saw it.
