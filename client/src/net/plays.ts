@@ -3,7 +3,7 @@ import lumi from "../../../content/quests/lumi-errand.json";
 import echo from "../../../content/quests/echo-errand.json";
 import or from "../../../content/quests/or-errand.json";
 import scoring from "../../../content/scoring/items.json";
-import type { PendingCommand, PlaySnapshot } from "../core/play";
+import { isConfession, isEndingNPC, type PendingCommand, type PlaySnapshot } from "../core/play";
 import { DevAuthTokenSource, type AppCheckTokenSource, type AuthTokenSource } from "./auth";
 import { clearPending, loadPending, savePending } from "./pending";
 
@@ -41,18 +41,17 @@ const timestamp = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}
 function parseSnapshot(value: unknown): PlaySnapshot {
   if (!object(value) || !nonempty(value.playId) || !nonempty(value.contentVersion) || !integer(value.revision) || !nonempty(value.segment) || !segments.has(value.segment) || !Array.isArray(value.completedEpisodes) || !value.completedEpisodes.every(nonempty) || !Array.isArray(value.answers) || !value.answers.every((a: unknown) => object(a) && nonempty(a.id) && (a.pick === "a" || a.pick === "b")) || !object(value.moka)) throw new ResponseValidationError();
   if (value.replay !== undefined && typeof value.replay !== "boolean") throw new ResponseValidationError();
-  if (new Set(value.answers.map((a: { id: string }) => a.id)).size !== value.answers.length || new Set(value.completedEpisodes).size !== value.completedEpisodes.length || value.completedEpisodes.some((id: string) => !["lumi", "moka", "echo", "or"].includes(id))) throw new ResponseValidationError();
-  const npc = (v: unknown) => typeof v === "string" && ["lumi", "moka", "echo", "or"].includes(v);
+  if (new Set(value.answers.map((a: { id: string }) => a.id)).size !== value.answers.length || new Set(value.completedEpisodes).size !== value.completedEpisodes.length || !value.completedEpisodes.every(isEndingNPC)) throw new ResponseValidationError();
   const type = (v: unknown) => typeof v === "string" && /^[OI][HL][VK][GC]$/.test(v);
-  if (value.festivalCompanion != null && !npc(value.festivalCompanion)) throw new ResponseValidationError();
+  if (value.festivalCompanion != null && !isEndingNPC(value.festivalCompanion)) throw new ResponseValidationError();
   const { confession, result } = value;
-  if (confession != null && (!object(confession) || Object.keys(confession).length !== 5 || !npc(confession.npcId) || !["shelter", "spark"].includes(String(confession.idealAura)) || !["mirror", "horizon"].includes(String(confession.idealBond)) || !["similar", "drawn", "both", "unsure"].includes(String(confession.reason)) || !["aligned", "crossed"].includes(String(confession.outcome)))) throw new ResponseValidationError();
-  if (result != null && (!object(result) || Object.keys(result).length !== 5 || !type(result.type) || !["today", "tomorrow", "between"].includes(String(result.modifier)) || !npc(result.resonantNpcId) || !type(result.resonantType) || !object(result.npcTypes) || Object.keys(result.npcTypes).length !== 4 || !["lumi", "moka", "echo", "or"].every((id) => type((result.npcTypes as Record<string, unknown>)[id])))) throw new ResponseValidationError();
+  if (confession != null && !isConfession(confession)) throw new ResponseValidationError();
+  if (result != null && (!object(result) || Object.keys(result).length !== 5 || !type(result.type) || !nonempty(result.modifier) || !["today", "tomorrow", "between"].includes(result.modifier) || !isEndingNPC(result.resonantNpcId) || !type(result.resonantType) || !object(result.npcTypes) || Object.keys(result.npcTypes).length !== 4 || !["lumi", "moka", "echo", "or"].every((id) => type((result.npcTypes as Record<string, unknown>)[id])))) throw new ResponseValidationError();
   // The server saves both together, and the third mirror's outcome is only a comparison with the second.
   if ((confession == null) !== (result == null) || (object(confession) && object(result) && (confession.outcome === "aligned") !== (confession.npcId === result.resonantNpcId))) throw new ResponseValidationError();
   if (value.segment === "confession" && (result != null || confession != null)) throw new ResponseValidationError();
   const m = value.moka;
-  if (!nonempty(m.phase) || !Object.hasOwn(content.phases, m.phase) || !["source", "player", "moka-rest", "delivered"].includes(String(m.basket)) || !object(m.placements) || !(m.completedAt === null || timestamp(m.completedAt))) throw new ResponseValidationError();
+  if (!nonempty(m.phase) || !Object.hasOwn(content.phases, m.phase) || !nonempty(m.basket) || !["source", "player", "moka-rest", "delivered"].includes(m.basket) || !object(m.placements) || !(m.completedAt === null || timestamp(m.completedAt))) throw new ResponseValidationError();
   const placements = Object.entries(m.placements);
   if (placements.some(([slot, bread]) => !Object.hasOwn(content.slots, slot) || typeof bread !== "string" || !Object.hasOwn(content.bread, bread) || content.slots[slot as keyof typeof content.slots] !== content.bread[bread as keyof typeof content.bread]) || new Set(placements.map(([, bread]) => bread)).size !== placements.length) throw new ResponseValidationError();
   if ((m.phase === "completed") !== (m.completedAt !== null)) throw new ResponseValidationError();
@@ -85,7 +84,7 @@ function parseSnapshot(value: unknown): PlaySnapshot {
   if (carried > 1) throw new ResponseValidationError();
   if (value.episodeEnd !== undefined) {
     const end = value.episodeEnd;
-    if (!object(end) || !nonempty(end.npcId) || !["lumi", "moka", "echo", "or"].includes(end.npcId) || !integer(end.hearts) || end.hearts > 5) throw new ResponseValidationError();
+    if (!object(end) || !nonempty(end.npcId) || !isEndingNPC(end.npcId) || !integer(end.hearts) || end.hearts > 5) throw new ResponseValidationError();
     const state = value[end.npcId];
     if (!object(state) || state.phase !== "completed" || !value.completedEpisodes.includes(end.npcId)) throw new ResponseValidationError();
   }

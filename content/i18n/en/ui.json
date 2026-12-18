@@ -140,6 +140,7 @@
   "next": "Next",
   "pathBlocked": "You can't get there from here.",
   "localExperience": "Local experience: this progress is not saved on the server.",
+  "localUnreadable": "We couldn’t read your local save. It’s still on this device.",
   "localChanged": "The local save on this device changed. Return to the title screen to check your latest progress.",
   "localSaveFailed": "Couldn’t save on this device. Check the available space and your browser’s storage permissions, then try again.",
   "continueLocal": "Continue local experience",
