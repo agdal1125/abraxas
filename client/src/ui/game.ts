@@ -455,7 +455,35 @@ export class Game {
     };
     if (kind === "title") {
       const [name, subtitle] = text.split("\n\n"); const heading = document.createElement("h1"); heading.textContent = name ?? ""; const p = document.createElement("p"); p.textContent = subtitle ?? ""; panel.append(heading, p);
-      const controls = document.createElement("div"); controls.className = "title-controls"; for (const entry of [...buttons].reverse()) { const [label] = entry; const element = button(entry); if (label === this.ui.newLocal) element.dataset.action = "new-local"; if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); } else controls.append(element); } const size = document.createElement("button"); size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-label", this.state.lang === "ko" ? "글자 크기 변경" : "Change text size"); size.setAttribute("aria-pressed", String(this.largeText)); size.addEventListener("click", () => { this.largeText = !this.largeText; document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ } size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-pressed", String(this.largeText)); }); controls.append(size); const guide = installGuideFor(currentDisplayEnv()); if (guide) { const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button; open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close })); controls.append(open); } this.overlay.append(panel, controls); return;
+      const controls = document.createElement("div"); controls.className = "title-controls";
+      const local = document.createElement("div"); local.className = "title-local"; controls.append(local);
+      for (const entry of [...buttons].reverse()) {
+        const [label] = entry, element = button(entry);
+        if (label === this.ui.newLocal) element.dataset.action = "new-local";
+        if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); }
+        else if (label === this.ui.title.language) controls.append(element);
+        else local.append(element);
+      }
+      const size = document.createElement("button"), ko = this.state.lang === "ko";
+      const showSize = () => {
+        size.textContent = (ko ? "가" : "Aa") + (this.largeText ? "+" : "");
+        size.setAttribute("aria-pressed", String(this.largeText));
+      };
+      size.setAttribute("aria-label", ko ? "글자 크기 변경" : "Change text size");
+      size.addEventListener("click", () => {
+        this.largeText = !this.largeText;
+        document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px");
+        try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ }
+        showSize();
+      });
+      showSize(); controls.append(size);
+      const guide = installGuideFor(currentDisplayEnv());
+      if (guide) {
+        const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button;
+        open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close }));
+        controls.append(open);
+      }
+      this.overlay.append(panel, controls); return;
     }
     if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(button))); return; }
     const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;

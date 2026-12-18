@@ -216,11 +216,13 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 /* Over measured choices the portrait shares the situation's grid cell and never moves (no entrance, no motion). */
 .dialogue.has-choices .speaker-portrait { --panel-width: var(--choice-width); position: absolute; grid-area: 3 / 1 / 4 / 2; bottom: 0; left: calc(50% - var(--panel-width) / 2 - 8px - var(--size)); margin: 0; animation: none; }
 
-.title { justify-content: center; gap: 16px; overflow-y: auto; pointer-events: auto; }
+/* Auto margins centre the title without pushing its top above the scroll origin on short screens. */
+.title { justify-content: start; gap: clamp(16px, 100dvh - 380px, 144px); overflow-y: auto; pointer-events: auto; }
 .title .panel {
   --hi: #B3A6EC;
+  flex: none;
+  margin-block-start: auto;
   --lo: var(--astral-rim);
-  margin: 0;
   padding: 10px 24px 14px;
   /* A faint nebula breathes out from behind the name. */
   background: var(--facets), var(--grain-night), radial-gradient(ellipse 60% 70% at 50% 18%, rgb(255 224 130 / .1), transparent 70%), linear-gradient(180deg, var(--astral-glow), var(--astral));
@@ -246,10 +248,27 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
     radial-gradient(circle, rgb(255 224 130 / .8) 0 1.6px, transparent 2.2px) right center / 5px 5px no-repeat,
     linear-gradient(90deg, transparent, rgb(255 224 130 / .55) 20%, rgb(255 224 130 / .55) 80%, transparent) center / 100% 1px no-repeat;
 }
-.title-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 320px; pointer-events: auto; }
+.title-controls { display: flex; flex: none; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(100%, 376px); margin-block-end: auto; pointer-events: auto; }
 .title-controls button { padding: 9px 18px; }
+.title-local { display: flex; gap: inherit; width: 100%; }
+.title-local button { flex: 1; min-width: 0; line-height: 1.35; }
 .title-controls .is-primary { flex: 0 0 100%; font-size: 18px; font-weight: 700; }
-.title-controls button:not(.is-primary) { padding: 4px 14px; font-size: 13px; }
+.title-controls button:not(.is-primary) { padding: 4px 10px; font-size: 14px; }
+@media (max-height: 359px) {
+  .title { gap: 8px; }
+  .title .panel { padding: 8px 14px 12px; }
+  .title h1 { line-height: 1.2; }
+  .title p { line-height: 1.35; }
+  .title p::before { margin: 2px auto 4px; }
+}
+@media (max-height: 480px) and (min-width: 480px) {
+  .title { display: grid; grid-template-columns: repeat(2, minmax(0, 356px)); justify-content: center; column-gap: clamp(8px, 100% - 500px, 136px); }
+  .title .panel, .title-controls { margin: 0; }
+  .title h1 { font-size: 26px; gap: 6px; }
+  .title p { text-wrap: balance; line-height: 1.4; }
+  .title-controls { gap: 6px; }
+  .title-controls button:not(.is-primary) { padding: 3px 9px; }
+}
 
 .result { justify-content: center; }
 .result h2 { margin: 0 0 10px; font-family: var(--font-title); font-size: var(--heading-size); }
