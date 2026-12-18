@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { Game } from "./game";
+import type { MirrorView } from "./result-card";
 import * as shareCard from "./share-card";
 import { configurePlayTransport } from "../net/plays";
 import { clearPending, loadPending, savePending } from "../net/pending";
@@ -239,14 +240,14 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(panel.mock.calls[2]![0]).toContain(ko.festival.companionMemory.moka);
   expect(panel.mock.calls[2]![0]).not.toContain(ko.festival.companion.moka);
   expect(panel.mock.calls[2]![0]).toContain(ko.result.reflection.both);
-  const momentsButton = panel.mock.calls[0]![1].find((button: unknown[]) => button[2] === "result-moments");
-  const pickText = data.items.find(item => item.axis === "A")!.picks.a!.text;
-  const shown = panel.mock.calls.slice(0, 3).map(call => call[0]).join("\n");
-  momentsButton[1]();
-  const moments = panel.mock.calls[3]![0];
-  expect(moments).toContain("‘");
-  expect(moments).not.toMatch(/OHVG|IHVC|ILKC|\d/);
-  expect(shown).not.toContain(pickText);
+  const [first, ...rest] = panel.mock.calls.map(call => (call[4] as MirrorView).moments);
+  expect(rest).toEqual([undefined, undefined]);
+  expect(first?.entries).toHaveLength(4);
+  const shown = panel.mock.calls.map(call => call[0]).join("\n");
+  for (const entry of first!.entries) {
+    expect(entry.quote).not.toMatch(/OHVG|IHVC|ILKC|\d/);
+    expect(shown).not.toContain(entry.quote);
+  }
   expect(shown).not.toContain("‘");
 
   // Backtracking changes the display only, and never brings sharing onto a later mirror.
@@ -333,9 +334,15 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     expect(image.lines).toEqual(expectedLines);
     expect(image.valuesLabel).toBe(ui.result.values);
     expect(image).not.toHaveProperty("mirrorSummary");
-    buttons.find((action: unknown[]) => action[2] === "result-moments")[1]();
-    const sections = panel.mock.calls.at(-1)![0].split("\n\n").slice(1);
-    expect(sections.map((section: string) => section.split("\n")[0])).toEqual(image.lines);
+    const entries = (panel.mock.calls[0]![4] as MirrorView).moments!.entries;
+    expect(entries.map(entry => entry.label)).toEqual(image.lines);
+    const choices = answers.map(({ id, pick }) => translations(lang).items[id]?.picks[pick] ??
+      [...data.items, ...data.tiebreakers].find(item => item.id === id)!.picks[pick]!.text);
+    for (const entry of entries) {
+      expect(choices).toContain(entry.quote);
+      expect(entry.boundary).toBe(Object.values(ui.result.poles).some(pole => pole.both === entry.label));
+      expect([message, ...Object.values(image).flat()].join("\n")).not.toContain(entry.quote);
+    }
     expect(image.first).toContain(ui.result.first);
     game.snapshot.replay = true;
     game.result(0);
