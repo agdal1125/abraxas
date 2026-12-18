@@ -152,6 +152,8 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(panel.mock.calls[2]![0]).toContain(ko.confession.aura.spark);
   expect(panel.mock.calls[2]![0]).toContain(ko.confession.bond.horizon);
   expect(panel.mock.calls[2]![0]).toContain(ko.npc.echo);
+  expect(panel.mock.calls[2]![0]).toContain(ko.festival.companionMemory.moka);
+  expect(panel.mock.calls[2]![0]).not.toContain(ko.festival.companion.moka);
   expect(panel.mock.calls[2]![0]).toContain(ko.result.reflection.both);
   const momentsButton = panel.mock.calls[0]![1].find((button: unknown[]) => button[2] === "result-moments");
   const pickText = data.items.find(item => item.axis === "A")!.picks.a!.text;
