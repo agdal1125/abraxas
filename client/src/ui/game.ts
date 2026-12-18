@@ -24,7 +24,7 @@ import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
 import { fitPortrait, measuredPortrait, portraitElement, portraitFor, preloadPortraits, type PortraitFile } from "./speaker-portrait";
 import { nextPlacements, roundPlan } from "../core/minigames";
-import { contentVersionMatches, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
+import { contentVersionMatches, isConfession, isEndingNPC, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
 import { createPlay, loadCurrentPlay, recoverPending, sendCommand, MissingPendingPlay, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
 import { clearPending, loadPending } from "../net/pending";
 import { confirmedCommand } from "./moka-errand";
@@ -42,6 +42,35 @@ type Item = typeof data.items[number] | typeof data.tiebreakers[number];
 const ids = ["lumi", "moka", "echo", "or"];
 const quests = ["s1j2", "v1j2", "t1p2", "s2j2"];
 const storageKey = "abraxas-prototype";
+
+// Local answers are appended in visit order. Only the current segment may be incomplete.
+function canResume(save: Save): boolean {
+  const { playId, completed, segment, log, festivalCompanion, confession } = save;
+  if (typeof playId !== "string" || !playId.trim() || !Array.isArray(log) || !Array.isArray(completed) ||
+      !completed.every(isEndingNPC) || new Set(completed).size !== completed.length) return false;
+  if (festivalCompanion != null && (!isEndingNPC(festivalCompanion) || completed.length !== ids.length)) return false;
+  if (segment === "result" ? !isConfession(confession) : confession != null) return false;
+
+  const route = ["prologue"];
+  completed.forEach((npc, index) => route.push(`ep_${npc}`, nextSegment(`ep_${npc}`, index + 1)));
+  if (route.at(-1) !== segment) {
+    if (route.at(-1) === "festival") {
+      if (!festivalCompanion || !["gate", "confession", "result"].includes(segment)) return false;
+      if (segment !== "gate") route.push("gate");
+    } else if (segment !== "hub" && !ids.some(id => segment === `ep_${id}` && !completed.includes(id))) return false;
+    route.push(segment);
+  }
+  let index = 0;
+  for (const part of route) {
+    const items = part === "gate" ? data.tiebreakers : data.items.filter(item => item.segment === part);
+    for (const item of items) {
+      if (index === log.length) return part === segment && !(part === "festival" && festivalCompanion);
+      const entry = log[index++];
+      if (entry?.id !== item.id || (entry.pick !== "a" && entry.pick !== "b")) return false;
+    }
+  }
+  return index === log.length;
+}
 
 async function loadDialogueFonts(content: string): Promise<void> {
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -139,9 +168,11 @@ export class Game {
     try {
       this.localVersion = localStorage.getItem(storageKey);
       const saved = JSON.parse(this.localVersion ?? "null") as (Save & { writeId?: string }) | null;
-      if (saved) this.localWriteId = saved.writeId ?? saved.playId ?? "legacy";
-      return saved?.playId && typeof saved.segment === "string" && saved.segment !== "title" &&
-        Array.isArray(saved.log) && Array.isArray(saved.completed) ? saved : null;
+      if (saved) {
+        const key = saved.writeId ?? saved.playId;
+        this.localWriteId = typeof key === "string" && key ? key : "legacy";
+      }
+      return saved && canResume(saved) ? saved : null;
     } catch { return null; }
   }
   private localNotice(retry?: () => void): void {
@@ -586,7 +617,8 @@ export class Game {
         this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
       }]);
     } else buttons.push([this.ui.localExperience, () => void this.startLocal()]);
-    this.panel(`${this.ui.title.name}\n\n${this.ui.title.subtitle}`, buttons, "title");
+    const subtitle = !saved && this.localVersion !== null ? this.ui.localUnreadable : this.ui.title.subtitle;
+    this.panel(`${this.ui.title.name}\n\n${subtitle}`, buttons, "title");
   }
   private world(): void {
     const segment = this.state.segment;

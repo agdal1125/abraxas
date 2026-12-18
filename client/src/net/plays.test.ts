@@ -80,6 +80,9 @@ test("rejects every malformed confession or result field", async () => {
   const { resonantType, ...withoutResonantType } = ending.result;
   const invalid = [
     { ...ended, confession: { ...ending.confession, outcome: "accepted" } },
+    { ...ended, confession: { ...ending.confession, reason: ["both"] } },
+    { ...ended, result: { ...ending.result, modifier: ["today"] } },
+    { ...ended, moka: { ...ended.moka, basket: [ended.moka.basket] } },
     { ...ended, confession: { ...ending.confession, outcome: "aligned" } },
     { ...ended, confession: { ...ending.confession, npcId: "lumi" } },
     { ...ended, confession: { ...ending.confession, npcId: "demi" } },

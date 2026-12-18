@@ -705,6 +705,31 @@ test.each([0, 1])("local opening resumes only after an answer (%i saved)", count
   expect(game.resumed).toBe(count > 0);
 });
 
+test.each([
+  { playId: 3 }, { segment: "ep_missing" }, { segment: "gate" }, { segment: "result" }, { completed: ["lumi"] },
+  { log: [null] }, { log: [{ id: "old_question", pick: "a" }] }, { log: [{ id: "prologue_01", pick: "c" }] },
+  { log: [...savedPlay.log, ...savedPlay.log] }, { festivalCompanion: "echo" }, { confession: {} },
+])("preserves an unreadable local play without offering a broken resume ($0)", fields => {
+  const raw = JSON.stringify({ ...savedPlay, ...fields });
+  const { storage, panel, setItem, settings, click } = localTitle(raw);
+  const ui = translations("ko").ui;
+  expect(panel.mock.calls[0]![1].map(([label]: string[]) => label)).not.toContain(ui.continueLocal);
+  expect(panel.mock.calls[0]![0]).toContain(ui.localUnreadable);
+  click(ui.newLocal);
+  expect(settings).toHaveBeenCalledWith("newLocal");
+  expect(setItem).not.toHaveBeenCalled();
+  expect(storage.get("abraxas-prototype")).toBe(raw);
+});
+
+test("local progress accepts a different guardian order, including the last answer before a segment advances", () => {
+  const choices = (segment: string) => data.items.filter(item => item.segment === segment).map(item => ({ id: item.id, pick: "b" }));
+  const log = [...choices("prologue"), ...choices("ep_or"), ...choices("interlude_1"), ...choices("ep_echo")];
+  const play = { ...savedPlay, completed: ["or"], segment: "ep_echo", log };
+  const { game, click } = localTitle(JSON.stringify(play));
+  click(translations("ko").ui.continueLocal);
+  expect(game.state).toMatchObject(play);
+});
+
 test("switching title language remembers the preference without replacing a local play", () => {
   const { game, storage, setItem, click } = localTitle(JSON.stringify(savedPlay));
   click(translations("ko").ui.title.language);
