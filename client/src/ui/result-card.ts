@@ -2,6 +2,7 @@
 // The card only lays out lines game.ts already wrote; every archetype and both ideal outcomes get the same frame,
 // motion and type sizes, so the screen never ranks one result above another.
 import { emblemSvg, type EmblemKey } from "./emblems";
+import { showGameDialog } from "./game-dialog";
 import "./result.css";
 
 export type MirrorBlock =
@@ -46,13 +47,14 @@ function dialogButton(card: HTMLElement, dialog: HTMLDialogElement, action: stri
   open.setAttribute("aria-haspopup", "dialog");
   if (dialog.lang) open.lang = dialog.lang;
   dialog.append(close);
-  open.addEventListener("click", () => { card.append(dialog); dialog.showModal(); });
-  close.addEventListener("click", () => dialog.close());
-  dialog.addEventListener("close", () => {
-    if (dialog.open) return;
-    dialog.remove();
-    open.focus();
+  open.addEventListener("click", () => {
+    if (dialog.isConnected) return;
+    const text = card.querySelector<HTMLElement>(".mirror-text")!;
+    const offset = text.scrollTop;
+    card.append(dialog);
+    showGameDialog(dialog, open, () => { text.scrollTop = offset; });
   });
+  close.addEventListener("click", () => dialog.close());
   return open;
 }
 
