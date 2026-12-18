@@ -377,11 +377,17 @@ export class Game {
     const pos = id ? this.worldApi.targetScreenPos?.(id) : null;
     if (!id || !pos) { this.direction.hidden = true; return; }
     const rect = this.direction.parentElement!.getBoundingClientRect();
-    const bottom = Math.max(this.hudTop.getBoundingClientRect().bottom, this.notice.getBoundingClientRect().bottom, this.settingsButton.getBoundingClientRect().bottom);
-    // Keep a route available when the target is clipped or hidden under the HUD.
-    if (pos.onScreen && pos.y > bottom + 36 && pos.y < rect.bottom - 24 && pos.x > rect.left + 24 && pos.x < rect.right - 24) {
+    const left = this.hudTop.getBoundingClientRect(), notice = this.notice.getBoundingClientRect();
+    const right = (this.notesButton ?? this.mapButton).getBoundingClientRect();
+    // Leave the marker alone in clear space. The margin absorbs the marker's 6px drift.
+    const pad = this.direction.hidden ? 8 : 16;
+    const covered = (pos.x < left.right + pad && pos.y < left.bottom + pad)
+      || (pos.x > right.left - pad && pos.y < right.bottom + pad)
+      || (pos.x > notice.left - pad && pos.x < notice.right + pad && pos.y < notice.bottom + pad);
+    if (pos.onScreen && !covered && pos.y > rect.top + pad && pos.y < rect.bottom - pad && pos.x > rect.left + pad && pos.x < rect.right - pad) {
       this.direction.hidden = true; return;
     }
+    const bottom = Math.max(left.bottom, notice.bottom, right.bottom);
     const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height, bottom - rect.top);
     if (!point) { this.direction.hidden = true; return; }
     if (this.direction.hidden || this.direction.dataset.target !== id || this.direction.lang !== this.state.lang) {
@@ -755,7 +761,7 @@ export class Game {
       });
       this.mapButton.after(this.notesButton);
     }
-    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = guideTargets(available, carrying); this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
+    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = guideTargets(available, carrying); this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available, this.targets.length === 1 ? this.targets[0]! : null); this.village.setEnabled(true);
   }
   private answered(segment: string): number { return data.items.filter(item => item.segment === segment && this.state.log.some(entry => entry.id === item.id)).length; }
   private interact(id: string): void {
