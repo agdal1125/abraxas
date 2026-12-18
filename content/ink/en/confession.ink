@@ -9,7 +9,7 @@ You: Ever since I hatched, you've been beside me.
 
 === confession_intro ===
 The court's starlight dims, and the four guardians stand in their own glow.
-Send your resonance toward the light your heart is drawn to.
+Now picture the bond you hope for. Your earlier results won’t change.
 -> END
 
 === confession_send ===
