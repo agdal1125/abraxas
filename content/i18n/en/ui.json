@@ -183,8 +183,9 @@
       "shifted": "At the gate you leaned toward “{gate}.” On your journey, “{walk}” came up more often."
     },
     "resonance": {
-      "guardianLabel": "Guardian who echoed your choices",
-      "counterpartLabel": "A possible counterpart",
+      "guardianLabel": "The guardian who echoed your choices",
+      "atJourneyEnd": "{name} at journey’s end",
+      "counterpartLabel": "A possible match for your archetype",
       "same": "The same archetype as yours rose beside you. Like starlight mirrors like."
     },
     "ideal": {
