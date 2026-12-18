@@ -103,6 +103,7 @@ export class Game {
   private playerName = "";
   private demiRevealed = false;
   private reloadDialogue: (() => void) | null = null;
+  private activeBoard?: ReturnType<typeof minigameBoard>;
   private episodeLimit = 6;
   private largeText = false;
   private autoAdvance = false;
@@ -435,6 +436,7 @@ export class Game {
     if (this.direction.hidden) this.direction.hidden = false;
   };
   private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" | "checking" | "saving" | "savingProgress" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
+    this.activeBoard = undefined;
     const waiting = kind === "checking" || kind === "saving" || kind === "savingProgress" ? kind : null;
     if (waiting) kind = "dialogue";
     this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null, waiting === "saving"); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
@@ -598,10 +600,16 @@ export class Game {
   }
   private async command(command: Command, after: (result: CommandResult) => void, retry = false): Promise<void> {
     if (!this.snapshot) return;
-    this.reloadDialogue = null;
-    const status = translations(this.state.lang).moka.status;
-    const waiting = command.kind === "choice" ? "saving" : "savingProgress";
-    this.panel(status[waiting], [], waiting);
+    const board = this.activeBoard;
+    if (board && (command.kind === "place" || command.kind === "place_piece")) {
+      this.token++;
+      this.reloadDialogue = () => board.refresh(translations(this.state.lang).moka.status.savingProgress);
+      this.reloadDialogue();
+    } else {
+      this.reloadDialogue = null;
+      const waiting = command.kind === "choice" ? "saving" : "savingProgress";
+      this.panel(translations(this.state.lang).moka.status[waiting], [], waiting);
+    }
     const token = this.token;
     const failed = (error: unknown) => {
       if (error instanceof PendingProblem || error instanceof PlayApiError && error.rejected) {
@@ -866,6 +874,7 @@ export class Game {
     return this.notebook;
   }
   private showWorld(available: string[], carrying = false): void {
+    this.activeBoard = undefined;
     if (!this.notesButton) {
       this.notesButton = discoveryButton(() => this.state.lang, () => this.discoveries, reading => {
         // A panel can open while the notebook is up; closing it must not wake the world underneath.
@@ -967,12 +976,16 @@ export class Game {
     if (command.kind === "complete") void this.residentNarrative(npc, npc === "or" ? `or_report_${pick}` : `${npc}_report`, send, false, () => this.ui.finishErrand);
     else if (branch) send(); else void this.residentNarrative(npc, `${npc}_${phase}`, send);
   }
+  private showBoard(view: ReturnType<typeof minigameBoard>): void {
+    this.panel("", []);
+    this.activeBoard = view; this.reloadDialogue = view.refresh;
+    this.overlay.append(view.board); focusMinigame(view.board);
+  }
   private residentsBoard(npc: Resident): void {
     if (!this.snapshot) return;
-    this.exploring = false; this.updateHud(); this.token++; this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.replaceChildren(); this.overlay.className = "overlay dialogue";
     const phase = this.snapshot[npc].phase;
-    const board = residentBoard(npc, this.snapshot[npc].placements, translations(this.state.lang).residents[npc], commands => this.sendChain(commands, () => this.snapshot?.[npc].phase === phase ? this.residentsBoard(npc) : this.world()), () => this.world(), this.snapshot.answers);
-    this.overlay.append(board); focusMinigame(board);
+    const board = residentBoard(npc, this.snapshot[npc].placements, () => translations(this.state.lang).residents[npc], commands => this.sendChain(commands, () => this.snapshot?.[npc].phase === phase ? this.residentsBoard(npc) : this.world()), () => this.world(), this.snapshot.answers);
+    this.showBoard(board);
   }
   private interactMoka(id: string): void {
     if (!this.snapshot || !mokaView(this.snapshot).activeTargetIds.includes(id)) { this.world(); return; }
@@ -988,19 +1001,23 @@ export class Game {
   // Moka's errand minigame: bake each round's bread by stopping the oven needle in the golden band.
   private board(): void {
     if (!this.snapshot || this.snapshot.moka.phase !== "arrange") { this.world(); return; }
-    this.exploring = false; this.updateHud(); this.token++; this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.replaceChildren(); this.overlay.className = "overlay dialogue";
-    const copy = translations(this.state.lang).moka, placements = this.snapshot.moka.placements;
+    const placements = this.snapshot.moka.placements;
     const { round, size } = roundPlan(Object.keys(quest.slots).length, Object.values(placements).filter(Boolean).length, MINIGAME_ROUNDS);
     const pairs = nextPlacements(quest.bread, quest.slots, placements, size);
-    const variant = pairs[0] ? quest.slots[pairs[0][1] as SlotId] as "walnut" | "roll" | "flower" : undefined, label = variant ? copy.items[variant] : undefined;
+    const variant = pairs[0] ? quest.slots[pairs[0][1] as SlotId] as "walnut" | "roll" | "flower" : undefined;
     const after = () => this.snapshot?.moka.phase === "arrange" ? this.board() : this.world();
-    const board = minigameBoard({ kind: "oven", index: round, rounds: MINIGAME_ROUNDS, label, variant }, copy.game, { auto: copy.puzzle.auto, close: copy.puzzle.close, onAuto: () => void this.command({ kind: "auto_arrange" }, () => this.world()), onClose: () => this.world() }, () => this.sendChain(pairs.map(([breadId, slotId]) => ({ kind: "place", breadId: breadId as BreadId, slotId: slotId as SlotId })), after), "moka-board");
-    this.overlay.append(board); focusMinigame(board);
+    const board = minigameBoard({ kind: "oven", index: round, rounds: MINIGAME_ROUNDS, variant }, () => translations(this.state.lang).moka, { onAuto: () => void this.command({ kind: "auto_arrange" }, () => this.world()), onClose: () => this.world() }, () => this.sendChain(pairs.map(([breadId, slotId]) => ({ kind: "place", breadId: breadId as BreadId, slotId: slotId as SlotId })), after), "moka-board");
+    this.showBoard(board);
   }
   // Sends commands one after another, then runs `after` once the last is saved.
   private sendChain(commands: Command[], after: () => void): void {
     const [first, ...rest] = commands;
-    if (!first) { after(); return; }
+    if (!first) {
+      if (!this.activeBoard) { after(); return; }
+      this.reloadDialogue = this.activeBoard.refresh;
+      this.activeBoard.confirm(after);
+      return;
+    }
     void this.command(first, () => this.sendChain(rest, after));
   }
   private advance(onNext?: () => void): void {
