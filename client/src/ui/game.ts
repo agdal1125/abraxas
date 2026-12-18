@@ -36,6 +36,7 @@ import { trackSegment } from "../net/events";
 declare const __CONTENT_VERSION__: string;
 
 type Lang = "ko" | "en";
+type DisplayState = { introSeen?: boolean; hubSeen?: boolean; name?: string; demiRevealed?: boolean };
 type Save = { lang: Lang; playId: string; log: Input["log"]; completed: string[]; segment: string; festivalCompanion?: EndingNPC; confession?: PlaySnapshot["confession"] };
 type Item = typeof data.items[number] | typeof data.tiebreakers[number];
 const ids = ["lumi", "moka", "echo", "or"];
@@ -613,9 +614,23 @@ export class Game {
     this.showWorld(ids.flatMap((id, index) => this.state.completed.includes(id) ? [] : ["ABCD"[index]!]));
   }
   private displayKey(): string { return `abraxas-display-${this.state.playId}`; }
-  private display(): { introSeen?: boolean; hubSeen?: boolean; name?: string; demiRevealed?: boolean } { try { return JSON.parse(localStorage.getItem(this.displayKey()) || "{}"); } catch { return {}; } }
-  private saveDisplay(value: { introSeen?: boolean; hubSeen?: boolean; name?: string; demiRevealed?: boolean }): void { try { localStorage.setItem(this.displayKey(), JSON.stringify({ ...this.display(), ...value })); } catch { /* Display state can be replayed. */ } }
-  private loadDisplay(): void { this.playerName = this.display().name ?? ""; this.demiRevealed = this.display().demiRevealed ?? false; }
+  private display(): DisplayState {
+    const display: DisplayState = {};
+    try {
+      const stored = JSON.parse(localStorage.getItem(this.displayKey()) || "{}");
+      if (typeof stored?.name === "string") display.name = validName(stored.name) ?? undefined;
+      for (const key of ["introSeen", "hubSeen", "demiRevealed"] as const) {
+        if (typeof stored?.[key] === "boolean") display[key] = stored[key];
+      }
+    } catch { /* A missing display preference must not block the play. */ }
+    return display;
+  }
+  private saveDisplay(value: DisplayState): void { try { localStorage.setItem(this.displayKey(), JSON.stringify({ ...this.display(), ...value })); } catch { /* Display state can be replayed. */ } }
+  private loadDisplay(): void {
+    const display = this.display();
+    this.playerName = display.name ?? "";
+    this.demiRevealed = display.demiRevealed ?? false;
+  }
   private async narrative(file: string, knot: string, choice = false): Promise<void> {
     const token = ++this.token;
     try {

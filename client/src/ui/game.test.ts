@@ -670,7 +670,7 @@ function localTitle(saved: string | null) {
   onTestFinished(() => { vi.unstubAllGlobals(); });
   const panel = vi.fn(), settings = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "ko", segment: "title" }, token: 0, village: {}, panel, settings, clearViews: vi.fn(), loadDisplay: vi.fn(),
+    state: { lang: "ko", segment: "title" }, token: 0, village: {}, panel, settings, clearViews: vi.fn(),
   });
   game.title();
   const click = (name: string) => panel.mock.calls.at(-1)![1].find(([label]: string[]) => label === name)[1]();
@@ -679,6 +679,25 @@ function localTitle(saved: string | null) {
 
 const savedPlay = { lang: "ko", segment: "prologue", playId: "kept", log: [{ id: "prologue_01", pick: "a" }], completed: [] };
 const laterPlay = JSON.stringify({ ...savedPlay, log: [...savedPlay.log, { id: "prologue_02", pick: "b" }] });
+
+test.each([
+  { display: null, name: undefined, revealed: false },
+  { display: { name: 7, demiRevealed: "false" }, name: undefined, revealed: false },
+  { display: { name: "bad\nname", demiRevealed: true }, name: undefined, revealed: true },
+  { display: { name: "", demiRevealed: false }, name: "", revealed: false },
+  { display: { name: "별", demiRevealed: {} }, name: "별", revealed: false },
+])("resumes an intact play with partial display data ($display)", ({ display, name, revealed }) => {
+  const raw = JSON.stringify(savedPlay);
+  const { game, storage, click, setItem } = localTitle(raw);
+  storage.set("abraxas-display-kept", JSON.stringify(display));
+  click(translations("ko").ui.continueLocal);
+  expect(game.state).toMatchObject(savedPlay);
+  expect(game.display().name).toBe(name);
+  expect(game.playerName).toBe(name ?? "");
+  expect(game.demiRevealed).toBe(revealed);
+  expect(setItem).not.toHaveBeenCalled();
+  expect(storage.get("abraxas-prototype")).toBe(raw);
+});
 
 test.each([0, 1])("local opening resumes only after an answer (%i saved)", count => {
   const { game, click } = localTitle(JSON.stringify({ ...savedPlay, log: savedPlay.log.slice(0, count) }));
