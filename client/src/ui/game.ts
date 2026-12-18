@@ -25,8 +25,8 @@ import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
 import { fitPortrait, measuredPortrait, portraitElement, portraitFor, preloadPortraits, type PortraitFile } from "./speaker-portrait";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { contentVersionMatches, isConfession, isEndingNPC, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
-import { createPlay, loadCurrentPlay, recoverPending, sendCommand, MissingPendingPlay, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
-import { clearPending, loadPending } from "../net/pending";
+import { createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
+import { clearPending, loadPending, PendingProblem } from "../net/pending";
 import { confirmedCommand } from "./moka-errand";
 import quest from "../../../content/quests/moka-errand.json";
 import "./moka-errand.css";
@@ -500,16 +500,15 @@ export class Game {
     return true;
   }
   private saveProblem(error: unknown, retry: () => void): void {
-    const missing = error instanceof MissingPendingPlay && this.snapshot && error.playId !== this.snapshot.playId;
     const storage = error instanceof Error && (error.message === "pending_unavailable" || error.message === "dev_auth_storage_unavailable");
     const show = (confirm: boolean) => {
       this.reloadDialogue = () => show(confirm);
       const status = translations(this.state.lang).moka.status;
       const title: PanelAction = [this.ui.hud.restart, () => this.restart()];
-      if (missing) {
-        if (!confirm) this.panel(status.missingPlay, [[status.tryAgain, retry], [status.useCurrent, () => show(true)], title]);
+      if (error instanceof PendingProblem && this.snapshot) {
+        if (!confirm) this.panel(status[error.reason], [[status.tryAgain, retry], [status.useCurrent, () => show(true)], title]);
         else this.panel(status.confirmDiscard, [[this.ui.hud.cancel, () => show(false)], [status.discard, () => {
-          try { clearPending(error.playId, error.key); }
+          try { error.discard(); }
           catch (failure) {
             if (!(failure instanceof Error && failure.message === "pending_mismatch")) { this.saveProblem(failure, retry); return; }
           }
@@ -535,7 +534,7 @@ export class Game {
       if (snapshot.playId === replayOf && snapshot.segment === "result") snapshot = await createPlay(replayOf);
       if (token !== this.token) return;
       if (!this.applySnapshot(snapshot)) return;
-      const recovered = await recoverPending();
+      const recovered = await recoverPending(snapshot);
       if (token !== this.token) return;
       if (recovered && !recovered.pendingCleared) throw new Error("pending_unavailable");
       if (recovered?.snapshot.playId === snapshot.playId) {
@@ -565,7 +564,13 @@ export class Game {
     const status = translations(this.state.lang).moka.status;
     this.panel(command.kind === "choice" ? status.saving : status.savingProgress, []);
     const token = this.token;
-    const failed = (error: unknown) => this.saveProblem(error, () => void this.command(command, after, true));
+    const failed = (error: unknown) => {
+      if (error instanceof PendingProblem || error instanceof PlayApiError && error.rejected) {
+        // Only recovery from an authoritative snapshot may offer to discard a queued action.
+        this.restart();
+        void this.startServer();
+      } else this.saveProblem(error, () => void this.command(command, after, true));
+    };
     const apply = (result: CommandResult) => {
       if (token !== this.token) return;
       if (!result.pendingCleared) { failed(new Error("pending_unavailable")); return; }

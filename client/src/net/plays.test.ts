@@ -8,7 +8,7 @@ import errandSnapshots from "../../../content/quests/fixtures/errand-snapshots.j
 import { initialResident } from "../core/residents";
 
 const pending = { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
-const snapshot = { playId: "play", contentVersion: "hash", revision: 1, segment: "ep_moka", completedEpisodes: [], answers: [{ id: "moka_01", pick: "a" }], moka: { phase: "deliver", basket: "player", placements: {}, completedAt: null }, lumi: initialResident("lumi"), echo: initialResident("echo"), or: initialResident("or") };
+const snapshot: PlaySnapshot = { playId: "play", contentVersion: "hash", revision: 1, segment: "ep_moka", completedEpisodes: [], answers: [{ id: "moka_01", pick: "a" }], moka: { phase: "deliver", basket: "player", placements: {}, completedAt: null }, lumi: initialResident("lumi"), echo: initialResident("echo"), or: initialResident("or") };
 const receipt = { key: pending.key, appliedRevision: 1, reaction: "empathy" };
 // Server-produced snapshots along each errand fixture path (server/internal/play/errand_snapshots_test.go).
 const finalState = (npc: keyof typeof errandSnapshots) => structuredClone(errandSnapshots[npc][0]!.at(-1)) as PlaySnapshot;
@@ -207,7 +207,7 @@ test("recovers a semantic duplicate using the request key for cleanup", async ()
   savePending("play", retry);
   const original = { ...receipt, key: "original" };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response({ receipt: original, snapshot: current })));
-  expect(await recoverPending()).toMatchObject({ receipt: original, snapshot: current, pendingCleared: true });
+  expect(await recoverPending(current)).toMatchObject({ receipt: original, snapshot: current, pendingCleared: true });
   expect(loadPending()).toBeNull();
 });
 
@@ -250,7 +250,7 @@ test("recovery loads the server state before resending the saved command", async
   savePending("play", pending);
   const fetcher = vi.fn().mockResolvedValueOnce(response(snapshot)).mockResolvedValueOnce(response({ receipt, snapshot }));
   vi.stubGlobal("fetch", fetcher);
-  expect((await recoverPending())?.snapshot).toEqual(snapshot);
+  expect((await recoverPending(snapshot))?.snapshot).toEqual(snapshot);
   expect(fetcher.mock.calls[0]![0]).toBe("/v1/plays/play");
   expect(fetcher.mock.calls[1]![1].headers["Idempotency-Key"]).toBe(pending.key);
 });
@@ -265,7 +265,7 @@ test("concurrent recovery clears the same pending command for both responses", a
   savePending("play", retry);
   const fetcher = vi.fn().mockImplementation((_url: string, init: RequestInit) => Promise.resolve(response(init.method === "GET" ? current : { receipt: original, snapshot: current })));
   vi.stubGlobal("fetch", fetcher);
-  const results = await Promise.all([recoverPending(), recoverPending()]);
+  const results = await Promise.all([recoverPending(current), recoverPending(current)]);
   expect(results).toEqual([expect.objectContaining({ receipt: original, snapshot: current, pendingCleared: true }), expect.objectContaining({ receipt: original, snapshot: current, pendingCleared: true })]);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === "POST").map(([, init]) => init.headers["Idempotency-Key"])).toEqual([retry.key, retry.key]);
   expect(loadPending()).toBeNull();

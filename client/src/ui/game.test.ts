@@ -472,6 +472,56 @@ test.each([["current-id", 404, "play_not_found"], ["old", 404, "unexpected"], ["
     expect(world).not.toHaveBeenCalled();
   });
 
+test.each(["ko", "en"] as const)("an unreadable queue can only be discarded after confirming the server play (%s)", async lang => {
+  const { game, panel, click, world, fetcher } = pendingStartup(lang);
+  const { ui, moka: { status } } = translations(lang);
+  const key = "abraxas:pending-command";
+  localStorage.setItem(key, "{");
+  await game.startServer();
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.unreadablePending);
+  click(status.useCurrent);
+  click(ui.hud.cancel);
+  expect(localStorage.getItem(key)).toBe("{");
+  click(status.useCurrent);
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.confirmDiscard);
+  click(status.discard);
+  await vi.waitFor(() => expect(world).toHaveBeenCalledOnce());
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["/v1/plays/current", "/v1/plays/current"]);
+});
+
+test("confirmation for damaged data preserves a replacement in another tab", async () => {
+  const { game, click, world } = pendingStartup("ko");
+  const key = "abraxas:pending-command", { status } = translations("ko").moka;
+  localStorage.setItem(key, "null");
+  await game.startServer();
+  click(status.useCurrent);
+  localStorage.setItem(key, "{}");
+  click(status.discard);
+  expect(localStorage.getItem(key)).toBe("{}");
+  expect(world).not.toHaveBeenCalled();
+});
+
+test.each([[422, "invalid_transition"], [422, "other"], [403, "invalid_transition"], [503, "invalid_transition"]] as const)(
+  "only offers to drop a confirmed rejection after loading the owned play (%i %s)", async (http, code) => {
+    const { game, panel, click, pending, fetcher, world } = pendingStartup("en", "current-id", http, code);
+    const { status } = translations("en").moka;
+    fetcher.mockResolvedValueOnce(Response.json(game.snapshot)).mockResolvedValueOnce(Response.json(game.snapshot));
+    await game.startServer();
+    expect(loadPending()?.pending).toEqual(pending);
+    expect(fetcher.mock.calls.at(-1)![0]).toBe("/v1/plays/current-id/commands");
+    if (http === 422 && code === "invalid_transition") {
+      expect(panel.mock.calls.at(-1)![0]).toBe(status.rejectedPending);
+      click(status.useCurrent);
+      click(status.discard);
+      await vi.waitFor(() => expect(world).toHaveBeenCalledOnce());
+      expect(loadPending()).toBeNull();
+    } else {
+      expect(panel.mock.calls.at(-1)![0]).toBe(status.retry);
+      expect(world).not.toHaveBeenCalled();
+    }
+  });
+
 test("a stale discard confirmation cannot delete another tab's pending action", async () => {
   const { game, click, pending } = pendingStartup("ko");
   const { status } = translations("ko").moka;

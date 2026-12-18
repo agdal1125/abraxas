@@ -65,6 +65,9 @@ test("saves the ending commands and rejects any missing, extra or unknown confes
   for (const command of [
     { kind: "festival_companion", npcId: "demi" },
     { ...confess, npcId: "demi" },
+    { ...confess, reason: ["both"] },
+    { kind: "open_episode", npcId: "demi" },
+    { kind: ["deliver"], targetId: "bakery" },
     { ...confess, idealAura: "mirror" },
     { ...confess, idealBond: "shelter" },
     { ...confess, reason: "score" },
