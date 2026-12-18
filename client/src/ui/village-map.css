@@ -2,14 +2,19 @@
 .hud-map-button[hidden] { display: none; }
 
 /* A star chart of the sanctum. Land and sea both stay pale enough that an ink zone name keeps 4.5:1 on either. */
-.hud-menu-card.map-card { grid-template-columns: minmax(0, 1fr) 148px; gap: 12px; width: min(760px, calc(100% - 24px)); padding: 12px 12px 16px; }
-.hud-menu-card.map-card > .map-picture { grid-column: 1; display: block; width: 100%; height: 100%; max-height: calc(100dvh - 56px); background: #6FA3AE; }
-.hud-menu-card.map-card > .map-side { grid-column: 2; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.hud-menu-card.map-card { grid-template-columns: minmax(0, 1fr) clamp(156px, 24vw, 196px); gap: 12px; width: min(760px, calc(100% - 24px)); padding: 12px 12px 16px; }
+.hud-menu-card.map-card > .map-chart { grid-column: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; max-height: calc(100dvh - 52px); }
+.map-picture { display: block; width: 100%; height: 100%; background: #6FA3AE; }
+.hud-menu-card.map-card > .map-side { grid-column: 2; display: flex; flex-direction: column; gap: 6px; max-height: calc(100dvh - 52px); overflow-y: auto; }
 .map-side h2 { font-size: 18px; }
-.map-side p { font-size: 14px; line-height: 1.4; }
-.map-side button { margin-top: auto; }
+.map-card .map-side p { font-size: calc(var(--body-size, 17px) - 2px); line-height: 1.3; }
+.map-side > button { margin-top: auto; }
+.map-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.map-actions button { padding: 4px; font-size: 15px; }
+.map-actions button:only-child { grid-column: 1 / -1; }
+.map-target-hit { cursor: pointer; fill: transparent; pointer-events: all; }
 
-.map-legend { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.map-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
 .map-legend li { display: flex; align-items: center; gap: 8px; }
 .map-legend li::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; }
 /* Where you are is a pale round light, where to go is a gold diamond: they differ in shape as well as colour. */

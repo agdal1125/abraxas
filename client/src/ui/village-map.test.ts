@@ -44,6 +44,22 @@ it("keeps the destination visible when the player stands on it", () => {
   expect(markers.at(-1)).toMatchObject({ class: "map-target", d: diamondPath({ x: 0, y: 0 }, .55) });
 });
 
+it("only makes the diamond actionable for one unambiguous target", () => {
+  const clicks: (() => void)[] = [];
+  vi.stubGlobal("document", { createElementNS: () => ({
+    setAttribute() {}, append() {}, addEventListener(name: string, onClick: () => void) { if (name === "click") clicks.push(onClick); },
+  }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const player = { x: 1, z: 1 }, visit = vi.fn(), labels = translations("ko").ui.map.zones;
+  renderVillageMap({ player, targets: [] }, "Map", labels, visit);
+  renderVillageMap({ player, targets: [player, { x: 2, z: 2 }] }, "Map", labels, visit);
+  expect(clicks).toHaveLength(0);
+  renderVillageMap({ player, targets: [player] }, "Map", labels, visit);
+  expect(clicks).toHaveLength(1);
+  clicks[0]!();
+  expect(visit).toHaveBeenCalledOnce();
+});
+
 it("draws a target as a diamond centred on its point", () => {
   expect(diamondPath({ x: 10, y: 5 })).toBe("M10.00 4.30l0.7 0.7l-0.7 0.7l-0.7 -0.7Z");
 });
