@@ -81,7 +81,7 @@ export class Game {
   private controls: Controls;
   private notice = document.createElement("div");
   private noticeTimer = 0;
-  private goal = document.createElement("div");
+  private goal = document.createElement("button");
   private hudTop = document.createElement("div");
   private fragmentChip = document.createElement("div");
   private fragmentSeen: { playId: string; count: number } | null = null;
@@ -105,10 +105,16 @@ export class Game {
     document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px");
     this.overlay.className = "overlay"; app.append(this.overlay);
     this.notice.className = "world-notice"; this.notice.setAttribute("role", "status"); app.append(this.notice);
-    this.goal.className = "hud-goal"; this.goal.hidden = true; this.direction.className = "hud-direction"; this.direction.hidden = true; this.direction.type = "button";
+    this.goal.className = "hud-goal"; this.goal.hidden = true; this.goal.type = "button";
+    this.goal.addEventListener("click", () => {
+      if (!this.exploring || !this.settingsMenu.hidden) return;
+      if (this.targets.length === 1) this.visitGoal(this.targets[0]!);
+      else if (this.targets.length) this.openMap(this.goal);
+    });
+    this.direction.className = "hud-direction"; this.direction.hidden = true; this.direction.type = "button";
     this.direction.addEventListener("click", () => {
       const id = this.direction.dataset.target;
-      if (id && this.exploring && this.settingsMenu.hidden && this.targets.includes(id)) this.village.interactTarget(id);
+      if (id && this.targets.length === 1) this.visitGoal(id);
     });
     this.settingsButton.className = "hud-settings-button"; this.settingsButton.textContent = "⚙︎"; this.settingsButton.addEventListener("click", () => this.settings());
     this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
@@ -212,7 +218,7 @@ export class Game {
     this.closeMenu(this.overlay.querySelector<HTMLElement>(".title-controls .is-primary"));
   }
   private settings(page: "settings" | "confirm" | "credits" | "howTo" | "resultRestart" | "newLocal" = "settings"): void {
-    this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false; clearTimeout(this.autoTimer); this.autoTimer = 0;
+    this.setMenuOpen(true);
     const card = document.createElement("div"); card.className = "hud-menu-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings);
     const heading = document.createElement("h2"); heading.textContent = page === "newLocal" ? this.ui.confirmNewLocal : page === "resultRestart" ? this.ui.result.confirmRestart : page === "confirm" ? this.ui.hud.confirm : page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings; card.append(heading);
     const add = (label: string, action: () => void) => { const button = document.createElement("button"); button.textContent = label; button.addEventListener("click", action); card.append(button); };
@@ -247,23 +253,62 @@ export class Game {
     }
     this.settingsMenu.replaceChildren(card); card.querySelector("button")?.focus();
   }
+  private setMenuOpen(open: boolean): void {
+    this.settingsMenu.hidden = !open;
+    for (const el of [this.overlay, this.hudTop, this.mapButton, this.notesButton, this.settingsButton, this.direction]) {
+      if (el) el.inert = open;
+    }
+    if (open) { clearTimeout(this.autoTimer); this.autoTimer = 0; }
+    else { this.settingsMenu.onclick = null; this.resumeAuto(); }
+    if (open || this.exploring) {
+      this.controls.setActive(!open, this.state.lang);
+      this.village.setEnabled(!open);
+    }
+  }
   private closeMenu(focus: HTMLElement | null): void {
-    this.settingsMenu.hidden = true; this.settingsMenu.onclick = null; this.overlay.inert = false; this.resumeAuto();
-    if (this.exploring) { this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); }
+    this.setMenuOpen(false);
     focus?.focus();
   }
-  private openMap(): void {
-    this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false;
-    const copy = this.ui.map, close = () => this.closeMenu(this.mapButton);
+  private visitGoal(id: string): void {
+    if (this.exploring && this.settingsMenu.hidden && this.targets.includes(id)) this.village.interactTarget(id);
+  }
+  private openMap(trigger = this.mapButton): void {
+    if (!this.exploring || !this.settingsMenu.hidden) return;
+    this.setMenuOpen(true);
+    const copy = this.ui.map, close = () => this.closeMenu(trigger);
     const card = document.createElement("div"); card.className = "hud-menu-card map-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", copy.title);
     const side = document.createElement("div"); side.className = "map-side";
     const heading = document.createElement("h2"); heading.textContent = copy.title;
     const goal = document.createElement("p"); this.goal.childNodes.forEach(node => goal.append(node.cloneNode(true)));
     const done = document.createElement("button"); done.textContent = this.ui.hud.close; done.addEventListener("click", close);
-    side.append(heading, goal, mapLegend(copy.here, copy.target), done);
-    card.append(renderVillageMap(this.village.mapMarkers(this.targets), copy.title, copy.zones), side);
+    const markers = this.village.mapMarkers(this.targets), token = this.token;
+    const visit = (id: string) => {
+      if (this.settingsMenu.hidden || !card.isConnected || this.token !== token) return;
+      close();
+      this.visitGoal(id);
+    };
+    const single = this.targets.length === 1 && markers.targets.length === 1 ? this.targets[0] : undefined;
+    const go = single ? () => visit(single) : undefined;
+    const choose = this.state.segment === "hub" && this.targets.length > 1;
+    if (choose) goal.textContent = copy.choose;
+    side.append(heading, goal);
+    if (go || choose) {
+      const actions = document.createElement("div"); actions.className = "map-actions";
+      const add = (name: string, action: () => void) => {
+        const button = document.createElement("button");
+        button.textContent = name; button.addEventListener("click", action); actions.append(button);
+      };
+      if (go) add(copy.go, go);
+      else for (const id of this.targets) add(this.ui.npc[ids["ABCD".indexOf(id)] as EndingNPC], () => visit(id));
+      side.append(actions);
+    }
+    side.append(done);
+    const chart = document.createElement("div"); chart.className = "map-chart";
+    chart.append(renderVillageMap(markers, copy.title, copy.zones, go), mapLegend(copy.here, copy.target));
+    card.append(chart, side);
     this.settingsMenu.replaceChildren(card);
     this.settingsMenu.onclick = event => { if (event.target === this.settingsMenu) close(); };
+    card.addEventListener("keydown", event => { if (event.key === "Escape") close(); });
     done.focus();
   }
   private updateHud(): void {
@@ -272,6 +317,8 @@ export class Game {
     this.settingsButton.setAttribute("aria-label", this.ui.hud.settings);
     this.mapButton.hidden = !this.exploring; this.mapButton.textContent = this.ui.map.open;
     this.goal.hidden = !this.exploring;
+    this.goal.disabled = !this.targets.length;
+    this.goal.title = this.targets.length > 1 ? this.ui.map.open : this.ui.map.go;
     this.syncFragments(false);
     this.fragmentChip.hidden = !this.exploring;
     this.fragmentChip.textContent = this.fragmentText("fragments", this.fragmentTotal());
@@ -326,15 +373,15 @@ export class Game {
   }
   private updateDirection = (): void => {
     requestAnimationFrame(this.updateDirection);
-    const positions = this.exploring && this.settingsMenu.hidden
-      ? this.targets.map(id => ({ id, pos: this.worldApi.targetScreenPos?.(id) })) : [];
-    if (!positions.length) { this.direction.hidden = true; return; }
+    const id = this.exploring && this.settingsMenu.hidden && this.targets.length === 1 ? this.targets[0] : undefined;
+    const pos = id ? this.worldApi.targetScreenPos?.(id) : null;
+    if (!id || !pos) { this.direction.hidden = true; return; }
     const rect = this.direction.parentElement!.getBoundingClientRect();
     const bottom = Math.max(this.hudTop.getBoundingClientRect().bottom, this.notice.getBoundingClientRect().bottom, this.settingsButton.getBoundingClientRect().bottom);
-    // A pair of feet peeking out below the toast is not yet a readable destination.
-    const target = positions.some(t => t.pos?.onScreen && t.pos.y > bottom + 36) ? null : positions.find(t => t.pos);
-    if (!target?.pos) { this.direction.hidden = true; return; }
-    const { id, pos } = target;
+    // Keep a route available when the target is clipped or hidden under the HUD.
+    if (pos.onScreen && pos.y > bottom + 36 && pos.y < rect.bottom - 24 && pos.x > rect.left + 24 && pos.x < rect.right - 24) {
+      this.direction.hidden = true; return;
+    }
     const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height, bottom - rect.top);
     if (!point) { this.direction.hidden = true; return; }
     if (this.direction.hidden || this.direction.dataset.target !== id || this.direction.lang !== this.state.lang) {
@@ -540,8 +587,14 @@ export class Game {
     if (segment !== "hub") this.lastWorldSegment = segment;
     if (segment === "result" || segment === "confession") { void this.ending(); return; }
     if (segment === "prologue") { if (!this.openingActive) void this.opening(); return; }
-    if (segment === "ep_moka" && this.snapshot) { this.village.setMokaView(mokaView(this.snapshot)); this.showWorld(mokaView(this.snapshot).activeTargetIds); return; }
-    if (this.snapshot && this.resident()) { this.showWorld(this.residentView(this.resident()!).activeTargetIds); return; }
+    if (segment === "ep_moka" && this.snapshot) {
+      const view = mokaView(this.snapshot);
+      this.village.setMokaView(view); this.showWorld(view.activeTargetIds, view.basket === "player"); return;
+    }
+    if (this.snapshot && this.resident()) {
+      const view = this.residentView(this.resident()!);
+      this.showWorld(view.activeTargetIds, !!view.carriedObjectId); return;
+    }
     if (segment.startsWith("ep_")) {
       const index = ids.indexOf(segment.slice(3)); const stage = episodeStage(this.answered(segment));
       if (stage === "done") { this.village.setDemiMode("follow"); this.finish(); return; }
@@ -694,7 +747,7 @@ export class Game {
     if (!this.notebook || this.notebook.playId !== this.state.playId) this.notebook = new Discoveries(this.state.playId);
     return this.notebook;
   }
-  private showWorld(available: string[]): void {
+  private showWorld(available: string[], carrying = false): void {
     if (!this.notesButton) {
       this.notesButton = discoveryButton(() => this.state.lang, () => this.discoveries, reading => {
         // A panel can open while the notebook is up; closing it must not wake the world underneath.
@@ -704,7 +757,7 @@ export class Game {
       });
       this.mapButton.after(this.notesButton);
     }
-    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = guideTargets(available); this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
+    this.reloadDialogue = null; this.village.setDemiMode("follow"); this.worldApi.focusSpeaker?.(null); this.exploring = true; this.targets = guideTargets(available, carrying); this.updateHud(); this.syncFragments(true); this.token++; this.overlay.replaceChildren(); showMoveHint(this.overlay, [this.ui.howTo[moveHintKey()], this.ui.howTo.examine]); this.controls.setActive(true, this.state.lang); this.village.setAvailable(available); this.village.setEnabled(true);
   }
   private answered(segment: string): number { return data.items.filter(item => item.segment === segment && this.state.log.some(entry => entry.id === item.id)).length; }
   private interact(id: string): void {

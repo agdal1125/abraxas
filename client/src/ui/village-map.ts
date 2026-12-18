@@ -68,7 +68,7 @@ export const diamondPath = ({ x, y }: MapPoint, half = 0.7) =>
 
 const dot = ({ x, y }: MapPoint, radius: number, className: string) => svg("circle", { cx: x.toFixed(2), cy: y.toFixed(2), r: radius }, className);
 
-export function renderVillageMap(markers: VillageMapMarkers, label: string, zoneNames: Record<ZoneId, string>): SVGSVGElement {
+export function renderVillageMap(markers: VillageMapMarkers, label: string, zoneNames: Record<ZoneId, string>, onTarget?: () => void): SVGSVGElement {
   const scene = villageMapScene();
   const root = svg("svg", { viewBox: scene.viewBox, role: "img", "aria-label": label }, "map-picture");
   root.append(svg("path", { d: scene.land, "fill-rule": "evenodd" }, "map-land"));
@@ -86,6 +86,11 @@ export function renderVillageMap(markers: VillageMapMarkers, label: string, zone
   // At close range the circle frames the diamond. Both keep their exact map coordinates.
   root.append(dot(player, targets.some(near) ? .95 : .6, "map-player"));
   for (const target of targets) root.append(svg("path", { d: diamondPath(target, near(target) ? .55 : .7) }, "map-target"));
+  if (onTarget && targets.length === 1) {
+    const hit = dot(targets[0]!, 3, "map-target-hit");
+    hit.addEventListener("click", onTarget);
+    root.append(hit);
+  }
   return root;
 }
 

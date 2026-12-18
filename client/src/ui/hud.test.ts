@@ -29,7 +29,42 @@ it("puts the guide alongside the player when a three-line objective crowds the t
 it("points to the delivery destination until an item is set down", () => {
   expect(guideTargets(["lumi-board", "lumi-rest"])).toEqual(["lumi-board"]);
   expect(guideTargets(["lumi-rest"])).toEqual(["lumi-rest"]);
+  expect(guideTargets(["lumi-rest"], true)).toEqual([]);
   expect(guideTargets(["A", "B", "C", "D"])).toEqual(["A", "B", "C", "D"]);
+});
+
+it("keeps background controls out of the map until it closes", () => {
+  const elements = Array.from({ length: 6 }, () => ({ inert: false }));
+  const [overlay, hudTop, mapButton, notesButton, settingsButton, direction] = elements;
+  const game = Object.assign(Object.create(Game.prototype), {
+    overlay, hudTop, mapButton, notesButton, settingsButton, direction,
+    settingsMenu: { hidden: true }, state: { lang: "ko" }, exploring: true,
+    controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() }, resumeAuto: vi.fn(),
+  });
+  const focus = vi.fn();
+  game.setMenuOpen(true);
+  expect(elements.every(el => el.inert)).toBe(true);
+  expect(game.village.setEnabled).toHaveBeenCalledWith(false);
+  game.closeMenu({ focus });
+  expect(elements.every(el => !el.inert)).toBe(true);
+  expect(game.village.setEnabled).toHaveBeenLastCalledWith(true);
+  expect(focus).toHaveBeenCalledOnce();
+});
+
+it("only walks to the requested current goal while exploration is active", () => {
+  const interactTarget = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    village: { interactTarget }, targets: ["lumi-board"], exploring: true, settingsMenu: { hidden: false },
+  });
+  game.visitGoal("lumi-board");
+  game.settingsMenu.hidden = true;
+  game.exploring = false;
+  game.visitGoal("lumi-board");
+  game.exploring = true;
+  game.visitGoal("lumi-rest");
+  expect(interactTarget).not.toHaveBeenCalled();
+  game.visitGoal("lumi-board");
+  expect(interactTarget).toHaveBeenCalledExactlyOnceWith("lumi-board");
 });
 
 it.each(["ko", "en"] as const)("shows only the chosen destination after a fork (%s)", lang => {
