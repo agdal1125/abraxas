@@ -89,8 +89,9 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   const pager = element("span", "mirror-pager");
   pager.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 3; i++) pager.append(element("i", i === view.index ? "is-current" : ""));
-  head.append(pager);
-  text.append(head);
+  const crest = element("div", "mirror-crest");
+  crest.append(head, frame, pager);
+  card.append(crest, text);
 
   let stagger = 0;
   const add = (node: HTMLElement) => { node.style.setProperty("--d", String(stagger++)); text.append(node); return node; };
@@ -119,11 +120,10 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
       }
       case "note": add(element("p", "mirror-note", block.text)); break;
       case "question": add(element("p", "mirror-question", block.text)); break;
-      case "disclaimer": add(element("p", "disclaimer mirror-disclaimer", block.text)); break;
+      case "disclaimer": card.append(element("p", "disclaimer mirror-disclaimer", block.text)); break;
     }
     row = null;
   }
-  card.append(frame, text);
   if (view.emblemLabel) card.setAttribute("aria-label", `${view.label} · ${view.emblemLabel}`);
 
   const bar = element("div", "mirror-actions");
