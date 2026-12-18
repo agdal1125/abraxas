@@ -65,10 +65,28 @@ func (s *Firestore) Current(ctx context.Context, uid string) (play.Doc, error) {
 }
 func (s *Firestore) Create(ctx context.Context, uid, key string, doc play.Doc) (play.Doc, bool, error) {
 	player := s.player(uid)
+	receipt := player.Collection("creates").Doc(key)
 	var result play.Doc
 	var created bool
 	err := s.client.RunTransaction(ctx, func(ctx context.Context, tx *firestore.Transaction) error {
 		created = false
+		// A retry always refers to the original play, even after a replay has started.
+		previous, err := tx.Get(receipt)
+		if err == nil {
+			id, ok := previous.Data()["playId"].(string)
+			if !ok || id == "" {
+				return errors.New("invalid create receipt")
+			}
+			saved, err := tx.Get(s.play(uid, id))
+			if err != nil {
+				return err
+			}
+			result, err = decodeFirestore(saved)
+			return err
+		}
+		if status.Code(err) != codes.NotFound {
+			return err
+		}
 		p, err := tx.Get(player)
 		if err != nil && status.Code(err) != codes.NotFound {
 			return err
@@ -86,26 +104,23 @@ func (s *Firestore) Create(ctx context.Context, uid, key string, doc play.Doc) (
 			if err != nil {
 				return err
 			}
-			create, err := tx.Get(player.Collection("creates").Doc(key))
-			if err != nil && status.Code(err) != codes.NotFound {
-				return err
+			if result.Snapshot.Segment != "result" {
+				return tx.Set(receipt, map[string]interface{}{"playId": id})
 			}
-			if result.Snapshot.Segment == "result" && (err != nil || !create.Exists()) {
-				return ErrReplay
-			}
-			return tx.Set(player.Collection("creates").Doc(key), map[string]interface{}{"playId": id})
+			doc.Snapshot.Replay = true
+			doc.FirstResult = result.FirstResult
 		}
 		data, err := firestoreData(doc)
 		if err != nil {
 			return err
 		}
-		if err = tx.Set(s.play(uid, doc.Snapshot.PlayID), data); err != nil {
+		if err = tx.Create(s.play(uid, doc.Snapshot.PlayID), data); err != nil {
 			return err
 		}
-		if err = tx.Set(player, map[string]interface{}{"currentPlayId": doc.Snapshot.PlayID}); err != nil {
+		if err = tx.Set(player, map[string]interface{}{"currentPlayId": doc.Snapshot.PlayID}, firestore.MergeAll); err != nil {
 			return err
 		}
-		if err = tx.Set(player.Collection("creates").Doc(key), map[string]interface{}{"playId": doc.Snapshot.PlayID}); err != nil {
+		if err = tx.Set(receipt, map[string]interface{}{"playId": doc.Snapshot.PlayID}); err != nil {
 			return err
 		}
 		result, created = copyDoc(doc), true

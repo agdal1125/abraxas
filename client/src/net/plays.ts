@@ -11,6 +11,7 @@ export type CommandReceipt = { key: string; appliedRevision: number; reaction: "
 export type CommandResult = { receipt: CommandReceipt; snapshot: PlaySnapshot; pendingCleared: boolean };
 
 export class PlayApiError extends Error {
+  pendingKey?: string;
   constructor(public status: number, public code: string, public snapshot?: PlaySnapshot) { super(code); }
 }
 export class ResponseValidationError extends Error {
@@ -36,6 +37,7 @@ const timestamp = (value: unknown) => typeof value === "string" && /^\d{4}-\d{2}
 
 function parseSnapshot(value: unknown): PlaySnapshot {
   if (!object(value) || !nonempty(value.playId) || !nonempty(value.contentVersion) || !integer(value.revision) || !nonempty(value.segment) || !segments.has(value.segment) || !Array.isArray(value.completedEpisodes) || !value.completedEpisodes.every(nonempty) || !Array.isArray(value.answers) || !value.answers.every((a: unknown) => object(a) && nonempty(a.id) && (a.pick === "a" || a.pick === "b")) || !object(value.moka)) throw new ResponseValidationError();
+  if (value.replay !== undefined && typeof value.replay !== "boolean") throw new ResponseValidationError();
   if (new Set(value.answers.map((a: { id: string }) => a.id)).size !== value.answers.length || new Set(value.completedEpisodes).size !== value.completedEpisodes.length || value.completedEpisodes.some((id: string) => !["lumi", "moka", "echo", "or"].includes(id))) throw new ResponseValidationError();
   const npc = (v: unknown) => typeof v === "string" && ["lumi", "moka", "echo", "or"].includes(v);
   const type = (v: unknown) => typeof v === "string" && /^[OI][HL][VK][GC]$/.test(v);
@@ -131,11 +133,18 @@ export async function loadCurrentPlay(): Promise<PlaySnapshot> {
   return remember(parseSnapshot(await request("/plays/current", { method: "GET" })));
 }
 
-export async function recoverPending(): Promise<CommandResult | null> {
+export async function recoverPending(): Promise<CommandResult | { snapshot: PlaySnapshot; pendingCleared: true; conflict: true } | null> {
   const record = loadPending();
   if (!record) return null;
   await loadPlay(record.playId);
-  return sendCommand(record.playId, record.pending);
+  try {
+    return await sendCommand(record.playId, record.pending);
+  } catch (error) {
+    if (!(error instanceof PlayApiError && error.status === 409 && error.snapshot)) throw error;
+    // Only a validated copy of the owned play can supersede the queued answer.
+    clearPending(record.playId, record.pending.key);
+    return { snapshot: error.snapshot, pendingCleared: true, conflict: true };
+  }
 }
 
 export async function createPlay(key: string): Promise<PlaySnapshot> {
@@ -176,7 +185,10 @@ export async function sendCommand(playId: string, pending: PendingCommand): Prom
     try { clearPending(playId, key); } catch { pendingCleared = false; }
     return { receipt: result.receipt as CommandReceipt, snapshot: remember(snapshot), pendingCleared };
   } catch (error) {
-    if (error instanceof PlayApiError && error.status === 409) error.snapshot = await loadPlay(playId);
+    if (error instanceof PlayApiError && error.status === 409) {
+      error.snapshot = await loadPlay(playId);
+      error.pendingKey = key;
+    }
     throw error;
   }
 }

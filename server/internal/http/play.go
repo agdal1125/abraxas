@@ -138,8 +138,6 @@ func fail(w http.ResponseWriter, err error) {
 		WriteError(w, 404, "play_not_found")
 	case errors.Is(err, store.ErrConflict):
 		WriteError(w, 409, "revision_conflict")
-	case errors.Is(err, store.ErrReplay):
-		WriteError(w, 409, "replay_not_ready")
 	case errors.Is(err, play.ErrTransition):
 		WriteError(w, 422, "invalid_transition")
 	case err.Error() == "idempotency_conflict" || err.Error() == "choice_locked" || err.Error() == "content_version_unavailable":

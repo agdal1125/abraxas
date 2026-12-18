@@ -62,6 +62,11 @@ test("rejects missing fields and unknown phases", async () => {
 const ending = { festivalCompanion: "lumi", confession: { npcId: "moka", idealAura: "shelter", idealBond: "horizon", reason: "both", outcome: "crossed" }, result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "OHVG", moka: "OHKC", echo: "ILVC", or: "ILKG" } } };
 const ended = { ...snapshot, ...ending, segment: "result" };
 
+test("rejects a malformed replay marker", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ ...ended, replay: "false" })));
+  await expect(loadCurrentPlay()).rejects.toThrow("invalid_response");
+});
+
 test("accepts both mirror outcomes and hides results during confession", async () => {
   const aligned = { ...ended, confession: { ...ending.confession, npcId: "lumi", outcome: "aligned" } };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(ended)).mockResolvedValueOnce(response(aligned)).mockResolvedValueOnce(response({ ...ended, segment: "confession" })));

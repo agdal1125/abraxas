@@ -32,6 +32,7 @@ type EpisodeEnd struct {
 }
 type Snapshot struct {
 	PlayID            string           `json:"playId"`
+	Replay            bool             `json:"replay,omitempty"`
 	ContentVersion    string           `json:"contentVersion"`
 	Revision          int64            `json:"revision"`
 	Segment           string           `json:"segment"`

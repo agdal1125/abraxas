@@ -126,23 +126,26 @@ export class Game {
     this.autoTimer = window.setTimeout(() => { this.autoTimer = 0; if (pending.token === this.token && this.autoPending === pending && this.autoAdvance && this.settingsMenu.hidden) { this.autoPending = null; pending.fire(); } }, pending.ms);
   }
   private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
-  private restart(): void {
+  private restart(replayOf?: string): void {
+    this.openingActive = false; this.hubActive = false; this.openingDone = null;
+    this.reloadDialogue = null; this.story = null; this.lastLine = "";
     this.local = false; this.snapshot = null; this.clearViews();
     this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "title" };
-    this.title();
+    this.title(replayOf);
     this.closeMenu(this.overlay.querySelector<HTMLElement>(".title-controls .is-primary"));
   }
-  private settings(page: "settings" | "confirm" | "credits" | "howTo" | "resultRestart" = "settings"): void {
+  private settings(page: "settings" | "confirm" | "credits" | "howTo" | "resultRestart" | "newLocal" = "settings"): void {
     this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.overlay.inert = true; this.settingsMenu.hidden = false; clearTimeout(this.autoTimer); this.autoTimer = 0;
     const card = document.createElement("div"); card.className = "hud-menu-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings);
-    const heading = document.createElement("h2"); heading.textContent = page === "resultRestart" ? this.ui.result.confirmRestart : page === "confirm" ? this.ui.hud.confirm : page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings; card.append(heading);
+    const heading = document.createElement("h2"); heading.textContent = page === "newLocal" ? this.ui.confirmNewLocal : page === "resultRestart" ? this.ui.result.confirmRestart : page === "confirm" ? this.ui.hud.confirm : page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings; card.append(heading);
     const add = (label: string, action: () => void) => { const button = document.createElement("button"); button.textContent = label; button.addEventListener("click", action); card.append(button); };
     const close = () => this.closeMenu(this.settingsButton);
-    if (page === "resultRestart") {
-      card.setAttribute("aria-label", this.ui.result.confirmRestart);
-      const cancel = () => this.closeMenu(this.overlay.querySelector<HTMLElement>('[data-action="result-restart"]'));
+    if (page === "newLocal" || page === "resultRestart") {
+      card.setAttribute("aria-label", heading.textContent);
+      const cancel = () => this.closeMenu(this.overlay.querySelector<HTMLElement>(page === "newLocal" ? '[data-action="new-local"]' : '[data-action="result-restart"]'));
       add(this.ui.hud.cancel, cancel);
-      add(this.ui.result.restart, () => this.restart());
+      if (page === "newLocal") add(this.ui.newLocal, () => { this.closeMenu(null); this.startLocal(); });
+      else add(this.ui.result.restart, () => this.restart(this.snapshot?.playId));
       card.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); });
     } else if (page === "confirm") { add(this.ui.hud.restart, () => this.restart()); add(this.ui.hud.cancel, () => this.settings()); }
     else if (page === "howTo") {
@@ -277,7 +280,7 @@ export class Game {
     };
     if (kind === "title") {
       const [name, subtitle] = text.split("\n\n"); const heading = document.createElement("h1"); heading.textContent = name ?? ""; const p = document.createElement("p"); p.textContent = subtitle ?? ""; panel.append(heading, p);
-      const controls = document.createElement("div"); controls.className = "title-controls"; for (const [label, action] of [...buttons].reverse()) { const element = button([label, action]); if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); } else controls.append(element); } const size = document.createElement("button"); size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-label", this.state.lang === "ko" ? "글자 크기 변경" : "Change text size"); size.setAttribute("aria-pressed", String(this.largeText)); size.addEventListener("click", () => { this.largeText = !this.largeText; document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ } size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-pressed", String(this.largeText)); }); controls.append(size); const guide = installGuideFor(currentDisplayEnv()); if (guide) { const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button; open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close })); controls.append(open); } this.overlay.append(panel, controls); return;
+      const controls = document.createElement("div"); controls.className = "title-controls"; for (const entry of [...buttons].reverse()) { const [label] = entry; const element = button(entry); if (label === this.ui.newLocal) element.dataset.action = "new-local"; if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); } else controls.append(element); } const size = document.createElement("button"); size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-label", this.state.lang === "ko" ? "글자 크기 변경" : "Change text size"); size.setAttribute("aria-pressed", String(this.largeText)); size.addEventListener("click", () => { this.largeText = !this.largeText; document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ } size.textContent = this.largeText ? "가+" : "가"; size.setAttribute("aria-pressed", String(this.largeText)); }); controls.append(size); const guide = installGuideFor(currentDisplayEnv()); if (guide) { const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button; open.addEventListener("click", () => openInstallGuide(this.overlay, { title: copy.button, steps: copy[guide], close: copy.close })); controls.append(open); } this.overlay.append(panel, controls); return;
     }
     if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(button))); return; }
     const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
@@ -320,18 +323,30 @@ export class Game {
     this.worldApi.setLumiView(residentView(snapshot, "lumi")); this.worldApi.setEchoView(residentView(snapshot, "echo")); this.worldApi.setOrView(residentView(snapshot, "or"));
     return true;
   }
-  private async startServer(key = crypto.randomUUID()): Promise<void> {
+  private async startServer(replayOf?: string, key = crypto.randomUUID()): Promise<void> {
     this.panel(translations(this.state.lang).moka.status.saving, []);
+    const token = this.token;
     try {
       let snapshot: PlaySnapshot; let created = false;
       try { snapshot = await loadCurrentPlay(); } catch (error) {
         if (!(error instanceof PlayApiError) || error.status !== 404) throw error;
         snapshot = await createPlay(key); created = true;
       }
+      // A stale results tab must not replace a newer play. Repeated starts share one key per ending.
+      if (snapshot.playId === replayOf && snapshot.segment === "result") {
+        snapshot = await createPlay(replayOf);
+        created = true;
+      }
+      if (token !== this.token) return;
       this.local = false;
       if (!this.applySnapshot(snapshot)) return;
       const recovered = await recoverPending();
-      if (recovered) { if (!recovered.pendingCleared) throw new Error("pending_unavailable"); if (!this.applySnapshot(recovered.snapshot)) return; snapshot = recovered.snapshot; }
+      if (token !== this.token) return;
+      if (recovered && !recovered.pendingCleared) throw new Error("pending_unavailable");
+      if (recovered?.snapshot.playId === snapshot.playId) {
+        snapshot = recovered.snapshot;
+        if (!this.applySnapshot(snapshot)) return;
+      }
       this.resumed = !created || snapshot.answers.length > 0;
       this.lastWorldSegment = "";
       this.loadDisplay();
@@ -339,34 +354,72 @@ export class Game {
       else if (snapshot.segment === "ep_lumi") await this.worldApi.resumeLumi();
       else if (snapshot.segment === "ep_echo") await this.worldApi.resumeEcho();
       else if (snapshot.segment === "ep_or") await this.worldApi.resumeOr();
-      this.world();
-    } catch (error) { if (error instanceof ResponseValidationError) this.panel(translations(this.state.lang).moka.status.invalidResponse, []); else this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.startServer(key)]]); }
+      if (token !== this.token) return;
+      if (recovered?.snapshot.playId === snapshot.playId && "conflict" in recovered) {
+        this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => this.world()]]);
+      } else this.world();
+    } catch (error) {
+      if (token !== this.token) return;
+      const status = translations(this.state.lang).moka.status;
+      if (error instanceof ResponseValidationError) this.panel(status.invalidResponse, []);
+      else this.panel(status.retry, [[status.reconnect, () => void this.startServer(replayOf, key)]]);
+    }
   }
   private async command(command: Command, after: (result: CommandResult) => void, retry = false): Promise<void> {
     if (!this.snapshot) return;
+    this.reloadDialogue = null;
     this.panel(translations(this.state.lang).moka.status.saving, []);
+    const token = this.token;
+    const reconnect = () => {
+      this.reloadDialogue = reconnect;
+      const status = translations(this.state.lang).moka.status;
+      this.panel(status.retry, [[status.reconnect, () => void this.command(command, after, true)]]);
+    };
     const apply = (result: CommandResult) => {
-      if (!result.pendingCleared) { this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]); return; }
+      if (token !== this.token) return;
+      if (!result.pendingCleared) { reconnect(); return; }
       if (this.applySnapshot(result.snapshot)) after(result);
     };
     try {
-      if (retry) { const record = loadPending(); if (record) apply(await sendCommand(record.playId, record.pending)); else await confirmedCommand(this.snapshot, command, sendCommand, apply); }
-      else await confirmedCommand(this.snapshot, command, sendCommand, apply);
+      const record = retry ? loadPending() : null;
+      if (!record) await confirmedCommand(this.snapshot, command, sendCommand, apply);
+      else if (record.playId === this.snapshot.playId && record.pending.expectedRevision === this.snapshot.revision &&
+        JSON.stringify(record.pending.command) === JSON.stringify(command)) {
+        apply(await sendCommand(record.playId, record.pending));
+      } else {
+        // Another tab queued a different command. Resume from its receipt, without this action's callback.
+        this.restart();
+        await this.startServer();
+      }
     } catch (error) {
+      if (token !== this.token) return;
       if (error instanceof ResponseValidationError) { this.panel(translations(this.state.lang).moka.status.invalidResponse, []); return; }
-      if (error instanceof PlayApiError && error.status === 409 && error.snapshot) {
-        try { const record = loadPending(); if (record) clearPending(record.playId, record.pending.key); } catch { this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]); return; }
+      if (error instanceof PlayApiError && error.status === 409 && error.snapshot && error.pendingKey) {
+        try { clearPending(error.snapshot.playId, error.pendingKey); } catch { reconnect(); return; }
         if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => this.world()]]);
         return;
       }
-      this.panel(translations(this.state.lang).moka.status.retry, [[translations(this.state.lang).moka.status.reconnect, () => void this.command(command, after, true)]]);
+      reconnect();
     }
   }
-  private title(): void {
+  private startLocal(): void {
+    this.local = true; this.snapshot = null; this.clearViews();
+    this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" };
+    this.resumed = false; this.lastWorldSegment = ""; this.playerName = ""; this.demiRevealed = false;
+    this.save(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
+  }
+  private title(replayOf?: string): void {
     this.worldApi.focusSpeaker?.(null); this.state.segment = "title";
-    const buttons: [string, () => void][] = [[this.ui.title.language, () => { this.state.lang = this.state.lang === "ko" ? "en" : "ko"; this.title(); }], [this.ui.title.start, () => void this.startServer()]];
-    buttons.push([this.ui.localExperience, () => { this.local = true; this.snapshot = null; this.clearViews(); this.state = { lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" }; this.resumed = false; this.lastWorldSegment = ""; this.playerName = ""; this.demiRevealed = false; this.save(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]); }]);
-    if (this.localSave && this.localSave.segment !== "title") buttons.push([this.ui.continueLocal, () => { this.local = true; this.snapshot = null; this.clearViews(); this.state = structuredClone(this.localSave!); this.resumed = true; this.loadDisplay(); this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]); }]);
+    const buttons: PanelAction[] = [[this.ui.title.language, () => { this.state.lang = this.state.lang === "ko" ? "en" : "ko"; this.title(replayOf); }], [this.ui.title.start, () => void this.startServer(replayOf)]];
+    if (this.localSave && this.localSave.segment !== "title") {
+      buttons.push([this.ui.newLocal, () => this.settings("newLocal"), undefined, "stay"]);
+      buttons.push([this.ui.continueLocal, () => {
+        this.local = true; this.snapshot = null; this.clearViews();
+        this.state = { ...structuredClone(this.localSave!), lang: this.state.lang };
+        this.resumed = true; this.save(); this.loadDisplay();
+        this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
+      }]);
+    } else buttons.push([this.ui.localExperience, () => this.startLocal()]);
     this.panel(`${this.ui.title.name}\n\n${this.ui.title.subtitle}`, buttons, "title");
   }
   private world(): void {
@@ -806,8 +859,9 @@ export class Game {
     const companion = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
     const disclaimer = { kind: "disclaimer", text: this.ui.result.disclaimer } as const;
     const portrait = `${this.ui.confession.aura[confession.idealAura]} · ${this.ui.confession.bond[confession.idealBond]}`;
+    const first = this.snapshot && !this.snapshot.replay;
     const view: MirrorView = card === 0
-      ? { index: 0, label: this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, ...(this.snapshot ? [{ kind: "kicker", text: this.ui.result.first } as const] : []), { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, { kind: "poles", items: lines }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
+      ? { index: 0, label: this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, ...(first ? [{ kind: "kicker", text: this.ui.result.first } as const] : []), { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, { kind: "poles", items: lines }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
       : card === 1
         ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: resonantGuardian, size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, ...(companion ? [{ kind: "note", text: this.ui.festival.companion[companion] } as const] : []), { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
@@ -822,7 +876,7 @@ export class Game {
       if (idea) view.experiment = { lang: this.state.lang, open: experiment.open, title: experiment.title, idea, close: this.ui.hud.close };
       // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
-      const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: this.snapshot ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
+      const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: first ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
       // Sharing keeps the current card, scroll position and keyboard focus intact.
       const notify = (message: string) => {
         const token = this.token;
