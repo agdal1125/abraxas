@@ -385,6 +385,11 @@ export class Game {
     this.settingsButton.hidden = this.state.segment === "title" || this.state.segment === "result";
     this.settingsButton.setAttribute("aria-label", this.ui.hud.settings);
     this.mapButton.hidden = !this.exploring; this.mapButton.textContent = this.ui.map.open;
+    if (this.notesButton) {
+      this.notesButton.lang = this.state.lang;
+      this.notesButton.title = this.ui.discoveries.title;
+      this.notesButton.setAttribute("aria-label", this.notesButton.title);
+    }
     this.goal.hidden = !this.exploring;
     this.goal.disabled = !this.targets.length;
     this.goal.title = this.targets.length > 1 ? this.ui.map.open : this.ui.map.go;
@@ -927,7 +932,7 @@ export class Game {
   private showWorld(available: string[], carrying = false): void {
     this.activeBoard = undefined;
     if (!this.notesButton) {
-      this.notesButton = discoveryButton(() => this.state.lang, () => this.discoveries, reading => {
+      this.notesButton = discoveryButton(() => this.discoveries, reading => {
         // A panel can open while the notebook is up; closing it must not wake the world underneath.
         const active = !reading && this.exploring;
         this.controls.setActive(active, this.state.lang);

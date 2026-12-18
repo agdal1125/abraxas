@@ -16,20 +16,12 @@ export function showDiscovery(overlay: HTMLElement, text: string): void {
   overlay.prepend(tag);
 }
 
-export function discoveryButton(language: () => string, book: () => Discoveries, pause: (reading: boolean) => void): HTMLButtonElement {
+export function discoveryButton(book: () => Discoveries, pause: (reading: boolean) => void): HTMLButtonElement {
   const open = document.createElement("button");
   open.className = "discovery-button";
   open.setAttribute("aria-haspopup", "dialog");
-  const label = () => {
-    open.lang = language();
-    open.title = translations(open.lang).ui.discoveries.title;
-    open.setAttribute("aria-label", open.title);
-  };
-  label();
-  open.addEventListener("focus", label);
-  open.addEventListener("pointerenter", label);
   open.addEventListener("click", () => {
-    const lang = language(), { discoveries: copy, hud } = translations(lang).ui;
+    const lang = open.lang, { discoveries: copy, hud } = translations(lang).ui;
     const entries = book().list(lang);
     const dialog = document.createElement("dialog");
     dialog.className = "hud-menu-card discovery-book";
