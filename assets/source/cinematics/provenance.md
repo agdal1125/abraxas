@@ -1,4 +1,8 @@
-# 오프닝 영상 출처 (`prelude-v5`)
+# 오프닝 영상 출처 (`prelude-v6`)
+
+2026-12-18 T035 작업 브랜치의 오프닝은 [v6 영상](../../../client/public/cinematics/prelude-v6.mp4)과 [대기 화면](../../../client/public/cinematics/prelude-v6.png), [소리 출처](../../../client/public/cinematics/prelude-v6-credits.txt)를 함께 쓴다. MP4는 캐시가 1년인 파일이므로 이름을 바꿨다. [v6 재현 절차](#오프닝-v6-제작과-재현)와 [여섯 장면 비교](../../../docs/reviews/2026-12-13-prelude-v6/README.md)를 참고한다.
+
+## v5 제작 기록
 
 `client/public/cinematics/prelude-v5.mp4`는 2026-12-05 T028 영역 F 지시로 다시 만든 24.0초(1280×720, 24fps, H.264 High yuv420p 2패스 faststart) Blender 5.3 Cycles GPU 오프닝 영상이다. 영상과 묶음 파일은 1년 캐시라(`firebase.json`의 `cinematics/*.mp4`) 새 파일 이름을 쓴다. 옛 `prelude-v4.mp4`는 `client/public`에서 지웠다.
 
@@ -10,33 +14,33 @@
 4. **흰 강아지 데미 (`15.0~20.0초`)**: 낮은 성운 안개에서 순백 말티즈·시츄 강아지 데미가 걸어 나와 뒷발로 서서 별아이 얼굴에 코를 맞댄다(16.2초 종소리에 작은 별빛 반짝임, 하트 아님). 몸을 돌려 앞장서면 별빛 디딤돌이 하나씩 떠오른다.
 5. **부유하는 경계의 성소와 제목 (`20.0~24.0초`)**: 디딤돌 계단이 이어지는 하늘 위 성소 섬(`village.json` 배치와 `content/assets/manifest.json`의 환경 GLB, 월장석 밑면과 매달린 수정)이 수면에 비치고, 네 신수의 성좌 빛기둥이 솟는다. 20.4초부터 소문자 `abraxas` 제목이 맺힌다. 같은 날 T028-A 성소 소품 12종이 병합된 뒤, 섬이 보이기 시작하는 19.8초부터 끝까지(프레임 476~575, 100프레임)만 새 GLB로 다시 렌더하고 나머지 476프레임은 그대로 두고 다시 인코딩했다(`frames --start 476 --end 576`, `--end`는 포함하지 않음). 섬은 19.8초 전에는 렌더에서 숨겨져 있어 앞 프레임은 소품 교체의 영향을 받지 않는다.
 
-## 인물 조형
+### v5 인물 조형
 
 - 별아이와 데미는 `prelude-v5/build_film.py`가 매번 코드로 만든다(타원체·곡면 창·튜브). 게임은 2026-12-04부터 `characters-v2` 그림 카드로 인물을 그리므로, 옛 `player.glb`(후드 고리) 대신 그림 카드의 외형을 따랐다.
 - 데미: 순백·무늬 없음, 큰 둥근 머리, 얼굴 옆으로 늘어진 넓은 귀, 까만 구슬 눈, 단추 코, 분홍 혀끝, 등 위로 말린 꼬리. 2026-11-05 사람 결정("털 덩어리는 징그럽다")에 따라 털 가닥·울퉁불퉁한 털 덩어리 대신 매끈한 도자기·벨벳 표면(Sheen 광택)과 은은한 별빛 가장자리 빛을 썼다. 이름 공개 전이므로 빛고리는 없다.
 - 인간 피부·머리카락·성별 단서는 없다. 셀렌을 포함한 4신수는 성소의 성좌 빛기둥(대표색)으로만 나온다.
 
-## 다시 만드는 법
+### v5 다시 만드는 법
 
 모든 프레임은 시각 `t`의 순수 함수다. 기본 64샘플(적응 샘플링 0.02, OptiX 디노이저).
 
 ```bash
-node scripts/render-prelude.mjs frames --t 2.2,7.3,10.2,16.25,18.6,23.9   # 확인용 스틸
-node scripts/render-prelude.mjs frames                                    # 576프레임 (--start/--end로 나눠 돌릴 수 있음)
-node scripts/render-prelude.mjs encode                                    # prelude-v4 제목·소리와 합쳐 prelude-v5.mp4
+node scripts/render-prelude.mjs frames --version 5 --t 2.2,7.3,10.2,16.25,18.6,23.9   # 확인용 스틸
+node scripts/render-prelude.mjs frames --version 5                        # 576프레임 (--start/--end로 나눠 돌릴 수 있음)
+node scripts/render-prelude.mjs encode --version 5                        # prelude-v4 제목·소리와 합쳐 prelude-v5.mp4
 ```
 
 제목 프레임(`prelude-v4/title/`)과 소리(`prelude-audio-v4.m4a`, `prelude-v4/build_audio.mjs`)는 v4 것을 그대로 쓴다. `prelude-v4/build_film.py`는 이전 판 기록으로 남겨 둔다.
 
 ## 소리
 
-`prelude-audio-v4.m4a`는 `prelude-v4/build_audio.mjs`가 합성한 거울 바다 드론·도자기 균열음·연꽃 개화 화음·물결 파문·데미 인사 종소리 위에 `prelude-audio-v1.m4a`의 후반 순수 연주 구간을 크로스페이드해 만든 24.0초 AAC 128kbps 트랙이다. 출처 목록은 `client/public/cinematics/prelude-v5-credits.txt`에 있다.
+`prelude-audio-v4.m4a`는 `prelude-v4/build_audio.mjs`가 합성한 거울 바다 드론·도자기 균열음·연꽃 개화 화음·물결 파문·데미 인사 종소리 위에 `prelude-audio-v1.m4a`의 후반 순수 연주 구간을 크로스페이드해 만든 24.0초 AAC 128kbps 트랙이다. 출처 목록은 `client/public/cinematics/prelude-v6-credits.txt`에 있다.
 
 - 음악: "HoneyTune - The Day We Smiled (60s Edit)" by HoneyTune, Internet Archive, CC BY 3.0 (http://creativecommons.org/licenses/by/3.0/).
 
-## 오프닝 v6 제작본 (2026-12-16, 게임 적용 전)
+## 오프닝 v6 제작과 재현
 
-게임은 위의 v5 영상과 포스터, 출처를 계속 쓴다. T035 제작본은 `prelude-v6/build_film.py`에서 렌더한다. 황혼 물빛과 진주 알의 반사를 구분하고, 금빛 균열 안쪽의 빛이 박동에 맞춰 퍼지게 했다. 별아이 후드와 별자리 망토, 데미의 늘어진 귀와 둥근 꼬리, 두 인물에 비치는 조명을 다시 만들었다. 성소의 가로등과 빛의 꽃에 조명을 추가하고, 신수의 빛기둥은 제목 아래에 맺히도록 짧게 했다. v4의 제목 프레임과 24초 오디오를 재사용한다.
+T035 영상은 `prelude-v6/build_film.py`에서 렌더한다. 황혼 물빛과 진주 알의 반사를 구분하고, 금빛 균열 안쪽의 빛이 박동에 맞춰 퍼지게 했다. 별아이 후드와 별자리 망토, 데미의 늘어진 귀와 둥근 꼬리, 두 인물에 비치는 조명을 다시 만들었다. 성소의 가로등과 빛의 꽃에 조명을 추가하고, 신수의 빛기둥은 제목 아래에 맺히도록 짧게 했다. v4의 제목 프레임과 24초 오디오를 재사용한다.
 
 ```bash
 node scripts/render-prelude.mjs frames --version 6 --draft --cpu --samples 2 --t 2.2,7.3,10.2,16.25,18.6,23.9
@@ -47,4 +51,6 @@ node scripts/render-prelude.mjs encode --version 6
 - 첫 명령은 구도 확인용 448×252 CPU 스틸이다. 전체 렌더는 macOS에서 Metal, 그 외에는 OptiX를 기본으로 선택한다. Blender와 FFmpeg 실행 파일은 `ABRAXAS_BLENDER`, `ABRAXAS_FFMPEG`로 지정할 수 있다.
 - 나눠 렌더할 때는 `--start 0 --end 120`처럼 시작 번호를 포함하고 끝 번호를 제외한다. 이어 할 때는 첫 누락 번호를 `--start`로 지정한다. 시작 번호 없이 전체 렌더를 요청하면 기존 작업 프레임을 지운다.
 - 0000~0575 중 한 장이라도 없으면 인코딩 전에 중단한다. 결과는 `prelude-v6/out/` 안의 MP4와 PNG다. 포스터는 53번 프레임에서 만든다. 작업 폴더는 Git과 게임 배포에서 제외된다.
-- 영상이 완성되면 [검수 기록](../../../docs/reviews/2026-12-13-prelude-v6/README.md)에 같은 시각의 최종 스틸을 남긴다. 1280×720, 24fps, 576프레임, 24초, H.264 High yuv420p, AAC, faststart, 영상 8.5MB 이하, 포스터 300KB 이하를 확인한다. 그 뒤에만 영상·포스터·출처를 함께 교체하고 재생·건너뛰기·불러오기 실패를 게임에서 다시 확인한다.
+- 기본 판은 v6다. v5와 v6 모두 각 판의 `out/`에 인코딩한다. 검수한 MP4와 PNG를 `client/public/cinematics/`에 복사하고 같은 판의 출처 파일을 둔다.
+- 꽃잎이 잠길 때 안쪽이 검게 비던 부분을 줄이려고 잠기기 직전부터 접었다. 데미가 코를 대는 장면에서 눈과 볼은 머리의 움직임을 따르고 작은 섬광은 두 인물의 접점에 놓았다.
+- 완성본은 1280×720, 24fps, 576프레임, 24초, H.264 High yuv420p, AAC LC, faststart다. 영상은 8,131,602바이트, 포스터는 800×450에 128,772바이트다. 영상과 소리의 길이가 같고 v4 음원과 v6의 AAC 스트림 해시가 일치한다.

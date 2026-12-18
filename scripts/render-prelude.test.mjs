@@ -16,7 +16,8 @@ test('prelude encoding checks every frame of the selected version before invokin
   writeFileSync(join(frames, '0000.png'), '');
   writeFileSync(join(frames, '0002.png'), '');
   const encode = (...args) => spawnSync(process.execPath, [script, 'encode', ...args], { encoding: 'utf8' }).stderr;
-  assert.match(encode(), /Missing prelude-v5 frame 0000/);
+  assert.match(encode(), /Missing prelude-v6 frame 0001/);
+  assert.match(encode('--version', '5'), /Missing prelude-v5 frame 0000/);
   assert.match(encode('--version', '6'), /Missing prelude-v6 frame 0001/);
   assert.match(encode('--version', '7'), /Expected --version 5 or --version 6/);
 });

@@ -915,14 +915,17 @@ class CosmicEgg:
         if not visible:
             return
         bob = math.sin(t * 1.5) * 0.02 * (1.0 - ease(BURST, BURST + 1.0, t))
-        sink = -1.1 * ease(FIRST_STEPS[0] - 0.5, FIRST_STEPS[2] + 0.4, t)
+        # Draw the petals back into the cup before it slips below the water.
+        fold = ease(FIRST_STEPS[0] - 0.75, FIRST_STEPS[0] + 0.55, t)
+        sink = -1.1 * ease(FIRST_STEPS[0] + 0.35, FIRST_STEPS[1] + 0.4, t)
         self.root.location = (0.0, 0.0, SEA_Z + bob + sink)
 
         crack_kick = sum(0.012 * (i + 1) * pulse(t, hit, 0.04, 6.0) for i, hit in enumerate(CRACK_HITS))
         open_k = ease_out(BURST, BURST + 1.1, t)
         for i, hinge in enumerate(self.petals):
-            tilt = crack_kick * (1.0 - open_k) + open_k * (1.3 + 0.08 * math.sin(i * 1.9))
+            tilt = crack_kick * (1.0 - open_k) + open_k * (1.075 + 0.035 * math.sin(i * 1.9))
             hinge.rotation_euler = (-tilt, 0.0, hinge.rotation_euler.z)
+            hinge.scale = (1.0 - 0.985 * fold,) * 3
 
         for mesh, s in self.seams:
             reveal = self.seam_reveal(s, t)
@@ -1079,8 +1082,8 @@ HERO_KEYS = [  # t, x, y
 DEMI_KEYS = [
     (0.0, 0.25, 3.76),
     (SHOT_DEMI - 0.2, 0.25, 3.76),
-    (DEMI_TOUCH - 0.35, 0.0, 2.116),
-    (DEMI_LEAD - 0.1, 0.0, 2.116),
+    (DEMI_TOUCH - 0.35, 0.0, 2.119),
+    (DEMI_LEAD - 0.1, 0.0, 2.119),
     (DEMI_LEAD + 0.6, 0.06, 2.75),
     (SHOT_REVEAL, 0.14, 4.35),
     (DURATION + 1.0, 0.24, 9.6),
@@ -1200,7 +1203,8 @@ class Hatchling:
             no_shadow(glint)
             no_shadow(dot)
             bd = patch_direction(n, u, w, 0.56, math.atan2(-0.62, sign))
-            cheek = ellipsoid("HatchBlush", tuple(surface_point(head_c, self.HEAD_R, bd) + bd * 0.006), (0.036, 0.006, 0.014), blush, self.head, 12, 6)
+            cheek = ellipsoid("HatchBlush", (0, 0, 0), (0.032, 0.004, 0.012), blush, self.head, 16, 8)
+            cheek.location = tuple(surface_point(head_c, self.HEAD_R, bd) + bd * 0.005)
             orient_to(cheek, bd)
             no_shadow(cheek)
 
@@ -1299,7 +1303,7 @@ class Hatchling:
         self.body.location = (0.0, 0.0, bob + 0.004 * math.sin(t * 2.6))
         self.mantle.rotation_euler.x = -0.055 * math.sin(phase - 0.7) * walk - 0.08 * (1 - rise)
         self.body.scale = (1 + 0.06 * (1 - rise), 1 + 0.06 * (1 - rise), squash)
-        lean = 0.45 * float(track(t, [(DEMI_TOUCH - 0.55, 0), (DEMI_TOUCH - 0.15, 1), (DEMI_TOUCH + 0.65, 1), (DEMI_TOUCH + 1.1, 0)]))
+        lean = 0.34 * float(track(t, [(DEMI_TOUCH - 0.55, 0), (DEMI_TOUCH - 0.15, 1), (DEMI_TOUCH + 0.65, 1), (DEMI_TOUCH + 1.1, 0)]))
         self.body.rotation_euler = (-lean * 0.35 + 0.04 * walk, 0.055 * math.sin(phase) * walk, 0.0)
         # Head: wakes looking up, glances around the sea, then down to Demi and ahead.
         look_side = float(track(t, [(STAND, 0.0), (STAND + 0.25, 0.36), (STAND + 0.45, 0.36), (STAND + 0.7, -0.3), (FIRST_STEPS[0] + 0.2, 0.0),
@@ -1361,7 +1365,7 @@ class Demi:
         ellipsoid("DemiNoseBead", hc + (0.0, 0.2, -0.026), (0.028, 0.018, 0.021), nose, self.head, 16, 8)
         ellipsoid("DemiTongueTip", hc + (0.0, 0.18, -0.104), (0.021, 0.014, 0.014), pink, self.head, 16, 8)
         for sign in (1, -1):
-            d = np.array((sign * 0.41, 0.9, 0.105))
+            d = np.array((sign * 0.49, 0.9, 0.105))
             spot = surface_point(hc, hr, d)
             eye = pivot("DemiEye", self.head, tuple(spot))
             orient_to(eye, d / np.linalg.norm(d))
@@ -1405,10 +1409,10 @@ class Demi:
         phase = dist / 0.31 * math.pi
         rear = float(track(t, [(DEMI_TOUCH - 0.45, 0.0), (DEMI_TOUCH - 0.12, 1.0), (DEMI_TOUCH + 0.55, 1.0), (DEMI_TOUCH + 0.95, 0.0)]))
         hop = float(track(t, [(DEMI_LEAD + 0.75, 0.0), (DEMI_LEAD + 0.95, 1.0), (DEMI_LEAD + 1.15, 0.0)]))
-        self.rig.location = (0.0, 0.0, 0.012 * abs(math.sin(phase)) * trot + 0.05 * hop)
+        self.rig.location = (0.0, 0.0, 0.012 * abs(math.sin(phase)) * trot + 0.05 * hop - 0.008 * rear)
         self.body.rotation_euler = (0.49 * rear + 0.03 * math.sin(phase * 2) * trot, 0.0, 0.0)
         breathe = 0.008 * math.sin(t * 3.1)
-        self.head.rotation_euler = (-0.395 * rear + 0.08 * trot * math.sin(phase * 2) + breathe, 0.11 * math.sin(t * 3.5) * (1 - rear), -0.32 * (1 - rear) * (1 - ease(DEMI_TOUCH, DEMI_LEAD, t)) + 0.06 * rear * math.sin(clamp((t - DEMI_TOUCH) / 0.7) * math.pi))
+        self.head.rotation_euler = (-0.395 * rear + 0.08 * trot * math.sin(phase * 2) + breathe, 0.11 * math.sin(t * 3.5) * (1 - rear), -0.32 * (1 - rear) * (1 - ease(DEMI_TOUCH, DEMI_LEAD, t)) - 0.12 * rear)
         for hip, front, lx in self.legs:
             diagonal = (front and lx > 0) or (not front and lx < 0)
             swing = math.sin(phase + (0.0 if diagonal else math.pi)) * 0.6 * trot
@@ -1436,7 +1440,7 @@ class Greeting:
         if self.glint.hide_render:
             return
         hx, hy = place(HERO_KEYS, t)
-        self.glint.location = (hx - 0.061, hy + 0.366, 0.461)
+        self.glint.location = (hx - 0.08, hy + 0.367, 0.475)
         self.glint.rotation_mode = "QUATERNION"
         facing = camera.location - Vector(self.glint.location)
         self.glint.rotation_quaternion = facing.to_track_quat("Y", "Z")
@@ -1641,7 +1645,7 @@ def shot_encounter(t):
     dx, dy = place(DEMI_KEYS, t)
     meet = ease(SHOT_DEMI, DEMI_TOUCH - 0.1, t)
     follow = ease(DEMI_LEAD - 0.36, SHOT_REVEAL, t)
-    az = mix(mix(-1.77, -1.32, meet), -3.22, follow)
+    az = mix(mix(-1.77, -1.51, meet), -3.22, follow)
     target = Vector(((hx + dx) * 0.5, (hy + dy) * 0.5 + 0.8 * follow, 0.46 + ground(hy) - 0.02 * follow))
     distance = mix(3.6, 2.38, meet) + 2.36 * follow
     eye = target + Vector((math.sin(az) * distance, math.cos(az) * distance, 0.17 + 1.0 * follow))

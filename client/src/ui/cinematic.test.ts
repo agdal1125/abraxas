@@ -52,7 +52,7 @@ it("keeps the poster until manual playback and hides sound until the film starts
   await vi.advanceTimersByTimeAsync(12_000);
   const overlay = host.children[0]!;
   const sound = overlay.children.find(child => child.textContent === "Unmute")!;
-  expect(video.poster).toContain("cinematics/prelude-v5.png");
+  expect(video.poster).toContain("cinematics/prelude-v6.png");
   expect(overlay.className).toContain("waiting");
   expect(sound.hidden).toBe(true);
   overlay.children.find(child => child.textContent === "Play")!.click();
