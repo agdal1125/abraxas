@@ -12,7 +12,9 @@ export type CommandResult = { receipt: CommandReceipt; snapshot: PlaySnapshot; p
 
 export class PlayApiError extends Error {
   pendingKey?: string;
-  get rejected(): boolean { return this.status === 422 && this.code === "invalid_transition"; }
+  get rejected(): boolean {
+    return (this.status === 422 && this.code === "invalid_transition") || (this.status === 409 && this.code === "idempotency_conflict");
+  }
   constructor(public status: number, public code: string, public snapshot?: PlaySnapshot) { super(code); }
 }
 export class ResponseValidationError extends Error {
@@ -139,17 +141,18 @@ export async function recoverPending(current: PlaySnapshot): Promise<CommandResu
   let owned: PlaySnapshot | undefined;
   try {
     owned = await loadPlay(record.playId);
+    if (owned.contentVersion !== current.contentVersion) throw new Error("content_version_unavailable");
     return await sendCommand(record.playId, record.pending);
   } catch (error) {
     if (!(error instanceof PlayApiError)) throw error;
     if (record.playId !== current.playId && error.status === 404 && error.code === "play_not_found") {
       throw new PendingProblem("missingPlay", JSON.stringify(record));
     }
-    if (error.rejected && owned?.contentVersion === current.contentVersion && owned.revision === record.pending.expectedRevision) {
+    if (error.rejected && owned && owned.revision === record.pending.expectedRevision) {
       throw new PendingProblem("rejectedPending", JSON.stringify(record));
     }
     if (error.status !== 409 || !error.snapshot) throw error;
-    // Only a validated copy of the owned play can supersede the queued answer.
+    if (error.snapshot.contentVersion !== current.contentVersion) throw new Error("content_version_unavailable");
     clearPending(record.playId, record.pending.key);
     return { snapshot: error.snapshot, pendingCleared: true, conflict: true };
   }
@@ -193,9 +196,12 @@ export async function sendCommand(playId: string, pending: PendingCommand): Prom
     try { clearPending(playId, key); } catch { pendingCleared = false; }
     return { receipt: result.receipt as CommandReceipt, snapshot: remember(snapshot), pendingCleared };
   } catch (error) {
-    if (error instanceof PlayApiError && error.status === 409) {
-      error.snapshot = await loadPlay(playId);
-      error.pendingKey = key;
+    if (error instanceof PlayApiError && error.status === 409 && (error.code === "revision_conflict" || error.code === "choice_locked")) {
+      const newer = await loadPlay(playId);
+      if (newer.revision > pending.expectedRevision) {
+        error.snapshot = newer;
+        error.pendingKey = key;
+      }
     }
     throw error;
   }

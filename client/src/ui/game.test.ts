@@ -490,6 +490,20 @@ test.each(["ko", "en"] as const)("an unreadable queue can only be discarded afte
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["/v1/plays/current", "/v1/plays/current"]);
 });
 
+test.each(["ko", "en"] as const)("version mismatch keeps the queue and offers a manual reload (%s)", async lang => {
+  const { game, pending, panel, click, world } = pendingStartup(lang, "current-id");
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  const status = translations(lang).moka.status;
+  game.saveProblem(new Error("content_version_unavailable"), vi.fn());
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.version);
+  expect(reload).not.toHaveBeenCalled();
+  click(status.reload);
+  expect(reload).toHaveBeenCalledOnce();
+  expect(loadPending()?.pending).toEqual(pending);
+  expect(world).not.toHaveBeenCalled();
+});
+
 test("confirmation for damaged data preserves a replacement in another tab", async () => {
   const { game, click, world } = pendingStartup("ko");
   const key = "abraxas:pending-command", { status } = translations("ko").moka;
@@ -577,7 +591,7 @@ test("a live conflict leaves the interrupted opening and resumes the server play
   const data = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
   onTestFinished(() => { vi.unstubAllGlobals(); });
-  const saved = { ...fixture.initial, playId: "live", segment: "prologue", revision: 1, answers: [{ id: "prologue_01", pick: "a" }] };
+  const saved = { ...fixture.initial, contentVersion: __CONTENT_VERSION__, playId: "live", segment: "prologue", revision: 1, answers: [{ id: "prologue_01", pick: "a" }] };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ error: "choice_locked" }, { status: 409 })).mockResolvedValueOnce(Response.json(saved)));
   configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
   const game = Object.assign(Object.create(Game.prototype), {

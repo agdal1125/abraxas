@@ -69,7 +69,8 @@
     "contentUnavailable": "Couldn't load the story.",
     "tryAgain": "Try again",
     "invalidResponse": "Couldn't verify the saved progress. Please restart the game later.",
-    "version": "Load the new version to continue.",
+    "version": "This save uses a different game version. Try reloading the game.",
+    "reload": "Reload game",
     "otherTab": "We loaded the progress from your other screen.",
     "wrongItem": "That item doesn't belong here."
   }

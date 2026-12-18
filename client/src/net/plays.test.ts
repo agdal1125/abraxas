@@ -51,6 +51,30 @@ test("conflict reloads the owned play and retains the pending command", async ()
   expect(loadPending()).toEqual({ playId: "play", pending });
 });
 
+test.each(["content_version_unavailable", "unknown_response", "idempotency_conflict"])("keeps a queued choice on an unconfirmed conflict (%s)", async error => {
+  savePending("play", pending);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(snapshot)).mockResolvedValueOnce(response({ error }, 409)).mockResolvedValueOnce(response(snapshot)));
+  await expect(recoverPending(snapshot)).rejects.toBeInstanceOf(Error);
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});
+
+test("only a newer revision can supersede the pending command", async () => {
+  const unsaved = { ...snapshot, revision: 0, answers: [] };
+  savePending("play", pending);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(unsaved)).mockResolvedValueOnce(response({ error: "revision_conflict" }, 409)).mockResolvedValueOnce(response(unsaved)));
+  await expect(recoverPending(unsaved)).rejects.toThrow("revision_conflict");
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});
+
+test("an owned play from another content version is never sent a queued action", async () => {
+  savePending("play", pending);
+  const fetcher = vi.fn().mockResolvedValueOnce(response({ ...snapshot, contentVersion: "other" })).mockResolvedValueOnce(response({ receipt, snapshot }));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(recoverPending(snapshot)).rejects.toThrow("content_version_unavailable");
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});
+
 test("rejects missing fields and unknown phases", async () => {
   const fetcher = vi.fn().mockResolvedValueOnce(response({ ...snapshot, moka: { ...snapshot.moka, phase: "unknown" } })).mockResolvedValueOnce(response({ ...snapshot, answers: undefined })).mockResolvedValueOnce(response({ ...snapshot, segment: "unknown" }));
   vi.stubGlobal("fetch", fetcher);
