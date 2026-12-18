@@ -32,6 +32,24 @@ it("treats rotated boxes and circles as blocked within the margin", () => {
   expect(blocked(4.9, 0, colliders, .05)).toBe(false);
 });
 
+it("keeps the flock in one draw with separated silhouettes", () => {
+  const scene = new THREE.Scene(), camera = new THREE.OrthographicCamera(-3, 3, 2, -2, .1, 100);
+  camera.position.set(10, 10, 10); camera.lookAt(0, 0, 0); camera.updateMatrixWorld();
+  const birds = new Birds(scene, {} as GroundSampler, [], []);
+  birds.summonFlock(camera);
+  birds.update(.016, new THREE.Vector3(), camera, true);
+  const flock = scene.getObjectByName("birds") as THREE.InstancedMesh;
+  expect(flock.geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(110);
+  const points = Array.from({ length: birds.flyingCount }, (_, i) => {
+    const matrix = new THREE.Matrix4(); flock.getMatrixAt(i, matrix);
+    return new THREE.Vector3().setFromMatrixPosition(matrix);
+  });
+  expect(points.length).toBeGreaterThanOrEqual(3);
+  for (const [i, point] of points.entries()) {
+    for (const other of points.slice(i + 1)) expect(point.distanceTo(other)).toBeGreaterThan(.55);
+  }
+});
+
 it("startles perched birds by distance alone, and not at all under reduced motion", () => {
   const ground = { grass: () => true, height: () => 0 } as unknown as GroundSampler;
   const camera = new THREE.OrthographicCamera(-3, 3, 2, -2, .1, 100);
