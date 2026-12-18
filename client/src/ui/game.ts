@@ -524,6 +524,11 @@ export class Game {
   /** Tells the camera where the choices box starts so the speaking pair stays above it. */
   private choicesBox: HTMLElement | null = null;
   private syncChoicesFocus(): void { const box = this.choicesBox; if (box?.isConnected) this.worldApi.setChoicesTop?.(box.getBoundingClientRect().top); }
+  private continuePanel(text: () => string, next = () => this.world(), speaker?: string): void {
+    const done = () => { this.reloadDialogue = null; next(); };
+    this.reloadDialogue = () => this.panel(text(), [[this.ui.next, done]], "dialogue", speaker);
+    this.reloadDialogue();
+  }
   private versionNotice(): void {
     this.reloadDialogue = () => this.versionNotice();
     const status = translations(this.state.lang).moka.status;
@@ -591,7 +596,7 @@ export class Game {
       else if (snapshot.segment === "ep_or") await this.worldApi.resumeOr();
       if (token !== this.token) return;
       if (recovered?.snapshot.playId === snapshot.playId && "conflict" in recovered) {
-        this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => this.world()]]);
+        this.continuePanel(() => translations(this.state.lang).moka.status.otherTab);
       } else this.world();
     } catch (error) {
       if (token !== this.token) return;
@@ -639,11 +644,11 @@ export class Game {
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot && error.pendingKey) {
         if (!contentVersionMatches(error.snapshot, __CONTENT_VERSION__)) { this.versionNotice(); return; }
         try { clearPending(error.snapshot.playId, error.pendingKey); } catch (failure) { failed(failure); return; }
-        if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => {
+        if (this.applySnapshot(error.snapshot)) this.continuePanel(() => translations(this.state.lang).moka.status.otherTab, () => {
           // Discard the interrupted dialogue before resuming the other tab's segment.
           this.restart();
           void this.startServer();
-        }]]);
+        });
         return;
       }
       failed(error);
@@ -653,7 +658,7 @@ export class Game {
     if (!await this.saveLocal({ lang: this.state.lang, playId: this.newId(), log: [], completed: [], segment: "prologue" })) return;
     this.snapshot = null; this.clearViews();
     this.resumed = false; this.lastWorldSegment = ""; this.playerName = ""; this.demiRevealed = false;
-    this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
+    this.continuePanel(() => this.ui.localExperience);
   }
   private title(replayOf?: string): void {
     this.worldApi.focusSpeaker?.(null); this.state.segment = "title";
@@ -667,7 +672,7 @@ export class Game {
         this.snapshot = null; this.clearViews();
         this.state = { ...latest, lang: this.state.lang };
         this.resumed = latest.log.length > 0; this.lastWorldSegment = ""; this.loadDisplay();
-        this.panel(this.ui.localExperience, [[this.ui.next, () => this.world()]]);
+        this.continuePanel(() => this.ui.localExperience);
       }]);
     } else buttons.push([this.ui.localExperience, () => void this.startLocal()]);
     const subtitle = !saved && this.localVersion !== null ? this.ui.localUnreadable : this.ui.title.subtitle;
@@ -816,7 +821,7 @@ export class Game {
     };
     await openingSequence({
       intent: async () => { if (this.display().introSeen) return; this.panel("", []); await showIntent(this.overlay, this.ui.intent); },
-      howToChoose: () => new Promise<void>(resolve => this.panel(this.ui.howTo.choose, [[this.ui.next, resolve]])),
+      howToChoose: () => new Promise<void>(resolve => this.continuePanel(() => this.ui.howTo.choose, resolve)),
       prelude: async () => { if (!this.display().introSeen) { this.panel("", []); const { playPrelude } = await import("./cinematic"); const playback = playPrelude(this.overlay, this.state.lang, this.ui.cinematic); this.overlay.querySelectorAll(".cinematic button").forEach((button, index) => { (button as HTMLButtonElement).dataset.action = ["play", "mute", "skip"][index]!; }); await playback; this.saveDisplay({ introSeen: true }); } },
       scene: scene => this.village.setStoryScene(scene), mode: mode => this.village.setDemiMode(mode),
       knot: knot => this.narrative("prologue", knot), name: () => this.nameInput(),
@@ -892,7 +897,10 @@ export class Game {
       const key = id.slice(8), lines = translations(this.state.lang).examine[key];
       if (lines?.length) {
         const line = Math.floor(Math.random() * lines.length), found = this.discoveries.record(key, line);
-        this.panel(lines[line]!, [[this.ui.next, () => { this.worldApi.focusSpeaker?.(null); this.exploring = true; if (this.goal) this.updateHud(); this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); this.overlay.replaceChildren(); }]]);
+        this.continuePanel(() => translations(this.state.lang).examine[key]?.[line] ?? lines[line]!, () => {
+          this.worldApi.focusSpeaker?.(null); this.exploring = true; if (this.goal) this.updateHud();
+          this.controls.setActive(true, this.state.lang); this.village.setEnabled(true); this.overlay.replaceChildren();
+        });
         const panel = this.overlay.querySelector<HTMLElement>(".continue");
         if (panel && found) {
           const copy = this.ui.discoveries;
@@ -909,8 +917,8 @@ export class Game {
     if (segment === "hub") { const index = "ABCD".indexOf(id); if (index >= 0 && !this.state.completed.includes(ids[index]!)) { const npcId = ids[index]!; if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => { playMotif(npcId as EndingNPC, "arrive"); if (npcId === "moka") void this.openMoka(); else this.world(); }); else { playMotif(npcId as EndingNPC, "arrive"); void this.open(`ep_${npcId}`); } return; } }
     else if (segment.startsWith("ep_")) { const index = ids.indexOf(segment.slice(3)); const stage = episodeStage(this.answered(segment)); if (id === (stage === "quest" ? quests[index] : "ABCD"[index])) { void this.open(segment); return; } }
     else if ((segment.startsWith("interlude_") && id === "lake") || (segment === "festival" && id === "plaza") || (segment === "gate" && id === "gate")) { void this.lateScene(); return; }
-    const idle = (this.ui as typeof this.ui & { idle?: Record<string, string> }).idle?.[id];
-    this.panel(idle ?? (this.state.lang === "ko" ? "지금은 다른 곳을 살펴보자." : "Let's look somewhere else for now."), [[this.ui.next, () => this.world()]], "dialogue", id);
+    this.continuePanel(() => (this.ui as typeof this.ui & { idle?: Record<string, string> }).idle?.[id]
+      ?? (this.state.lang === "ko" ? "지금은 다른 곳을 살펴보자." : "Let's look somewhere else for now."), undefined, id);
   }
   private async open(segment: string): Promise<void> {
     if (segment.startsWith("ep_") && !this.snapshot) {
@@ -955,7 +963,17 @@ export class Game {
     if (phase.startsWith("choose_")) { void this.residentNarrative(npc, `${npc}_${phase}`, () => this.world(), true); return; }
     if (phase === "arrange" || phase === "gears") { void this.residentNarrative(npc, `${npc}_${phase}`, () => this.residentsBoard(npc)); return; }
     if (phase === "lantern_link") {
-      void this.residentNarrative(npc, `${npc}_${phase}`, () => { const copy = translations(this.state.lang).residents[npc], send = () => void this.command({ kind: "act", targetId: id }, () => this.world()); this.panel(copy.objective.lantern_link ?? "", [[copy.items[id] ?? "", send], [copy.puzzle.hint, () => this.panel(copy.puzzle.linkHint, [[copy.items[id] ?? "", send], [copy.puzzle.linkAuto, send], [copy.puzzle.close, () => this.world()]])], [copy.puzzle.linkAuto, send], [copy.puzzle.close, () => this.world()]]); }); return;
+      const send = () => void this.command({ kind: "act", targetId: id }, () => this.world());
+      const show = (hint = false) => {
+        const copy = translations(this.state.lang).residents[npc];
+        this.reloadDialogue = () => show(hint);
+        const actions: PanelAction[] = [[copy.items[id] ?? "", send]];
+        if (!hint) actions.push([copy.puzzle.hint, () => show(true)]);
+        actions.push([copy.puzzle.linkAuto, send], [copy.puzzle.close, () => this.world()]);
+        this.panel(hint ? copy.puzzle.linkHint : copy.objective.lantern_link ?? "", actions);
+      };
+      void this.residentNarrative(npc, `${npc}_${phase}`, show);
+      return;
     }
     const command = residentCommand(snapshot, npc, id);
     if (!command) { this.world(); return; }
@@ -965,7 +983,7 @@ export class Game {
     const finished = () => {
       if (command.kind === "complete") {
         playMotif(npc, "ritualDone");
-        void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]]));
+        void this.residentNarrative(npc, `${npc}_completed`, () => this.continuePanel(() => this.ui.hud.resonanceChime));
       } else if (branch && pick) {
         const release = npc === "lumi" && ["table", "card", "welcome"].includes(phase)
           ? this.village.holdLumiWork(id) : undefined;
@@ -992,7 +1010,7 @@ export class Game {
     const phase = this.snapshot.moka.phase;
     if (["choose_route", "reservation", "choose_display", "share", "order", "feedback"].includes(phase)) { void this.openMoka(); return; }
     if (phase === "arrange") { void this.mokaNarrative("moka_arrange", () => this.board()); return; }
-    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, () => { playMotif("moka", "ritualDone"); void this.mokaNarrative("moka_completed", () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]])); }), () => this.ui.finishErrand); return; }
+    if (phase === "report") { void this.mokaNarrative("moka_report", () => void this.command({ kind: "complete", targetId: "B" }, () => { playMotif("moka", "ritualDone"); void this.mokaNarrative("moka_completed", () => this.continuePanel(() => this.ui.hud.resonanceChime)); }), () => this.ui.finishErrand); return; }
     let command: Command;
     if (phase === "deliver") command = { kind: id === "moka-rest" ? (this.snapshot.moka.basket === "player" ? "set_down" : "pickup") : "deliver", targetId: id };
     else command = { kind: "act", targetId: id };
