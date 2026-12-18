@@ -976,12 +976,9 @@ export class Game {
         playMotif(npc, "ritualDone");
         void this.residentNarrative(npc, `${npc}_completed`, () => this.panel(this.ui.hud.resonanceChime, [[this.ui.next, () => this.world()]]));
       } else if (branch && pick) {
-        const showWork = npc === "lumi" && ["table", "card", "welcome"].includes(phase);
-        if (showWork) this.village.setLumiWorkVisible(id, true);
-        void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, () => {
-          if (showWork) this.village.setLumiWorkVisible(id, false);
-          this.world();
-        });
+        const release = npc === "lumi" && ["table", "card", "welcome"].includes(phase)
+          ? this.village.holdLumiWork(id) : undefined;
+        void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, () => { release?.(); this.world(); });
       } else this.world();
     };
     const send = () => void this.command(command, finished);

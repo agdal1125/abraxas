@@ -443,10 +443,24 @@ export class Village {
       }).finally(() => { this.mokaLoading = undefined; });
     }
   }
-  // Hold only the scenery during a confirmed action's caption. The target stays retired.
-  setLumiWorkVisible(id: string, visible: boolean): void {
+  // Stage only the scenery while input is paused. The action stays retired.
+  holdLumiWork(id: string): (() => void) | undefined {
     const prop = this.residentProps.lumi?.objects.get(id);
-    if (prop) prop.visible = visible;
+    if (!prop) return;
+    prop.visible = true;
+    const restore: (() => void)[] = [];
+    if (id.startsWith("lumi-welcome-")) {
+      const { x, z } = prop.position;
+      for (const [guest, offset] of [["lumi-neighbor-1", -.29], ["lumi-neighbor-2", .29]] as const) {
+        const actor = this.actors.get(guest)?.object;
+        if (!actor) continue;
+        const home = actor.position.clone(), facing = actor.rotation.y;
+        actor.position.set(x - .72 + offset, 0, z - .72 - offset);
+        this.noticeApproach(guest);
+        restore.push(() => { actor.position.copy(home); actor.rotation.y = facing; });
+      }
+    }
+    return () => { prop.visible = false; for (const reset of restore) reset(); };
   }
   setLumiView(view: ResidentView<"lumi"> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
   setEchoView(view: ResidentView<"echo"> | null): void { this.echoView = view; this.setResidentView("echo"); }
