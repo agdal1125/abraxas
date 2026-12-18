@@ -13,7 +13,16 @@ it("keeps the arrow below notices and clear of corner buttons and the first move
       expect(point.left).toBeLessThanOrEqual(width - 84);
     }
   }
-  expect(directionPoint(0, -800, 640, 320, 105)).toBeNull();
+  expect(directionPoint(0, -800, 640, 320, 145)).toBeNull();
+});
+
+it("puts the guide alongside the player when a three-line objective crowds the top edge", () => {
+  for (const [x, y] of [[-148, -201], [148, -201], [-230, -119], [0, -800]] as const) {
+    const point = directionPoint(x, y, 740, 360, 113.45)!;
+    expect(point.top).toBeCloseTo(137.45);
+    expect(Math.abs(point.left - 370)).toBeGreaterThanOrEqual(110);
+    expect(point.angle).toBeCloseTo(Math.atan2(y + 180 - point.top, x + 370 - point.left));
+  }
 });
 
 it("points to the delivery destination until an item is set down", () => {
