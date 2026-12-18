@@ -409,7 +409,11 @@ export class Game {
       if (error instanceof ResponseValidationError) { this.panel(translations(this.state.lang).moka.status.invalidResponse, []); return; }
       if (error instanceof PlayApiError && error.status === 409 && error.snapshot && error.pendingKey) {
         try { clearPending(error.snapshot.playId, error.pendingKey); } catch { reconnect(); return; }
-        if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => this.world()]]);
+        if (this.applySnapshot(error.snapshot)) this.panel(translations(this.state.lang).moka.status.otherTab, [[this.ui.next, () => {
+          // Discard the interrupted dialogue before resuming the other tab's segment.
+          this.restart();
+          void this.startServer();
+        }]]);
         return;
       }
       reconnect();

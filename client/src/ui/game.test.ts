@@ -389,6 +389,28 @@ test("startup accepts the server answer when a different tab has already answere
   expect(fetcher).toHaveBeenCalledTimes(4);
 });
 
+test("a live conflict leaves the interrupted opening and resumes the server play", async () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const saved = { ...fixture.initial, playId: "live", segment: "prologue", revision: 1, answers: [{ id: "prologue_01", pick: "a" }] };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ error: "choice_locked" }, { status: 409 })).mockResolvedValueOnce(Response.json(saved)));
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: "prologue" }, snapshot: { playId: "live", revision: 0 }, openingActive: true,
+    panel: vi.fn(), applySnapshot: vi.fn(() => true), title: vi.fn(), clearViews: vi.fn(), startServer: vi.fn(),
+    overlay: { querySelector: () => null }, settingsMenu: {},
+  });
+  const after = vi.fn();
+  await game.command({ kind: "choice", itemId: "prologue_01", pick: "b" }, after);
+  expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("ko").moka.status.otherTab);
+  game.panel.mock.calls.at(-1)[1][0][1]();
+  expect(game.openingActive).toBe(false);
+  expect(game.startServer).toHaveBeenCalledOnce();
+  expect(after).not.toHaveBeenCalled();
+  expect(loadPending()).toBeNull();
+});
+
 test("retrying with a different pending answer resumes its play without applying the wrong callback", async () => {
   const data = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) });
