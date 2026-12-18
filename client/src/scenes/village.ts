@@ -12,7 +12,7 @@ import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { dialogueFocus } from "./feedback";
+import { courtView, dialogueFocus } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -57,6 +57,7 @@ const DEMI_RUN = 2;
 const DEMI_SIDESTEP = .4;
 // Decoration only: the dog must never point at something an errand or a choice depends on.
 const DEMI_SNIFF_ASSETS = new Set(["bench", "barrel", "log", "bush", "tree-young", "tree-layered", "tree-round", "tree-slender", "rock-large", "rock-small", "well"]);
+const COURT = new THREE.Vector3(-.22, 0, .22);
 // Where the camera sits relative to the point it looks at: down at 35 degrees along (-1, -, -1).
 const CAMERA_OFFSET = new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10);
 const NEARBY_RANGE = .85;
@@ -249,7 +250,11 @@ export class Village {
     if (mode === "ending") {
       const target = { x: this.player.position.x - 1.5, z: this.player.position.z - 1.5 };
       const path = findPath(this.demi.object.position, target, this.colliders, map.bounds);
-      if (path?.length) this.demiPath = { path, target, best: Infinity, stalled: 0 };
+      if (path?.length && !reducedMotion?.matches) this.demiPath = { path, target, best: Infinity, stalled: 0 };
+      else {
+        if (path?.length) this.demi.reset(path.at(-1)!);
+        this.demi.face(this.player.position);
+      }
     }
   }
   cancelStory(): void {
@@ -297,7 +302,8 @@ export class Village {
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
     const wasGathered = this.gathered;
-    this.gathered = scene === "confession" || scene === "ending";
+    this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
+    this.setAvailable([]);
     this.postman.visible = scene === "entrance";
     if (this.postman.visible) {
       this.player.position.set(map.spawn.x, 0, map.spawn.z);
@@ -308,8 +314,18 @@ export class Village {
     this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
     this.blobs.setBounce(FIGURE_LIGHT.bounce.value);
     this.positionResidents();
-    const spot = map.zones["ending-player"];
-    if (this.gathered && !wasGathered && spot) { this.player.position.set(spot.x, 0, spot.z); this.cameraTarget.copy(this.player.position); }
+    if (this.gathered && !wasGathered) {
+      const spot = map.zones["ending-player"]!;
+      this.player.position.set(spot.x, 0, spot.z);
+      this.player.rotation.y = Math.atan2(COURT.x - spot.x, COURT.z - spot.z);
+      this.demi.reset(map.zones["ending-demi"]!);
+      this.demi.face(this.player.position);
+      for (const id of ["A", "B", "C", "D"]) this.noticeApproach(id);
+      const frame = courtView(COURT, Math.max(1, this.renderer.domElement.clientHeight), this.viewHalfHeight);
+      this.cameraTarget.copy(frame.focus);
+      this.cameraHalfHeight = frame.halfHeight;
+      this.cameraVelocity.set(0, 0, 0);
+    }
   }
   setChoicesTop(top: number | null, saving = false): void {
     if (top !== null) this.demi.finishSit();
@@ -848,7 +864,7 @@ export class Village {
   private noticeApproach(id: string): void {
     const actor = this.actors.get(id); if (!actor?.character) return;
     const dx = actor.object.position.x - this.player.position.x, dz = actor.object.position.z - this.player.position.z;
-    if (Math.hypot(dx, dz) < 2.4) actor.object.rotation.y = Math.atan2(-dx, -dz);
+    if (this.gathered || Math.hypot(dx, dz) < 2.4) actor.object.rotation.y = Math.atan2(-dx, -dz);
   }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
@@ -887,11 +903,18 @@ export class Village {
     this.lights.resize(this.viewHalfHeight, this.viewAspect, shadowSize);
   }
   private updateCamera(dt: number, snap = false): void {
+    const height = this.renderer.domElement.clientHeight;
+    if (!height) return;
     const speaker = this.speaker ? this.target(this.speaker) : undefined;
-    // With choices on screen the pair, or the player alone when nobody else speaks, is framed above the choices box.
-    const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight: this.renderer.domElement.clientHeight };
+    const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight: height };
     const crossing = this.crossing?.group.visible ? this.crossing : null;
+    // Keep the original framing independent of the rotating silhouette.
+    if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * height / 148, 1.78, 3.25);
+    const group = this.gathered && !this.enabled ? courtView(COURT, height, this.viewHalfHeight, choices?.top) : undefined;
+    const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
+    if (group && reducedMotion?.matches) snap = true;
     const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
+      : group ? group.focus
       : this.postman.visible ? dialogueFocus(this.player.position, this.openingWalk ? this.demi.object.position : this.player.position, this.viewHalfHeight, choices)
       : !this.enabled && (speaker || choices) ? dialogueFocus(this.player.position, speaker ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position, this.viewHalfHeight, choices)
       : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
@@ -899,12 +922,9 @@ export class Village {
     else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
     const target = this.cameraTarget.clone();
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
-    // Keep the original framing independent of the rotating silhouette.
-    if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * this.renderer.domElement.clientHeight / 148, 1.78, 3.25);
-    const desired = crossing ? 1.28 : this.viewHalfHeight;
     this.cameraHalfHeight = snap ? desired : this.cameraHalfHeight + (desired - this.cameraHalfHeight) * (1 - Math.exp(-5 * dt));
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
-    const pixel = 2 * this.cameraHalfHeight / this.renderer.domElement.clientHeight;
+    const pixel = 2 * this.cameraHalfHeight / height;
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // Every marker floats on the same slow beat (design system: progress marker drifts up and down); still under reduced motion.
     const bob = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
@@ -988,13 +1008,11 @@ export class Village {
     // Demi is smaller than the player, so its flank step checks a narrower clearance.
     if (!this.choiceHeld) this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b));
     if (!this.choiceHeld) this.updateDemiPlay(dt, moving);
-    if (!this.choiceHeld && this.demiPath && Math.hypot(this.player.position.x - this.demi.object.position.x, this.player.position.z - this.demi.object.position.z) < 1.5) {
+    if (!storyPaused && !this.choiceHeld && this.demiPath) {
       const result = followPath({ position: this.demi.object.position, ...this.demiPath, status: "walking" }, this.demiPath.target, this.colliders, map.bounds, dt);
-      const dx = result.position.x - this.demi.object.position.x, dz = result.position.z - this.demi.object.position.z;
-      this.demi.object.position.set(result.position.x, 0, result.position.z);
-      if (dx || dz) this.demi.object.rotation.y = Math.atan2(dx, dz);
+      this.demi.walkTo(result.position);
       this.demiPath = result.status === "walking" ? { ...this.demiPath, path: result.path, best: result.best, stalled: result.stalled } : undefined;
-      if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
+      if (!this.demiPath) this.demi.face(this.player.position);
     }
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
     const talking = this.briefing ? this.speaker : this.talking;
