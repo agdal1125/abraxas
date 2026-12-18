@@ -692,6 +692,26 @@ test("settings opens credits and returns to settings", () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
+test.each(["lumi", "moka"] as const)("the %s confirmation follows an open dialogue's language", async npc => {
+  const ink = new Compiler(`-> END\n=== ${npc}_report ===\nGood night.\n-> END`).Compile().ToJson()!;
+  vi.stubGlobal("fetch", async () => new Response(ink));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = `ep_${npc}`; snapshot[npc].phase = "report";
+  const panel = vi.fn(), command = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, state: { lang: "ko" }, panel, command, token: 0 });
+  if (npc === "moka") game.interactMoka("B"); else game.interactResident("lumi", "A");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  expect(panel.mock.calls[0]![1][0][0]).toBe(translations("ko").ui.finishErrand);
+  game.state.lang = "en"; game.reloadDialogue();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(2));
+  const [label, finish] = panel.mock.calls[1]![1][0];
+  expect(label).toBe(translations("en").ui.finishErrand);
+  expect(command).not.toHaveBeenCalled();
+  finish();
+  expect(command).toHaveBeenCalledOnce();
+});
+
 test("resident interaction uses the confirmed branch and rejects inactive targets", () => {
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
   snapshot.segment = "ep_lumi";
