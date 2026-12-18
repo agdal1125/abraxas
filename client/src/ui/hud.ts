@@ -1,4 +1,5 @@
 import "./hud.css";
+import { showGameDialog } from "./game-dialog";
 import { translations } from "../content";
 import type { Discoveries } from "../core/discoveries";
 import { measureQuiet } from "./sfx";
@@ -60,10 +61,9 @@ export function discoveryButton(language: () => string, book: () => Discoveries,
       empty.textContent = copy.empty;
       dialog.append(empty);
     }
-    dialog.addEventListener("close", () => { dialog.remove(); pause(false); open.focus(); });
     pause(true);
     open.after(dialog);
-    dialog.showModal();
+    showGameDialog(dialog, open, () => pause(false));
   });
   return open;
 }
