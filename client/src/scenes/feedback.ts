@@ -2,6 +2,7 @@ import * as THREE from "three";
 
 /** Screen height of a character in CSS px; the head line sits this far above the feet. */
 export const CHARACTER_SCREEN_HEIGHT = 70;
+const angle = THREE.MathUtils.degToRad(35);
 const CHOICES_GAP = 8, HEAD_MARGIN = 12;
 
 /**
@@ -9,7 +10,6 @@ const CHOICES_GAP = 8, HEAD_MARGIN = 12;
  * sits CHOICES_GAP px above the choices box, without the head line rising above HEAD_MARGIN px.
  */
 export function choicesFocusShift(viewportHeight: number, halfHeight: number, choicesTop: number): number {
-  const angle = THREE.MathUtils.degToRad(35);
   // Feet midpoint is this many world units above the screen centre under the base dialogue focus.
   const feetAbove = halfHeight / 3 - .35 * Math.cos(angle);
   const baseFeetTop = viewportHeight / 2 - feetAbove * viewportHeight / (2 * halfHeight);
@@ -17,13 +17,22 @@ export function choicesFocusShift(viewportHeight: number, halfHeight: number, ch
   return (wantedFeetTop - baseFeetTop) * 2 * halfHeight / viewportHeight;
 }
 
+const UP = new THREE.Vector3(-Math.sin(angle) / Math.SQRT2, Math.cos(angle), -Math.sin(angle) / Math.SQRT2);
+
+// The upper row spans 1.4 world units in projection, the whole group just under two.
+export function courtView(center: THREE.Vector3, height: number, base: number, choicesTop?: number) {
+  const row = choicesTop !== undefined;
+  const available = choicesTop ?? THREE.MathUtils.clamp(height - 128, height * .48, height * .78);
+  const halfHeight = THREE.MathUtils.clamp((row ? .7 : 1) * height / Math.max(1, available - CHOICES_GAP), base, 3.25);
+  const offset = halfHeight * (available / height - 1) + (row ? .34 : 0);
+  return { focus: center.clone().addScaledVector(UP, offset), halfHeight };
+}
+
 export function dialogueFocus(player: THREE.Vector3, speaker: THREE.Vector3, halfHeight: number, choices?: { top: number; viewportHeight: number }): THREE.Vector3 {
-  const angle = THREE.MathUtils.degToRad(35);
-  const up = new THREE.Vector3(-Math.sin(angle) / Math.SQRT2, Math.cos(angle), -Math.sin(angle) / Math.SQRT2);
   // A voice across the village should not pull the shot away from the interaction.
   const focus = player.clone();
   if (player.distanceToSquared(speaker) <= halfHeight * halfHeight) focus.lerp(speaker, .5);
-  focus.add(new THREE.Vector3(0, .35, 0)).addScaledVector(up, -halfHeight / 3);
-  if (choices) focus.addScaledVector(up, choicesFocusShift(choices.viewportHeight, halfHeight, choices.top));
+  focus.add(new THREE.Vector3(0, .35, 0)).addScaledVector(UP, -halfHeight / 3);
+  if (choices) focus.addScaledVector(UP, choicesFocusShift(choices.viewportHeight, halfHeight, choices.top));
   return focus;
 }

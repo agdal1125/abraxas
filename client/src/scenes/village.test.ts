@@ -5,7 +5,49 @@ import { measureQuiet } from "../ui/sfx";
 import { Sanctuary } from "./sanctuary";
 import { Demi } from "./demi";
 import { walkable } from "../core/world/move";
+import { findPath } from "../core/world/autowalk";
 import map from "../../../content/world/village.json";
+
+it("gathers four guardians with Demi, keeps the way to the Gate clear and reunites after the cut", () => {
+  const actors = new Map(map.actors.map(({ id }) => [id, { object: new THREE.Group(), marker: new THREE.Sprite(), character: {} }]));
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors, player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), colliders: [], colliderOwners: [],
+    lights: {}, blobs: { setBounce() {} }, renderer: { domElement: { clientHeight: 228 } }, viewHalfHeight: 1.78,
+  });
+  for (const prop of map.props) {
+    if (!/^(moka|lumi|echo|or)-/.test(prop.id) || ["lumi-notice-return", "lumi-stage-workbench", "or-plaza-stand"].includes(prop.id)) village.addColliders(prop);
+  }
+  for (const shape of new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders) {
+    village.colliders.push(shape); village.colliderOwners.push(undefined);
+  }
+  village.setAvailable(["plaza"]);
+  for (const scene of ["festival", "confession"]) {
+    village.setStoryScene(scene);
+    expect(village.available.size).toBe(0);
+    for (const id of ["A", "B", "C", "D"] as const) {
+      const at = actors.get(id)!.object.position;
+      const yaw = Math.atan2(village.player.position.x - at.x, village.player.position.z - at.z);
+      expect(actors.get(id)!.object.rotation.y, id).toBeCloseTo(yaw);
+      expect(at).toMatchObject(map.zones[`ending-${id}`]);
+      const obstacles = village.colliders.filter((_: unknown, i: number) => village.colliderOwners[i] !== id);
+      expect(walkable(obstacles, map.bounds, .27)(at, at), id).toBe(true);
+    }
+    const player = village.player.position, dog = village.demi.object.position;
+    expect(walkable(village.colliders, map.bounds)(player, player)).toBe(true);
+    expect(walkable(village.colliders, map.bounds, .12)(dog, dog)).toBe(true);
+    const camera = new THREE.OrthographicCamera(-4, 4, village.cameraHalfHeight, -village.cameraHalfHeight);
+    camera.position.copy(village.cameraTarget).add(new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10));
+    camera.lookAt(village.cameraTarget); camera.updateMatrixWorld();
+    for (const feet of [player, dog]) expect(feet.clone().project(camera).y).toBeGreaterThan(0);
+    expect(dog.distanceTo(player)).toBeGreaterThan(.4);
+    expect(dog.distanceTo(player)).toBeLessThan(.9);
+    expect(findPath(player, map.zones.gate, village.colliders, map.bounds)).not.toBeNull();
+    village.setStoryScene("gate");
+    expect(actors.get("C")!.object.position).toMatchObject({ x: map.actors.find(a => a.id === "C")!.x });
+    village.demi.reset(map.zones.gate);
+  }
+});
 
 it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
   const village = Object.assign(Object.create(Village.prototype), {
