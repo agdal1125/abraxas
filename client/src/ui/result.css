@@ -86,7 +86,7 @@
 .overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: 100%; box-sizing: border-box; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; padding-bottom: 3px; scrollbar-width: thin; }
 .overlay.result .mirror-text > * { margin: 0; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
 .overlay.result .mirror-label { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--focus-ink); font-size: var(--label-size); font-weight: 800; letter-spacing: .08em; }
-.overlay.result .mirror-pager { display: inline-flex; gap: 6px; }
+.overlay.result .mirror-pager { display: inline-flex; gap: 6px; padding-inline-end: 8px; }
 .overlay.result .mirror-pager i { width: 7px; height: 7px; transform: rotate(45deg); box-shadow: inset 0 0 0 1.5px var(--slate-edge); }
 .overlay.result .mirror-pager i.is-current { background: #FFE082; box-shadow: inset 0 0 0 1.5px var(--star-edge); }
 
