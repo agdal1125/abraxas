@@ -227,6 +227,7 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(panel.mock.calls[0]![0]).toContain(ko.result.values);
   const second = panel.mock.calls[1]![0] as string;
   expect(second.split(ko.npc.lumi)).toHaveLength(2);
+  expect(second).toContain(`여정 끝의 ${ko.npc.lumi}`);
   expect(second.split(ko.npc.lumi)[1]!.trim().split("\n")).toHaveLength(3);
   expect(panel.mock.calls[1]![0]).not.toMatch(/\{name\}|\{from\}|\{to\}/);
   expect(panel.mock.calls[1]![0]).toContain(ko.result.archetypes.IHVC);
