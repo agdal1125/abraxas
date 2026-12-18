@@ -1,5 +1,6 @@
 import { Village } from "./scenes/village";
 import { Game } from "./ui/game";
+import { translations } from "./content";
 import { configurePlayTransport } from "./net/plays";
 import { enterFullscreenOnTouch, fullscreenSupported } from "./fullscreen";
 import { offerSwipeToHideToolbar } from "./soft-fullscreen";
@@ -12,13 +13,18 @@ loading.className = "loading-screen"; loading.setAttribute("role", "status");
 loading.textContent = "성소를 불러오는 중이에요"; app.append(loading);
 const rotate = document.createElement("div");
 rotate.className = "rotate-notice"; rotate.setAttribute("role", "status");
-rotate.textContent = "기기를 가로로 돌려 주세요"; document.body.append(rotate);
+document.body.append(rotate);
 const updateViewport = () => {
   const viewport = window.visualViewport;
   const width = viewport?.width ?? window.innerWidth, height = viewport?.height ?? window.innerHeight;
   Object.assign(app.style, { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` });
-  const portrait = Math.min(width, height) < 600 && height > width;
+  const portrait = height > width;
   app.inert = portrait; rotate.hidden = !portrait;
+  const lang = document.documentElement.lang === "en" ? "en" : "ko";
+  if (portrait && rotate.lang !== lang) {
+    rotate.lang = lang;
+    rotate.textContent = translations(lang).ui.rotate;
+  }
   Object.assign(rotate.style, { width: `${width}px`, height: `${height}px`, left: `${viewport?.offsetLeft ?? 0}px`, top: `${viewport?.offsetTop ?? 0}px` });
   window.dispatchEvent(new CustomEvent("abraxas:viewport", { detail: { portrait, width, height } }));
 };

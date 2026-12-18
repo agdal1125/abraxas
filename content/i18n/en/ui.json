@@ -5,6 +5,7 @@
     "start": "Start",
     "language": "한국어"
   },
+  "rotate": "Rotate your device to landscape.",
   "intent": {
     "text": "A thin crack runs through the egg you slept in for so long.\nIn this sanctum, there is no one to impress.\nWalk where your heart leans, and your cosmos will take shape.",
     "prompt": "Tap the screen to continue"

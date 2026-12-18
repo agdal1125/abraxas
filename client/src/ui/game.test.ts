@@ -440,8 +440,9 @@ test("resident dialogue parser failure offers a retry and resumes the selected k
 
 test("auto-advance fires only for the panel that armed it", () => {
   vi.useFakeTimers(); vi.stubGlobal("window", { setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms) });
+  vi.stubGlobal("document", { hidden: false });
   try {
-    const game = Object.assign(Object.create(Game.prototype), { token: 1, autoAdvance: true, autoTimer: 0, autoPending: null, settingsMenu: { hidden: true } });
+    const game = Object.assign(Object.create(Game.prototype), { app: { inert: false }, token: 1, autoAdvance: true, autoTimer: 0, autoPending: null, settingsMenu: { hidden: true } });
     expect(game.autoDelay("짧다")).toBe(1200); expect(game.autoDelay("가".repeat(60))).toBe(5000); expect(game.autoDelay("가".repeat(12))).toBe(2000);
     const stale = vi.fn(); game.autoPending = { token: 1, fire: stale, ms: 1200 }; game.resumeAuto(); game.token = 2; vi.advanceTimersByTime(5000);
     expect(stale).not.toHaveBeenCalled();
@@ -449,5 +450,27 @@ test("auto-advance fires only for the panel that armed it", () => {
     expect(live).not.toHaveBeenCalled();
     game.settingsMenu.hidden = true; game.resumeAuto(); vi.advanceTimersByTime(1199); expect(live).not.toHaveBeenCalled(); vi.advanceTimersByTime(1);
     expect(live).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+});
+
+test("auto-advance waits for landscape, visibility and a closed menu without restarting on scroll", () => {
+  const page = { hidden: false }, app = { inert: false }, settingsMenu = { hidden: true }, fire = vi.fn();
+  vi.useFakeTimers(); vi.stubGlobal("window", { setTimeout }); vi.stubGlobal("document", page);
+  try {
+    const game = Object.assign(Object.create(Game.prototype), {
+      app, settingsMenu, token: 1, autoAdvance: true, autoTimer: 0, autoPending: { token: 1, fire, ms: 1200 },
+    });
+    game.resumeAuto(); vi.advanceTimersByTime(800);
+    app.inert = true; game.resumeAuto(); vi.advanceTimersByTime(6500);
+    expect(fire).not.toHaveBeenCalled();
+    page.hidden = true; game.resumeAuto();
+    app.inert = false; game.resumeAuto(); vi.advanceTimersByTime(6500);
+    expect(fire).not.toHaveBeenCalled();
+    settingsMenu.hidden = false; page.hidden = false; game.resumeAuto(); vi.advanceTimersByTime(6500);
+    expect(fire).not.toHaveBeenCalled();
+    settingsMenu.hidden = true; game.resumeAuto(); vi.advanceTimersByTime(600);
+    game.resumeAuto(); vi.advanceTimersByTime(599);
+    expect(fire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1); expect(fire).toHaveBeenCalledOnce();
   } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });
