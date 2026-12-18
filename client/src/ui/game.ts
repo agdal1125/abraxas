@@ -127,6 +127,10 @@ export class Game {
   constructor(private readonly app: HTMLElement, private village: Village) {
     const syncVisibility = () => { app.toggleAttribute("data-background", document.hidden); this.resumeAuto(); };
     document.addEventListener("visibilitychange", syncVisibility);
+    document.addEventListener("fullscreenchange", () => {
+      const button = this.settingsMenu.querySelector<HTMLButtonElement>(".fullscreen-toggle");
+      if (button) this.updateToggle(button, this.ui.hud.fullscreen, isFullscreen());
+    });
     syncVisibility();
     window.addEventListener("abraxas:viewport", () => {
       this.resumeAuto();
@@ -250,41 +254,71 @@ export class Game {
     this.title(replayOf);
     this.closeMenu(this.overlay.querySelector<HTMLElement>(".title-controls .is-primary"));
   }
-  private settings(page: "settings" | "confirm" | "credits" | "howTo" | "resultRestart" | "newLocal" = "settings"): void {
+  private updateToggle(button: HTMLButtonElement, label: string, on: boolean): void {
+    button.textContent = `${label}: ${on ? this.ui.hud.on : this.ui.hud.off}`;
+    button.setAttribute("aria-label", label);
+    button.setAttribute("aria-pressed", String(on));
+  }
+  private settings(page: "settings" | "confirm" | "credits" | "howTo" | "resultRestart" | "newLocal" = "settings", returnTo?: string): void {
     this.setMenuOpen(true);
-    const card = document.createElement("div"); card.className = "hud-menu-card"; card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings);
-    const heading = document.createElement("h2"); heading.textContent = page === "newLocal" ? this.ui.confirmNewLocal : page === "resultRestart" ? this.ui.result.confirmRestart : page === "confirm" ? this.ui.hud.confirm : page === "credits" ? this.ui.hud.credits : page === "howTo" ? this.ui.hud.howTo : this.ui.hud.settings; card.append(heading);
-    const add = (label: string, action: () => void) => { const button = document.createElement("button"); button.textContent = label; button.addEventListener("click", action); card.append(button); };
-    const close = () => this.closeMenu(this.settingsButton);
+    const hud = this.ui.hud;
+    const card = document.createElement("div"); card.className = "hud-menu-card";
+    card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true");
+    const heading = document.createElement("h2");
+    heading.textContent = page === "newLocal" ? this.ui.confirmNewLocal : page === "resultRestart" ? this.ui.result.confirmRestart
+      : page === "confirm" ? hud.confirm : hud[page];
+    card.setAttribute("aria-label", heading.textContent); card.append(heading);
+    let focus: HTMLElement | undefined;
+    const add = (label: string, action: () => void) => {
+      const button = document.createElement("button");
+      button.textContent = label; button.addEventListener("click", action); card.append(button);
+      if (!focus || returnTo === label) focus = button;
+      return button;
+    };
+    let back = () => this.closeMenu(this.settingsButton);
     if (page === "newLocal" || page === "resultRestart") {
-      card.setAttribute("aria-label", heading.textContent);
-      const cancel = () => this.closeMenu(this.overlay.querySelector<HTMLElement>(page === "newLocal" ? '[data-action="new-local"]' : '[data-action="result-restart"]'));
-      add(this.ui.hud.cancel, cancel);
+      back = () => this.closeMenu(this.overlay.querySelector<HTMLElement>(page === "newLocal" ? '[data-action="new-local"]' : '[data-action="result-restart"]'));
+      add(hud.cancel, back);
       if (page === "newLocal") add(this.ui.newLocal, () => { this.closeMenu(null); void this.startLocal(); });
       else add(this.ui.result.restart, () => this.restart(this.snapshot?.playId));
-      card.addEventListener("keydown", event => { if (event.key === "Escape") cancel(); });
-    } else if (page === "confirm") { add(this.ui.hud.restart, () => this.restart()); add(this.ui.hud.cancel, () => this.settings()); }
-    else if (page === "howTo") {
-      const steps = document.createElement("ol"), copy = this.ui.howTo;
-      for (const text of [copy[moveHintKey()], copy.examine, copy.dog, this.ui.intent.prompt, copy.visit, ...copy.choose.split("\n")]) { const step = document.createElement("li"); step.textContent = text; steps.append(step); }
-      card.append(steps); add(this.ui.hud.back, () => this.settings());
+    } else if (page === "confirm") {
+      back = () => this.settings("settings", hud.restart);
+      add(hud.cancel, back);
+      add(hud.restart, () => this.restart());
+    } else if (page === "howTo" || page === "credits") {
+      card.className += " settings-reading";
+      const body = document.createElement("div"); body.tabIndex = 0;
+      body.setAttribute("role", "region"); body.setAttribute("aria-label", hud[page]);
+      if (page === "howTo") {
+        const steps = document.createElement("ol"), copy = this.ui.howTo;
+        for (const text of [copy[moveHintKey()], copy.examine, copy.dog, this.ui.intent.prompt, copy.visit, ...copy.choose.split("\n")]) { const step = document.createElement("li"); step.textContent = text; steps.append(step); }
+        body.append(steps);
+      } else {
+        const music = document.createElement("p"); music.textContent = hud.creditsMusic; body.append(music);
+        const license = document.createElement("a"); license.href = "http://creativecommons.org/licenses/by/3.0/"; license.target = "_blank"; license.rel = "noopener noreferrer"; license.textContent = "CC BY 3.0"; body.append(license);
+        const sounds = document.createElement("p"); sounds.textContent = hud.creditsSounds; body.append(sounds);
+        const list = document.createElement("a"); list.href = "cinematics/prelude-v6-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = this.ui.hud.creditsList; body.append(list);
+      }
+      card.append(body); focus = body;
+      back = () => this.settings("settings", hud[page]);
+      add(hud.back, back);
+    } else {
+      card.className += " settings-main";
+      const toggle = (label: string, value: () => boolean, set: (on: boolean) => void | Promise<boolean>) => {
+        const button = add(label, async () => { await set(!value()); this.updateToggle(button, label, value()); });
+        this.updateToggle(button, label, value());
+        return button;
+      };
+      add(`${hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
+      toggle(hud.largeText, () => this.largeText, on => this.setTextSize(on));
+      toggle(hud.autoAdvance, () => this.autoAdvance, on => this.setAutoAdvance(on));
+      toggle(hud.sound, soundOn, setSound);
+      if (fullscreenSupported()) toggle(hud.fullscreen, isFullscreen, setFullscreen).className = "fullscreen-toggle";
+      add(hud.howTo, () => this.settings("howTo")); add(hud.credits, () => this.settings("credits"));
+      add(hud.restart, () => this.settings("confirm")); add(hud.close, back);
     }
-    else if (page === "credits") {
-      const music = document.createElement("p"); music.textContent = this.ui.hud.creditsMusic; card.append(music);
-      const license = document.createElement("a"); license.href = "http://creativecommons.org/licenses/by/3.0/"; license.target = "_blank"; license.rel = "noopener noreferrer"; license.textContent = "CC BY 3.0"; card.append(license);
-      const sounds = document.createElement("p"); sounds.textContent = this.ui.hud.creditsSounds; card.append(sounds);
-      const list = document.createElement("a"); list.href = "cinematics/prelude-v6-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = this.ui.hud.creditsList; card.append(list);
-      add(this.ui.hud.back, () => this.settings());
-    }
-    else {
-      add(`${this.ui.hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
-      add(`${this.ui.hud.largeText}: ${this.largeText ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setTextSize(!this.largeText); this.settings(); });
-      add(`${this.ui.hud.autoAdvance}: ${this.autoAdvance ? this.ui.hud.on : this.ui.hud.off}`, () => { this.setAutoAdvance(!this.autoAdvance); this.settings(); });
-      add(`${this.ui.hud.sound}: ${soundOn() ? this.ui.hud.on : this.ui.hud.off}`, () => { setSound(!soundOn()); this.settings(); });
-      if (fullscreenSupported()) add(`${this.ui.hud.fullscreen}: ${isFullscreen() ? this.ui.hud.on : this.ui.hud.off}`, () => { void setFullscreen(!isFullscreen()).then(() => { if (!this.settingsMenu.hidden) this.settings(); }); });
-      add(this.ui.hud.howTo, () => this.settings("howTo")); add(this.ui.hud.credits, () => this.settings("credits")); add(this.ui.hud.restart, () => this.settings("confirm")); add(this.ui.hud.close, close);
-    }
-    this.settingsMenu.replaceChildren(card); card.querySelector("button")?.focus();
+    card.addEventListener("keydown", event => { if (event.key === "Escape") back(); });
+    this.settingsMenu.replaceChildren(card); focus?.focus();
   }
   private setMenuOpen(open: boolean): void {
     this.settingsMenu.hidden = !open;
