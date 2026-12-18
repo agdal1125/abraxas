@@ -287,6 +287,10 @@ export class Game {
   };
   private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
     this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
+    if (kind === "dialogue" && !text && !buttons.length) {
+      this.lastPortrait = null; this.portraitFrame = null;
+      return;
+    }
     const panel = document.createElement("div"); panel.className = "panel";
     const run = (action: () => void) => { if (token === this.token) { this.token++; action(); } };
     const button = ([label, action, itemId, mode]: PanelAction) => {

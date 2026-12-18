@@ -26,7 +26,7 @@
 .intent-card{position:absolute;inset:0;z-index:7;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;width:100%;height:100%;padding:24px;clip-path:none;box-shadow:none;background:var(--night);color:var(--astral-text);font-weight:400;pointer-events:auto;animation:intent-in 900ms ease-out}
 .intent-card:active{transform:none;box-shadow:none}
 .intent-card p{margin:0;font-size:var(--body-size,17px);line-height:1.9;white-space:pre-line;text-align:center}
-.intent-card small{font-size:var(--caption-size,12px);opacity:.65}
+.intent-card small{font-size:calc(var(--body-size,17px) - 3px);opacity:.9}
 .move-hint{position:absolute;z-index:3;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:8px 16px;background:var(--facets),var(--grain-pale),var(--slate);box-shadow:inset 0 -4px 0 var(--slate-edge),inset 0 0 0 1px var(--hi);color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-line;text-align:center;width:max-content;max-width:calc(100% - 32px);pointer-events:none}
 @keyframes intent-in{from{opacity:0}to{opacity:1}}
 @media (prefers-reduced-motion:reduce){.intent-card{animation:none}}
