@@ -96,6 +96,12 @@
       "moka": "Walk with Pomu",
       "echo": "Walk with Selen",
       "or": "Walk with Tors"
+    },
+    "companionMemory": {
+      "lumi": "You walked with Sola on the Night of Constellations.",
+      "moka": "You walked with Pomu on the Night of Constellations.",
+      "echo": "You walked with Selen on the Night of Constellations.",
+      "or": "You walked with Tors on the Night of Constellations."
     }
   },
   "confession": {
