@@ -235,23 +235,31 @@ test("a double click sends the festival companion command once", async () => {
 });
 
 test.each([
-  ["prologue_01", "a", "성좌의 마당", "voices in the court"],
-  ["prologue_01", "b", "거울 호숫길", "path by Mirror Lake"],
-  ["prologue_02", "a", "옛 별돌 회랑", "starstone cloister"],
-  ["prologue_02", "b", "빛바람개비 길", "pinwheels"],
-  ["prologue_03", "a", "별빛 장터", "starlit market"],
-  ["prologue_03", "b", "전체 지도", "whole map"],
-])("recalls %s %s only after saving and keeps it on language change", (id, pick, ko, en) => {
+  ["prologue_01", "a", 0, "성좌의 마당", "voices in the court"],
+  ["prologue_01", "b", 20, "거울 호숫길", "path by Mirror Lake"],
+  ["prologue_02", "a", 40, "옛 별돌 회랑", "starstone cloister"],
+  ["prologue_02", "b", 60, "빛바람개비 길", "pinwheels"],
+  ["prologue_03", "a", 80, "별빛 장터", "starlit market"],
+  ["prologue_03", "b", 100, "전체 지도", "whole map"],
+])("recalls %s %s only after saving and keeps it on language change", (id, pick, offset, ko, en) => {
   const item = data.items.find(candidate => candidate.id === id)!;
-  const panel = vi.fn(), command = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command });
+  const panel = vi.fn(), command = vi.fn(), after = vi.fn();
+  vi.stubGlobal("document", { createElement: () => ({ style: {}, setAttribute: vi.fn() }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command, portraitFrame: { after } });
   game.choose(item, pick);
   expect(panel).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
   command.mock.calls[0]![1]({ receipt: { reaction: null } });
   expect(panel.mock.calls[0]![0]).toContain(ko);
   game.state.lang = "en";
   game.reloadDialogue();
   expect(panel.mock.calls[1]![0]).toContain(en);
+  expect(after).toHaveBeenCalledTimes(2);
+  for (const [slate] of after.mock.calls) {
+    expect(slate.style.backgroundPosition).toBe(`${offset}% 0`);
+    expect(slate.style.backgroundImage).toContain("assets/abraxas/ui/first-memory.svg");
+  }
   expect(command).toHaveBeenCalledOnce();
 });
 
