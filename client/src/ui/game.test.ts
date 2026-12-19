@@ -547,6 +547,22 @@ test("Demi's displayed name changes only after the reveal", () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("closing settings after the reply arrived focuses the new dialogue when settings disappeared", () => {
+  const overlay = { inert: true, querySelector: vi.fn() };
+  const next = { focus: vi.fn(() => expect(overlay.inert).toBe(false)) };
+  overlay.querySelector.mockReturnValue(next);
+  const settingsButton = { hidden: true, focus: vi.fn() };
+  const game = Object.assign(Object.create(Game.prototype), { overlay, settingsButton, settingsMenu: { hidden: false }, village: {} });
+  game.closeMenu(settingsButton);
+  expect(overlay.querySelector).toHaveBeenCalledWith(".panel.continue");
+  expect(next.focus).toHaveBeenCalledOnce();
+  expect(settingsButton.focus).not.toHaveBeenCalled();
+  settingsButton.hidden = false;
+  game.closeMenu(settingsButton);
+  expect(settingsButton.focus).toHaveBeenCalledOnce();
+  expect(next.focus).toHaveBeenCalledOnce();
+});
+
 test("restart moves keyboard focus to the new title after unlocking the overlay", () => {
   const overlay = { inert: true, querySelector: vi.fn() };
   const start = { focus: vi.fn(() => expect(overlay.inert).toBe(false)) };
