@@ -440,7 +440,14 @@ func TestClientEventsAreStrictAndAnonymous(t *testing.T) {
 	if got := post("one", `{"name":"client_error","session":"0123456789abcdef","segment":"gate","lang":"en","elapsedSec":5,"message":"TypeError: x\nforged"}`); got != http.StatusNoContent {
 		t.Fatal(got)
 	}
-	if out := logs.String(); !strings.Contains(out, `"segment":"ep_moka"`) || !strings.Contains(out, "TypeError: x forged") || strings.Contains(out, "private-uid") {
+	for _, kind := range []string{"error", "unhandledrejection"} {
+		body := `{"name":"client_error","session":"0123456789abcdef","segment":"gate","lang":"en","elapsedSec":5,"message":"` + kind + `"}`
+		if got := post("one", body); got != http.StatusNoContent || !strings.Contains(logs.String(), `"message":"`+kind+`"`) {
+			t.Fatal(got, kind)
+		}
+	}
+	out := logs.String()
+	if !strings.Contains(out, `"segment":"ep_moka"`) || !strings.Contains(out, `"message":"other"`) || strings.Contains(out, "forged") || strings.Contains(out, "private-uid") {
 		t.Fatal(out)
 	}
 }

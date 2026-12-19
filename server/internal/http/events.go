@@ -4,7 +4,6 @@ import (
 	"log/slog"
 	"net/http"
 	"regexp"
-	"strings"
 )
 
 // clientEvent is one anonymous progress or error report from the game client.
@@ -50,13 +49,11 @@ func handleEvent(logger *slog.Logger) http.HandlerFunc {
 			WriteError(w, http.StatusBadRequest, "invalid_request")
 			return
 		}
-		// Control characters would let a client forge extra log lines in text log sinks.
-		message := strings.Map(func(r rune) rune {
-			if r < 0x20 || r == 0x7f {
-				return ' '
-			}
-			return r
-		}, e.Message)
+		// Older clients send exception text, which can include player input or URLs.
+		message := e.Message
+		if e.Name == "client_error" && message != "error" && message != "unhandledrejection" {
+			message = "other"
+		}
 		logger.Info("client_event", "name", e.Name, "session", e.Session, "segment", e.Segment, "lang", e.Lang, "elapsed_sec", e.ElapsedSec, "message", message)
 		w.WriteHeader(http.StatusNoContent)
 	}
