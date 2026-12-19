@@ -197,6 +197,7 @@
       "shifted": "At the gate you leaned toward “{gate}.” On your journey, “{walk}” came up more often."
     },
     "resonance": {
+      "matchNote": "We matched the guardian separately, based on your choices and each guardian’s original traits.",
       "guardianLabel": "The guardian who echoed your choices",
       "atJourneyEnd": "{name} at journey’s end",
       "counterpartLabel": "A possible match for your archetype",
