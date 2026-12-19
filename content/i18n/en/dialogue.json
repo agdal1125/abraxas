@@ -4,8 +4,8 @@
       "speaker": "player",
       "empathy": "Either way gives me a look around.",
       "thinking": {
-        "a": "I remember the voices in the court.",
-        "b": "I remember the path by Mirror Lake."
+        "a": "I'd like to follow the voices to the court.",
+        "b": "I'd like to follow the path by Mirror Lake."
       }
     },
     "prologue_02": {

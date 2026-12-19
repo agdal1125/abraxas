@@ -260,8 +260,8 @@ test("a double click sends the festival companion command once", async () => {
 });
 
 test.each([
-  ["prologue_01", "a", 0, "성좌의 마당", "voices in the court"],
-  ["prologue_01", "b", 20, "거울 호숫길", "path by Mirror Lake"],
+  ["prologue_01", "a", 0, "성좌의 마당으로 가 볼래", "I'd like to follow the voices"],
+  ["prologue_01", "b", 20, "거울 호숫길을 걸어 볼래", "I'd like to follow the path"],
   ["prologue_02", "a", 40, "옛 별돌 회랑", "starstone cloister"],
   ["prologue_02", "b", 60, "빛바람개비 길", "pinwheels"],
   ["prologue_03", "a", 80, "별빛 장터", "starlit market"],
