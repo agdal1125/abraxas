@@ -65,11 +65,11 @@ Anvil Sprite: This is the lantern lift diagram. The hanger's here too.
 -> END
 
 === or_review_a ===
-You and Tors talk through the diagram.
+You and Tors discuss where the line on the diagram turns.
 -> END
 
 === or_review_b ===
-Tors waits quietly while you study the diagram on your own.
+You silently picture where the line on the diagram turns.
 -> END
 
 === or_finish_a ===
