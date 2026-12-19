@@ -20,6 +20,19 @@ it("keeps the first line once per sight and per walk despite corrupt local data"
   expect(new Discoveries("p").list("ko")).toEqual([]);
 });
 
+it.each([
+  ["light-flower", "flower-cluster-pink"],
+  ["flower-cluster-pink", "light-flower"],
+] as const)("keeps %s as the first star flower when both are examined", (first, second) => {
+  const book = new Discoveries(first);
+  expect(book.record(first, 1)).toBe("flowers");
+  expect(book.record(second, 0)).toBeUndefined();
+  for (const lang of ["ko", "en"]) {
+    const { ui, examine } = translations(lang);
+    expect(book.list(lang)).toEqual([{ name: ui.discoveries.names.flowers, text: examine[first]![1] }]);
+  }
+});
+
 it("reaches all ending lines with the sights placed in the village", () => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("unavailable"); } });
   onTestFinished(() => { vi.unstubAllGlobals(); });

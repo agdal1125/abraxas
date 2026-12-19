@@ -10,7 +10,7 @@ export const sightCount = Object.keys(ui.discoveries.names).length;
 // Flower colours, beds and signs in different districts keep their own first line.
 function sight(key: string): Sight | undefined {
   if (!Object.hasOwn(examine, key)) return;
-  const id = key.startsWith("flower-") ? "flowers" : key.startsWith("signboard.") ? "signboard" : key;
+  const id = key === "light-flower" || key.startsWith("flower-") ? "flowers" : key.startsWith("signboard.") ? "signboard" : key;
   if (Object.hasOwn(ui.discoveries.names, id)) return id as Sight;
 }
 
