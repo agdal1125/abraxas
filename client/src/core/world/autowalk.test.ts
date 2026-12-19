@@ -22,6 +22,15 @@ describe("autowalk", () => {
     expect(Math.hypot(path!.at(-1)!.x - 3, path!.at(-1)!.z)).toBeLessThanOrEqual(.85);
   });
 
+  it("searches towards the nearest edge of a large prop instead of flooding the village", () => {
+    let checks = 0;
+    const edge: Collider = { type: "circle", x: 3, z: 0, get radius() { checks++; return .6; } };
+    const path = findPath({ x: -4, z: 0 }, { x: 4, z: 0, colliders: [edge] }, [], bounds, p => p.x >= 1.5);
+    expect(path?.at(-1)).toEqual({ x: 1.75, z: 0 });
+    // Count distance checks instead of setting a machine-dependent time limit.
+    expect(checks).toBeLessThan(400);
+  });
+
   it("returns null when the target is enclosed", () => {
     const wall: Collider[] = [{ type: "circle", x: 3, z: 0, radius: 1 }];
     expect(findPath({ x: 0, z: 0 }, { x: 3, z: 0 }, wall, bounds)).toBeNull();
