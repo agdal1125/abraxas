@@ -13,6 +13,15 @@ const walk = (pos: Vec2, input: Vec2, count: number, colliders: Collider[] = [],
 };
 
 describe('world movement', () => {
+  it('does not stop on a rounding error at the basket stand corner', () => {
+    const stand: Collider = { type: 'box', x: 8.7, z: -4.1, halfX: .27, halfZ: .2, rot: 0 };
+    const area = { ...bounds, outer: rect(-12, -12, 12, 12) };
+    const at = { x: 8.970000020596814, z: -3.7200000000000006 };
+    const result = step(at, { x: -1, z: 0 }, .038, [stand], area);
+    expect(result.x).toBeCloseTo(at.x - .038 * 1.4, 8);
+    expect(result.z).toBeCloseTo(at.z, 8);
+  });
+
   it('checks the entire route, including thin fences and endpoints inside large boxes', () => {
     const clear = walkable([
       { type: 'box', x: 0, z: 0, halfX: .01, halfZ: 1, rot: Math.PI / 4 },
