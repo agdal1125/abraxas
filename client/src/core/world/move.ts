@@ -70,7 +70,8 @@ function circleHit(p: Vec2, v: Vec2, center: Vec2, radius: number): Hit | null {
   const offset = sub(p, center), a = dot(v, v), b = dot(offset, v), c = dot(offset, offset) - radius * radius;
   if (a < EPS || b >= 0) return null;
   const discriminant = b * b - a * c;
-  if (discriminant < 0) return null;
+  // A tangent can round to a repeated hit at t=0. The squared clearance lost is discriminant / a.
+  if (discriminant <= a * radius * EPS) return null;
   const t = (-b - Math.sqrt(discriminant)) / a;
   if (t < -EPS || t > 1 + EPS) return null;
   const n = add(offset, mul(v, Math.max(0, t))), size = length(n);
