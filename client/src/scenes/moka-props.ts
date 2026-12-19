@@ -12,20 +12,17 @@ export class MokaProps {
   private extras = new THREE.Group();
   readonly objects = new Map<string, THREE.Object3D>();
 
-  private constructor(scene: THREE.Scene, private player: THREE.Group, private placements: Placement[], private models: Map<string, GLTF>) {
+  private constructor(scene: THREE.Scene, private player: THREE.Group, placements: Placement[], private models: Map<string, GLTF>) {
     scene.add(this.group);
     for (const placement of placements) {
-      // Spirits on the errand (the tired neighbour) are painted cards the village draws and hands over with adopt().
-      if (placement.id === "moka-basket-source" || !models.has(placement.asset)) continue;
-      const object = this.make(placement.asset);
+      // Keep each stand as the tap target even after the basket moves. The village supplies the spirits.
+      if (!models.has(placement.asset)) continue;
+      const object = this.make(placement.id === "moka-basket-source" ? "prop-moka-dropoff" : placement.asset);
       object.position.set(placement.x, 0, placement.z); object.rotation.y = placement.rot ?? 0;
       this.group.add(object); this.objects.set(placement.id, object);
     }
-    const source = this.point("moka-basket-source");
-    const stand = this.make("prop-moka-dropoff"); stand.position.set(source.x, 0, source.z); this.group.add(stand);
-    this.group.add(this.extras);
+    this.objects.get("moka-display")!.add(this.extras);
     this.basket = this.make("prop-moka-basket");
-    this.objects.set("moka-basket-source", this.basket);
   }
 
   static async load(scene: THREE.Scene, player: THREE.Group, placements: Placement[], load: (key: string) => Promise<GLTF>): Promise<MokaProps> {
@@ -41,7 +38,6 @@ export class MokaProps {
     object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
     return object;
   }
-  private point(id: string): Placement { return this.placements.find(p => p.id === id)!; }
 
   setView(view: MokaView | null): void {
     this.group.visible = !!view && view.phase !== "locked";
@@ -52,12 +48,11 @@ export class MokaProps {
     if (view.basket === "player") {
       this.player.add(this.basket); this.basket.position.set(0, .125, .22); this.basket.scale.setScalar(.65);
     } else {
-      const point = this.point(view.basket === "source" ? "moka-basket-source" : view.basket === "moka-rest" ? "moka-rest" : "moka-workshop-dropoff");
-      this.group.add(this.basket); this.basket.position.set(point.x, .51, point.z); this.basket.scale.setScalar(1);
+      const stand = this.objects.get(view.basket === "source" ? "moka-basket-source" : view.basket === "moka-rest" ? "moka-rest" : "moka-workshop-dropoff")!;
+      stand.add(this.basket); this.basket.position.set(0, .51, 0); this.basket.scale.setScalar(1);
     }
-    const base = this.point("moka-display");
     if (view.display === "high") for (const height of [.29, .58]) {
-      const tier = this.make("prop-moka-display"); tier.position.set(base.x, height, base.z); this.extras.add(tier);
+      const tier = this.make("prop-moka-display"); tier.position.set(0, height, 0); this.extras.add(tier);
     }
     const slots: SlotId[] = ["walnut-left", "walnut-right", "roll-left", "roll-right", "flower-left", "flower-right"];
     slots.forEach((slot, index) => {
@@ -66,7 +61,7 @@ export class MokaProps {
       const object = this.make(`prop-moka-${key}`); object.scale.setScalar(.45);
       const tier = view.display === "high" ? Math.floor(index / 2) : 0;
       const front = view.display === "high" ? (2 - tier) * .08 : 0;
-      object.position.set(base.x + (view.display === "high" ? (index % 2 ? .15 : -.15) : (index - 2.5) * .13) + front, .345 + tier * .29, base.z + front);
+      object.position.set((view.display === "high" ? (index % 2 ? .15 : -.15) : (index - 2.5) * .13) + front, .345 + tier * .29, front);
       this.extras.add(object);
     });
   }
