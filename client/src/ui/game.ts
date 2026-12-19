@@ -243,7 +243,10 @@ export class Game {
       }
     }, pending.ms);
   }
-  private clearViews(): void { this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null); }
+  private clearViews(): void {
+    trackSegment(null, this.state.lang);
+    this.village.setMokaView(null); this.worldApi.setLumiView(null); this.worldApi.setEchoView(null); this.worldApi.setOrView(null);
+  }
   private restart(replayOf?: string): void {
     this.releaseWrite?.();
     this.village.cancelStory();
