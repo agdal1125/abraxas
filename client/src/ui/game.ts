@@ -612,6 +612,9 @@ export class Game {
           }
           retry();
         }]]);
+      } else if (error instanceof PlayApiError && error.status === 409 && error.code === "content_version_unavailable") {
+        // Recheck the current play before resending anything queued under the old version.
+        this.panel(status.versionUnavailable, [[status.tryAgain, () => { this.restart(); void this.startServer(); }], title]);
       } else if (error instanceof Error && error.message === "content_version_unavailable") this.versionNotice();
       else if (error instanceof ResponseValidationError) this.panel(status.invalidResponse, [title]);
       else if (storage) this.panel(status.storage, [[status.tryAgain, retry], title]);
