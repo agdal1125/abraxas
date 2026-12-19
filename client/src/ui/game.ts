@@ -1001,9 +1001,15 @@ export class Game {
     this.worldApi.focusSpeaker?.(id);
     const segment = this.state.segment;
     const npcId = ids["ABCD".split("").indexOf(id)] as EndingNPC | undefined;
-    if (npcId && (segment === "hub" || segment.startsWith("interlude_")) && this.state.completed.includes(npcId)) {
-      this.continuePanel(() => this.ui.revisit[npcId], undefined, id);
-      return;
+    if (npcId && this.state.completed.includes(npcId)) {
+      if (segment === "hub" || segment.startsWith("interlude_")) {
+        this.continuePanel(() => this.ui.revisit[npcId], undefined, id);
+        return;
+      }
+      if (segment === "gate" && !data.tiebreakers.some(item => this.state.log.some(entry => entry.id === item.id))) {
+        this.continuePanel(() => this.ui.farewell[npcId], undefined, id);
+        return;
+      }
     }
     if (segment === "hub" && npcId) {
       if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => {

@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { directionPoint, guideTargets, objectiveKey } from "./hud";
 import { Game } from "./game";
-import { translations } from "../content";
+import { data, translations } from "../content";
 import { vi } from "vitest";
 
 it("keeps the arrow below notices and clear of corner buttons and the first movement hint", () => {
@@ -115,9 +115,9 @@ it("selects the objective for each exploration stage", () => {
   expect(objectiveKey("gate", "character")).toBe("gate");
 });
 
-it.each([["A", "lumi"], ["B", "moka"], ["C", "echo"], ["D", "or"]] as const)("lets %s remember the errand before the festival without repeating it", (id, npc) => {
+it.each([["A", "lumi"], ["B", "moka"], ["C", "echo"], ["D", "or"]] as const)("shows %s a separate line after the errand and after the festival until the first gate answer", (id, npc) => {
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "ko", completed: [npc], segment: "interlude_1" },
+    state: { lang: "ko", completed: [npc], segment: "interlude_1", log: [] },
     village: { focusSpeaker: vi.fn() }, panel: vi.fn(), world: vi.fn(), command: vi.fn(),
   });
   game.interact(id);
@@ -129,12 +129,24 @@ it.each([["A", "lumi"], ["B", "moka"], ["C", "echo"], ["D", "or"]] as const)("le
   game.panel.mock.calls[1][1][0][1]();
   expect(game.world).toHaveBeenCalledOnce();
   game.snapshot = {};
-  for (const segment of ["hub", "interlude_2", "interlude_3", "festival", "gate"]) {
+  for (const segment of ["hub", "interlude_2", "interlude_3", "festival"]) {
     game.state.segment = segment;
     game.interact(id);
     const line = game.panel.mock.calls.at(-1)[0];
-    expect(line).toBe(["festival", "gate"].includes(segment) ? translations("en").ui.idle : translations("en").ui.revisit[npc]);
+    expect(line).toBe(segment === "festival" ? translations("en").ui.idle : translations("en").ui.revisit[npc]);
   }
+  game.state.segment = "gate";
+  for (const companion of [npc, npc === "lumi" ? "echo" : "lumi"]) {
+    game.state.festivalCompanion = companion;
+    game.interact(id);
+    expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("en").ui.farewell[npc]);
+  }
+  game.state.lang = "ko";
+  game.reloadDialogue();
+  expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("ko").ui.farewell[npc]);
+  game.state.log.push({ id: data.tiebreakers[0]!.id, pick: "a" });
+  game.interact(id);
+  expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("ko").ui.idle);
   expect(game.command).not.toHaveBeenCalled();
 });
 
