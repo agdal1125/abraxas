@@ -1,3 +1,4 @@
+import { assetUrl } from "../asset-url";
 import { moveHintKey, showIntent, showMoveHint } from "./intro-hints";
 import { mapLegend, renderVillageMap } from "./village-map";
 import { currentDisplayEnv, installGuideFor, openInstallGuide } from "./install-guide";
@@ -1143,6 +1144,15 @@ export class Game {
         ? this.residentView("lumi").choices[3] : undefined;
       const prefix = material ? this.ui.lumiMaterial[material] + " " : "";
       this.panel(`${name}: ${prefix}${typeof line === "string" ? line : line[pick]}`, [[this.ui.next, () => { this.reloadDialogue = null; this.state.segment.startsWith("ep_") && this.snapshot ? this.world() : this.advance(); }]]);
+      const step = ["prologue_01", "prologue_02", "prologue_03"].indexOf(item.id);
+      if (step >= 0 && this.portraitFrame) {
+        // All six recollections use one URL so asset requests never identify a choice.
+        const slate = document.createElement("span");
+        slate.className = "memory-slate"; slate.setAttribute("aria-hidden", "true");
+        slate.style.backgroundImage = `url("${assetUrl("assets/abraxas/ui/first-memory.svg")}")`;
+        slate.style.backgroundPosition = `${(step * 2 + (pick === "b" ? 1 : 0)) * 20}% 0`;
+        this.portraitFrame.after(slate);
+      }
     };
     if (this.snapshot) {
       void this.command({ kind: "choice", itemId: item.id, pick }, result => { proceed(); showReaction(item.npc ? result.receipt.reaction ?? "thinking" : "thinking"); }); return;

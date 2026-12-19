@@ -163,22 +163,32 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .indicator { position: absolute; right: 14px; bottom: 10px; font-size: 10px; animation: bob 1s ease-in-out infinite alternate; }
 @keyframes bob { to { transform: translateY(-4px); } }
 
-/* Who is talking: a still bust on a night slate just left of the dialogue, bottom edges aligned. It sits outside the
-   dialogue so the lines keep their full width and height. In the column it is pulled up over the gap and its own
-   height, so the dialogue does not move; `left` is a share of the overlay width, the same one the dialogue width uses. */
-.speaker-portrait {
+/* Align both images with the bottom of the dialogue, without taking space from the text. */
+.speaker-portrait, .memory-slate {
   --size: 64px;
   --panel-width: min(420px, 100%);
   position: relative;
   flex: none;
   align-self: center;
-  left: calc(var(--panel-width) / -2 - 8px - var(--size) / 2);
   width: var(--size);
   height: var(--size);
   margin-top: calc(-14px - var(--size));
-  background: var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
   pointer-events: none;
 }
+.speaker-portrait {
+  left: calc(var(--panel-width) / -2 - 8px - var(--size) / 2);
+  background: var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
+}
+.dialogue:has(> .memory-slate) { container-type: inline-size; }
+.memory-slate {
+  display: none;
+  left: calc(var(--panel-width) / 2 + 8px + var(--size) / 2);
+  background-size: 600% 100%;
+  background-repeat: no-repeat;
+}
+/* Compare the usable width after the 12px padding and each side's safe area. */
+@container (min-width: 544px) { .memory-slate { display: block; } }
+@container (min-width: 576px) { .memory-slate { --size: 76px; } }
 .speaker-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
 /* The first cell of the 5 × 5 player sheet is the standing front view. */
 .speaker-portrait[data-portrait="player"] { overflow: hidden; }
