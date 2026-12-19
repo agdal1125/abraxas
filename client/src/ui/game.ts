@@ -339,6 +339,7 @@ export class Game {
   }
   private closeMenu(focus: HTMLElement | null): void {
     this.setMenuOpen(false);
+    if (focus?.hidden) focus = this.overlay.querySelector(".panel.continue");
     focus?.focus();
   }
   private visitGoal(id: string): void {
