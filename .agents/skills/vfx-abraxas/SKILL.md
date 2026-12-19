@@ -149,7 +149,7 @@ python .agents/skills/vfx-abraxas/scripts/fx_review.py <프레임 폴더> --fps 
 
 ## 원본과 다른 점
 
-원본은 저장소 밖의 범용 스킬 `vfx-craft` 2.2판(2026-11-20, Unity URP·Blender)이다. 문장과 표를 옮기지 않고 원리만 이 게임에 맞게 다시 썼다. `fx_review.py`는 원본을 가져와 기본값과 크기 상한만 바꿨다.
+원본은 저장소 밖의 범용 스킬 `vfx-craft` 2.2판(2026-11-20, Unity URP·Blender)이다. 문장과 표를 옮기지 않고 원리만 이 게임에 맞게 다시 썼다. `fx_review.py`는 기본값과 크기 상한을 게임에 맞췄다. 가장 밝은 프레임이 효과의 마지막이면 `shape_change`는 `WARN n/a`로 남기고 나머지 검사를 계속한다. 사라질 때의 모양을 보려면 잔상이 끝날 때까지 담는다.
 
 | 원본 | 여기서 | 이유 |
 | --- | --- | --- |
