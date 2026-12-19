@@ -347,8 +347,8 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   word-break: keep-all;
 }
 .render-notice span { max-width: min(420px, 80vw); }
-.loading-screen, .rotate-notice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--slate); color: var(--ink); }
-.loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--grain-night), var(--night); color: var(--astral-text); letter-spacing: .02em; transition: opacity 180ms; }
+.loading-screen, .rotate-notice { background: var(--grain-night), var(--night); color: var(--astral-text); }
+.loading-screen { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; letter-spacing: .02em; transition: opacity 180ms; }
 .loading-screen.is-ready { opacity: 0; pointer-events: none; }
 /* Waiting is a gold star turning slowly above the line and a short constellation under it. */
 .loading-screen::before { content: ''; width: 22px; height: 22px; background: var(--star); clip-path: var(--star-shape); animation: loading-twinkle 1.6s ease-in-out infinite; }
@@ -363,10 +363,26 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
     linear-gradient(90deg, transparent, rgb(255 224 130 / .4) 15%, rgb(255 224 130 / .4) 85%, transparent) center / 100% 1px no-repeat;
 }
 @keyframes loading-twinkle { 0% { transform: rotate(0) scale(.7); opacity: .65; } 50% { transform: rotate(45deg) scale(1); opacity: 1; } 100% { transform: rotate(90deg) scale(.7); opacity: .65; } }
-.rotate-notice { position: fixed; z-index: 100; padding: 24px; font-size: 1.2rem; text-align: center; }
+.rotate-notice {
+  position: fixed; z-index: 100; padding: 24px;
+  display: grid; grid-template: 62px auto / minmax(0, 1fr); place-items: center; align-content: center; gap: 8px;
+  font-size: 1.2rem; text-align: center; text-wrap: balance; word-break: keep-all;
+}
 .rotate-notice[hidden] { display: none; }
-.rotate-notice::before { content: ''; width: 34px; height: 22px; border: 3px solid var(--ink); border-radius: 5px; animation: rotate-hint 2.4s ease-in-out infinite; }
-@keyframes rotate-hint { 0%, 20%, 100% { transform: rotate(90deg); } 60%, 80% { transform: rotate(0); } }
+.rotate-notice::before, .rotate-notice::after { content: ''; grid-area: 1 / 1; }
+.rotate-notice::before {
+  width: 34px; height: 22px; border: 3px solid; border-radius: 5px;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.7px) right 2px center / 4px 4px no-repeat;
+  animation: rotate-hint 1.4s ease-in-out;
+}
+.rotate-notice::after {
+  color: var(--star); width: 76px; height: 38px; transform: translateY(-14px);
+  background:
+    linear-gradient(45deg, transparent 35%, currentColor 38% 62%, transparent 65%) 0 26px / 9px 9px no-repeat,
+    linear-gradient(-45deg, transparent 35%, currentColor 38% 62%, transparent 65%) 7px 26px / 9px 9px no-repeat,
+    radial-gradient(circle at 50% 34px, transparent 28.5px, currentColor 29px 31px, transparent 31.5px) center top / 100% 33px no-repeat;
+}
+@keyframes rotate-hint { 0%, 25% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
 
 @keyframes appear { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .dialogue .panel, .choices button, .result .panel { animation: appear 200ms cubic-bezier(.34, 1.56, .64, 1); }
