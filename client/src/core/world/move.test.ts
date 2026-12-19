@@ -25,6 +25,21 @@ describe('world movement', () => {
     expect(clear({ x: -4, z: -4 }, { x: 4, z: -4 })).toBe(true);
   });
 
+  it('keeps edge collisions when reusing a cell and when crossing several cells', () => {
+    const post: Collider = { type: 'circle', x: 2.12, z: 0, radius: .2 };
+    const fence: Collider = { type: 'box', x: -2.35, z: -1.45, halfX: .01, halfZ: 2.1, rot: Math.PI / 4 };
+    const clear = walkable([post, fence], bounds);
+    expect(clear({ x: .01, z: .01 }, { x: .15, z: .01 })).toBe(true);
+    // The post is just within reach from the far side of the same cell.
+    expect(clear({ x: .99, z: .01 }, { x: 1.8, z: .01 })).toBe(false);
+    expect(clear({ x: .01, z: .01 }, { x: 3.5, z: .01 })).toBe(false);
+    expect(clear({ x: .01, z: .01 }, { x: -.8, z: .01 })).toBe(false);
+    const outside = step({ x: 0, z: 0 }, { x: 1, z: 0 }, .05, [post], bounds, { speed: 34 });
+    expect(outside.x).toBeCloseTo(1.7);
+    const hit = step({ x: 0, z: 0 }, { x: 1, z: 0 }, .05, [post], bounds, { speed: 36 });
+    expect(hit.x).toBeCloseTo(1.74);
+  });
+
   it('limits diagonal input and elapsed time', () => {
     const straight = step({ x: 0, z: 0 }, { x: 1, z: 0 }, 1, [], bounds);
     const diagonal = step({ x: 0, z: 0 }, { x: 1, z: 1 }, 1, [], bounds);

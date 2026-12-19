@@ -1,5 +1,5 @@
 import { step, walkable } from "./move";
-import { nearest } from "./nearby";
+import { nearest, targetDistance } from "./nearby";
 import type { Bounds, Collider, Vec2 } from "./types";
 
 type State = { position: Vec2; best: number; stalled: number; status: "walking" | "arrived" | "blocked" };
@@ -77,7 +77,7 @@ export function findPath(start: Vec2, target: Target, colliders: Collider[], bou
   const point = (x: number, z: number): Vec2 => ({ x: start.x + x * spacing, z: start.z + z * spacing });
   const key = (x: number, z: number) => `${x},${z}`;
   type Node = { x: number; z: number; cost: number; score: number; parent?: Node };
-  const heuristic = (p: Vec2) => target.colliders?.length ? 0 : Math.max(0, Math.hypot(p.x - target.x, p.z - target.z) - .85);
+  const heuristic = (p: Vec2) => Math.max(0, targetDistance(p, target) - .85);
   const open: Node[] = [{ x: 0, z: 0, cost: 0, score: heuristic(start) }], best = new Map([[key(0, 0), 0]]);
   while (open.length) {
     open.sort((a, b) => b.score - a.score);
