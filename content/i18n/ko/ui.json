@@ -197,6 +197,7 @@
       "shifted": "문 앞에서 떠올린 모습은 ‘{gate}’ 쪽이었어요. 여정에서는 ‘{walk}’ 쪽을 더 자주 골랐어요."
     },
     "resonance": {
+      "matchNote": "신수는 원형과 별도로, 처음 만났을 때의 성향과 내 선택을 견줘 찾았어요.",
       "guardianLabel": "내 선택과 공명한 신수",
       "atJourneyEnd": "여정 끝의 {name}",
       "counterpartLabel": "나와 어울릴 수 있는 원형",

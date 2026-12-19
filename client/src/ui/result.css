@@ -93,7 +93,15 @@
 .overlay.result .emblem .em-dust { animation: emblem-fade 600ms ease-out calc(300ms + var(--i) * 30ms) both; }
 
 /* Only the reading column scrolls. Keep the page indicator and disclaimer in view. */
-.overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: 100%; box-sizing: border-box; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; padding-right: 4px; scrollbar-width: thin; }
+.overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: 100%; box-sizing: border-box; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin;
+  /* The local layer covers the chevron when the last line is in view. */
+  margin-right: -7px;
+  padding-right: 11px;
+  background:
+    linear-gradient(var(--slate), var(--slate)) right bottom / 10px 10px no-repeat local,
+    linear-gradient(45deg, transparent 35%, var(--focus-ink) 38% 62%, transparent 65%) right 5px bottom 3px / 5px 5px no-repeat,
+    linear-gradient(-45deg, transparent 35%, var(--focus-ink) 38% 62%, transparent 65%) right 1px bottom 3px / 5px 5px no-repeat;
+}
 .overlay.result .mirror-text:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 .overlay.result .mirror-text > * { margin: 0; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
 .overlay.result .mirror-label { display: grid; align-items: center; min-height: 2.3em; line-height: 1.15; color: var(--focus-ink); font-size: var(--label-size); font-weight: 800; letter-spacing: .04em; text-wrap: balance; }
@@ -137,7 +145,9 @@
 .overlay.result .mirror-poles li::before,
 .overlay.result .moment-list h3::before { content: ""; position: absolute; left: 1px; top: .55em; width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); }
 .overlay.result .mirror-note { padding-left: 10px; border-left: 2px solid rgb(201 162 63 / .55); font-size: calc(var(--body-size) - 3.5px); line-height: 1.42; }
-.overlay.result .mirror-question { color: var(--focus-ink); font-size: calc(var(--body-size) - 2px); font-weight: 700; line-height: 1.4; }
+.overlay.result .mirror-question { color: var(--ink); font-size: calc(var(--body-size) - 2px); font-weight: 400; line-height: 1.4; quotes: "‘" "’"; }
+.overlay.result .mirror-question::before { content: open-quote; }
+.overlay.result .mirror-question::after { content: close-quote; }
 .overlay.result .mirror-disclaimer {
   grid-column: 1 / -1;
   padding-top: 4px;
