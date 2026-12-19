@@ -225,6 +225,12 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   .dialogue.has-choices:not([data-scene]) .panel { padding-block: 4px 8px; line-height: 1.25; }
   .dialogue.has-choices .speaker { margin-bottom: 2px; }
 }
+@media (max-height: 319px) and (max-width: 567px) {
+  /* With the portrait already out of frame, share a line with the speaker to free the lake view. */
+  .dialogue.has-choices:has([data-item-id^="interlude_"]) .panel { width: 100%; flex-direction: row; align-items: baseline; gap: 8px; }
+  .dialogue.has-choices:has([data-item-id^="interlude_"]) .panel p { flex: auto; min-width: 0; }
+  .dialogue.has-choices:has([data-item-id^="interlude_"]) :is(.choices button, .panel p) { text-wrap: balance; }
+}
 /* Over measured choices the portrait shares the situation's grid cell and never moves (no entrance, no motion). */
 .dialogue.has-choices .speaker-portrait { --panel-width: var(--choice-width); position: absolute; grid-area: 3 / 1 / 4 / 2; bottom: 0; left: calc(50% - var(--panel-width) / 2 - 8px - var(--size)); margin: 0; animation: none; }
 

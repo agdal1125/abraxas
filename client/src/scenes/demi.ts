@@ -87,6 +87,19 @@ export class Demi {
     this.object.rotation.y = Math.atan2(position.x - this.object.position.x, position.z - this.object.position.z);
   }
 
+  private flankSpots(player: Vec2): Vec2[] {
+    const at = this.object.position;
+    const side = screenSide(at.x - player.x, at.z - player.z) < 0 ? -1 : 1;
+    return [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)];
+  }
+
+  restBeside(player: Vec2, yaw: number, clear: (a: Vec2, b: Vec2) => boolean): void {
+    const spot = this.flankSpots(player).find(p => clear(player, p));
+    if (!spot) return;
+    this.reset(spot);
+    this.object.rotation.y = yaw;
+  }
+
   finishSit(): void {
     if (this.mode === "sit") this.figure.setSeat(1);
   }
@@ -161,9 +174,8 @@ export class Demi {
   private stepAside(player: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean): void {
     const at = this.object.position;
     if (!this.flank) {
-      const side: 1 | -1 = screenSide(at.x - player.x, at.z - player.z) < 0 ? -1 : 1;
       const here = { x: at.x, z: at.z };
-      this.flank = [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)].find(spot => !clear || (clear(here, spot) && clear(spot, player))) ?? here;
+      this.flank = this.flankSpots(player).find(spot => !clear || (clear(here, spot) && clear(spot, player))) ?? here;
       // The old trail leads back to where Demi caught up; a new walk starts from the player's next steps.
       this.trail = [];
     }

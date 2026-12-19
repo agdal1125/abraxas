@@ -137,7 +137,7 @@ export class Game {
     window.addEventListener("abraxas:viewport", () => {
       this.resumeAuto();
       // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
-      requestAnimationFrame(() => { this.syncChoicesFocus(); fitPortrait(this.portraitFrame, this.overlay); });
+      requestAnimationFrame(() => this.fitDialogue());
     });
     this.controls = new Controls(app, village as Village & VillageInput);
     try { this.largeText = localStorage.getItem("abraxas-large-text") === "true"; } catch { /* Continue in memory if storage is unavailable. */ }
@@ -227,7 +227,12 @@ export class Game {
     this.state.lang = this.state.lang === "ko" ? "en" : "ko";
     try { localStorage.setItem("abraxas-language", this.state.lang); } catch { /* Continue in memory if storage is unavailable. */ }
   }
-  private setTextSize(value: boolean): void { this.largeText = value; document.documentElement.style.setProperty("--body-size", value ? "20px" : "17px"); try { localStorage.setItem("abraxas-large-text", String(value)); } catch { /* Continue in memory if storage is unavailable. */ } }
+  private setTextSize(value: boolean): void {
+    this.largeText = value;
+    document.documentElement.style.setProperty("--body-size", value ? "20px" : "17px");
+    this.fitDialogue();
+    try { localStorage.setItem("abraxas-large-text", String(value)); } catch { /* Continue in memory if storage is unavailable. */ }
+  }
   private setAutoAdvance(value: boolean): void { this.autoAdvance = value; try { localStorage.setItem("abraxas-auto-advance", String(value)); } catch { /* Continue in memory if storage is unavailable. */ } }
   private autoDelay(text: string): number { return Math.min(5000, Math.max(1200, Math.round(text.length / 6 * 1000))); }
   private clearAuto(): void { clearTimeout(this.autoTimer); this.autoTimer = 0; this.autoPending = null; }
@@ -584,14 +589,18 @@ export class Game {
     this.portraitFrame = portrait ? portraitElement(portrait, portrait !== this.lastPortrait && !hasChoices) : null;
     if (this.portraitFrame) { preloadPortraits(); this.overlay.append(this.portraitFrame); }
     this.lastPortrait = portrait;
-    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = buttons.length === 4 ? "choices four" : "choices"; for (const entry of buttons) choices.append(button(entry)); this.overlay.append(choices); this.choicesBox = choices; this.syncChoicesFocus(); }
-    fitPortrait(this.portraitFrame, this.overlay);
+    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = buttons.length === 4 ? "choices four" : "choices"; for (const entry of buttons) choices.append(button(entry)); this.overlay.append(choices); this.choicesBox = choices; }
+    this.fitDialogue();
   }
   private lastPortrait: PortraitFile | null = null;
   private portraitFrame: HTMLElement | null = null;
   /** Tells the camera where the choices box starts so the speaking pair stays above it. */
   private choicesBox: HTMLElement | null = null;
-  private syncChoicesFocus(): void { const box = this.choicesBox; if (box?.isConnected) this.worldApi.setChoicesTop?.(box.getBoundingClientRect().top); }
+  private fitDialogue(): void {
+    const box = this.choicesBox;
+    if (box?.isConnected) this.worldApi.setChoicesTop?.(box.getBoundingClientRect().top);
+    fitPortrait(this.portraitFrame, this.overlay);
+  }
   private continuePanel(text: () => string, next = () => this.world(), speaker?: string): void {
     const done = () => { this.reloadDialogue = null; next(); };
     this.reloadDialogue = () => this.panel(text(), [[this.ui.next, done]], "dialogue", speaker);

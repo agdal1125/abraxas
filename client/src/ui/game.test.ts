@@ -27,6 +27,21 @@ test.each(["pending", "failed"])("dialogue continues when font loading is %s", a
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("refits open choices when the player changes text size", () => {
+  let size = "";
+  vi.stubGlobal("localStorage", { setItem: vi.fn() });
+  vi.stubGlobal("document", { documentElement: { style: { setProperty: (_: string, value: string) => { size = value; } } } });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const setChoicesTop = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    village: { setChoicesTop },
+    choicesBox: { isConnected: true, getBoundingClientRect: () => ({ top: size === "20px" ? 44 : 63.5 }) },
+  });
+  game.setTextSize(true);
+  game.setTextSize(false);
+  expect(setChoicesTop.mock.calls).toEqual([[44], [63.5]]);
+});
+
 test("switching languages keeps the card, the walk and the unanswered question in sync", async () => {
   const source = (lang: string) => new Compiler(readFileSync(new URL(`../../../content/ink/${lang}/prologue.ink`, import.meta.url), "utf8")).Compile().ToJson()!;
   const ko = source("ko"), en = source("en");

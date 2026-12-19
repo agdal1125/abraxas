@@ -29,6 +29,13 @@ export function courtView(center: THREE.Vector3, height: number, base: number, c
   return { focus: center.clone().addScaledVector(UP, offset), halfHeight };
 }
 
+// Demi sits just behind the player. Fit the pair in the strip above the answers, even at large text.
+export function lakesideView(player: THREE.Vector3, demi: THREE.Vector3, height: number, base: number, available: number) {
+  const halfHeight = THREE.MathUtils.clamp(.4 * height / Math.max(1, available - CHOICES_GAP), base, 3.25);
+  const focus = player.clone().lerp(demi, .5).addScaledVector(UP, halfHeight * (available / height - 1) + .23);
+  return { focus, halfHeight };
+}
+
 // The reader can approach either side of the book. Keep one shot from Selen's ears to the nearest feet.
 export function readingView(selen: THREE.Vector3, book: THREE.Vector3, player: THREE.Vector3, height: number, base: number) {
   const top = selen.clone().setY(.95);
