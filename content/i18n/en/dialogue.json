@@ -67,7 +67,7 @@
     "moka_01": {
       "speaker": "moka",
       "empathy": "Yes, let's take that path.",
-      "thinking": "I wonder what breeze is on that path right now."
+      "thinking": "I wonder what the breeze is like on that path."
     },
     "moka_02": {
       "speaker": "moka",
@@ -87,7 +87,7 @@
     "moka_05": {
       "speaker": "moka",
       "empathy": "Yes, let's shape that many.",
-      "thinking": "Ah, what aroma will fill the hearth today."
+      "thinking": "I wonder what the hearth will smell like today."
     },
     "moka_06": {
       "speaker": "moka",
@@ -126,8 +126,8 @@
     },
     "echo_05": {
       "speaker": "echo",
-      "empathy": "Yes, that part is a good one.",
-      "thinking": "I would like to read that scene once more."
+      "empathy": "Mm, that part caught my eye too.",
+      "thinking": "I’m picturing that part again."
     },
     "echo_06": {
       "speaker": "echo",

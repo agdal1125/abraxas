@@ -132,6 +132,13 @@
     "echo": "Selen",
     "or": "Tors"
   },
+  "idle": "Let's look somewhere else for now.",
+  "revisit": {
+    "lumi": "If you’re in the front row, I’ll spot you from the middle of the court!",
+    "moka": "I’ll warm a dream seed for you tonight.",
+    "echo": "Every time I look at that star, I feel a sneeze coming on.",
+    "or": "The bell that rings a half step flat is the first one I cast."
+  },
   "questNpc": { "s1j2": "Garland Sprite", "v1j2": "Hearth Sprite", "t1p2": "Archive Sprite", "s2j2": "Anvil Sprite" },
   "segment": {
     "interlude": "A quiet moment alone",

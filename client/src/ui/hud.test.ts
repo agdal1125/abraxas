@@ -115,6 +115,29 @@ it("selects the objective for each exploration stage", () => {
   expect(objectiveKey("gate", "character")).toBe("gate");
 });
 
+it.each([["A", "lumi"], ["B", "moka"], ["C", "echo"], ["D", "or"]] as const)("lets %s remember the errand before the festival without repeating it", (id, npc) => {
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", completed: [npc], segment: "interlude_1" },
+    village: { focusSpeaker: vi.fn() }, panel: vi.fn(), world: vi.fn(), command: vi.fn(),
+  });
+  game.interact(id);
+  expect(game.panel.mock.calls[0][0]).toBe(translations("ko").ui.revisit[npc]);
+  expect(game.panel.mock.calls[0][3]).toBe(id);
+  game.state.lang = "en";
+  game.reloadDialogue();
+  expect(game.panel.mock.calls[1][0]).toBe(translations("en").ui.revisit[npc]);
+  game.panel.mock.calls[1][1][0][1]();
+  expect(game.world).toHaveBeenCalledOnce();
+  game.snapshot = {};
+  for (const segment of ["hub", "interlude_2", "interlude_3", "festival", "gate"]) {
+    game.state.segment = segment;
+    game.interact(id);
+    const line = game.panel.mock.calls.at(-1)[0];
+    expect(line).toBe(["festival", "gate"].includes(segment) ? translations("en").ui.idle : translations("en").ui.revisit[npc]);
+  }
+  expect(game.command).not.toHaveBeenCalled();
+});
+
 it("shows the idle villager's name and returns to exploration", () => {
   const game = Object.create(Game.prototype) as any;
   game.state = { lang: "ko", playId: "play", log: [], completed: [], segment: "hub" };

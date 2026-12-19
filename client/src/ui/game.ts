@@ -988,11 +988,22 @@ export class Game {
     if (this.snapshot && this.resident()) { this.interactResident(this.resident()!, id); return; }
     this.worldApi.focusSpeaker?.(id);
     const segment = this.state.segment;
-    if (segment === "hub") { const index = "ABCD".indexOf(id); if (index >= 0 && !this.state.completed.includes(ids[index]!)) { const npcId = ids[index]!; if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => { playMotif(npcId as EndingNPC, "arrive"); if (npcId === "moka") void this.openMoka(); else this.world(); }); else { playMotif(npcId as EndingNPC, "arrive"); void this.open(`ep_${npcId}`); } return; } }
+    const npcId = ids["ABCD".split("").indexOf(id)] as EndingNPC | undefined;
+    if (npcId && (segment === "hub" || segment.startsWith("interlude_")) && this.state.completed.includes(npcId)) {
+      this.continuePanel(() => this.ui.revisit[npcId], undefined, id);
+      return;
+    }
+    if (segment === "hub" && npcId) {
+      if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => {
+        playMotif(npcId, "arrive");
+        if (npcId === "moka") void this.openMoka(); else this.world();
+      });
+      else { playMotif(npcId, "arrive"); void this.open(`ep_${npcId}`); }
+      return;
+    }
     else if (segment.startsWith("ep_")) { const index = ids.indexOf(segment.slice(3)); const stage = episodeStage(this.answered(segment)); if (id === (stage === "quest" ? quests[index] : "ABCD"[index])) { void this.open(segment); return; } }
     else if ((segment.startsWith("interlude_") && id === "lake") || (segment === "festival" && id === "plaza") || (segment === "gate" && id === "gate")) { void this.lateScene(); return; }
-    this.continuePanel(() => (this.ui as typeof this.ui & { idle?: Record<string, string> }).idle?.[id]
-      ?? (this.state.lang === "ko" ? "지금은 다른 곳을 살펴보자." : "Let's look somewhere else for now."), undefined, id);
+    this.continuePanel(() => this.ui.idle, undefined, id);
   }
   private async open(segment: string): Promise<void> {
     if (segment.startsWith("ep_") && !this.snapshot) {

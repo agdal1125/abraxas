@@ -68,7 +68,7 @@ When the orbit came around, they met again upon that bridge.
 -> END
 
 === echo_report ===
-Selen: The shelves have found their places.
+Selen: Every stone has a place now.
 -> END
 
 === echo_completed ===
