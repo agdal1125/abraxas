@@ -12,7 +12,7 @@ import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { courtView, dialogueFocus } from "./feedback";
+import { courtView, dialogueFocus, readingView } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -108,6 +108,7 @@ export class Village {
   private colliderOwners: (string | undefined)[] = [];
   private nearby: string | null = null;
   private talking?: string;
+  private reading?: { selen: THREE.Object3D; book: THREE.Vector3; yaw: number };
   private speaker: string | null = null;
   private briefing = false;
   private crossing?: LakeCrossing;
@@ -395,6 +396,11 @@ export class Village {
     if (!id) this.setChoicesTop(null);
     this.speaker = id && this.target(id) ? id : null;
     this.briefing = briefing;
+    if (id === "echo-story" && this.echoView?.phase === "reading" && !this.reading) {
+      const selen = this.actors.get("C")!.object, book = this.propObjects.get(id)!.position;
+      this.reading = { selen, book, yaw: selen.rotation.y };
+      selen.rotation.y = Math.atan2(book.x - selen.position.x, book.z - selen.position.z);
+    }
     // Cut to each distant guardian instead of crossing the whole village between lines.
     if (briefing) {
       const at = (id && this.actors.get(id)?.object.position) || this.player.position;
@@ -546,7 +552,13 @@ export class Village {
     return () => { prop.visible = false; for (const reset of restore) reset(); };
   }
   setLumiView(view: ResidentView<"lumi"> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
-  setEchoView(view: ResidentView<"echo"> | null): void { this.echoView = view; this.setResidentView("echo"); }
+  setEchoView(view: ResidentView<"echo"> | null): void {
+    if (this.reading && view?.phase !== "reading") {
+      this.reading.selen.rotation.y = this.reading.yaw;
+      this.reading = undefined;
+    }
+    this.echoView = view; this.setResidentView("echo");
+  }
   setOrView(view: ResidentView<"or"> | null): void { this.orView = view; this.setResidentView("or"); }
   private activeTargets(id: string): boolean {
     return !!(this.mokaView?.activeTargetIds.includes(id) || this.lumiView?.activeTargetIds.includes(id) || this.echoView?.activeTargetIds.includes(id) || this.orView?.activeTargetIds.includes(id));
@@ -952,8 +964,10 @@ export class Village {
     const crossing = this.crossing?.group.visible ? this.crossing : null;
     // Keep the original framing independent of the rotating silhouette.
     if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * height / 148, 1.78, 3.25);
-    const group = this.gathered && !this.enabled && this.demiMode !== "follow"
-      ? courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk) : undefined;
+    const group = this.reading && !this.enabled && !choices
+      ? readingView(this.reading.selen.position, this.reading.book, this.player.position, height, this.viewHalfHeight)
+      : this.gathered && !this.enabled && this.demiMode !== "follow"
+        ? courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk) : undefined;
     const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
     if (group && reducedMotion?.matches) snap = true;
     const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
