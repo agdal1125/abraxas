@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { Village } from "./village";
 import { measureQuiet } from "../ui/sfx";
 import { Sanctuary } from "./sanctuary";
-import { Demi } from "./demi";
+import { Demi, flankSpot } from "./demi";
 import { walkable } from "../core/world/move";
 import { findPath } from "../core/world/autowalk";
 import map from "../../../content/world/village.json";
@@ -81,6 +81,51 @@ it("keeps the centers of examinable flower clusters outside rocks, trees and fur
   const hidden = map.props.filter(p => !p.id.startsWith("nature-") && p.asset.startsWith("flower-cluster-")
     && !village.visible(p.id, new THREE.Vector3(p.x, 0, p.z), p));
   expect(hidden.map(prop => prop.id)).toEqual([]);
+});
+
+it("seats Demi beside the player at the lake and keeps the other bank clear", () => {
+  const player = new THREE.Group(), lake = map.zones.lake;
+  player.position.set(lake.x, 0, lake.z);
+  player.rotation.y = -.7;
+  const demi = new Demi(lake), blocked = flankSpot(lake, 1);
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, postman: new THREE.Group(), demi, actors: new Map(), lights: {}, blobs: { setBounce() {} },
+    colliders: [{ type: "circle", ...blocked, radius: .1 }], colliderOwners: [undefined],
+  });
+  village.setStoryScene("interlude");
+  village.setDemiMode("sit");
+  expect(demi.object.position).toMatchObject(flankSpot(lake, -1));
+  expect(demi.object.rotation.y).toBe(player.rotation.y);
+  expect(player.position).toMatchObject(lake);
+  expect(walkable(village.colliders, map.bounds, .12)(lake, demi.object.position)).toBe(true);
+});
+
+it.each([[480, 228, 44], [568, 320, 79], [740, 360, 110]])("holds both figures above the lake choices through saving at %i×%i", (width, height, top) => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const player = new THREE.Group(), camera = new THREE.OrthographicCamera();
+  const demi = new Demi(player.position);
+  demi.restBeside(player.position, 0, () => true);
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, demi, camera, talking: "lake", postman: { visible: false }, actors: new Map(), lights: { update() {} },
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: width / height,
+    renderer: { domElement: { clientHeight: height, getBoundingClientRect: () => ({ top: 0 }) } },
+  });
+  village.setChoicesTop(top);
+  village.updateCamera(0, true);
+  // Include the forward toes and ears of the standing player and seated puppy.
+  for (const figure of [player, demi.object]) {
+    const foot = figure.position.clone().setY(-.08).project(camera);
+    const head = figure.position.clone().setY(figure === player ? .78 : .49).project(camera);
+    expect((1 - head.y) * height / 2).toBeGreaterThan(2);
+    expect((1 - foot.y) * height / 2).toBeLessThan(top - 2);
+  }
+  const position = camera.position.clone(), scale = camera.top;
+  village.setChoicesTop(null, true);
+  village.updateCamera(.1);
+  expect(camera.position).toEqual(position);
+  expect(camera.top).toBe(scale);
+  village.setChoicesTop(null);
 });
 
 it("gathers four guardians with Demi, keeps the way to the Gate clear and reunites after the cut", () => {

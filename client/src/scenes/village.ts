@@ -12,7 +12,7 @@ import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { courtView, dialogueFocus, readingView } from "./feedback";
+import { courtView, dialogueFocus, lakesideView, readingView } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -253,7 +253,7 @@ export class Village {
     if (mode === this.demiMode) return;
     this.stopDemiPlay();
     if (mode === "follow" && this.companionWalk) this.positionResidents();
-    else if (mode === "follow" && !this.postman.visible) this.demi.reset(this.player.position);
+    else if (mode === "follow" && !this.postman.visible && this.talking !== "lake") this.demi.reset(this.player.position);
     this.demiMode = mode; this.demi.setMode(mode, this.player.position); this.demiPath = undefined;
     if (mode === "ending") {
       const target = { x: this.player.position.x - 1.5, z: this.player.position.z - 1.5 };
@@ -363,6 +363,7 @@ export class Village {
     this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
     this.blobs.setBounce(FIGURE_LIGHT.bounce.value);
     this.positionResidents();
+    if (scene === "interlude") this.demi.restBeside(this.player.position, this.player.rotation.y, walkable(this.colliders, map.bounds, .12));
     if (this.gathered && !wasGathered) {
       const spot = map.zones["ending-player"]!;
       this.player.position.set(spot.x, 0, spot.z);
@@ -378,7 +379,7 @@ export class Village {
   }
   setChoicesTop(top: number | null, saving = false): void {
     if (top !== null) this.demi.finishSit();
-    this.choicesTop = top;
+    if (!saving) this.choicesTop = top;
     this.choiceHeld = saving || top !== null;
     setMeasureQuiet(this.choiceHeld);
   }
@@ -995,12 +996,15 @@ export class Village {
     const crossing = this.crossing?.group.visible ? this.crossing : null;
     // Keep the original framing independent of the rotating silhouette.
     if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * height / 148, 1.78, 3.25);
-    const group = this.reading && !this.enabled && !choices
-      ? readingView(this.reading.selen.position, this.reading.book, this.player.position, height, this.viewHalfHeight)
-      : this.gathered && !this.enabled && this.demiMode !== "follow"
-        ? courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk) : undefined;
+    const lakeside = this.talking === "lake" && choices;
+    const group = lakeside
+      ? lakesideView(this.player.position, this.demi.object.position, height, this.viewHalfHeight, lakeside.top)
+      : this.reading && !this.enabled && !choices
+        ? readingView(this.reading.selen.position, this.reading.book, this.player.position, height, this.viewHalfHeight)
+        : this.gathered && !this.enabled && this.demiMode !== "follow"
+          ? courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk) : undefined;
     const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
-    if (group && reducedMotion?.matches) snap = true;
+    if (lakeside || (group && reducedMotion?.matches)) snap = true;
     const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
       : group ? group.focus
       : this.postman.visible ? dialogueFocus(this.player.position, this.openingWalk ? this.demi.object.position : this.player.position, this.viewHalfHeight, choices)
