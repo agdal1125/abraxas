@@ -359,6 +359,34 @@ it("lets a visible quest marker receive taps over a different scenery prop", () 
   expect(village.hitTargetAt(410, 60)).toBe("flowers");
 });
 
+it("keeps taps on a delivered book from reaching flowers or the ground behind it", () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.z = 5; camera.updateMatrixWorld();
+  const group = new THREE.Group(), table = new THREE.Group();
+  const book = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, .1));
+  const flowers = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .08));
+  group.add(table); table.add(book); table.position.z = 1;
+  group.updateMatrixWorld();
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, ready: true, enabled: true, actors: new Map(), available: new Set(), onInteract: vi.fn(),
+    props: new Map([["flowers", { x: 0, z: 0 }]]), collidersOf: () => [],
+    propObjects: new Map<string, THREE.Object3D>([["flowers", flowers], ["echo-reading-desk", table]]),
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400 }) } },
+  });
+  const hit = village.hitTargetAt(410, 220);
+  expect(hit).toBe("echo-reading-desk");
+  village.interactTarget(hit);
+  expect(village.onInteract).not.toHaveBeenCalled();
+  expect(village.auto).toBeUndefined();
+  expect(village.hitTargetAt(430, 220)).toBe("flowers");
+  book.visible = false;
+  expect(village.hitTargetAt(410, 220)).toBe("flowers");
+  book.visible = true; group.visible = false;
+  expect(village.hitTargetAt(410, 220)).toBe("flowers");
+  group.visible = true; flowers.position.z = 2;
+  expect(village.hitTargetAt(410, 220)).toBe("flowers");
+});
+
 it("uses the exact prop marker for directions and taps, never the optional stand", () => {
   const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
   camera.position.z = 5; camera.updateMatrixWorld();

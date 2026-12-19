@@ -61,7 +61,13 @@ const COURT = new THREE.Vector3(-.22, 0, .22);
 // Where the camera sits relative to the point it looks at: down at 35 degrees along (-1, -, -1).
 const CAMERA_OFFSET = new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10);
 const NEARBY_RANGE = .85;
+const ERRAND_PROPS = new Set(map.props.filter(p => /^(moka|lumi|echo|or)-/.test(p.id)).map(p => p.id));
 const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-borrower", "or-fisher", "or-merchant"]);
+
+function shown(object: THREE.Object3D): boolean {
+  for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+  return true;
+}
 
 // Errand walk-ons stand on zones, not in the map's actor list, so their models are named here.
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
@@ -190,7 +196,7 @@ export class Village {
     this.playerCharacter = this.character("player", this.player);
     const scenery: typeof map.props = [];
     for (const prop of map.props) {
-      if (/^(moka|lumi|echo|or)-/.test(prop.id)) continue;
+      if (ERRAND_PROPS.has(prop.id)) continue;
       if (prop.id.startsWith("nature-")) { this.addColliders(prop, prop.id); scenery.push(prop); continue; }
       const register = () => { this.addColliders(prop, prop.id); if (translations("ko").examine[prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset]) this.props.set(prop.id, prop); };
       if (prop.asset === "signboard") loading.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); register(); }).catch(error => console.warn(`Village prop failed to load: ${prop.id}`, error)));
@@ -634,8 +640,7 @@ export class Village {
     if (residentProps) {
       for (const prop of map.props) if (prop.id.startsWith(`${npc}-`)) {
         const object = residentProps.objects.get(prop.id);
-        let visible = !!object;
-        for (let node = object; node; node = node.parent ?? undefined) visible &&= node.visible;
+        const visible = object && shown(object);
         if (view.activeTargetIds.includes(prop.id)) {
           if (!visible) throw new Error(`Active resident prop is not visible: ${prop.id}`);
           this.props.set(prop.id, prop);
@@ -787,11 +792,14 @@ export class Village {
     if (prop) return { x: prop.x, z: prop.z, colliders: this.collidersOf(id) };
     return undefined;
   }
-  walkToGround(x: number, y: number): void {
-    if (!this.enabled || !this.ready || this.paused || this.talking) return;
-    const rect = this.renderer.domElement.getBoundingClientRect();
+  private tapRay(x: number, y: number, rect: DOMRect): THREE.Raycaster {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height), this.camera);
+    return ray;
+  }
+  walkToGround(x: number, y: number): void {
+    if (!this.enabled || !this.ready || this.paused || this.talking) return;
+    const ray = this.tapRay(x, y, this.renderer.domElement.getBoundingClientRect());
     const point = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0)), new THREE.Vector3());
     if (!point) return;
     const canMove = walkable(this.colliders, map.bounds);
@@ -848,6 +856,16 @@ export class Village {
       if (distance < closest) { marked = id; closest = distance; }
     }
     if (marked) return marked;
+    // A delivered prop stays in the scene. Hit its visible surface, never its padding or the ground behind it.
+    const ray = this.tapRay(clientX, clientY, rect);
+    const depth = (object: THREE.Object3D) => ray.intersectObject(object).find(hit => shown(hit.object))?.distance ?? Infinity;
+    let surface: string | null = null, limit = Infinity;
+    for (const id of ERRAND_PROPS) {
+      const object = this.propObjects.get(id);
+      if (!object || this.props.has(id) || !shown(object)) continue;
+      const distance = depth(object);
+      if (distance < limit) { surface = id; limit = distance; }
+    }
     const candidates: { id: string; distance: number; available: boolean }[] = [];
     for (const id of [...this.actors.keys(), ...this.props.keys(), DEMI_ID]) {
       const target = this.target(id); if (!target || ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id))) continue;
@@ -861,10 +879,12 @@ export class Village {
         left = Math.min(left, sx); right = Math.max(right, sx); top = Math.min(top, sy); bottom = Math.max(bottom, sy);
       }
       const cx = (left + right) / 2, cy = (top + bottom) / 2;
-      if (Math.abs(clientX - cx) <= Math.max(24, (right - left) / 2) && Math.abs(clientY - cy) <= Math.max(24, (bottom - top) / 2)) candidates.push({ id, distance: Math.hypot(clientX - cx, clientY - cy), available: this.available.has(id) });
+      if (Math.abs(clientX - cx) > Math.max(24, (right - left) / 2) || Math.abs(clientY - cy) > Math.max(24, (bottom - top) / 2)) continue;
+      if (surface && (!object || depth(object) >= limit)) continue;
+      candidates.push({ id, distance: Math.hypot(clientX - cx, clientY - cy), available: this.available.has(id) });
     }
     candidates.sort((a, b) => Number(b.available) - Number(a.available) || a.distance - b.distance || a.id.localeCompare(b.id));
-    return candidates[0]?.id ?? null;
+    return candidates[0]?.id ?? surface;
   }
   private async ground(): Promise<void> {
     const asset = manifest[map.terrain.asset];
