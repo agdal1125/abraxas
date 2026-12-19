@@ -117,7 +117,7 @@
       "mirror": "A mirror orbit, reflecting and growing alike",
       "horizon": "A horizon orbit, widening each other's worlds"
     },
-    "targetPrompt": "Choose the guardian whose starlight you wish to breathe beside.",
+    "targetPrompt": "Which guardian would you like to share your starlight with?",
     "reasonPrompt": "Why were you drawn to them?",
     "reason": {
       "similar": "Because they are like me",

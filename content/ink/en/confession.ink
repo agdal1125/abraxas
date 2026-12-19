@@ -43,8 +43,8 @@ Selen: A constellation worth watching for a long time.
 -> END
 
 === confession_echo_crossed ===
-Selen: Where two starlights cross, the brightest point is born.
-Selen: The sky you looked toward, I'll carve it and keep it.
+Selen: The light shines brightest where two beams of starlight cross.
+Selen: I’ll carve the sky you saw into a tablet and keep it with me.
 -> END
 
 === confession_or_aligned ===
