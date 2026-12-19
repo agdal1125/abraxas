@@ -60,6 +60,33 @@ test("switching languages keeps the card, the walk and the unanswered question i
   expect(game.state.log).toHaveLength(0);
 });
 
+test("the egg follows the ending cards and never replays a beat on translation", async () => {
+  vi.stubGlobal("document", { createElement: () => ({ append: vi.fn(), setAttribute: vi.fn() }) });
+  vi.stubGlobal("fetch", async (url: string) => {
+    const source = readFileSync(new URL(`../../../content/ink/${url.includes("/ko/") ? "ko" : "en"}/ending.ink`, import.meta.url), "utf8");
+    return new Response(new Compiler(source).Compile().ToJson()!);
+  });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), prepend = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, token: 0, panel, overlay: { prepend },
+  });
+  const next = () => panel.mock.calls.at(-1)![1][0][1]();
+  await game.playKnot("ending", "ending_shell", vi.fn());
+  next(); next(); next();
+  game.state.lang = "en";
+  await game.reloadDialogue();
+  expect(panel.mock.calls.at(-1)![0]).toContain("crack");
+  next(); next(); next();
+  await game.playKnot("ending", "ending_cards", vi.fn());
+  next(); next();
+  await game.playKnot("ending", "ending_walk", vi.fn());
+  expect(prepend.mock.calls.map(([layer]) => layer.className)).toEqual([
+    "ending-egg rise enter", "ending-egg lit enter", "ending-egg lit", "ending-egg crack enter",
+    "ending-egg crack", "ending-egg open enter", "ending-egg scatter enter", "ending-egg mirrors enter", "ending-egg mirrors",
+  ]);
+});
+
 test.each(["ko", "en"])("measured prompts appear once with their choices, including the split festival opening (%s)", async lang => {
   const source = readFileSync(new URL(`../../../content/ink/${lang}/festival.ink`, import.meta.url), "utf8");
   const story = new Compiler(source).Compile();

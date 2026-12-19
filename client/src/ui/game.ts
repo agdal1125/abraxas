@@ -802,6 +802,8 @@ export class Game {
   private playKnot(file: string, knot: string, after: (arrival?: Promise<void>) => void, choice = false, finalLabel?: () => string, onCard?: (beat: number) => void): Promise<void> {
     // Count dismissed cards, not raw Ink lines or choices. A language change keeps the current card open.
     let dismissed = knot === "demi_reveal" && this.state.segment === "confession" ? (this.display().demiCard ?? 1) - 1 : 0;
+    const shell = knot === "ending_shell" ? ["rise", "lit", "lit", "crack", "open", "scatter"]
+      : knot === "ending_cards" ? ["mirrors", "mirrors"] : undefined;
     let shown = 0, arrival: Promise<void> | undefined;
     const done = () => { this.reloadDialogue = null; after(arrival); };
     const play = async () => {
@@ -848,6 +850,16 @@ export class Game {
             const portrait = story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim();
             const button: PanelAction = finalLabel && !story.canContinue ? [finalLabel(), done] : [this.ui.next, () => { dismissed++; next(); }];
             this.panel(line, [button], "dialogue", undefined, undefined, portrait);
+            const phase = shell?.[beat - 1];
+            if (phase) {
+              const egg = document.createElement("div");
+              const enter = beat > shown && phase !== shell?.[beat - 2];
+              egg.className = `ending-egg ${phase}${enter ? " enter" : ""}`;
+              egg.setAttribute("aria-hidden", "true");
+              egg.append(document.createElement("span"));
+              for (let i = 0; i < 3; i++) egg.append(document.createElement("i"));
+              this.overlay.prepend(egg);
+            }
             if (beat > shown) { shown = beat; onCard?.(beat); }
             return;
           }
@@ -1246,8 +1258,6 @@ export class Game {
     }
     if (!confession) return;
     await this.narrative("confession", `confession_${confession.npcId}_${confession.outcome}`);
-    this.panel("", []); const egg = document.createElement("div"); egg.className = "ending-egg"; egg.setAttribute("aria-hidden", "true"); egg.append(document.createElement("span"), document.createElement("span")); this.overlay.append(egg);
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) await new Promise<void>(resolve => visibleClock(egg).after(900, resolve));
     await this.narrative("ending", "ending_shell");
     await this.narrative("ending", "ending_cards");
     this.result(0);
