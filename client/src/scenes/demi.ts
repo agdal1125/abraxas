@@ -118,7 +118,11 @@ export class Demi {
     const distance = Math.hypot(position.x - this.last.x, position.z - this.last.z);
     if (distance > 2) { this.reset(position); return; }
     const walking = distance > .025;
-    if (walking) { this.trail.push({ ...position }); this.last = { ...position }; this.rest = 0; this.flank = null; }
+    if (walking) {
+      // The first stride from a flank can cut across a corner even though the player's own path is clear.
+      if (!this.trail.length && clear && !clear(this.object.position, position)) this.trail.push(this.last);
+      this.trail.push({ ...position }); this.last = { ...position }; this.rest = 0; this.flank = null;
+    }
     if (this.chase(position, dt)) { this.rest = 0; return; }
     if (walking) return;
     this.rest += dt;
@@ -159,7 +163,7 @@ export class Demi {
     if (!this.flank) {
       const side: 1 | -1 = screenSide(at.x - player.x, at.z - player.z) < 0 ? -1 : 1;
       const here = { x: at.x, z: at.z };
-      this.flank = [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)].find(spot => !clear || clear(here, spot)) ?? here;
+      this.flank = [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)].find(spot => !clear || (clear(here, spot) && clear(spot, player))) ?? here;
       // The old trail leads back to where Demi caught up; a new walk starts from the player's next steps.
       this.trail = [];
     }

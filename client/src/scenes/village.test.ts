@@ -25,6 +25,31 @@ it("rechecks the marked object for keyboard input when two flowers are within re
   expect(opened).toEqual(["plaza-light-flower", "prop-181"]);
 });
 
+it.each([0.6, 4])("keeps Demi clear of the plaza flower and workbench when the player moves after %s seconds", delay => {
+  const dog = { x: -1.37042, z: -.88496 }, demi = new Demi(dog), player = new THREE.Group();
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, demi, ready: true, enabled: true, demiMode: "follow", colliders: [], colliderOwners: [],
+  });
+  for (const prop of map.props.filter(p => p.id === "plaza-light-flower" || p.id === "lumi-stage-workbench")) {
+    village.addColliders(prop, prop.id);
+  }
+  player.position.set(1.55, 0, -.776);
+  demi.setMode("follow", player.position);
+  village.enterDemiPlay({ kind: "come", thenPet: false });
+  const clear = walkable(village.colliders, map.bounds, .12);
+  for (let frame = 1; frame <= (delay + 2.5) * 20; frame++) {
+    const moving = frame > delay * 20 && player.position.z > -2;
+    if (moving) player.position.z = Math.max(-2, player.position.z - .07);
+    const before = demi.object.position.clone();
+    demi.update(player.position, .05, clear);
+    village.updateDemiPlay(.05, moving);
+    expect(before.distanceTo(demi.object.position)).toBeLessThan(.071);
+    expect(clear(demi.object.position, demi.object.position)).toBe(true);
+  }
+  expect(village.demiPlay.kind).toBe("follow");
+  expect(demi.object.position.distanceTo(player.position)).toBeLessThan(.85);
+});
+
 it("lets players examine lake plants from dry land without blocking the lake objective", () => {
   const plants = map.props.filter(p => !p.id.startsWith("nature-") && ["water-flower", "water-reed"].includes(p.asset));
   expect(new Set(plants.map(p => p.asset)).size).toBe(2);
