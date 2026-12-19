@@ -139,6 +139,12 @@
     "echo": "Every time I look at that star, I feel a sneeze coming on.",
     "or": "The bell that rings a half step flat is the first one I cast."
   },
+  "farewell": {
+    "lumi": "The star lanterns are still twinkling! The night’s not over yet!",
+    "moka": "Looks like the dream seeds aren’t sleepy yet.",
+    "echo": "That star I call ‘Achoo’ is still awake. So am I.",
+    "or": "The last chime still lingers."
+  },
   "questNpc": { "s1j2": "Garland Sprite", "v1j2": "Hearth Sprite", "t1p2": "Archive Sprite", "s2j2": "Anvil Sprite" },
   "segment": {
     "interlude": "A quiet moment alone",
