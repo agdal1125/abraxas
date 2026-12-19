@@ -786,6 +786,7 @@ export class Game {
       const token = ++this.token;
       this.reloadDialogue = play;
       try {
+        if (knot === "festival_outro" || (shown === 2 && knot.startsWith("festival_companion_"))) this.village.finishCompanionWalk();
         const response = await fetch(`./ink/${this.state.lang}/${file}.json`);
         if (!response.ok) throw new Error("ink_unavailable");
         const { Story } = await import("inkjs");
@@ -819,6 +820,7 @@ export class Game {
             }
             if (beat <= dismissed) continue;
             if (knot === "interlude_1_outro") this.village.showCrossing(beat === 1);
+            if (knot === "festival_outro" && beat === 3) this.village.lookAtGate();
             if (knot === "demi_follow" && beat === 3) arrival ??= this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival ??= this.village.walkOpening("fork");
             if (!this.demiRevealed && knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
@@ -927,7 +929,9 @@ export class Game {
       const saved = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
       if (!saved) await this.narrative(segment, "festival_companion_intro");
       const npc = saved ?? await this.companion();
-      await this.narrative(segment, `festival_companion_${npc}`);
+      await this.narrative(segment, `festival_companion_${npc}`, false, beat => {
+        if (beat === 2) this.village.walkWith("ABCD"[ids.indexOf(npc)]!, !!saved);
+      });
     }
     const lastPick = this.state.log.find(answer => answer.id === "interlude_2_02")?.pick;
     await this.narrative(segment, segment === "interlude_2" ? `${segment}_outro_${lastPick}` : `${segment}_outro`);

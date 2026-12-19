@@ -71,22 +71,22 @@ Stroll the edge of the court side by side and share the night.
 
 === festival_companion_lumi ===
 Sola: Every constellation's awake! Look, there's the dawn star!
-You stroll around the court with Sola.
+You walk beside Sola along the edge of the court.
 -> END
 
 === festival_companion_moka ===
 Pomu: The night breeze is soft. Even the clouds feel warm.
-You stroll around the court with Pomu.
+You walk beside Pomu along the edge of the court.
 -> END
 
 === festival_companion_echo ===
 Selen: From here, the constellations are clear.
-You stroll around the court with Selen.
+You walk beside Selen along the edge of the court.
 -> END
 
 === festival_companion_or ===
 Tors: Good night for a walk. The bell carried far.
-You stroll around the court with Tors.
+You walk beside Tors along the edge of the court.
 -> END
 
 === festival_outro ===
