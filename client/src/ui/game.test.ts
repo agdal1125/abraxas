@@ -128,6 +128,31 @@ test("interlude resumes at each unanswered knot with Demi seated", async () => {
   expect(events).toEqual(["interlude", "sit", "prepare", "interlude_1_intro", "interlude_1_02", "interlude_1_outro", "follow", "finish"]);
 });
 
+test("a new panel clears the fragment toast without losing progress or clearing a later warning", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", globalThis);
+  onTestFinished(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", playId: "play" }, fragmentTotal: () => 2, fragmentSeen: { playId: "play", count: 1 },
+    notice: {}, overlay: { replaceChildren: vi.fn() }, village: { setEnabled: vi.fn() },
+    controls: { setActive: vi.fn() }, updateHud: vi.fn(), token: 0,
+  });
+  game.syncFragments(true);
+  expect(game.notice.textContent).toBe(game.fragmentText("fragmentFound", 2));
+  game.panel("", []);
+  expect(game.notice.textContent).toBe("");
+  game.syncFragments(true);
+  expect(game.notice.textContent).toBe("");
+  game.fragmentTotal = () => 3;
+  game.syncFragments(true);
+  game.flashNotice("blocked", 2400);
+  game.panel("", []);
+  vi.advanceTimersByTime(2000);
+  expect(game.notice.textContent).toBe("blocked");
+  vi.advanceTimersByTime(400);
+  expect(game.notice.textContent).toBe("");
+});
+
 test("the fragment reveal belongs to the overlay and cannot advance after returning to the title", async () => {
   const page = { hidden: true, createElement: () => ({ isConnected: true, closest: () => null, append: vi.fn(), focus: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() }) };
   const append = vi.fn(), next = vi.fn();
