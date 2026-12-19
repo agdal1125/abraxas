@@ -78,7 +78,9 @@ export function findPath(start: Vec2, target: Target, colliders: Collider[], bou
   const key = (x: number, z: number) => `${x},${z}`;
   type Node = { x: number; z: number; cost: number; score: number; parent?: Node };
   const heuristic = (p: Vec2) => Math.max(0, targetDistance(p, target) - .85);
-  const open: Node[] = [{ x: 0, z: 0, cost: 0, score: heuristic(start) }], best = new Map([[key(0, 0), 0]]);
+  const origin: Node = { x: 0, z: 0, cost: 0, score: heuristic(start) };
+  const open = [origin], best = new Map([[key(0, 0), 0]]);
+  let firstStep = 1;
   while (open.length) {
     open.sort((a, b) => b.score - a.score);
     const current = open.pop()!, p = point(current.x, current.z);
@@ -88,15 +90,21 @@ export function findPath(start: Vec2, target: Target, colliders: Collider[], bou
       for (let node: Node | undefined = current; node?.parent; node = node.parent) path.push(point(node.x, node.z));
       return smoothPath(start, path.reverse(), canMove, colliders, bounds);
     }
+    const stride = current.parent ? 1 : firstStep;
     for (const [dx, dz] of DIRS) {
       const diagonal = dx !== 0 && dz !== 0;
-      const x = current.x + dx, z = current.z + dz, next = point(x, z);
-      const cost = current.cost + (diagonal ? Math.SQRT2 * spacing : spacing), id = key(x, z);
+      const x = current.x + dx * stride, z = current.z + dz * stride, next = point(x, z);
+      const cost = current.cost + spacing * stride * (diagonal ? Math.SQRT2 : 1), id = key(x, z);
       if (cost >= (best.get(id) ?? Infinity)) continue;
       // Prevent corner-cutting by requiring both adjacent cardinal steps to be clear.
-      if (diagonal && (!canMove(p, { x: p.x + dx * spacing, z: p.z }) || !canMove(p, { x: p.x, z: p.z + dz * spacing }))) continue;
+      if (diagonal && (!canMove(p, { x: next.x, z: p.z }) || !canMove(p, { x: p.x, z: next.z }))) continue;
       if (!canMove(p, next)) continue;
       best.set(id, cost); open.push({ x, z, cost, score: cost + heuristic(next), parent: current });
+    }
+    // A gap between props may prevent a full step. Refine only the start, keeping the rest of the grid coarse.
+    if (!open.length && best.size <= DIRS.length + 1 && firstStep > .25) {
+      firstStep /= 2;
+      open.push(origin);
     }
   }
   return null;
