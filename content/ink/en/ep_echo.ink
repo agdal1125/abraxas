@@ -74,8 +74,8 @@ Selen: Every stone has a place now.
 === echo_completed ===
 Selen starts talking about a star overhead.
 Selen: That star has no name in the records yet.
-Selen: So I have a name I call it, just me. "Achoo."
+Selen: So I gave it a name of my own. "Achoo."
 Selen: ...I happened to sneeze the first time I saw it.
-Selen: That one's not going on any tablet.
-Selen: I'll carve tonight into a tablet too. Every bit of it.
+Selen: I'm leaving that name off the tablet.
+Selen: ...Even a star can have a nickname.
 -> END
