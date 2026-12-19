@@ -114,6 +114,7 @@ export class Game {
   private controls: Controls;
   private notice = document.createElement("div");
   private noticeTimer = 0;
+  private fragmentNotice = false;
   private goal = document.createElement("button");
   private hudTop = document.createElement("div");
   private fragmentChip = document.createElement("div");
@@ -162,7 +163,7 @@ export class Game {
     this.state = { lang, playId: this.newId(), log: [], completed: [], segment: "title" };
     window.addEventListener("pagehide", () => this.releaseWrite?.());
     village.onInteract = id => this.interact(id);
-    village.onPathBlocked = () => { this.notice.textContent = this.ui.pathBlocked; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, 2400); };
+    village.onPathBlocked = () => this.flashNotice(this.ui.pathBlocked, 2400);
     this.title();
     requestAnimationFrame(this.updateDirection);
   }
@@ -431,9 +432,19 @@ export class Game {
     if (!announce && seen?.playId === this.state.playId) return;
     this.fragmentSeen = { playId: this.state.playId, count };
     // The chime is the same for every fragment, whichever answers earned it.
-    if (announce && seen?.playId === this.state.playId && count > seen.count) { this.flashNotice(this.fragmentText("fragmentFound", count), 2000); sfx.fragment(); }
+    if (announce && seen?.playId === this.state.playId && count > seen.count) { this.flashNotice(this.fragmentText("fragmentFound", count), 2000, true); sfx.fragment(); }
   }
-  private flashNotice(text: string, ms: number): void { this.notice.textContent = text; window.clearTimeout(this.noticeTimer); this.noticeTimer = window.setTimeout(() => { this.notice.textContent = ""; }, ms); }
+  private flashNotice(text: string, ms: number, fragment = false): void {
+    clearTimeout(this.noticeTimer);
+    this.fragmentNotice = fragment;
+    this.notice.textContent = text;
+    this.noticeTimer = window.setTimeout(() => this.clearNotice(), ms);
+  }
+  private clearNotice(): void {
+    clearTimeout(this.noticeTimer);
+    this.fragmentNotice = false;
+    this.notice.textContent = "";
+  }
   private fragmentsReveal(): Promise<void> {
     this.panel("", []);
     const total = this.fragmentTotal(), root = document.createElement("button");
@@ -493,6 +504,7 @@ export class Game {
   };
   private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" | "checking" | "saving" | "savingProgress" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
     this.activeBoard = undefined;
+    if (this.fragmentNotice) this.clearNotice();
     const waiting = kind === "checking" || kind === "saving" || kind === "savingProgress" ? kind : null;
     if (waiting) kind = "dialogue";
     this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null, waiting === "saving"); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
@@ -1300,7 +1312,7 @@ export class Game {
         document.addEventListener("visibilitychange", check, { signal: attempt.signal });
         document.addEventListener("focusin", check, { signal: attempt.signal });
         if (this.notice.textContent === sharing.saveFailed || this.notice.textContent === sharing.shareFailed) {
-          clearTimeout(this.noticeTimer); this.notice.textContent = "";
+          this.clearNotice();
         }
         const controls = this.overlay.querySelectorAll<HTMLButtonElement>('[data-action="result-share"],[data-action="result-copy"],[data-action="result-save"]');
         busy = true;
