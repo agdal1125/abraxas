@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { expect, it, onTestFinished, vi } from "vitest";
 import * as THREE from "three";
 import { Village } from "./village";
 import { measureQuiet } from "../ui/sfx";
@@ -250,6 +250,38 @@ it("lifts only visible star tips and resets them exactly on skip and completion"
   for (let i = 0; i < 120; i++) plaza.update(1 / 60);
   expect(vertices).toEqual(rest);
   expect(geometry.drawRange.count).toBe(count);
+});
+
+it.each([[568, 320], [740, 360], [844, 390]])("frames Selen, the archivist, reader and book together at %ix%i", (width, height) => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const group = ({ x, z }: { x: number; z: number }) => {
+    const object = new THREE.Group(); object.position.set(x, 0, z); return object;
+  };
+  const selen = group(map.actors.find(a => a.id === "C")!), book = group(map.props.find(p => p.id === "echo-story")!);
+  const guide = group(map.zones["echo-organizer"]), player = group({ x: -9.05, z: -.24 });
+  const camera = new THREE.OrthographicCamera();
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, player, props: new Map([["echo-story", book.position]]), colliders: [], colliderOwners: [], actors: new Map([["C", { object: selen, marker: { visible: false } }], ["t1p2", { object: guide, marker: { visible: false } }]]),
+    propObjects: new Map([["echo-story", book]]), postman: { visible: false }, speaker: "t1p2", talking: "echo-story", echoView: { phase: "reading" },
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: width / height, choicesTop: null,
+    setAvailable() {}, available: new Set(), setResidentView() {}, renderer: { domElement: { clientHeight: height } }, lights: { update() {} },
+  });
+  village.focusSpeaker("echo-story");
+  village.focusSpeaker("t1p2");
+  expect(selen.rotation.y).toBeCloseTo(Math.atan2(book.position.x - selen.position.x, book.position.z - selen.position.z));
+  village.updateCamera(0, true);
+  for (const figure of [selen, guide, player, book]) {
+    const foot = figure.position.clone().project(camera);
+    const head = figure.position.clone().setY(.86).project(camera);
+    expect(Math.abs(foot.x)).toBeLessThan(.93);
+    expect((1 - head.y) * height / 2).toBeGreaterThan(6);
+    expect((1 - foot.y) * height / 2).toBeLessThan(height - 108);
+  }
+  village.setEchoView({ phase: "choose_05" });
+  expect(selen.rotation.y).toBe(0);
+  village.updateCamera(0, true);
+  expect(camera.top).toBe(village.viewHalfHeight);
 });
 
 it("projects targets into canvas CSS coordinates and detects off-screen targets", () => {

@@ -29,6 +29,17 @@ export function courtView(center: THREE.Vector3, height: number, base: number, c
   return { focus: center.clone().addScaledVector(UP, offset), halfHeight };
 }
 
+// The reader can approach either side of the book. Keep one shot from Selen's ears to the nearest feet.
+export function readingView(selen: THREE.Vector3, book: THREE.Vector3, player: THREE.Vector3, height: number, base: number) {
+  const top = selen.clone().setY(.95);
+  const bottom = player.dot(UP) < book.dot(UP) ? player : book;
+  const available = THREE.MathUtils.clamp(height - 128, height * .46, height * .78);
+  const span = top.dot(UP) - bottom.dot(UP);
+  const halfHeight = Math.max(base, span * height / (2 * Math.max(1, available - 20)));
+  const focus = top.lerp(bottom, .5).addScaledVector(UP, halfHeight * (available / height - 1));
+  return { focus, halfHeight };
+}
+
 export function dialogueFocus(player: THREE.Vector3, speaker: THREE.Vector3, halfHeight: number, choices?: { top: number; viewportHeight: number }): THREE.Vector3 {
   // A voice across the village should not pull the shot away from the interaction.
   const focus = player.clone();
