@@ -8,6 +8,23 @@ import { walkable } from "../core/world/move";
 import { findPath } from "../core/world/autowalk";
 import map from "../../../content/world/village.json";
 
+it("rechecks the marked object for keyboard input when two flowers are within reach", () => {
+  const props = new Map(map.props.filter(p => p.id === "prop-181" || p.id === "plaza-light-flower").map(p => [p.id, p]));
+  const opened: string[] = [];
+  const village = Object.assign(Object.create(Village.prototype), {
+    props, actors: new Map(), available: new Set(), colliders: [], colliderOwners: [], player: new THREE.Group(),
+    ready: true, enabled: true, nearby: "plaza-light-flower", interactTarget: (id: string) => opened.push(id),
+  });
+  for (const prop of props.values()) village.addColliders(prop, prop.id);
+  village.player.position.set(1.25, 0, -.19);
+  expect(village.findNearby()).toBe("prop-181");
+  expect(village.findNearby(village.nearby)).toBe("plaza-light-flower");
+  village.interactNearby();
+  props.delete("plaza-light-flower");
+  village.interactNearby();
+  expect(opened).toEqual(["plaza-light-flower", "prop-181"]);
+});
+
 it("lets players examine lake plants from dry land without blocking the lake objective", () => {
   const plants = map.props.filter(p => !p.id.startsWith("nature-") && ["water-flower", "water-reed"].includes(p.asset));
   expect(new Set(plants.map(p => p.asset)).size).toBe(2);
