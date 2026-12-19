@@ -1017,6 +1017,32 @@ test.each([
   expect(storage.get("abraxas-prototype")).toBe(raw);
 });
 
+test.each([["ko", 2], ["en", 4], ["en", "3"], ["ko", 2.5], ["ko", 5]] as const)("resumes Demi's reveal in %s at the displayed card (%s)", async (lang, card) => {
+  const { game, storage, panel } = localTitle(null);
+  const source = readFileSync(new URL(`../../../content/ink/${lang}/confession.ink`, import.meta.url), "utf8");
+  const lines = source.split("=== demi_reveal ===")[1]!.split("-> END")[0]!.trim().split(/\r?\n/);
+  expect(lines).toHaveLength(4);
+  const ink = new Compiler(source).Compile().ToJson()!;
+  vi.stubGlobal("fetch", async () => new Response(ink));
+  storage.set("abraxas-display-kept", JSON.stringify({ name: "별", demiCard: card }));
+  game.state = { lang, playId: "kept", segment: "confession" };
+  game.village = { setDemiMode: vi.fn(), setStoryScene: vi.fn() };
+  game.lastWalk = async () => { throw new Error("stop"); };
+  game.loadDisplay();
+  panel.mockClear();
+  const run = game.ending();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  for (let i = card === 2 || card === 4 ? card : 1; i <= 4; i++) {
+    const [line, buttons] = panel.mock.calls.at(-1)!;
+    expect(line).toBe(lines[i - 1]);
+    expect(game.demiRevealed).toBe(i > 1);
+    expect(game.display()).toEqual({ name: "별", demiCard: i > 1 ? i : undefined });
+    buttons[0][1]();
+  }
+  await expect(run).rejects.toThrow("stop");
+  expect(game.display()).toEqual({ name: "별", demiRevealed: true });
+});
+
 test.each([0, 1])("local opening resumes only after an answer (%i saved)", count => {
   const { game, click } = localTitle(JSON.stringify({ ...savedPlay, log: savedPlay.log.slice(0, count) }));
   click(translations("ko").ui.continueLocal);

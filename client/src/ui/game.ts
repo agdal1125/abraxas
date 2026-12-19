@@ -38,7 +38,7 @@ import { trackSegment } from "../net/events";
 declare const __CONTENT_VERSION__: string;
 
 type Lang = "ko" | "en";
-type DisplayState = { introSeen?: boolean; hubSeen?: boolean; name?: string; demiRevealed?: boolean };
+type DisplayState = { introSeen?: boolean; hubSeen?: boolean; name?: string; demiRevealed?: boolean; demiCard?: number };
 type Save = { lang: Lang; playId: string; log: Input["log"]; completed: string[]; segment: string; festivalCompanion?: EndingNPC; confession?: PlaySnapshot["confession"] };
 type Item = typeof data.items[number] | typeof data.tiebreakers[number];
 const ids = ["lumi", "moka", "echo", "or"];
@@ -767,6 +767,7 @@ export class Game {
     try {
       const stored = JSON.parse(localStorage.getItem(this.displayKey()) || "{}");
       if (typeof stored?.name === "string") display.name = validName(stored.name) ?? undefined;
+      if ([2, 3, 4].includes(stored?.demiCard)) display.demiCard = stored.demiCard;
       for (const key of ["introSeen", "hubSeen", "demiRevealed"] as const) {
         if (typeof stored?.[key] === "boolean") display[key] = stored[key];
       }
@@ -787,7 +788,8 @@ export class Game {
   }
   private playKnot(file: string, knot: string, after: (arrival?: Promise<void>) => void, choice = false, finalLabel?: () => string, onCard?: (beat: number) => void): Promise<void> {
     // Count dismissed cards, not raw Ink lines or choices. A language change keeps the current card open.
-    let dismissed = 0, shown = 0, arrival: Promise<void> | undefined;
+    let dismissed = knot === "demi_reveal" && this.state.segment === "confession" ? (this.display().demiCard ?? 1) - 1 : 0;
+    let shown = 0, arrival: Promise<void> | undefined;
     const done = () => { this.reloadDialogue = null; after(arrival); };
     const play = async () => {
       const token = ++this.token;
@@ -830,7 +832,6 @@ export class Game {
             if (knot === "festival_outro" && beat === 3) this.village.lookAtGate();
             if (knot === "demi_follow" && beat === 3) arrival ??= this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival ??= this.village.walkOpening("fork");
-            if (!this.demiRevealed && knot === "demi_reveal" && (line.includes("‘데미’") || line.includes('"Demi."'))) { this.demiRevealed = true; this.saveDisplay({ demiRevealed: true }); }
             const portrait = story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim();
             const button: PanelAction = finalLabel && !story.canContinue ? [finalLabel(), done] : [this.ui.next, () => { dismissed++; next(); }];
             this.panel(line, [button], "dialogue", undefined, undefined, portrait);
@@ -1187,7 +1188,14 @@ export class Game {
   }
   private async ending(): Promise<void> {
     this.village.setStoryScene("confession"); this.village.setDemiMode("sit");
-    if (!this.demiRevealed) await this.narrative("confession", "demi_reveal");
+    if (!this.demiRevealed) {
+      await this.narrative("confession", "demi_reveal", false, beat => {
+        if (beat < 2) return;
+        this.demiRevealed = true;
+        if (this.state.segment === "confession") this.saveDisplay({ demiCard: beat });
+      });
+      this.saveDisplay({ demiRevealed: true, demiCard: undefined });
+    }
     let confession = this.snapshot?.confession ?? this.state.confession;
     if (!confession) {
       await this.lastWalk();
