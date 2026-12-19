@@ -49,6 +49,51 @@ it("gathers four guardians with Demi, keeps the way to the Gate clear and reunit
   }
 });
 
+it.each(["A", "B", "C", "D"])("walks with %s and Demi along a clear lane before restoring movement", id => {
+  const actors = new Map(map.actors.map(({ id }) => [id, { object: new THREE.Group(), marker: new THREE.Sprite() }]));
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors, player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    nature: { heightAt: () => 0 }, colliders: [], colliderOwners: [], gathered: true, available: new Set(),
+    updateCamera() {}, blobs: { setBounce() {} }, lights: {},
+  });
+  for (const prop of map.props) {
+    if (!/^(moka|lumi|echo|or)-/.test(prop.id) || ["lumi-notice-return", "lumi-stage-workbench", "or-plaza-stand"].includes(prop.id)) village.addColliders(prop);
+  }
+  const sanctuary = new Sanctuary(new THREE.Scene(), () => 0, map.props);
+  for (const shape of sanctuary.colliders) { village.colliders.push(shape); village.colliderOwners.push(undefined); }
+  village.positionResidents();
+  const partner = actors.get(id)!.object.position, me = village.player.position, dog = village.demi.object.position;
+  const obstacles = village.colliders.filter((_: unknown, i: number) => village.colliderOwners[i] !== id);
+  const clear = walkable(obstacles, map.bounds, .27), clearDog = walkable(obstacles, map.bounds, .12);
+  village.walkWith(id);
+  const start = me.clone();
+  for (let i = 0; i < 70; i++) {
+    const a = me.clone(), b = partner.clone(), c = dog.clone();
+    village.stepCompanion(1 / 30);
+    expect(clear(a, me) && clear(b, partner) && clearDog(c, dog)).toBe(true);
+    expect(me.distanceTo(partner)).toBeGreaterThan(.5);
+    expect(partner.distanceTo(dog)).toBeGreaterThan(.43);
+    expect(a.distanceTo(me)).toBeCloseTo(b.distanceTo(partner));
+  }
+  expect(start.distanceTo(me)).toBeGreaterThan(1);
+  const end = [me.clone(), partner.clone(), dog.clone()];
+  village.walkWith(id);
+  village.stepCompanion(.15);
+  village.finishCompanionWalk();
+  expect([me, partner, dog]).toEqual(end);
+  village.walkWith(id, true);
+  expect([me, partner, dog]).toEqual(end);
+  village.setDemiMode("follow");
+  expect(dog.distanceTo(me)).toBeGreaterThan(.4);
+  expect(walkable(village.colliders, map.bounds, .12)(dog, me)).toBe(true);
+  expect(walkable(village.colliders, map.bounds)(me, me)).toBe(true);
+  expect(walkable(village.colliders, map.bounds)(partner, partner)).toBe(false);
+  expect(findPath(me, map.zones.gate, village.colliders, map.bounds)).not.toBeNull();
+  village.setStoryScene("gate");
+  expect(village.companionWalk).toBeUndefined();
+  expect(partner).toMatchObject({ x: map.actors.find(a => a.id === id)!.x });
+});
+
 it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
   const village = Object.assign(Object.create(Village.prototype), {
     player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),

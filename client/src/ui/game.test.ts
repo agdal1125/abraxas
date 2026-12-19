@@ -71,8 +71,7 @@ test.each(["ko", "en"])("measured prompts appear once with their choices, includ
     state: { lang, segment: "festival", log: [] }, token: 0,
     panel: (line: string, buttons: [string, () => void][]) => {
       cards.push([line, buttons.length]);
-      if (buttons.length === 1) buttons[0]![1]();
-      else game.openingDone();
+      if (buttons.length === 1 && buttons[0]![0] === game.ui.next) buttons[0]![1]();
     },
   });
   for (const [scene, item] of [["festival_intro", "festival_01"], ["festival_02", "festival_02"]] as const) {
@@ -80,8 +79,8 @@ test.each(["ko", "en"])("measured prompts appear once with their choices, includ
     const lines: string[] = [];
     while (story.canContinue) lines.push(story.Continue()!.trim());
     cards.length = 0;
-    if (scene !== item) await game.narrative("festival", scene);
-    await game.narrative("festival", item, true);
+    if (scene !== item) await game.playKnot("festival", scene, () => {});
+    await game.playKnot("festival", item, () => {}, true);
     expect.soft(cards).toEqual(lines.map((line, i) => [line, i === lines.length - 1 ? 2 : 1]));
   }
 });
@@ -168,7 +167,10 @@ test.each([0, 1, 2, 3, 4, 5])("festival resume with %i answers keeps the next pr
   const log = items.slice(0, answered).map(item => ({ id: item.id, pick: "a" }));
   const game = Object.assign(Object.create(Game.prototype), {
     state: { segment: "festival", log }, finish() {},
-    village: { setStoryScene() {}, setDemiMode() {}, setFestivalLights(on: boolean) { events.push(on ? "lit" : "still"); } },
+    village: {
+      setStoryScene() {}, setDemiMode() {}, setFestivalLights(on: boolean) { events.push(on ? "lit" : "still"); },
+      walkWith(id: string, snap: boolean) { events.push(snap ? "resumed" : id); },
+    },
     narrative: async (_file: string, knot: string, choice = false, onCard?: (beat: number) => void) => {
       events.push(knot);
       onCard?.(1); onCard?.(2);
@@ -181,16 +183,33 @@ test.each([0, 1, 2, 3, 4, 5])("festival resume with %i answers keeps the next pr
     ...(!answered ? ["festival_intro"] : []),
     ...items.slice(answered, -1).map(item => item.id),
     ...(answered < items.length ? ["festival_lights", ...(answered < 4 ? ["lit", "still"] : []), "festival_05"] : []),
-    "festival_companion_intro", "festival_companion_moka", "festival_outro",
+    "festival_companion_intro", "festival_companion_moka", "B", "festival_outro",
   ]);
 });
 
 test("festival skips a companion command already confirmed by the server", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "festival", log: data.items.filter(x => x.segment === "festival").map(x => ({ id: x.id, pick: "a" })) }, snapshot: { festivalCompanion: "echo" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, narrative: async (_file: string, knot: string) => { events.push(knot); }, companion: vi.fn(), finish: vi.fn() });
+  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "festival", log: data.items.filter(x => x.segment === "festival").map(x => ({ id: x.id, pick: "a" })) }, snapshot: { festivalCompanion: "echo" },
+    village: { setStoryScene: vi.fn(), setDemiMode: vi.fn(), walkWith: vi.fn() },
+    narrative: async (_file: string, knot: string, _choice: boolean, onCard?: (beat: number) => void) => { events.push(knot); onCard?.(2); },
+    companion: vi.fn(), finish: vi.fn(),
+  });
   await game.lateScene();
   expect(game.companion).not.toHaveBeenCalled();
+  expect(game.village.walkWith).toHaveBeenCalledWith("C", true);
   expect(events).toEqual(["festival_companion_echo", "festival_outro"]);
+});
+
+test("leaving a companion line settles the walk even when the next request fails", async () => {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", async () => { calls.push("request"); return Response.error(); });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, token: 0, panel: vi.fn(),
+    village: { finishCompanionWalk() { calls.push("stop"); } },
+  });
+  await game.playKnot("festival", "festival_outro", vi.fn());
+  expect(calls).toEqual(["stop", "request"]);
 });
 
 test("a double click sends the festival companion command once", async () => {

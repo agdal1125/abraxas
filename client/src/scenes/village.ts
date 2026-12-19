@@ -245,7 +245,8 @@ export class Village {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
     this.stopDemiPlay();
-    if (mode === "follow" && !this.postman.visible) this.demi.reset(this.player.position);
+    if (mode === "follow" && this.companionWalk) this.positionResidents();
+    else if (mode === "follow" && !this.postman.visible) this.demi.reset(this.player.position);
     this.demiMode = mode; this.demi.setMode(mode, this.player.position); this.demiPath = undefined;
     if (mode === "ending") {
       const target = { x: this.player.position.x - 1.5, z: this.player.position.z - 1.5 };
@@ -260,6 +261,7 @@ export class Village {
   cancelStory(): void {
     // Completing this walk would resume the abandoned opening over the title.
     this.openingWalk = undefined;
+    this.companionWalk = undefined;
     this.showCrossing(false);
     this.setFestivalLights(false);
   }
@@ -300,9 +302,47 @@ export class Village {
     }
     return distance;
   }
+  private companionWalk?: { id: string; progress: number };
+
+  walkWith(id: string, snap = false): void {
+    this.setDemiMode("lead");
+    this.companionWalk = { id, progress: 0 };
+    this.stepCompanion(snap || reducedMotion?.matches ? Infinity : 0);
+    this.updateCamera(0, true);
+  }
+
+  private stepCompanion(dt: number): number {
+    const walk = this.companionWalk!;
+    if (walk.progress === 1) return 0;
+    const friend = this.actors.get(walk.id)!, partner = friend.object, player = this.player;
+    const before = THREE.MathUtils.smoothstep(walk.progress, 0, 1);
+    walk.progress = Math.min(1, walk.progress + dt / 1.45);
+    const t = THREE.MathUtils.smoothstep(walk.progress, 0, 1);
+    const x = 1.06, z = -.12, dx = x * t, dz = z * t;
+    player.position.set(-.12 + dx, 0, 1.13 + dz);
+    partner.position.set(.34 + dx, 0, .72 + dz);
+    partner.position.y = this.nature.heightAt(partner.position.x, partner.position.z);
+    const dog = { x: -.61 + dx, z: 1.36 + dz };
+    if (!dt || dt === Infinity) this.demi.reset(dog);
+    else this.demi.walkTo(dog);
+    player.rotation.y = partner.rotation.y = Math.atan2(x, z);
+    if (t === 1) {
+      player.rotation.y = Math.atan2(partner.position.x - player.position.x, partner.position.z - player.position.z);
+      partner.rotation.y = player.rotation.y + Math.PI;
+      this.demi.face(player.position);
+    }
+    const distance = dt === Infinity ? 0 : (t - before) * Math.hypot(x, z);
+    friend.character?.figure.advanceStride(distance);
+    return distance;
+  }
+
+  finishCompanionWalk(): void { if (this.companionWalk) this.stepCompanion(Infinity); }
+  lookAtGate(): void { this.demi.face(map.zones.gate!); }
+
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
   setFestivalLights(on: boolean): void { this.sanctuary.setFestivalLights(on && !reducedMotion?.matches); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
+    this.companionWalk = undefined;
     const wasGathered = this.gathered;
     this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
     this.setAvailable([]);
@@ -524,7 +564,7 @@ export class Village {
     const move = (id: string, zone?: string) => {
       const actor = this.actors.get(id), original = map.actors.find(entry => entry.id === id);
       if (!actor || !original) return;
-      const point = zone ? map.zones[zone] : original;
+      const point = this.companionWalk?.id === id ? actor.object.position : zone ? map.zones[zone] : original;
       if (!point) throw new Error(`Missing actor zone: ${zone}`);
       actor.object.position.set(point.x, 0, point.z);
       this.colliders = this.colliders.filter((_, index) => this.colliderOwners[index] !== id);
@@ -912,7 +952,8 @@ export class Village {
     const crossing = this.crossing?.group.visible ? this.crossing : null;
     // Keep the original framing independent of the rotating silhouette.
     if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * height / 148, 1.78, 3.25);
-    const group = this.gathered && !this.enabled ? courtView(COURT, height, this.viewHalfHeight, choices?.top) : undefined;
+    const group = this.gathered && !this.enabled && this.demiMode !== "follow"
+      ? courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk) : undefined;
     const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
     if (group && reducedMotion?.matches) snap = true;
     const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
@@ -968,7 +1009,11 @@ export class Village {
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
     const storyPaused = this.paused || this.menuOpen;
-    if (this.openingWalk && this.ready && !storyPaused) {
+    const together = this.companionWalk && this.demiMode === "lead" ? this.companionWalk : undefined;
+    if (together && !storyPaused) {
+      distance = this.stepCompanion(reducedMotion?.matches ? Infinity : dt);
+      moving = distance > 1e-6;
+    } else if (this.openingWalk && this.ready && !storyPaused) {
       distance = this.stepOpening(elapsed);
       moving = distance > 1e-6;
     } else if (this.enabled && this.ready && !this.paused && this.auto) {
@@ -998,8 +1043,8 @@ export class Village {
     this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
     this.animate(this.playerCharacter, moving ? "walk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
-    if (moving) {
-      this.playerCharacter?.figure.advanceStride(distance);
+    if (moving) this.playerCharacter?.figure.advanceStride(distance);
+    if (moving && !together) {
       this.stride += distance;
       if (this.stride >= PLAYER_STRIDE) {
         this.stride %= PLAYER_STRIDE;
@@ -1018,7 +1063,10 @@ export class Village {
     }
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
     const talking = this.briefing ? this.speaker : this.talking;
-    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && talking === id && !this.choiceHeld ? "talk" : "idle");
+    for (const [id, actor] of this.actors) {
+      const speaking = !this.enabled && talking === id && !this.choiceHeld;
+      this.animate(actor.character, moving && together?.id === id ? "walk" : speaking ? "talk" : "idle");
+    }
     this.attendSpeaker();
     const nearby = this.enabled && this.ready && !this.paused && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
