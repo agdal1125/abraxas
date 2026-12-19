@@ -15,7 +15,7 @@ Sola: The laughter's still ringing in my antlers!
 
 === walk_lumi_A_wavering ===
 Sola: Wow, a quiet dawn can be nice sometimes!
-Sola: Walking with you taught me that!
+Sola: Oh! I can hear the dew drip from my antlers!
 -> END
 
 === walk_lumi_A_turned ===
@@ -99,7 +99,7 @@ Selen: There are stories between the stars too.
 -> END
 
 === walk_echo_B_turned ===
-Selen: Today I saw the feeling in front of me before the rule.
+Selen: Today I thought about someone’s feelings before I checked the rules.
 Selen: My tablets hold nothing like that.
 -> END
 
