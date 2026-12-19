@@ -141,6 +141,8 @@ export function walkable(colliders: Collider[], bounds: Bounds, radius = 0.18): 
   };
   // Each search reuses nearby shapes for short steps. Add half a cell to cover every start in it.
   const cells = new Map<string, ReturnType<typeof nearby>>();
+  // Apply the same clearance along the segment as at its end. A tangent is not a blocked path.
+  const clearance = Math.max(0, radius - EPS);
   return (a, b) => {
     if (!allowed(b, bounds)) return false;
     const v = sub(b, a), reach = radius + length(v) * 1.000001 + 1e-6;
@@ -155,11 +157,11 @@ export function walkable(colliders: Collider[], bounds: Bounds, radius = 0.18): 
     if (polygons.some(box => inside(b, box))) return false;
     for (const edge of edges) {
       if (beyondReach(edge, a, reach)) continue;
-      if (distanceToSegment(b, edge) < radius - EPS || segmentHit(a, v, edge, radius)) return false;
+      if (distanceToSegment(b, edge) < clearance || segmentHit(a, v, edge, clearance)) return false;
     }
     for (const c of circles) {
       if (Math.abs(a.x - c.x) > reach + c.radius || Math.abs(a.z - c.z) > reach + c.radius) continue;
-      if (length(sub(b, c)) < radius + c.radius - EPS || circleHit(a, v, c, radius + c.radius)) return false;
+      if (length(sub(b, c)) < clearance + c.radius || circleHit(a, v, c, clearance + c.radius)) return false;
     }
     return true;
   };
