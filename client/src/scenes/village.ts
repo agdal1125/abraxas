@@ -758,7 +758,7 @@ export class Village {
   interactNearby(): void {
     if (!this.enabled || !this.ready || this.paused || this.talking) return;
     this.retryResidentLoading();
-    const id = this.findNearby(); if (!id) return;
+    const id = this.findNearby(this.nearby); if (!id) return;
     this.interactTarget(id);
   }
   private target(id: string): (Vec2 & { colliders?: Collider[] }) | undefined {
