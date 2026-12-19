@@ -15,7 +15,7 @@
     "title": "Field notes",
     "found": "Added to your notes · {name}",
     "count": "Sights found: {n}",
-    "empty": "When you look closely at something, your first impression stays here.",
+    "empty": "Tap a flower or a signpost as you explore. Your first glimpse of each goes here.",
     "ending": {
       "none": "The star-sand path you walked with Demi stays with you.",
       "few": "You remember pausing by the {first}.",
