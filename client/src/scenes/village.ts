@@ -721,6 +721,10 @@ export class Village {
     if (!index || index.colliders !== this.colliders || index.owners !== this.colliderOwners || index.size !== this.colliders.length) {
       const byOwner = new Map<string, Collider[]>();
       this.colliders.forEach((shape, i) => { const owner = this.colliderOwners[i]; if (owner !== undefined) { const list = byOwner.get(owner); if (list) list.push(shape); else byOwner.set(owner, [shape]); } });
+      // An interaction edge lets walkers see the lake plants from shore without changing physical collisions.
+      for (const { id, asset, x, z } of this.props.values()) {
+        if (asset === "water-flower" || asset === "water-reed") byOwner.set(id, [{ type: "circle", x, z, radius: .75 }]);
+      }
       index = this.ownerIndex = { colliders: this.colliders, owners: this.colliderOwners, size: this.colliders.length, byOwner };
     }
     return index.byOwner.get(id) ?? [];

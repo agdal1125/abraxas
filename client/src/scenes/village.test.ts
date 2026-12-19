@@ -8,6 +8,39 @@ import { walkable } from "../core/world/move";
 import { findPath } from "../core/world/autowalk";
 import map from "../../../content/world/village.json";
 
+it("lets players examine lake plants from dry land without blocking the lake objective", () => {
+  const plants = map.props.filter(p => !p.id.startsWith("nature-") && ["water-flower", "water-reed"].includes(p.asset));
+  expect(new Set(plants.map(p => p.asset)).size).toBe(2);
+  const lake = new THREE.Group(), player = new THREE.Group();
+  lake.position.set(map.zones.lake.x, 0, map.zones.lake.z);
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map(), available: new Set(["lake"]), props: new Map(plants.map(p => [p.id, p])), player, colliders: [], colliderOwners: [],
+  });
+  const clear = walkable([], map.bounds);
+  for (const plant of plants) {
+    const path = findPath(lake.position, village.target(plant.id), [], map.bounds);
+    const stop = path?.at(-1);
+    expect(stop, plant.id).toBeDefined();
+    expect(clear(stop!, stop!)).toBe(true);
+    player.position.set(stop!.x, 0, stop!.z);
+    expect(village.findNearby()).toBeTruthy();
+  }
+  expect(village.colliders).toHaveLength(0);
+  player.position.set(-3.45, 0, 9.05);
+  expect(village.findNearby()).toBe("prop-28");
+  village.actors.set("lake", { object: lake });
+  expect(village.findNearby("prop-28")).toBe("lake");
+});
+
+it("keeps the centers of examinable flower clusters outside rocks, trees and furniture", () => {
+  const village = Object.assign(Object.create(Village.prototype), { actors: new Map(), colliders: [], colliderOwners: [] });
+  for (const prop of map.props) if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop, prop.id);
+  village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  const hidden = map.props.filter(p => !p.id.startsWith("nature-") && p.asset.startsWith("flower-cluster-")
+    && !village.visible(p.id, new THREE.Vector3(p.x, 0, p.z), p));
+  expect(hidden.map(prop => prop.id)).toEqual([]);
+});
+
 it("gathers four guardians with Demi, keeps the way to the Gate clear and reunites after the cut", () => {
   const actors = new Map(map.actors.map(({ id }) => [id, { object: new THREE.Group(), marker: new THREE.Sprite(), character: {} }]));
   const village = Object.assign(Object.create(Village.prototype), {
