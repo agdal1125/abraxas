@@ -420,7 +420,9 @@ export class Village {
   }
   private demiRouteToPlayer(): boolean {
     const target = { x: this.player.position.x, z: this.player.position.z };
-    return this.demiRouteTo(target, findPath(this.demi.object.position, target, this.colliders, map.bounds));
+    // Rejoining the trail requires a clear last step even when the player is already nearby.
+    const clear = walkable(this.colliders, map.bounds, .12);
+    return this.demiRouteTo(target, findPath(this.demi.object.position, target, this.colliders, map.bounds, p => clear(p, target)));
   }
   private enterDemiPlay(next: DemiPlay): void {
     this.demiPlay = next; this.demiRoute = undefined;
@@ -463,6 +465,11 @@ export class Village {
       this.demi.walkTo(result.position);
       if (result.status === "blocked") { if (running) this.demi.reset(player); this.enterDemiPlay(DEMI_RESTED); return; }
       arrived = result.status === "arrived";
+      // A moving player may be around a corner by the time the dog reaches the old target.
+      if (arrived && running && !walkable(this.colliders, map.bounds, .12)(dog, player)) {
+        this.enterDemiPlay(this.demiPlay);
+        return;
+      }
       this.demiRoute = arrived ? undefined : { ...this.demiRoute, path: result.path, best: result.best, stalled: result.stalled };
     }
     const next = stepDemiPlay(this.demiPlay, { dt, playerMoving, distance: Math.hypot(dog.x - player.x, dog.z - player.z), arrived, roll: Math.random() });
