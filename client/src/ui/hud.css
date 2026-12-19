@@ -21,7 +21,70 @@
 .overlay.result .panel{width:min(760px,100%);max-width:none;max-height:100%;overflow:auto;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:center;font-family:var(--font-body, sans-serif)}
 .result .result-intro h2{font:800 clamp(22px,4vw,36px)/1.15 var(--font-title, sans-serif);margin:0 0 10px}
 .result .result-details ul{margin:0 0 6px;padding-left:20px;line-height:1.3}.result .result-details .disclaimer{font-size:12px;line-height:1.25}.result .result-actions{display:flex;flex-wrap:wrap;gap:6px}.result .result-actions button{margin:8px 0 0;padding:4px 12px}
-.ending-egg{position:absolute;left:50%;top:50%;width:120px;height:160px;transform:translate(-50%,-50%);filter:drop-shadow(0 0 24px #fff6d6);pointer-events:none}.ending-egg span{position:absolute;top:0;width:50%;height:100%;background:#faf5ee;animation:egg-open .9s ease-out forwards}.ending-egg span:first-child{left:0;border-radius:100% 0 0 100%;transform-origin:bottom left}.ending-egg span:last-child{right:0;border-radius:0 100% 100% 0;transform-origin:bottom right;animation-name:egg-open-right}@keyframes egg-open{to{transform:rotate(-25deg) translateX(-12px);opacity:0}}@keyframes egg-open-right{to{transform:rotate(25deg) translateX(12px);opacity:0}}@media (prefers-reduced-motion:reduce){.ending-egg span{animation:none}}
+/* The ring sits at half the free height in courtView. Keep it below the dialogue layer. */
+.ending-egg {
+  position: absolute; inset: 0; pointer-events: none;
+  background: rgb(23 20 43 / .36); font-size: clamp(9.5dvh, 13dvh, 50px);
+}
+.ending-egg > * { position: absolute; left: calc(50% + .38em); top: clamp(24%, 50% - 64px, 39%); translate: -50% -50%; }
+.ending-egg span {
+  width: .76em; height: 1em; filter: drop-shadow(0 2px 1px var(--night));
+  --left: 30% 9%, 10% 33%, 0 63%, 7% 83%, 25% 96%, 48% 100%;
+  --right: 77% 94%, 95% 80%, 100% 58%, 90% 32%, 73% 11%;
+}
+.ending-egg span::before, .ending-egg span::after {
+  position: absolute; inset: 0; transform-origin: bottom;
+  background: linear-gradient(125deg, transparent 59%, #9e8fc740 59% 71%, #9e8fc796 71%),
+              linear-gradient(56deg, #ccbddd 23%, transparent 23% 73%, #fff6d6 73%), #faf5ee;
+  transform: translateX(calc(var(--side) * var(--gap, 0%))) rotate(calc(var(--side) * var(--tilt, 0deg)));
+}
+.ending-egg span::before { content: ""; --side: -1; clip-path: polygon(50% 0, var(--left), var(--right)); }
+.ending-egg:is(.crack,.open,.scatter) span {
+  --gap: 3%; --tilt: 1deg;
+  background: radial-gradient(ellipse 23% 41%, var(--star) 5%, #70462e 48%, var(--ink) 90%, transparent);
+}
+.ending-egg:is(.crack,.open,.scatter) span::before { clip-path: polygon(50% 0, var(--left), 62% 69%, 40% 55%, 57% 38%, 39% 28%); }
+.ending-egg:is(.crack,.open,.scatter) span::after { content: ""; --side: 1; clip-path: polygon(50% 0, 39% 28%, 57% 38%, 40% 55%, 62% 69%, 48% 100%, var(--right)); }
+.ending-egg:is(.open,.scatter) span { --gap: 9%; --tilt: 13deg; background: radial-gradient(ellipse closest-side, #fff6d6 20%, var(--star) 51%, transparent); }
+.ending-egg.scatter span { opacity: 0; }
+.ending-egg:is(.rise,.crack,.open) i, .ending-egg.mirrors span { display: none; }
+
+.ending-egg i { width: .245em; height: .245em; transform: var(--shell); }
+.ending-egg i:nth-of-type(1) { --shell: translate(-.18em, -.07em); --starry: translate(-.85em, .08em); --mirror: -.78em; }
+.ending-egg i:nth-of-type(2) { --shell: translate(.01em, .22em); --starry: translate(.06em, -.37em); --mirror: 0em; }
+.ending-egg i:nth-of-type(3) { --shell: translate(.14em, -.18em); --starry: translate(.92em, .18em); --mirror: .78em; }
+.ending-egg i::before, .ending-egg i::after {
+  content: ""; position: absolute; inset: 0; background: var(--star-edge); clip-path: var(--star-shape);
+}
+.ending-egg i::after { inset: 26%; background: var(--star); }
+.ending-egg.scatter i { filter: drop-shadow(0 1px 1px var(--night)); transform: var(--starry) scale(1.4); }
+.ending-egg.scatter i::before, .ending-egg.mirrors i::before { background: var(--star); }
+.ending-egg.scatter i::after { background: #fff6d6; transform: translate(-.28em, -.20em); }
+.ending-egg.mirrors i {
+  transform: translateX(var(--mirror)); width: .55em; height: .7em; border: 2px solid var(--star); border-radius: 50%;
+  box-shadow: 0 2px 0 var(--night), inset 0 0 0 2px var(--astral);
+  background: linear-gradient(130deg, var(--astral-rim) 11%, var(--astral-glow) 12% 30%, var(--astral-rim) 31% 38%, var(--astral-glow) 39% 65%, var(--astral) 66%);
+}
+.ending-egg.mirrors i::before { inset: 20% 15%; }
+.ending-egg.mirrors i::after { inset: 37%; background: #fff6d6; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ending-egg.rise.enter { animation: fragment-in .35s ease-out; }
+  .ending-egg.rise.enter span { animation: shell-rise .52s ease-out; }
+  .ending-egg.lit.enter i { animation: fragment-in .4s ease-out; }
+  .ending-egg:is(.crack,.open).enter span::before, .ending-egg:is(.crack,.open).enter span::after { animation: shell-split .36s ease-out; }
+  .ending-egg.crack.enter span { --start: 0%; }
+  .ending-egg.scatter.enter span { animation: shell-fade .45s ease-out; }
+  .ending-egg.scatter.enter i { animation: shell-stars .68s ease-out; }
+  .ending-egg.mirrors.enter i { animation: shell-mirrors .46s ease-out; }
+}
+@keyframes shell-rise { from { transform: translateY(.36em) scale(.65); } }
+@keyframes shell-split { from { transform: translateX(calc(var(--side) * var(--start, 3%))); } }
+@keyframes shell-fade { from { opacity: 1; } to { transform: scale(1.4,.3); } }
+@keyframes shell-stars { from { transform: var(--shell); } }
+@keyframes shell-mirrors { from { transform: var(--starry) scale(.26); } }
+:is([inert],[data-background]) .ending-egg.enter span::before,
+:is([inert],[data-background]) .ending-egg.enter span::after { animation-play-state: paused; }
 .choices button[data-action^="confess-target-"]{width:100%;max-width:100%}
 @media (max-height:360px){.overlay.result .panel{padding:10px 14px;gap:10px}.result .result-intro h2{font-size:22px}.result .result-details ul{font-size:13px}.result .result-details .disclaimer{font-size:11px}}
 .hud-menu-card ol{margin:0;padding-left:22px;font-size:var(--body-size,15px);line-height:1.5}
@@ -75,7 +138,7 @@
 @keyframes fragment-in{from{opacity:0}to{opacity:1}}
 @keyframes fragment-line{from{transform:scaleX(0)}}
 @keyframes fragment-star{from{transform:scale(.2) rotate(45deg);background:transparent;box-shadow:0 0 0 0 rgb(255 224 130 / .6)}60%{box-shadow:0 0 0 6px rgb(255 224 130 / 0)}}
-:is([inert],[data-background]) :is(.ending-egg span,.fragment-reveal,.fragment-dots span.is-found),
+:is([inert],[data-background]) :is(.ending-egg,.ending-egg > *,.fragment-reveal,.fragment-dots span.is-found),
 :is([inert],[data-background]) .fragment-dots span.is-found::before{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.fragment-reveal,.fragment-dots span,.fragment-dots span::before{animation:none!important}}
 .hud-map-button[hidden] + .discovery-button, .discovery-book:not([open]) { display: none; }
