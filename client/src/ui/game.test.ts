@@ -618,6 +618,25 @@ test.each(["ko", "en"] as const)("an unreadable queue can only be discarded afte
   expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["/v1/plays/current", "/v1/plays/current"]);
 });
 
+test.each(["ko", "en"] as const)("an unavailable server version keeps pending input and checks the current play on retry (%s)", async lang => {
+  const { game, panel, click, world, pending, fetcher } = pendingStartup(lang, "current-id", 409, "content_version_unavailable");
+  const { status } = translations(lang).moka;
+  game.restart = vi.fn();
+  await game.startServer();
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.versionUnavailable);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(world).not.toHaveBeenCalled();
+  expect(loadPending()?.pending).toEqual(pending);
+  click(status.tryAgain);
+  await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    "/v1/plays/current", "/v1/plays/current-id", "/v1/plays/current", "/v1/plays/current-id",
+  ]);
+  click(translations(lang).ui.hud.restart);
+  expect(loadPending()?.pending).toEqual(pending);
+  expect(world).not.toHaveBeenCalled();
+});
+
 test.each(["ko", "en"] as const)("version mismatch keeps the queue and offers a manual reload (%s)", async lang => {
   const { game, pending, panel, click, world } = pendingStartup(lang, "current-id");
   const reload = vi.fn();

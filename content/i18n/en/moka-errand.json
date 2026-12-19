@@ -70,6 +70,7 @@
     "tryAgain": "Try again",
     "invalidResponse": "Couldn't verify the saved progress. Please restart the game later.",
     "version": "This save uses a different game version. Try reloading the game.",
+    "versionUnavailable": "The game version for this save is unavailable. Keep your browser data and try again later.",
     "reload": "Reload game",
     "otherTab": "We loaded the progress from your other screen.",
     "wrongItem": "That item doesn't belong here."
