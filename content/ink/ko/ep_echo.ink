@@ -68,7 +68,7 @@
 -> END
 
 === echo_report ===
-셀렌: 서가가 제자리를 찾았네.
+셀렌: 기록석이 저마다 자리를 찾았네.
 -> END
 
 === echo_completed ===
