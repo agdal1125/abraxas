@@ -224,9 +224,21 @@ test("the fragment reveal belongs to the overlay and cannot advance after return
 
 test("gate asks all unanswered questions in order while Demi waits", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "gate", log: [] }, fragmentsReveal: async () => {}, village: { setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x) }, narrative: async (_file: string, knot: string, choice: boolean) => { events.push(knot); if (choice) game.state.log.push({ id: knot, pick: "a" }); }, finish: () => events.push("finish") });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { segment: "gate", log: [] }, fragmentsReveal: async () => {},
+    fragmentTotal: () => game.state.log.length === 4 ? 12 : 11,
+    village: {
+      setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x),
+      lightGate: (moment: string, count: number) => events.push(moment + count),
+    },
+    narrative: async (_file: string, knot: string, choice: boolean) => {
+      events.push(knot);
+      if (choice) game.state.log.push({ id: knot, pick: "a" });
+    },
+    finish: () => events.push("finish"),
+  });
   await game.lateScene();
-  expect(events).toEqual(["gate", "gate", "gate_intro", "gate_a", "gate_b", "gate_c", "gate_d", "gate_outro", "follow", "finish"]);
+  expect(events).toEqual(["gate", "gate", "gather11", "gate_intro", "hold11", "gate_a", "gate_b", "gate_c", "gate_d", "release12", "gate_outro", "follow", "finish"]);
 });
 
 test.each([0, 1, 2, 3, 4, 5])("festival resume with %i answers keeps the next prompt without replaying finished beats", async answered => {

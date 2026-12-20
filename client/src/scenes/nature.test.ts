@@ -1,7 +1,10 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { GroundSampler, blocked } from "./nature-grass";
+import { GroundSampler, blocked, tuftGeometry } from "./nature-grass";
 import { Birds } from "./nature-fauna";
+import { Backdrop } from "./nature-backdrop";
+import { applyReveal } from "./nature-reveal";
+import { LakeWater } from "./nature-water";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -73,4 +76,63 @@ it("startles perched birds by distance alone, and not at all under reduced motio
   expect(birds.flyingCount).toBe(1);
   birds.update(.016, new THREE.Vector3(home.x + 1, 0, home.z), camera, false);
   expect(birds.flyingCount).toBe(0);
+});
+
+it("keeps the lit face of each notched pad above the lake and still under reduced motion", () => {
+  const scene = new THREE.Scene();
+  const lake = new LakeWater(scene, [{ x: -5, z: -4 }, { x: -5, z: 4 }, { x: 5, z: 4 }, { x: 5, z: -4 }], { x: 0, z: 0 });
+  const pads = scene.getObjectByName("lake-pads") as THREE.InstancedMesh;
+  const normal = pads.geometry.getAttribute("normal");
+  for (let i = 0; i < normal.count; i++) expect(normal.getY(i)).toBeGreaterThan(.9);
+  lake.update(0, true);
+  const rest = pads.instanceMatrix.array.slice();
+  lake.update(1, false);
+  expect(pads.instanceMatrix.array).toEqual(rest);
+  lake.update(1, true);
+  expect(pads.instanceMatrix.array).not.toEqual(rest);
+});
+
+it.each([true, false])("opens the foreground with hardware coverage only on antialiased canvases (%s)", antialias => {
+  const material = new THREE.MeshLambertMaterial();
+  applyReveal(material);
+  const shader = { uniforms: {}, fragmentShader: THREE.ShaderLib.lambert.fragmentShader } as THREE.WebGLProgramParametersWithUniforms;
+  const renderer = { getContext: () => ({ getContextAttributes: () => ({ antialias }) }) } as THREE.WebGLRenderer;
+  material.onBeforeCompile(shader, renderer);
+  expect(material.alphaToCoverage).toBe(true);
+  expect(!!shader.defines?.REVEAL_COVERAGE).toBe(antialias);
+  expect(shader.fragmentShader).toContain("if (cut > dither) discard;");
+  expect(shader.uniforms.uReveal).toBeDefined();
+});
+
+it("keeps bent tufts ankle high, grounded and within eight triangles", () => {
+  const grass = tuftGeometry();
+  const positions = grass.getAttribute("position");
+  expect(positions.count / 3).toBeLessThanOrEqual(8);
+  expect(positions.count).toBe(grass.getAttribute("color").count);
+  expect(positions.array.every(Number.isFinite)).toBe(true);
+  grass.computeBoundingBox();
+  expect(grass.boundingBox!.min.y).toBe(0);
+  expect(grass.boundingBox!.max.y).toBeLessThan(.1);
+});
+
+it("keeps shell normals continuous through the gold and hides the horizon inland", () => {
+  const outer = [{ x: -16, z: -16 }, { x: 16, z: -16 }, { x: 16, z: 16 }, { x: -16, z: 16 }];
+  const horizon = new Backdrop(new THREE.Scene(), outer, x => 16 - x);
+  const geometry = horizon.mesh.geometry, normals = geometry.getAttribute("normal");
+  const point = geometry.getAttribute("position"), vector = new THREE.Vector3();
+  const seen = new Map<string, THREE.Vector3>();
+  let worst = 0;
+  for (let i = 0; i < normals.count; i++) {
+    const key = vector.fromBufferAttribute(point, i).toArray().join();
+    vector.fromBufferAttribute(normals, i);
+    worst = Math.max(worst, Math.abs(vector.length() - 1), vector.distanceTo(seen.get(key) ?? vector));
+    seen.set(key, vector.clone());
+  }
+  expect(worst).toBeLessThan(1e-5);
+  expect(seen.size).toBeLessThan(normals.count);
+  expect(geometry.getAttribute("color").array.every(Number.isFinite)).toBe(true);
+  horizon.update(new THREE.Vector3());
+  expect(horizon.mesh.visible || horizon.mist.visible).toBe(false);
+  horizon.update(new THREE.Vector3(15, 0, 0));
+  expect(horizon.mesh.visible && horizon.mist.visible).toBe(true);
 });

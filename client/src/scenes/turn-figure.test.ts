@@ -1,4 +1,4 @@
-import { Group } from "three";
+import { Camera, Group, Scene, type WebGLRenderer } from "three";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { angleBetween } from "./motion";
 import { TurnFigure } from "./turn-figure";
@@ -16,6 +16,14 @@ function actor(key: string) {
 }
 
 describe.each(Object.keys(SPRITES))("%s body", key => {
+  it("rests on the floor except for the hovering spirits", () => {
+    const { mesh } = actor(key).figure;
+    mesh.geometry.computeBoundingBox();
+    const floor = mesh.geometry.boundingBox!.min.y;
+    if (key === "resident-postman" || key === "resident-villager-b") expect(floor).toBeGreaterThan(0);
+    else expect(floor).toBeCloseTo(0, 5);
+  });
+
   it.each([30, 60])("tracks both slow arcs without dropped poses at %i fps", fps => {
     const { face, figure } = actor(key);
     for (const sign of [1, -1]) {
@@ -26,6 +34,9 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
         previous = pose;
       }
     }
+    const pigment = figure.mesh.geometry.getAttribute("pigment");
+    expect(pigment.array.every(value => Number.isFinite(value) && value >= 0)).toBe(true);
+    expect(figure.mesh.geometry.getAttribute("normal").array.every(Number.isFinite)).toBe(true);
     expect(figure.mesh.castShadow).toBe(true);
     expect(figure.mesh.geometry.index!.count / 3).toBeLessThan(6500);
     expect(figure.mesh.geometry.getAttribute("position").array.every(Number.isFinite)).toBe(true);
@@ -65,9 +76,11 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     const { face, figure } = actor(key);
     const pos = figure.mesh.geometry.getAttribute("position");
     const rest = pos.array.slice();
+    const paint = figure.mesh.geometry.getAttribute("restPoint");
     figure.play("walk"); figure.advanceStride(.037); face(0, .033);
     const walk = pos.array.slice(), scale = figure.mesh.scale.y;
     expect(walk).not.toEqual(rest);
+    expect(paint.array).toEqual(rest);
     expect(face(Math.PI, 1, true)).toBeCloseTo(0);
     expect(figure.mesh.scale.y).toBe(scale);
     expect(pos.array).toEqual(walk);
@@ -78,6 +91,52 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     expect(figure.mesh.scale.y).toBe(1);
     expect(figure.mesh.position.y).toBe(0);
   });
+});
+
+it("tilts the hood around the collar with the paint and feet anchored", () => {
+  const random = vi.spyOn(Math, "random").mockReturnValue(.13);
+  onTestFinished(() => { random.mockRestore(); });
+  const { face, figure } = actor("player");
+  const geometry = figure.mesh.geometry;
+  const rest = geometry.getAttribute("restPoint"), pos = geometry.getAttribute("position");
+  const normal = geometry.getAttribute("normal");
+  let peak = 0, foot = 0;
+  for (let i = 1; i < pos.count; i++) {
+    if (pos.getY(i) > pos.getY(peak)) peak = i;
+    if (pos.getY(i) < pos.getY(foot)) foot = i;
+  }
+  const radius = Math.hypot(rest.getX(peak), rest.getY(peak) - .383);
+  face(0, .016);
+  expect(Math.abs(pos.getX(peak) - rest.getX(peak))).toBeGreaterThan(.01);
+  expect(Math.hypot(pos.getX(peak), pos.getY(peak) - .383)).toBeCloseTo(radius, 6);
+  expect(Math.hypot(normal.getX(peak), normal.getY(peak), normal.getZ(peak))).toBeCloseTo(1, 6);
+  expect(pos.getY(foot)).toBe(rest.getY(foot));
+  const tilted = pos.getX(peak);
+  face(0, 1, true);
+  expect(pos.getX(peak)).toBe(tilted);
+});
+
+it("keeps blinks independent across shared materials and opens both eyes for choices and reduced motion", () => {
+  const random = vi.spyOn(Math, "random").mockReturnValue(.32);
+  onTestFinished(() => { random.mockRestore(); vi.unstubAllGlobals(); });
+  const first = actor("char-b"), second = actor("player");
+  const sample = ({ mesh }: TurnFigure) => {
+    mesh.onBeforeRender({} as WebGLRenderer, new Scene(), new Camera(), mesh.geometry, mesh.material, new Group());
+    return mesh.material.uniforms.uBlink!.value as number;
+  };
+  first.face(0, 0);
+  second.face(0, .3);
+  expect(sample(first.figure)).toBeCloseTo(1);
+  expect(sample(second.figure)).toBe(0);
+  expect(sample(first.figure)).toBeCloseTo(1);
+  first.face(0, .1, true);
+  expect(sample(first.figure)).toBe(0);
+  first.face(0, .06);
+  expect(sample(first.figure)).toBeGreaterThan(0);
+  expect(sample(first.figure)).toBeLessThan(1);
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  first.face(0, .01);
+  expect(sample(first.figure)).toBe(0);
 });
 
 it("Demi folds the hind legs, keeps front paws planted and rises before walking", () => {
@@ -92,6 +151,8 @@ it("Demi folds the hind legs, keeps front paws planted and rises before walking"
   for (let i = 0; i < 12; i++) face(0, 1 / 30);
   expect(Math.min(...feet())).toBeGreaterThan(Math.min(...between));
   expect(Math.max(...feet())).toBeCloseTo(Math.max(...standing));
+  figure.mesh.geometry.computeBoundingBox();
+  expect(figure.mesh.geometry.boundingBox!.min.y).toBeCloseTo(0, 5);
   const seated = p.array.slice();
   face(0, .5, true);
   expect(p.array).toEqual(seated);
@@ -121,4 +182,13 @@ it.each(["player", "demi"])("%s keeps the planted paw on the same world point at
     expect(travelled + position.getZ(sole) * figure.object.scale.x).toBeCloseTo(origin, 6);
     expect(position.getY(sole)).toBeCloseTo(0, 5);
   }
+});
+
+it("takes the speaker's new heading once, then keeps it during a choice", () => {
+  const { face, figure } = actor("char-b");
+  face(-1.2, 1 / 60);
+  figure.object.parent!.rotation.y = 1.3;
+  figure.holdForChoice();
+  expect(figure.object.rotation.y).toBeCloseTo(0);
+  expect(face(-.1, .3, true)).toBeCloseTo(1.3);
 });

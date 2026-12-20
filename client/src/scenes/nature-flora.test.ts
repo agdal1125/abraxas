@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import * as THREE from "three";
 import { GroundSampler, Obstacles, blocked } from "./nature-grass";
 import { BiomeMap, type Biome } from "./nature-biome";
-import { clumpLayers } from "./nature-flora";
+import { clumpLayers, Meadow } from "./nature-flora";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -52,4 +52,18 @@ it("layers a clump without ever adding plants: tall plants gather inward, low co
   }
   expect(clumpLayers(.5).heart).toBeGreaterThan(clumpLayers(0).heart * 3);
   expect(clumpLayers(0).rim).toBeGreaterThan(clumpLayers(.5).rim * 1.5);
+});
+
+it("keeps bent fronds and star flowers below the face even at their largest scale", () => {
+  const terrain = new THREE.Group();
+  terrain.add(quad(-2, 2, 0, [.2, .36, .14]));
+  const scene = new THREE.Scene();
+  new Meadow(scene, new GroundSampler(terrain), [], new BiomeMap({ lake: { x: 0, z: 0 } }), []);
+  for (const [name, scale, budget] of [["ferns", 1.85, 54], ["flower-field", 1.8, 17]] as const) {
+    const geometry = (scene.getObjectByName(name) as THREE.InstancedMesh).geometry;
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.min.y).toBe(0);
+    expect(geometry.boundingBox!.max.y * scale).toBeLessThan(.33);
+    expect(geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(budget);
+  }
 });

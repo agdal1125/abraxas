@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 600" preserveAspectRatio="none">
+  <defs>
+    <radialGradient id="violet">
+      <stop stop-color="#AE80EA" stop-opacity=".42"/>
+      <stop offset="1" stop-color="#AF7CF0" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="aqua">
+      <stop stop-color="#8FE9F4" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#85D6FC" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="rose">
+      <stop stop-color="#FFC3B7" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#FA8C99" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glow">
+      <stop stop-color="#FFE8AC" stop-opacity=".68"/>
+      <stop offset=".35" stop-color="#FFE4BB" stop-opacity=".19"/>
+      <stop offset="1" stop-color="#FFCEB3" stop-opacity="0"/>
+    </radialGradient>
+    <g id="light">
+      <circle r="16" fill="url(#glow)"/>
+      <path d="M0-7 Q.7-.9 5 0 Q.7.9 0 7 Q-.7.9-5 0 Q-.7-.9 0-7" fill="#FFF6DD"/>
+    </g>
+    <g id="dust" fill="none" stroke="#E1EAFF" stroke-linecap="round">
+      <path opacity=".6" stroke-width="1.6" d="M5 18h.1 M27 217h.1 M33 84h.1 M54 123h.1 M90 139h.1 M92 61h.1 M115 58h.1 M133 285h.1 M138 9h.1 M153 183h.1 M182 239h.1 M195 245h.1 M208 121h.1 M240 32h.1 M257 220h.1 M264 156h.1 M285 85h.1 M304 193h.1 M329 109h.1 M344 267h.1 M359 282h.1 M374 38h.1 M386 194h.1 M415 74h.1 M436 134h.1 M459 39h.1 M502 241h.1 M518 55h.1 M523 276h.1 M568 188h.1 M580 91h.1 M579 32h.1"/>
+      <path opacity=".83" stroke-width="2.8" d="M17 173h.1 M59 255h.1 M77 37h.1 M127 125h.1 M140 101h.1 M187 48h.1 M195 210h.1 M218 163h.1 M287 279h.1 M302 44h.1 M368 125h.1 M441 189h.1 M474 92h.1 M546 146h.1 M562 25h.1"/>
+    </g>
+  </defs>
+  <ellipse fill="url(#violet)" rx="720" ry="121" transform="translate(291 154) rotate(26)"/>
+  <ellipse fill="url(#aqua)" rx="427" ry="88" transform="translate(85 10) rotate(24)"/>
+  <ellipse fill="url(#rose)" rx="630" ry="121" transform="translate(944 465) rotate(32)"/>
+  <ellipse fill="url(#aqua)" rx="447" ry="128" transform="translate(1131 229) rotate(-31)"/>
+  <ellipse fill="url(#violet)" rx="503" ry="88" transform="translate(123 480) rotate(-13)"/>
+  <use xlink:href="#dust"/>
+  <use xlink:href="#dust" transform="translate(1200 0) scale(-1 1.12)"/>
+  <use xlink:href="#dust" transform="translate(580 602) scale(-1 -1)"/>
+  <use xlink:href="#dust" transform="translate(618 603) scale(1 -.9)"/>
+  <use xlink:href="#light" x="134" y="75"/>
+  <use xlink:href="#light" transform="translate(395 49) scale(.58)"/>
+  <use xlink:href="#light" transform="translate(838 117) scale(.66)"/>
+  <use xlink:href="#light" x="1095" y="147"/>
+  <use xlink:href="#light" transform="translate(61 417) scale(.78)"/>
+  <use xlink:href="#light" x="335" y="511"/>
+  <use xlink:href="#light" transform="translate(823 551) scale(.8)"/>
+  <use xlink:href="#light" x="1057" y="417"/>
+</svg>

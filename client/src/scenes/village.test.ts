@@ -83,21 +83,53 @@ it("keeps the centers of examinable flower clusters outside rocks, trees and fur
   expect(hidden.map(prop => prop.id)).toEqual([]);
 });
 
-it("seats Demi beside the player at the lake and keeps the other bank clear", () => {
-  const player = new THREE.Group(), lake = map.zones.lake;
-  player.position.set(lake.x, 0, lake.z);
+it("seats Demi on the open side of a conversation and resumes there without a jump", () => {
+  const player = new THREE.Group(), speaker = new THREE.Group();
+  speaker.position.set(.5, 0, -.5);
+  const demi = new Demi({ x: .3, z: .3 });
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, demi, postman: { visible: false }, talking: "A", demiMode: "follow",
+    actors: new Map([["A", { object: speaker }]]), props: new Map(), colliders: [],
+  });
+  village.setDemiMode("sit");
+  const left = flankSpot(player.position, -1);
+  expect(demi.object.position).toMatchObject(left);
+  village.setDemiMode("follow");
+  expect(demi.object.position).toMatchObject(left);
+  village.colliders.push({ type: "circle", ...left, radius: .1 });
+  village.setDemiMode("sit");
+  expect(demi.object.position).toMatchObject(flankSpot(player.position, 1));
+});
+
+it("turns a nearby speaker toward the player at a workbench without moving a distant actor", () => {
+  const player = new THREE.Group(), actor = new THREE.Group();
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, actors: new Map([["B", { object: actor, character: {} }]]), props: new Map(),
+    talking: "moka-display", setAvailable() {}, available: new Set(),
+  });
+  actor.position.set(-1.7, 0, 0);
+  village.focusSpeaker("B");
+  expect(actor.rotation.y).toBeCloseTo(Math.PI / 2);
+  actor.position.set(4, 0, 0);
+  village.focusSpeaker("B");
+  expect(actor.rotation.y).toBeCloseTo(Math.PI / 2);
+});
+
+it.each(["interlude", "gate"])("keeps Demi beside the player with a clear path at %s", scene => {
+  const player = new THREE.Group(), spot = scene === "interlude" ? map.zones.lake : map.zones.gate;
+  player.position.set(spot.x, 0, spot.z);
   player.rotation.y = -.7;
-  const demi = new Demi(lake), blocked = flankSpot(lake, 1);
+  const demi = new Demi(spot), blocked = flankSpot(spot, 1);
   const village = Object.assign(Object.create(Village.prototype), {
     player, postman: new THREE.Group(), demi, actors: new Map(), lights: {}, blobs: { setBounce() {} },
     colliders: [{ type: "circle", ...blocked, radius: .1 }], colliderOwners: [undefined],
   });
-  village.setStoryScene("interlude");
-  village.setDemiMode("sit");
-  expect(demi.object.position).toMatchObject(flankSpot(lake, -1));
+  village.setStoryScene(scene);
+  village.setDemiMode(scene === "interlude" ? "sit" : "gate");
+  expect(demi.object.position).toMatchObject(flankSpot(spot, -1));
   expect(demi.object.rotation.y).toBe(player.rotation.y);
-  expect(player.position).toMatchObject(lake);
-  expect(walkable(village.colliders, map.bounds, .12)(lake, demi.object.position)).toBe(true);
+  expect(player.position).toMatchObject(spot);
+  expect(walkable(village.colliders, map.bounds, .12)(spot, demi.object.position)).toBe(true);
 });
 
 it.each([[480, 228, 44], [568, 320, 79], [740, 360, 110]])("holds both figures above the lake choices through saving at %i×%i", (width, height, top) => {
@@ -126,6 +158,25 @@ it.each([[480, 228, 44], [568, 320, 79], [740, 360, 110]])("holds both figures a
   expect(camera.position).toEqual(position);
   expect(camera.top).toBe(scale);
   village.setChoicesTop(null);
+});
+
+it("opens the same solitary title shot on replay and restores the walk camera on exit", () => {
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map(), player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    cameraTarget: new THREE.Vector3(), gathered: true, demiMode: "ending", updateCamera: vi.fn(),
+    lights: {}, blobs: { setBounce() {} },
+  });
+  village.demi.setMode("ending", village.player.position);
+  village.setTitleView(true);
+  expect(village.gathered).toBe(false);
+  expect(village.player.position).toMatchObject(map.spawn);
+  expect(village.demi.object.visible).toBe(false);
+  expect(village.postman.visible).toBe(false);
+  village.cameraTarget.set(0, 0, 0);
+  village.setTitleView(true);
+  village.setTitleView(false);
+  expect(village.cameraTarget).toEqual(village.player.position);
+  expect(village.updateCamera).toHaveBeenCalledTimes(2);
 });
 
 it("gathers four guardians with Demi, keeps the way to the Gate clear and reunites after the cut", () => {
@@ -263,8 +314,11 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
 });
 
 it("stays neutral while a choice is saving without a choices box", () => {
-  const village = Object.assign(Object.create(Village.prototype), { demi: { finishSit: () => {} } });
+  const holdForChoice = vi.fn();
+  const village = Object.assign(Object.create(Village.prototype), { demi: { holdForChoice } });
   village.setChoicesTop(126);
+  village.setChoicesTop(118);
+  expect(holdForChoice).toHaveBeenCalledOnce();
   village.setChoicesTop(null, true);
   expect(village.choiceHeld).toBe(true);
   expect(measureQuiet(performance.now() + 10_000)).toBe(true);

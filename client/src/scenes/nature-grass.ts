@@ -178,7 +178,7 @@ const BLADES = 6;
 // drops below the ground colour and the tip rises a little above it, so the field reads as texture, not as a new colour.
 export const TINTS = ["#4f7482", "#587c8c", "#66689a", "#4a7a84", "#6f7aa6"].map(hex => new THREE.Color(hex));
 
-// One flat triangle per blade: dark at the root, bright at the tip. Wind bends the tips in the vertex shader.
+// Two curving blades give each tuft its silhouette. Other blades stay single triangles.
 // Blades stay ankle-high (a character is about .6 tall) so feet remain visible on the ground.
 export function tuftGeometry(): THREE.BufferGeometry {
   const random = seeded(7), positions: number[] = [], colors: number[] = [], normals: number[] = [];
@@ -186,10 +186,16 @@ export function tuftGeometry(): THREE.BufferGeometry {
   for (let blade = 0; blade < BLADES; blade++) {
     const angle = random() * Math.PI * 2, spread = .045 * Math.sqrt(random()), ox = Math.cos(angle) * spread, oz = Math.sin(angle) * spread;
     const yaw = random() * Math.PI, c = Math.cos(yaw), s = Math.sin(yaw);
-    const h = .05 + random() * .04, w = .024 + random() * .012, lean = (random() - .5) * .1;
+    const h = .05 + random() * .04, w = .013 + random() * .011, lean = (random() - .42) * .124;
     const at = (x: number, y: number, bend: number): [number, number, number] => [ox + c * x - s * bend, y, oz + s * x + c * bend];
     const [l, r, tip] = [at(-w, 0, 0), at(w, 0, 0), at(0, h, lean)];
-    push(...l, .5); push(...r, .5); push(...tip, 1.4);
+    push(...l, .51); push(...r, .62);
+    if (blade % 3 === 0) {
+      const edge = at(w * .47, h * .62, lean * .29);
+      push(...edge, 1.02);
+      push(...l, .51); push(...edge, 1.02);
+    }
+    push(...tip, 1.41);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));

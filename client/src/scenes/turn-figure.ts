@@ -23,10 +23,12 @@ export class TurnFigure {
   private readonly hasTail: boolean;
   private stride = 0;
   private time = Math.random() * 10;
+  private blink = 0;
   private attention = 0;
   private tiltNow = 0;
   private wasWalking = false;
   private previousWag = 0;
+  private previousLean = 0;
   tilt = 0;
   hop = 0;
 
@@ -34,15 +36,23 @@ export class TurnFigure {
     const sculpt = sculptActor(key), geometry = sculpt.finish();
     if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
-    this.hasTail = this.limbs.some(limb => limb.tail);
+    this.hasTail = this.limbs.some(limb => limb.motion === "wag");
     this.stepLength = key === "demi" ? .13 : PLAYER_STRIDE / 2;
     this.rest = new Float32Array(geometry.getAttribute("position").array);
+    // Keep the painted motifs in bind space when a tail or limb moves.
+    geometry.setAttribute("restPoint", new THREE.BufferAttribute(this.rest, 3));
     this.normals = new Float32Array(geometry.getAttribute("normal").array);
     this.mesh = new THREE.Mesh(geometry, turnMaterial);
     this.mesh.name = `sculpt-${key}`;
     // The camera sees the top of the volumes too. Fit the silhouette to the original footprint.
     this.object.scale.setScalar(key === "demi" ? .84 : .93);
     this.mesh.castShadow = true;
+    this.mesh.onBeforeRender = () => {
+      const blink = turnMaterial.uniforms.uBlink!;
+      if (blink.value === this.blink) return;
+      blink.value = this.blink;
+      turnMaterial.uniformsNeedUpdate = true;
+    };
     this.object.add(this.mesh);
   }
 
@@ -51,6 +61,12 @@ export class TurnFigure {
     this.stride = (this.stride + Math.PI * distance / this.stepLength) % (Math.PI * 2);
   }
   attend(side: number): void { this.attention = THREE.MathUtils.clamp(side, -1, 1); }
+
+  // A workbench line can set the speaker and open the choices before the next animation frame.
+  holdForChoice(): void {
+    this.facing = undefined;
+    this.update(0, true);
+  }
 
   update(dt: number, quiet = false): void {
     const owner = this.object.parent?.rotation.y ?? 0;
@@ -62,10 +78,13 @@ export class TurnFigure {
       this.facing += THREE.MathUtils.clamp(delta, -15 * dt, 15 * dt);
     }
     this.object.rotation.y = angleBetween(owner, this.facing);
-    if (quiet) return;
+    if (quiet) { this.blink = 0; return; }
     const walking = !still && this.state === "walk";
     if (!still) this.time += dt;
     const t = this.time, speaking = this.state === "talk";
+    // A quick close and slower reopening. Keep eyes open throughout measured choices.
+    const blinkTime = t % 5.37 - 3.2;
+    this.blink = still ? 0 : 1 - THREE.MathUtils.smoothstep(Math.abs(blinkTime), 0, blinkTime < 0 ? .072 : .128);
     let breath = walking ? -.017 * Math.cos(2 * this.stride) : Math.sin(t * 2) * .012;
     let lift = 0, sway = walking ? .026 * Math.sin(this.stride) : 0;
     if (!walking) {
@@ -88,7 +107,31 @@ export class TurnFigure {
       if (this.seat > 0) return;
     }
     const wag = still || !this.hasTail ? 0 : this.key === "demi" ? .49 * Math.sin(t * 14) : .115 * Math.sin(t * 2.3);
-    this.pose(walking, wag);
+    this.pose(walking, wag, still ? 0 : this.secondaryMotion(t, walking, speaking));
+  }
+
+  private secondaryMotion(t: number, walking: boolean, speaking: boolean): number {
+    switch (this.key) {
+      case "player":
+        // Hold a curious tilt for a beat, then settle. During a walk the hood lags the footfall.
+        return walking ? -.06 * Math.sin(this.stride - .5) : .095 * Math.sin(t * 1.1) * Math.max(0, Math.sin(t * .7)) ** 2;
+      case "demi":
+        return walking ? .12 + .13 * Math.cos(2 * this.stride - .9) : .085 * this.blink;
+      case "char-a":
+      case "char-c":
+        return .14 * Math.max(0, Math.sin(2.4 * t)) ** 10 + (speaking ? .045 * Math.sin(6 * t) : 0);
+      case "char-b":
+      case "resident-tasting":
+        return .12 * Math.sin(3.7 * t) + .045 * Math.sin(7.4 * t);
+      case "char-d":
+      case "resident-merchant":
+        return walking ? .17 * Math.sin(this.stride - .67) : .057 * Math.sin(2.8 * t);
+      case "resident-postman":
+        return (speaking ? .24 : .125) * Math.cos(t * 2.8 - .45);
+      case "resident-villager-a":
+        return .083 * Math.sin(t * 1.84);
+      default: return 0;
+    }
   }
 
   setSeat(next: number): void {
@@ -102,26 +145,30 @@ export class TurnFigure {
       for (let i = 0; i < standing.length; i++) out.array[i] = THREE.MathUtils.lerp(standing[i]!, seated[i]!, weight);
       out.needsUpdate = true;
     }
-    this.wasWalking = false; this.previousWag = 0;
+    this.wasWalking = false; this.previousWag = this.previousLean = 0;
   }
 
   // Deform from the bind pose every time, so the feet and the shadow never accumulate drift.
-  private pose(walking: boolean, wag: number): void {
-    const tailChanged = wag !== this.previousWag;
-    if (!walking && !this.wasWalking && !tailChanged) return;
+  private pose(walking: boolean, wag: number, lean: number): void {
+    const tailChanged = wag !== this.previousWag, leanChanged = lean !== this.previousLean;
+    if (!walking && !this.wasWalking && !tailChanged && !leanChanged) return;
     const positions = this.mesh.geometry.getAttribute("position"), normals = this.mesh.geometry.getAttribute("normal");
     const p = this.rest, n = this.normals, out = positions.array, lit = normals.array;
-    for (const { start, end, joint: [x,y,z], swing, tail } of this.limbs) {
-      if (tail ? !tailChanged : !walking && !this.wasWalking) continue;
-      if (tail) {
-        const c = Math.cos(wag), s = Math.sin(wag);
+    for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
+      if (motion !== "stride") {
+        // Tails turn in XZ. Ears, bells and the hood turn in XY, with the same deformation in the shadow pass.
+        const tail = motion === "wag";
+        if (tail ? !tailChanged : !leanChanged) continue;
+        const angle = swing * (tail ? wag : -lean), c = Math.cos(angle), s = Math.sin(angle);
+        const offset = tail ? 2 : 1, pivot = tail ? z : y;
         for (let i = start * 3; i < end * 3; i += 3) {
-          const dx = p[i]! - x, dz = p[i+2]! - z;
-          out[i] = x + c * dx + s * dz; out[i+2] = z - s * dx + c * dz;
-          lit[i] = c * n[i]! + s * n[i+2]!; lit[i+2] = c * n[i+2]! - s * n[i]!;
+          const j = i + offset, dx = p[i]! - x, dy = p[j]! - pivot;
+          out[i] = x + c * dx + s * dy; out[j] = pivot - s * dx + c * dy;
+          lit[i] = c * n[i]! + s * n[j]!; lit[j] = c * n[j]! - s * n[i]!;
         }
         continue;
       }
+      if (!walking && !this.wasWalking) continue;
       // The planted half of a stride moves back at constant speed. Only the returning foot lifts.
       const phase = (this.stride / Math.PI + (swing > 0 ? 0 : 1)) % 2;
       const reach = walking ? Math.abs(swing) * this.stepLength / (2 * this.object.scale.x) : 0;
@@ -134,8 +181,8 @@ export class TurnFigure {
       }
     }
     positions.needsUpdate = true;
-    if (tailChanged) normals.needsUpdate = true;
+    if (tailChanged || leanChanged) normals.needsUpdate = true;
     this.wasWalking = walking;
-    this.previousWag = wag;
+    this.previousWag = wag; this.previousLean = lean;
   }
 }

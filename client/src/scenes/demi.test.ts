@@ -1,6 +1,17 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { TurnFigure } from "./turn-figure";
 import * as THREE from "three";
 import { Demi, flankSpot } from "./demi";
+
+it("clears a half-closed blink even when Demi no longer ticks during a choice", () => {
+  const demi = new Demi({ x: 0, z: 0 });
+  const pose = vi.spyOn(TurnFigure.prototype, "update");
+  try {
+    demi.setMode("sit", { x: 0, z: 0 });
+    demi.holdForChoice();
+    expect(pose).toHaveBeenCalledWith(0, true);
+  } finally { pose.mockRestore(); }
+});
 
 it("keeps a stationary pose during sit and gate modes", () => {
   const demi = new Demi({ x: 0, z: 0 });

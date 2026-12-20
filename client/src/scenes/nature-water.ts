@@ -33,29 +33,42 @@ void main() {
   vec2 p = vXZ;
   float inland = texture2D(uShore, (p - uShoreOrigin) / uShoreSize).r * ${SHORE_RANGE.toFixed(2)};
   float shallow = 1. - smoothstep(.04, .6, inland);
-  float lap = smoothstep(.035, .0, abs(inland - .07 - .025 * sin(uTime * .8 + p.x * 1.3 + p.y * .9)));
+  float curl = sin(uTime * .8 + p.x * 1.3 + p.y * .9);
+  float lap = (1. - smoothstep(.003, .026, abs(inland - .075 - .025 * curl))) * (.56 + .38 * curl);
   float deep = smoothstep(.5, 1.2, inland);
   float swell = (sin(p.x * 2.3 + p.y * 1.7 + uTime * .7) + sin(p.x * -1.9 + p.y * 3.1 - uTime * .9) + sin((p.x + p.y) * 4.1 + uTime * 1.3)) / 3.;
-  float lines = sin(p.y * 11. + sin(p.x * 1.7 + uTime * .5) * 1.5 + uTime * .9) * (.5 + .5 * sin(p.x * 2.3 + sin(p.y * 1.3) * 2. + uTime * .35));
-  float line = smoothstep(.78, .95, lines);
-  vec2 grid = p * 13.;
-  vec2 id = floor(grid);
-  float h = hash(id);
-  float twinkle = step(.93, h) * pow(sin(uTime * (.7 + h * 1.5) + h * 60.) * .5 + .5, 2.);
+  // Foreshortened ripples lie across the eye line, broken by two crossing wave trains.
+  vec2 q = vec2(p.x - p.y, p.x + p.y) * .707107;
+  float ripple = sin(q.x * 8. - q.y * 9. + uTime * .8 + 3. * swell);
+  vec2 bands = q * vec2(1.76, 7.4) + vec2(.072 * uTime, .48 * swell + .09 * ripple);
+  float key = hash(floor(bands));
+  vec2 wavelet = fract(bands) - .5;
+  wavelet.x += .11 * sin(key * 28. + uTime * .56);
+  wavelet.y += .32 * (key - .5) + .11 * sin(3. * wavelet.x + uTime + key * 18.);
+  float shine = smoothstep(-.46, 1., sin(key * 42. + uTime * .91) + .46 * swell);
+  float streak = abs(wavelet.x) / (.15 + .21 * key);
+  float line = (1. - smoothstep(.1, 1., streak)) * (1. - smoothstep(.016, .11, abs(wavelet.y))) * shine;
+  vec2 grid = q * 8.;
+  float h = hash(floor(grid));
+  float twinkle = step(.94, h) * pow(sin(uTime * (.7 + h * 1.5) + h * 60.) * .5 + .5, 2.);
   vec2 cell = abs(fract(grid) - .5);
-  float glint = smoothstep(.3, .03, cell.x + cell.y) * twinkle;
-  float veil = smoothstep(.35, 1., sin(p.x * .7 + p.y * .45 + uTime * .08) * sin(p.y * .9 - p.x * .3 + 1.7));
+  float glint = (1. - smoothstep(.01, .14, cell.x + cell.y + cell.x * cell.y * 34.)) * twinkle;
+  float veil = smoothstep(.23, 1., sin(p.x * .7 + p.y * .45 + uTime * .08 + .21 * swell) * sin(p.y * .9 - p.x * .3 + 1.7) + .21 * swell);
   float ring = 0.;
   for (int i = 0; i < ${MAX_RINGS}; i++) {
     vec3 r = uRings[i];
     float age = fract(uTime * .24 + r.z);
     float d = length(p - r.xy);
-    ring += smoothstep(.04, .0, abs(d - age * .6)) * (1. - age) * (1. - age);
+    float wave = abs(d - age * .64 + .006 * ripple);
+    ring += (1. - smoothstep(.002, .018, wave)) * (1. - age) * (1. - age) * smoothstep(0., .19, age);
   }
-  float lightA = clamp(line * .3 + glint * 1.1 + ring * .7 + max(swell, 0.) * .08 + veil * .1 + shallow * .16 + lap * .42, 0., .95);
-  float darkA = max(-swell, 0.) * .34 + deep * .12;
-  float a = lightA + darkA;
-  gl_FragColor = vec4((uLight * lightA + uDark * darkA) / max(a, 1e-3), min(a, .95));
+  float lightA = glint * 1.6 + ring * .66 + max(swell, 0.) * .045 + lap * .31;
+  float darkA = max(-swell, 0.) * .32 + deep * .27;
+  float reflection = veil * .37 + .085 * (swell + 1.);
+  vec3 sky = mix(vec3(.16, .22, .61), vec3(.62, .28, .64), veil);
+  float a = lightA + darkA + reflection + shallow * .36 + line * .42;
+  vec3 color = uLight * lightA + uDark * darkA + sky * reflection + vec3(.17, .56, .56) * shallow * .36 + vec3(1., .8, .62) * line * .42;
+  gl_FragColor = vec4(color / max(a, 1e-3), min(a, .95));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -78,17 +91,22 @@ function shoreField(shore: Vec2[]): { texture: THREE.DataTexture; origin: THREE.
 }
 
 function padGeometry(): THREE.BufferGeometry {
-  // A flat 7-sided lily pad with a notch cut out: teal wedges in two shades around a lavender heart.
-  const positions: number[] = [], colors: number[] = [], normals: number[] = [];
-  const sides = 7, HEART = [.5, .44, .8], WEDGE = [.16, .46, .46];
-  for (let i = 0; i < sides; i++) {
-    const a0 = (i + .45) / sides * Math.PI * 2, a1 = (i + 1.45) / sides * Math.PI * 2, shade = i % 2 ? .86 : 1.1;
-    for (const [x, z, tone, s] of [[0, 0, HEART, 1], [Math.cos(a0) * .1, Math.sin(a0) * .1, WEDGE, shade], [Math.cos(a1) * .1, Math.sin(a1) * .1, WEDGE, shade]] as const) { positions.push(x, 0, z); colors.push(tone[0]! * s, tone[1]! * s, tone[2]! * s); normals.push(0, 1, 0); }
+  // A cupped, notched fan. Wind the triangles upwards so the pads catch the same light as the shore.
+  const positions = [0, 0, 0], colors = [.21, .42, .34], indices: number[] = [];
+  const sides = 24;
+  for (let i = 0; i <= sides; i++) {
+    const a = .21 + (Math.PI * 2 - .42) * i / sides;
+    const fold = Math.cos(9 * a), r = .104 + .005 * fold;
+    positions.push(Math.cos(a) * r, .009 + .003 * fold, Math.sin(a) * r * .93);
+    const light = i % 3 === 0 ? 1.2 : .88;
+    colors.push(.072 * light, .32 * light, .29 * light);
+    if (i > 0) indices.push(0, i + 1, i);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
   return geometry;
 }
 
@@ -120,7 +138,7 @@ export class LakeWater {
       const x = center.x + (random() - .5) * 8.4, z = center.z + (random() - .5) * 5.8;
       if (inside(x, z)) this.pads.push({ x, z, yaw: random() * 6.28, size: .55 + random() * .6, phase: random() * 6.28 });
     }
-    this.padMesh = new THREE.InstancedMesh(padGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide }), Math.max(1, this.pads.length));
+    this.padMesh = new THREE.InstancedMesh(padGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, this.pads.length));
     this.padMesh.name = "lake-pads";
     this.padMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(center.x, WATER_Y, center.z), 6); scene.add(this.padMesh);
   }

@@ -8,13 +8,13 @@ import { arrivalPace, paceToward } from "./motion";
 export type DemiMode = "hidden" | "follow" | "lead" | "sit" | "gate" | "ending";
 
 const SPARK_LIFE = 1.1;
-// Once caught up and rested, Demi steps to the player's screen side and a little behind, so the white card
+// Once caught up and rested, Demi steps to the player's screen side and a little behind, so the white coat
 // never stands between the camera (+x+z diagonal) and the player's chest.
 const FLANK_SIDE = .42, FLANK_BACK = .14, REST_BEFORE_FLANK = .35, FLANK_SPEED = .9;
 
 /** Where Demi rests beside a standing player: `side` 1 is screen-right (+x, -z), -1 screen-left. */
-export function flankSpot(player: Vec2, side: 1 | -1): Vec2 {
-  const across = side * FLANK_SIDE * Math.SQRT1_2, back = FLANK_BACK * Math.SQRT1_2;
+export function flankSpot(player: Vec2, side: 1 | -1, depth = FLANK_BACK): Vec2 {
+  const across = side * FLANK_SIDE * Math.SQRT1_2, back = depth * Math.SQRT1_2;
   return { x: player.x + across - back, z: player.z - across - back };
 }
 // Faces the fixed village camera, which sits on the +x+z diagonal.
@@ -87,20 +87,24 @@ export class Demi {
     this.object.rotation.y = Math.atan2(position.x - this.object.position.x, position.z - this.object.position.z);
   }
 
-  private flankSpots(player: Vec2): Vec2[] {
-    const at = this.object.position;
-    const side = screenSide(at.x - player.x, at.z - player.z) < 0 ? -1 : 1;
-    return [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)];
+  private flankSpots(player: Vec2, speaker?: Vec2): Vec2[] {
+    // Leave the space between the two speakers open when the camera cuts to dialogue.
+    const at = speaker ?? this.object.position;
+    const side = screenSide(at.x - player.x, at.z - player.z) * (speaker ? -1 : 1) < 0 ? -1 : 1;
+    const near = flankSpot(player, side), other = flankSpot(player, side === 1 ? -1 : 1);
+    return speaker ? [near, flankSpot(player, side, -.06), other] : [near, other];
   }
 
-  restBeside(player: Vec2, yaw: number, clear: (a: Vec2, b: Vec2) => boolean): void {
-    const spot = this.flankSpots(player).find(p => clear(player, p));
+  restBeside(player: Vec2, yaw: number, clear: (a: Vec2, b: Vec2) => boolean, speaker?: Vec2): void {
+    const spot = this.flankSpots(player, speaker).find(p => clear(player, p));
     if (!spot) return;
     this.reset(spot);
-    this.object.rotation.y = yaw;
+    if (speaker) this.face(player);
+    else this.object.rotation.y = yaw;
   }
 
-  finishSit(): void {
+  holdForChoice(): void {
+    this.figure.holdForChoice();
     if (this.mode === "sit") this.figure.setSeat(1);
   }
 

@@ -513,6 +513,7 @@ export class Game {
     const waiting = kind === "checking" || kind === "saving" || kind === "savingProgress" ? kind : null;
     if (waiting) kind = "dialogue";
     this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null, waiting === "saving"); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
+    this.village.setTitleView?.(kind === "title");
     if (kind === "dialogue" && !text && !buttons.length) {
       this.lastPortrait = null; this.portraitFrame = null;
       return;
@@ -533,12 +534,14 @@ export class Game {
     if (kind === "title") {
       const [name, subtitle] = text.split("\n\n"); const heading = document.createElement("h1"); heading.textContent = name ?? ""; const p = document.createElement("p"); p.textContent = subtitle ?? ""; panel.append(heading, p);
       const controls = document.createElement("div"); controls.className = "title-controls";
-      const local = document.createElement("div"); local.className = "title-local"; controls.append(local);
+      const local = document.createElement("div"); local.className = "title-local";
+      const options = document.createElement("div"); options.className = "title-options";
+      controls.append(local, options);
       for (const entry of [...buttons].reverse()) {
         const [label] = entry, element = button(entry);
         if (label === this.ui.newLocal) element.dataset.action = "new-local";
         if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); }
-        else if (label === this.ui.title.language) controls.append(element);
+        else if (label === this.ui.title.language) options.append(element);
         else local.append(element);
       }
       const size = document.createElement("button"), ko = this.state.lang === "ko";
@@ -553,12 +556,12 @@ export class Game {
         try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ }
         showSize();
       });
-      showSize(); controls.append(size);
+      showSize(); options.append(size);
       const guide = installGuideFor(currentDisplayEnv());
       if (guide) {
         const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button;
         open.addEventListener("click", () => openInstallGuide(controls, open, { title: copy.button, steps: copy[guide], close: copy.close }));
-        controls.append(open);
+        options.append(open);
       }
       this.overlay.append(panel, controls); return;
     }
@@ -953,10 +956,14 @@ export class Game {
     this.village.setStoryScene(segment.startsWith("interlude_") ? "interlude" : segment === "festival" ? "festival" : "gate");
     this.village.setDemiMode(segment === "gate" ? "gate" : "sit");
     if (segment === "interlude_1") void this.village.prepareCrossing();
-    if (segment === "gate") await this.fragmentsReveal();
+    if (segment === "gate") {
+      await this.fragmentsReveal();
+      this.village.lightGate("gather", this.fragmentTotal());
+    }
     const items = segment === "gate" ? data.tiebreakers : data.items.filter(item => item.segment === segment);
     const pending = items.filter(item => !this.state.log.some(answer => answer.id === item.id));
     if (segment !== "festival" || pending.length === items.length) await this.narrative(segment, `${segment}_intro`);
+    if (segment === "gate") this.village.lightGate("hold", this.fragmentTotal());
     for (const item of pending) {
       if (segment === "festival" && item.id === "festival_05") {
         const fresh = pending.some(entry => entry.id === "festival_04");
@@ -975,6 +982,7 @@ export class Game {
         if (beat === 2) this.village.walkWith("ABCD"[ids.indexOf(npc)]!, !!saved);
       });
     }
+    if (segment === "gate") this.village.lightGate("release", this.fragmentTotal());
     const lastPick = this.state.log.find(answer => answer.id === "interlude_2_02")?.pick;
     await this.narrative(segment, segment === "interlude_2" ? `${segment}_outro_${lastPick}` : `${segment}_outro`);
     this.village.setDemiMode("follow"); this.finish();

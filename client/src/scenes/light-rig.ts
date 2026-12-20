@@ -14,7 +14,7 @@ const SUN_DISTANCE = 14;
 const VIEW_TILT = THREE.MathUtils.degToRad(35);
 const VIEW_RIGHT = new THREE.Vector3(1, 0, -1).normalize();
 const VIEW_UP = new THREE.Vector3(-1, 0, -1).normalize();
-const TO_CAMERA = new THREE.Vector3(1, Math.SQRT2 * Math.tan(VIEW_TILT), 1).normalize();
+export const TO_CAMERA = new THREE.Vector3(1, Math.SQRT2 * Math.tan(VIEW_TILT), 1).normalize();
 // Shadows have to land on everything up to about character height. A point that high is drawn over ground lying
 // farther along the view, so the box covers the slab of the view between the ground and that height. SLAB is the
 // distance along the view from the ground to the middle of the slab; SLAB_CENTRE is that middle slid back onto the
@@ -31,11 +31,15 @@ const CASTER_HEIGHT = 3;
 const CLOUD_SHADE = /* glsl */`
 uniform float time;
 uniform vec3 shade;
-varying vec2 ground;
+varying vec2 ground, screen;
 void main() {
   vec2 p = ground * .26 + time * vec2( .05, -.022 );
   float n = sin( p.x + 1.3 * sin( p.y * .7 ) ) + sin( p.y * 1.3 + 1.1 * sin( p.x * .9 + 1.7 ) ) + .5 * sin( p.x * 2.1 - p.y * 1.7 );
-  gl_FragColor = vec4( mix( vec3( 1. ), shade, smoothstep( .95, 2.05, n ) ), 1. );
+  // Twilight pools in the periphery. Both sides get the same falloff.
+  float dusk = smoothstep(.14, 1.85, dot(screen,screen));
+  float shadeMix = smoothstep(.22, 1.94, n);
+  vec3 cloud = mix(vec3(1.,.98,.96),shade,shadeMix);
+  gl_FragColor = vec4(cloud * mix(vec3(1.),vec3(.68,.72,.93),dusk),1.);
 }`;
 
 export type LightMood = "waking" | "sanctum" | "festival" | "gate";
@@ -45,7 +49,7 @@ type MoodLook = {
   sky: string; ground: string; skyIntensity: number;
   /** Display-space multiplier under a drifting cloud: written straight to the canvas, so it is not a hex colour. */
   shade: [number, number, number];
-  /** How the chapter reaches the painted character cards, which the sun and sky lights cannot light. */
+  /** How the chapter reaches the shared character shader. */
   figure: FigureLook;
 };
 
@@ -53,13 +57,13 @@ type MoodLook = {
 // The dark ground colour keeps the wall that faces away from the sun well below the lit one, so the two visible faces
 // of every building stay apart; the sky term is strong enough that cast shadows still read on the dark moss.
 const MOODS: Record<LightMood, MoodLook> = {
-  waking: { sun: "#FFE2CF", sunIntensity: 3.15, sky: "#D2CBF4", ground: "#524A78", skyIntensity: .92, shade: [.87, .87, .96],
+  waking: { sun: "#FFE2CF", sunIntensity: 3.15, sky: "#D2CBF4", ground: "#524A78", skyIntensity: .92, shade: [.74, .79, .96],
     figure: { tint: "#F2DFD2", rim: "#FFC9A8", rimStrength: .35, bounce: "#FFC9A8" } },
-  sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: .85, shade: [.84, .83, .95],
+  sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: .85, shade: [.73, .75, .96],
     figure: { tint: "#EAE2F2", rim: "#D9CBFF", rimStrength: .35, bounce: "#C9B8F5" } },
-  festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#3A3260", skyIntensity: .80, shade: [.8, .8, .94],
+  festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#3A3260", skyIntensity: .80, shade: [.65, .66, .93],
     figure: { tint: "#F0D5BC", rim: "#FFD08A", rimStrength: .4, bounce: "#FFC46B" } },
-  gate: { sun: "#F3E6FF", sunIntensity: 3.25, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: .90, shade: [.85, .86, .97],
+  gate: { sun: "#F3E6FF", sunIntensity: 3.25, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: .90, shade: [.73, .77, .97],
     figure: { tint: "#DBD9F0", rim: "#CFE0FF", rimStrength: .4, bounce: "#B9C6F2" } },
 };
 
@@ -68,7 +72,7 @@ export class LightRig {
   readonly sky = new THREE.HemisphereLight();
   private cloudShade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, shade: { value: new THREE.Color() } },
-    vertexShader: "varying vec2 ground; void main() { vec4 world = modelMatrix * vec4( position, 1. ); ground = world.xz; gl_Position = projectionMatrix * viewMatrix * world; }",
+    vertexShader: "varying vec2 ground, screen; void main() { vec4 world = modelMatrix * vec4( position, 1. ); ground = world.xz; gl_Position = projectionMatrix * viewMatrix * world; screen = gl_Position.xy; }",
     fragmentShader: CLOUD_SHADE, blending: THREE.MultiplyBlending, premultipliedAlpha: true, transparent: true, depthTest: false, depthWrite: false, toneMapped: false,
   }));
   private right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIRECTION).normalize();

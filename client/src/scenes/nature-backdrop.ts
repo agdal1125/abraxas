@@ -1,7 +1,8 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
 import { seeded } from "./nature-grass";
-import { liteMaterial, wind } from "./nature-wind";
+import { wind } from "./nature-wind";
+import { TO_CAMERA } from "./light-rig";
 
 type V3 = [number, number, number];
 
@@ -28,17 +29,26 @@ function eggPoint(R: number, u: number, v: number): V3 {
   return [Math.cos(theta) * ring, Math.cos(phi) * R * 1.3, Math.sin(theta) * ring];
 }
 
+// Split a long edge on the egg's surface without adding teeth to the broken rim.
+function shellMidpoint(a: V3, b: V3, R: number): V3 {
+  const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2.6, z = (a[2] + b[2]) / 2;
+  const width = 1 - .16 * y / R;
+  const r = Math.max(1e-6, Math.hypot(x / width, y, z / width));
+  const scale = (R - .16 * R * y / r) / (r * width);
+  return [x * scale, 1.3 * R * y / r, z * scale];
+}
+
 type Shard = { R: number; u0: number; uSpan: number; v0: number; vSpan: number; cols: number; rows: number };
 
 /**
- * One piece of a broken eggshell as a grid of flat facets cut from the egg's surface. Every broken edge is jagged and
+ * One piece of a broken eggshell as a curved grid cut from the egg's surface. Every broken edge is jagged and
  * carries a narrow band of facets tagged as rim (gold); edges that end at a pole or close around the egg have none.
- * Returns triangles in the egg's own space with `height` 0 (lowest point) to 1 for shading.
+ * Returns triangles in the egg's own space.
  */
 function shardFacets(shard: Shard, random: () => number): { points: [V3, V3, V3]; rim: boolean }[] {
   const { R, u0, uSpan, v0, vSpan, cols, rows } = shard, closed = uSpan >= 1, v1 = v0 + vSpan;
   // The same band width on the surface both ways: one turn around the egg is nearly twice as long as top to bottom.
-  const RIM_V = .045, RIM_U = .027, brokenTop = v0 > 1e-3, brokenBottom = v1 < 1 - 1e-3;
+  const RIM_V = .019, RIM_U = .012, brokenTop = v0 > 1e-3, brokenBottom = v1 < 1 - 1e-3;
   const us = [...(closed ? [] : [0]), ...Array.from({ length: cols + 1 }, (_, i) => (closed ? 0 : RIM_U) + i / cols * (uSpan - (closed ? 0 : 2 * RIM_U))), ...(closed ? [] : [uSpan])];
   const vs = [...(brokenTop ? [0] : []), ...Array.from({ length: rows + 1 }, (_, j) => (brokenTop ? RIM_V : 0) + j / rows * (vSpan - (brokenTop ? RIM_V : 0) - (brokenBottom ? RIM_V : 0))), ...(brokenBottom ? [vSpan] : [])];
   // Zigzag teeth: each column's broken end and each row's broken side is pushed in or out by its own amount.
@@ -64,7 +74,7 @@ function shardFacets(shard: Shard, random: () => number): { points: [V3, V3, V3]
 }
 
 /**
- * The sky beyond the island's rim: huge floating pieces of a broken pearl eggshell with gold along the cracks, standing
+ * The sky beyond the island's rim: floating pieces of a broken pearl eggshell with gold along the cracks, standing
  * in layered violet and teal mist, so the edge of the map opens onto a larger world instead of a bare gradient. One
  * static mesh for the shell and one translucent mesh for the mist, which drifts in the vertex shader from the shared wind
  * clock. Both are only drawn while the player is within a few steps of the rim, since nothing else ever shows them.
@@ -74,20 +84,20 @@ export class Backdrop {
   readonly mist: THREE.Mesh;
 
   constructor(scene: THREE.Scene, outer: Vec2[], private readonly nearRim: (x: number, z: number) => number) {
-    const random = seeded(4242), position: number[] = [], color: number[] = [];
+    const random = seeded(4242), position: number[] = [], color: number[] = [], normal: number[] = [];
     const center = outer.reduce((c, p) => ({ x: c.x + p.x / outer.length, z: c.z + p.z / outer.length }), { x: 0, z: 0 });
-    const tri = (a: V3, b: V3, c: V3, shade: V3) => { position.push(...a, ...b, ...c); color.push(...shade, ...shade, ...shade); };
     const spot = (angle: number, out: number): Vec2 => { const d = reach(outer, center, angle) + out; return { x: center.x + Math.cos(angle) * d, z: center.z + Math.sin(angle) * d }; };
 
     // Eggshell ruins. The two shapes that say "broken egg" at a glance are the pointed cap and the open bowl, each with
     // one jagged edge; loose curved splinters fill the gaps between them. Hazier (nearer the twilight sky) the farther they sit.
-    const PEARL = linear("#F6F2FA"), PEARL_SHADE = linear("#B9AED6"), GOLD = linear("#FFE6A8"), GOLD_DEEP = linear("#EBC98A"), HAZE = linear("#6F5F9C");
+    const PEARL = linear("#DDD3F2"), PEARL_SHADE = linear("#8072AF"), GOLD = linear("#FFDC8E"), GOLD_DEEP = linear("#FFAB57"), HAZE = linear("#6F5F9C");
+    const EDGE = linear("#A9DAFF");
     const PIECES = 14, turn = new THREE.Euler(), moved = new THREE.Vector3();
     for (let k = 0; k < PIECES; k++) {
-      const angle = (k + random() * .8) / PIECES * Math.PI * 2, far = random(), R = 1.1 + random() * 1.6 + far * 2.6, haze = .12 + far * .3;
+      const angle = (k + random() * .8) / PIECES * Math.PI * 2, far = random(), R = .27 + random() * .36 + far * .56, haze = .12 + far * .3;
       // The view at the rim shows only a few units past it, so most pieces gather close in; the larger a piece, the
       // farther off it stands, and none of them reaches back over the island's rim.
-      const at = spot(angle, 2.2 + R * .6 + far * far * 14), kind = k % 3, u0 = random(), cut = random(), span = random();
+      const at = spot(angle, 1.08 + R * .72 + far * far * 3.6), kind = k % 3, u0 = random(), cut = random(), span = random();
       // Bowls ride low with the broken edge up, caps hang higher and askew, splinters tumble freely.
       const shard: Shard = kind === 0 ? { R, u0, uSpan: 1, v0: .5 + cut * .12, vSpan: .5 - cut * .12, cols: 9, rows: 3 }
         : kind === 1 ? { R, u0, uSpan: 1, v0: 0, vSpan: .34 + cut * .12, cols: 9, rows: 3 }
@@ -95,25 +105,37 @@ export class Backdrop {
       const lean = kind === 2 ? 1 : kind === 1 ? .7 : .3;
       turn.set((random() - .5) * lean, random() * Math.PI * 2, (random() - .5) * lean);
       // The piece turns about its own middle: a splinter about its centre, a cap or bowl about the egg's axis at its mid height.
-      const middle = eggPoint(R, u0 + shard.uSpan / 2, shard.v0 + shard.vSpan / 2), y = -1.6 + random() * 3.4 + (kind === 1 ? 1.2 : 0);
+      const middle = eggPoint(R, u0 + shard.uSpan / 2, shard.v0 + shard.vSpan / 2), y = -.44 + random() * .82 + (kind === 1 ? .22 : 0);
       const pivot: V3 = shard.uSpan < 1 ? middle : [0, middle[1], 0];
       const place = (point: V3): V3 => { moved.set(point[0] - pivot[0], point[1] - pivot[1], point[2] - pivot[2]).applyEuler(turn); return [at.x + moved.x, y + moved.y, at.z + moved.z]; };
-      const facets = shardFacets(shard, random).map(facet => ({ rim: facet.rim, points: facet.points.map(place) as [V3, V3, V3] }));
-      const low = Math.min(...facets.flatMap(facet => facet.points.map(point => point[1]))), high = Math.max(...facets.flatMap(facet => facet.points.map(point => point[1])));
+      const facets = shardFacets(shard, random);
+      const heights = facets.flatMap(facet => facet.points.map(p => place(p)[1]));
+      const low = Math.min(...heights), spanY = Math.max(1e-3, Math.max(...heights) - low);
       for (const { points: [a, b, c], rim } of facets) {
-        // Pearl at the top of the piece sinking to lavender below, with a little change from facet to facet.
-        const height = ((a[1] + b[1] + c[1]) / 3 - low) / Math.max(high - low, 1e-3), flicker = (random() - .5) * .16;
-        const shade = rim ? lerp(GOLD_DEEP, GOLD, height) : lerp(PEARL_SHADE, PEARL, Math.min(1, Math.max(0, height + flicker)));
-        // The gold keeps more of its colour through the haze: it is what marks the edge as a crack.
-        tri(a, b, c, lerp(shade, HAZE, rim ? haze * .4 : haze));
+        const fleck = (random() - .5) * .012;
+        const ab = shellMidpoint(a, b, R), bc = shellMidpoint(b, c, R), ca = shellMidpoint(c, a, R);
+        for (const p of [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]) {
+          const point = place(p);
+          const height = THREE.MathUtils.clamp((point[1] - low) / spanY + fleck, 0, 1);
+          const shade = rim ? lerp(GOLD_DEEP, GOLD, height) : lerp(PEARL_SHADE, PEARL, height);
+          // The normal follows the egg's taper and stays continuous across the gold seam.
+          const t = p[1] / (R * 1.3), width = 1 - .16 * t;
+          moved.set(p[0] * 1.3 / width, R * (t * width + .16 * (1 - t * t)), p[2] * 1.3 / width).normalize().applyEuler(turn);
+          position.push(...point);
+          normal.push(moved.x, moved.y, moved.z);
+          const edge = (1 - Math.abs(moved.dot(TO_CAMERA))) ** 3;
+          if (rim) color.push(shade[0] * 2.6, shade[1] * 2.4, shade[2] * 2);
+          else color.push(...lerp(lerp(shade, HAZE, haze), EDGE, edge * .65));
+        }
       }
     }
 
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(color, 3));
-    geometry.computeVertexNormals();
-    this.mesh = new THREE.Mesh(geometry, liteMaterial({ flat: true }));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+    const shell = new THREE.MeshLambertMaterial({ side: THREE.DoubleSide, vertexColors: true, emissive: "#392E58" });
+    this.mesh = new THREE.Mesh(geometry, shell);
     this.mesh.name = "backdrop"; this.mesh.frustumCulled = false; this.mesh.castShadow = false; this.mesh.receiveShadow = false;
     scene.add(this.mesh);
 

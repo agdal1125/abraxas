@@ -12,7 +12,7 @@ import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { courtView, dialogueFocus, lakesideView, readingView } from "./feedback";
+import { courtView, dialogueView, lakesideView, landmarkView, titleView } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -28,6 +28,7 @@ import { createDestinationRing, createTapRing, destinationFade, setDestinationFa
 import { MoteBursts, Pops } from "./juice";
 import { screenSide, SPRITES } from "./sprite-figure";
 import { TurnFigure, PLAYER_STRIDE } from "./turn-figure";
+import { GateLight, type GateMoment } from "./gate-light";
 import { LakeCrossing } from "./lake-crossing";
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
@@ -58,6 +59,8 @@ const DEMI_SIDESTEP = .4;
 // Decoration only: the dog must never point at something an errand or a choice depends on.
 const DEMI_SNIFF_ASSETS = new Set(["bench", "barrel", "log", "bush", "tree-young", "tree-layered", "tree-round", "tree-slender", "rock-large", "rock-small", "well"]);
 const COURT = new THREE.Vector3(-.22, 0, .22);
+const arch = map.props.find(prop => prop.asset === "memory-gate")!;
+const GATE_CROWN = new THREE.Vector3(arch.x, 1.9, arch.z);
 // Where the camera sits relative to the point it looks at: down at 35 degrees along (-1, -, -1).
 const CAMERA_OFFSET = new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10);
 const NEARBY_RANGE = .85;
@@ -116,8 +119,10 @@ export class Village {
   private talking?: string;
   private reading?: { selen: THREE.Object3D; book: THREE.Vector3; yaw: number };
   private speaker: string | null = null;
+  private titleVisible = false;
   private briefing = false;
   private crossing?: LakeCrossing;
+  private gateLight?: GateLight;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
   private choicesTop: number | null = null;
   // A save or a resize may remove the box before the player gets a response.
@@ -180,10 +185,10 @@ export class Village {
     const tm = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tm");
     this.renderer.toneMapping = tm === "none" ? THREE.NoToneMapping : tm === "neutral" ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = tm === "none" ? 1 : 1.12;
-    this.renderer.domElement.style.background = "linear-gradient(to bottom, #1E1B38 0%, #4B3F72 40%, #8B6FA8 74%, #4A7C89 100%)";
+    this.renderer.domElement.classList.add("sanctum-sky");
     app.append(this.renderer.domElement);
-    this.effects = new DreamEffects(this.scene, map.props, map.zones.lake);
     this.sanctuary = new Sanctuary(this.scene, (x, z) => this.nature.heightAt(x, z), map.props);
+    this.effects = new DreamEffects(this.scene, map.props, map.zones.lake, this.sanctuary.halos);
     for (const shape of this.sanctuary.colliders) { this.colliders.push(shape); this.colliderOwners.push(undefined); }
     const loading: Promise<unknown>[] = [this.ground()];
     this.scene.add(this.nearbyMarker, this.tapMarker, this.destinationMarker);
@@ -247,13 +252,34 @@ export class Village {
     });
     if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
   }
+  setTitleView(visible: boolean): void {
+    if (visible === this.titleVisible) return;
+    this.titleVisible = visible;
+    if (visible) {
+      // A replay can open here while the cast is still gathered for the ending.
+      this.setStoryScene("entrance");
+      this.postman.visible = false;
+      this.setDemiMode("hidden");
+      this.player.rotation.y = Math.PI / 4 - .32;
+    } else this.cameraTarget.copy(this.player.position);
+    this.updateCamera(0, true);
+  }
+
   setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.setChoicesTop(null); this.talking = undefined; this.speaker = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
   setDemiMode(mode: DemiMode): void {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
     this.stopDemiPlay();
-    if (mode === "follow" && this.companionWalk) this.positionResidents();
-    else if (mode === "follow" && !this.postman.visible && this.talking !== "lake") this.demi.reset(this.player.position);
+    const aside = this.talking !== "lake" && !this.gathered && !this.postman.visible ? this.talking : undefined;
+    if (mode === "sit" && this.demiMode === "follow" && aside) {
+      this.demi.restBeside(this.player.position, this.player.rotation.y, walkable(this.colliders, map.bounds, .12), this.target(aside));
+    }
+    if (mode === "follow") {
+      const keepSeat = this.talking === "lake" || (this.demiMode === "sit" && aside);
+      if (this.companionWalk) this.positionResidents();
+      else if (!this.postman.visible && !keepSeat) this.demi.reset(this.player.position);
+    }
+    if (mode !== "gate" && this.gateLight) this.gateLight.group.visible = false;
     this.demiMode = mode; this.demi.setMode(mode, this.player.position); this.demiPath = undefined;
     if (mode === "ending") {
       const target = { x: this.player.position.x - 1.5, z: this.player.position.z - 1.5 };
@@ -344,6 +370,13 @@ export class Village {
   }
 
   finishCompanionWalk(): void { if (this.companionWalk) this.stepCompanion(Infinity); }
+  lightGate(moment: GateMoment, count: number): void {
+    if (!this.gateLight) {
+      this.gateLight = new GateLight(new THREE.Vector3(arch.x, this.nature.heightAt(arch.x, arch.z), arch.z));
+      this.scene.add(this.gateLight.group);
+    }
+    this.gateLight.show(moment, count, this.player.position, !!reducedMotion?.matches);
+  }
   lookAtGate(): void { this.demi.face(map.zones.gate!); }
 
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
@@ -363,7 +396,7 @@ export class Village {
     this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
     this.blobs.setBounce(FIGURE_LIGHT.bounce.value);
     this.positionResidents();
-    if (scene === "interlude") this.demi.restBeside(this.player.position, this.player.rotation.y, walkable(this.colliders, map.bounds, .12));
+    if (scene === "interlude" || scene === "gate") this.demi.restBeside(this.player.position, this.player.rotation.y, walkable(this.colliders, map.bounds, .12));
     if (this.gathered && !wasGathered) {
       const spot = map.zones["ending-player"]!;
       this.player.position.set(spot.x, 0, spot.z);
@@ -378,7 +411,12 @@ export class Village {
     }
   }
   setChoicesTop(top: number | null, saving = false): void {
-    if (top !== null) this.demi.finishSit();
+    if (top !== null && !this.choiceHeld) {
+      if (this.demiMode === "follow" && this.talking) this.setDemiMode("sit");
+      this.demi.holdForChoice();
+      this.playerCharacter?.figure.holdForChoice();
+      if (this.speaker) this.actors.get(this.speaker)?.character?.figure.holdForChoice();
+    }
     if (!saving) this.choicesTop = top;
     this.choiceHeld = saving || top !== null;
     setMeasureQuiet(this.choiceHeld);
@@ -408,10 +446,14 @@ export class Village {
       this.reading = { selen, book, yaw: selen.rotation.y };
       selen.rotation.y = Math.atan2(book.x - selen.position.x, book.z - selen.position.z);
     }
+    // At a workbench a nearby guardian can speak without being the tapped target.
+    if (this.speaker && this.talking && this.speaker !== this.talking && !briefing && !this.reading && !this.gathered) {
+      this.noticeApproach(this.speaker);
+    }
     // Cut to each distant guardian instead of crossing the whole village between lines.
     if (briefing) {
       const at = (id && this.actors.get(id)?.object.position) || this.player.position;
-      this.cameraTarget.copy(dialogueFocus(at, at, this.viewHalfHeight));
+      this.cameraTarget.copy(dialogueView(at, at, this.viewHalfHeight).focus);
       this.cameraVelocity.set(0, 0, 0);
     }
     this.setAvailable([...this.available]);
@@ -997,18 +1039,27 @@ export class Village {
     // Keep the original framing independent of the rotating silhouette.
     if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * height / 148, 1.78, 3.25);
     const lakeside = this.talking === "lake" && choices;
-    const group = lakeside
-      ? lakesideView(this.player.position, this.demi.object.position, height, this.viewHalfHeight, lakeside.top)
-      : this.reading && !this.enabled && !choices
-        ? readingView(this.reading.selen.position, this.reading.book, this.player.position, height, this.viewHalfHeight)
-        : this.gathered && !this.enabled && this.demiMode !== "follow"
-          ? courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk) : undefined;
+    const gate = this.demiMode === "gate" && !this.enabled;
+    let group: { focus: THREE.Vector3; halfHeight: number } | undefined;
+    if (this.titleVisible) {
+      group = titleView(this.player.position, this.viewAspect);
+    } else if (lakeside) {
+      group = lakesideView(this.player.position, this.demi.object.position, height, this.viewHalfHeight, lakeside.top);
+    } else if (gate && !choices && this.gateLight?.moment !== "hold") {
+      group = landmarkView(GATE_CROWN, this.player.position, this.demi.object.position, height, this.viewHalfHeight, 98);
+    } else if (this.reading && !this.enabled && !choices) {
+      group = landmarkView(this.reading.selen.position.clone().setY(.95), this.reading.book, this.player.position, height, this.viewHalfHeight, 128);
+    } else if (this.gathered && !this.enabled && this.demiMode !== "follow") {
+      group = courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk);
+    } else if (this.postman.visible || (!this.enabled && (speaker || choices))) {
+      const partner = gate || (this.postman.visible && this.openingWalk) ? this.demi.object.position
+        : speaker && !this.postman.visible ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position;
+      group = dialogueView(this.player.position, partner, this.viewHalfHeight, choices);
+    }
     const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
     if (lakeside || (group && reducedMotion?.matches)) snap = true;
     const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
       : group ? group.focus
-      : this.postman.visible ? dialogueFocus(this.player.position, this.openingWalk ? this.demi.object.position : this.player.position, this.viewHalfHeight, choices)
-      : !this.enabled && (speaker || choices) ? dialogueFocus(this.player.position, speaker ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position, this.viewHalfHeight, choices)
       : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
     if (snap) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
     else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
@@ -1145,7 +1196,10 @@ export class Village {
       const elapsed = character.pending!; character.pending = 0;
       character.figure.update(elapsed, this.choiceHeld);
     });
-    if (!storyPaused) this.crossing?.update(dt, !!reducedMotion?.matches);
+    if (!storyPaused) {
+      this.crossing?.update(dt, !!reducedMotion?.matches);
+      this.gateLight?.update(dt, !!reducedMotion?.matches);
+    }
     this.blobs.update();
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);
