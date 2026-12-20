@@ -62,7 +62,7 @@ export class TurnFigure {
     if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
     this.hasTail = this.limbs.some(limb => limb.motion === "wag");
-    this.stepLength = key === "demi" ? .118 : PLAYER_STRIDE / 2;
+    this.stepLength = key === "demi" ? .118 : key === "char-a" ? .171 : PLAYER_STRIDE / 2;
     const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
     const access = accessMap(key, positions.count);
@@ -197,7 +197,7 @@ export class TurnFigure {
     const positions = this.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = this.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
     const p = this.rest, n = this.normals, out = positions.array, lit = normals.array;
-    const puppy = this.key === "demi";
+    const puppy = this.key === "demi", quadruped = puppy || this.key === "char-a";
     const animateFeet = walking || this.wasWalking;
     for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
       if (motion === "drape") {
@@ -244,7 +244,7 @@ export class TurnFigure {
       const reach = walking ? Math.abs(swing) * this.stepLength / (2 * this.object.scale.x) : 0;
       const step = reach * (phase < 1 ? 1 - 2 * phase : Math.cos(Math.PI * phase));
       const lift = phase > 1 ? reach * (puppy ? .48 : .35) * Math.sin(Math.PI * (phase - 1)) : 0;
-      const bend = puppy ? lift * (z > 0 ? .51 : -.36) : 0;
+      const bend = quadruped ? lift * (z > 0 ? .51 : -.36) : 0;
       const sole = y * .25, span = y - sole;
       for (let i = 3 * start; i < 3 * end; i += 3) {
         const t = THREE.MathUtils.clamp((y - p[i + 1]!) / span, 0, 1);
