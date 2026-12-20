@@ -18,7 +18,7 @@
 | `client/public/assets/abraxas/environment/prop-or-{bucket-empty,bucket-sand,sand,gear-board,gear-circle,gear-triangle,gear-square,bell,lantern-diagram}.glb` | 토르스 심부름 성소 공예(별모래 항아리 빈 것·채운 것·은하 모래 더미·행성 태엽 정비판·성좌 바퀴 셋·수정 종·성좌 등불 도해) | 같은 생성기 | 미승인 (2026-12-05 T028 영역 B 초안, 사람 확인 대기) |
 | `client/public/assets/abraxas/sprites/*.webp` 15장 | 원화 대조와 기존 이미지 호환 | v2 원화와 [v3 가이드·후처리](../../assets/source/concepts/characters-v3/build_cards.py) | 2026-12-06 파일럿 3체 승인. 월드 조형은 T036에서 교체 |
 | `sprites/player.webp`·`sprites/demi.webp`의 걷기 줄(아래 네 줄) | 그림 카드 시기의 주인공·데미 보행 4프레임(정면·옆·뒤). 원본 `assets/source/concepts/characters-v2/poses/{player,demi}/walk-{front,side,back}.png` | agy CLI `gemini-4-neon-high`(Gemini 4 Neon), 2026-12-05. 프롬프트 전문은 각 폴더 `README.md`. 주인공 옆 그림은 생성 뒤 좌우 반전, 정면 3번 그림도 반전. 뒷모습 3번 그림은 1번의 반전(주인공은 다리만) | 사람 확인 대기 (`fix/card-figures-clean`) |
-| `client/public/og.jpg` | 링크 미리보기(알·별아이 주인공·데미·부유 성소). 원본 `assets/source/marketing/og/build_og.py`(Blender 5.3 Cycles, 오프닝 생성기 재사용) + `compose_og.mjs`(글자) | 새 생성 이미지 없음. 인물은 기존 스프라이트(`sprites/player.webp`·`demi.webp`) 정면 카드 | 사람 승인 대기 |
+| [게임 링크 미리보기](../../client/public/og.jpg) | 1200×630 JPEG · 거울의 바다 앞 별아이와 데미 | [첫걸음 영상의 마지막 장면](../../assets/source/marketing/first-light/README.md#링크-미리보기)에서 게임 모델과 워드마크를 함께 촬영 | 2026-12-21 T040 · 사람 확인 대기 |
 
 제작 기록과 배포 예산은 [아트 바이블 6절](art-bible.md#6-소스와-배포)을 따른다. 검수 대기와 사람 승인을 구분한다.
 

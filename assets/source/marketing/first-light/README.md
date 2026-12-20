@@ -30,3 +30,11 @@ ffmpeg -v error -xerror -i .staging/share.mp4 -f null -
 ```
 
 고화질본은 `.staging/cut2.mp4`, 공유본은 `.staging/share.mp4`에 생긴다. 두 파일 모두 1920×1080, 초당 30장, 영상 900장, 영상과 소리 각 30.000초다. 공유본은 12,463,428바이트, 통합 음량 −14.9 LUFS, 최대 피크 −2.1 dBTP를 기록했다. 9초 무렵 데미의 발과 14.25초부터 포무의 발을 전경이 가리지 않는지 확인한다. 브라우저, 그래픽 드라이버와 게임 버전에 따라 빛과 입자 위치, 용량은 달라질 수 있다.
+
+## 링크 미리보기
+
+[게임 링크의 그림](../../../../client/public/og.jpg)은 거울의 바다에 나란히 선 별아이와 데미, 게임의 워드마크를 담는다. 위 명령으로 만든 고화질 영상에서 두 인물이 모두 눈을 뜨고 있는 마지막 장면을 사용한다. 위아래에서 36px씩 덜어내고 1200×630으로 저장한다. 공유되는 결과 카드와 게임 오프닝은 이 작업의 영향을 받지 않는다.
+
+```sh
+ffmpeg -hide_banner -loglevel error -y -ss 29.235 -i ".staging/cut2.mp4" -frames:v 1 -vf "crop=1920:1008,scale=1200:630:flags=lanczos:in_color_matrix=bt709:out_color_matrix=bt601:out_range=full,setsar=1" -q:v 2 -pix_fmt yuvj420p "client/public/og.jpg"
+```
