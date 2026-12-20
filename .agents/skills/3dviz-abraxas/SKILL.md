@@ -7,10 +7,10 @@ description: Abraxas 성소의 입체 캐릭터, 건축과 역할 소품을 다�
 
 ## 먼저 읽을 기준
 
-- 월드의 15명은 `client/src/scenes/turn-figure.ts`의 연속 회전 모델이다. `turn-figures.ts`의 조형과 `turn-rig.ts`의 재질·메시, 동작 검사와 실제 렌더를 함께 본다. [원화](../../../assets/source/concepts/characters-v2/)와 대화 초상화를 비교한다.
+- 월드의 15명은 `client/src/scenes/turn-figure.ts`의 연속 회전 모델이다. `turn-figures.ts`의 조형과 `turn-rig.ts`의 재질·메시, 동작 검사와 실제 렌더를 함께 본다. [인물별 원화](../../../docs/design/cosmic-overhaul-canon.md#23-캐릭터-외형-기준-2026-12-04)와 대화 초상화를 비교한다.
 - 환경·소품은 Blender와 Three.js에서 만드는 부분을 구분한다. 건축의 큰 면과 재료, 부드러운 지면 경계를 살린다. [화면 검수](../../../docs/art/immersion-policy.md)와 `lowpoly-art-gate`로 확인한다.
 - [측정 무결성](../../rules/game-design-policy.md): 선택 전 기대 답변 암시와 선택 후 평가성 몸짓을 막는다. 수치·문항·결과 변경은 이 스킬의 일이 아니다.
-- [아트 바이블](../../../docs/art/art-bible.md), [디자인 시스템](../../../docs/art/design-system.md), [우주·원형 개편 정본](../../../docs/design/cosmic-overhaul-canon.md): 최신 결정이 우선한다. 비인간 원형·선명한 대표색·정사영 35° 구도·좌상단 앞 키 라이트를 보존한다. (옛 `style-guide.md`는 `docs/art/archive/`로 보관됨)
+- [아트 바이블](../../../docs/art/art-bible.md), [디자인 시스템](../../../docs/art/design-system.md), [우주·원형 개편 정본](../../../docs/design/cosmic-overhaul-canon.md): 최신 결정이 우선한다. 비인간 원형·선명한 대표색·정사영 구도(처음 화면 21°, 마을과 대화 35°)·좌상단 앞 키 라이트를 보존한다. (옛 `style-guide.md`는 `docs/art/archive/`로 보관됨)
 - [위임과 파일 소유권](../../rules/delegation.md): 현재 사용자 지시와 실제 승인 범위를 확인한다. 제안 문서는 사람의 승인 기록을 대신하지 않는다. 계획만 요청받았다면 코드·아트를 만들지 않는다.
 
 ## 대상과 관찰 거리에서 시작

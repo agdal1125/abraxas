@@ -1,5 +1,14 @@
 # Abraxas 원본 환경 키트 제작 출처 및 이력 (Provenance)
 
+## 2026-12-21 돌 모서리, 나뭇잎 그늘과 들꽃 (T040)
+
+Blender 5.2.3 LTS에서 기존 생성기로 19종을 다시 만들었다. 새 외부 원본을 쓰지 않았다. GLB·정점 색·메타데이터와 해당 미리보기를 갱신했다.
+
+- [환경 생성기](build_environment.py)의 `ABRAXAS_ENV_TARGETS` 값은 `rock-small,rock-large,pebbles,grass-tuft,tree-round,tree-layered,tree-slender,tree-young,tree-young-lean,tree-young-twin,bush,bush-tall,bush-spread`이다. 돌의 닳은 가장자리를 둥글리고 풀의 윗면과 밑동을 연결했다. 정점에서 64방향 중 법선 쪽만 검사해 가장 긴 변의 32% 안에 있는 면의 차폐를 거리와 각도로 가중한다. 같은 색 중 가장 밝은 곳을 기준으로 삼아 선형 색에 한 번 곱한다. 128px 음영 그림은 진단용이다.
+- [들꽃 생성기](build_flowers.py)는 다섯 가지 꽃 군집과 작은 풀을 함께 만든다. 열다섯 꼭짓점으로 꽃잎의 가장자리가 말리는 모양을 잡았다. 꽃 군집은 각각 282삼각형, 작은 풀은 120삼각형이다.
+- [메타데이터](asset-metadata.json)에서 `75b8b6e`와 비교했다. 19종의 경로·배율·충돌은 같고 삼각형은 7,848개에서 8,366개로 늘었다. 파일 크기는 126,676바이트에서 107,728바이트로 줄었다. 전체 45종은 49,737삼각형, 533,420바이트다.
+- [마을에서 비교하기](../../../docs/reviews/2026-12-20-silhouette/village.html). 지면에 반복 배치하는 풀잎의 64×64 질감은 게임에서 만든다. 이 질감은 GLB 용량에 포함되지 않는다.
+
 ## 2026-12-20 성소의 식생, 빛꽃과 지붕 (T039)
 
 Codex가 [기존 생성기](build_environment.py)를 다듬어 Blender 5.2.3 LTS에서 15종을 부분 빌드했다. `ABRAXAS_ENV_TARGETS`에 아래 목록을 지정한다.
