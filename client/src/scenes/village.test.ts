@@ -102,6 +102,35 @@ it("seats Demi on the open side of a conversation and resumes there without a ju
   expect(demi.object.position).toMatchObject(flankSpot(player.position, 1));
 });
 
+it("brings the customer within Pomu's shot only after the delivery and restores the home marker", () => {
+  const actors = new Map(map.actors.map(p => [p.id, { object: new THREE.Group(), marker: new THREE.Sprite() }]));
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors, colliders: [], colliderOwners: [], props: new Map(), player: new THREE.Group(), mokaProps: { setView() {} },
+  });
+  const guide = actors.get("v1j2")!.object, pomu = actors.get("B")!.object;
+  const view = { phase: "deliver", basket: "player", activeTargetIds: [] };
+  village.setMokaView(view);
+  expect(guide.position).toMatchObject(map.zones["moka-guide"]);
+  village.setMokaView({ ...view, phase: "reservation", basket: "delivered" });
+  const distance = guide.position.distanceTo(pomu.position);
+  expect(distance).toBeGreaterThan(.6);
+  expect(distance).toBeLessThan(.85);
+  const path = findPath({ x: 13.8, z: 5.4 }, guide.position, village.colliders, map.bounds)!;
+  const stop = path.at(-1)!;
+  // Even the narrowest camera must frame the guardian who asks the question.
+  expect(Math.hypot(stop.x - pomu.position.x, stop.z - pomu.position.z)).toBeLessThan(1.78);
+  const waiting = guide.position.clone();
+  for (const id of ["moka-ledger", "moka-reservation-bread"]) {
+    village.setMokaView({ phase: "reservation_action", basket: "delivered", activeTargetIds: [id] });
+    expect(guide.position).toEqual(waiting);
+    expect(findPath(stop, map.props.find(p => p.id === id)!, village.colliders, map.bounds), id).not.toBeNull();
+    expect(village.colliderOwners.filter((owner: string) => owner === "v1j2")).toHaveLength(1);
+  }
+  village.setMokaView(null);
+  const home = map.actors.find(p => p.id === "v1j2")!;
+  expect(guide.position).toMatchObject({ x: home.x, z: home.z });
+});
+
 it("turns a nearby speaker toward the player at a workbench without moving a distant actor", () => {
   const player = new THREE.Group(), actor = new THREE.Group();
   const village = Object.assign(Object.create(Village.prototype), {
@@ -111,6 +140,7 @@ it("turns a nearby speaker toward the player at a workbench without moving a dis
   actor.position.set(-1.7, 0, 0);
   village.focusSpeaker("B");
   expect(actor.rotation.y).toBeCloseTo(Math.PI / 2);
+  expect(player.rotation.y).toBeCloseTo(-Math.PI / 2);
   actor.position.set(4, 0, 0);
   village.focusSpeaker("B");
   expect(actor.rotation.y).toBeCloseTo(Math.PI / 2);

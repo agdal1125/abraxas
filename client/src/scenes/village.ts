@@ -448,7 +448,7 @@ export class Village {
     }
     // At a workbench a nearby guardian can speak without being the tapped target.
     if (this.speaker && this.talking && this.speaker !== this.talking && !briefing && !this.reading && !this.gathered) {
-      this.noticeApproach(this.speaker);
+      this.noticeApproach(this.speaker, true);
     }
     // Cut to each distant guardian instead of crossing the whole village between lines.
     if (briefing) {
@@ -551,15 +551,6 @@ export class Village {
     this.feelCarry();
     this.auto = undefined;
     this.positionResidents();
-    const guide = this.actors.get("v1j2");
-    const originalGuide = map.actors.find(actor => actor.id === "v1j2");
-    if (guide && originalGuide) {
-      const point = view && view.phase !== "locked" && view.phase !== "completed" ? map.zones["moka-guide"]! : originalGuide;
-      guide.object.position.set(point.x, 0, point.z);
-      this.colliders = this.colliders.filter((_, index) => this.colliderOwners[index] !== "v1j2");
-      this.colliderOwners = this.colliderOwners.filter(owner => owner !== "v1j2");
-      this.addColliders({ ...originalGuide, ...point }, "v1j2");
-    }
     for (const prop of map.props) if (prop.id.startsWith("moka-")) this.props.delete(prop.id);
     this.mokaProps?.setView(view);
     if (!view || view.phase === "locked") {
@@ -640,6 +631,9 @@ export class Village {
       this.addColliders({ ...original, ...point }, id);
     };
     move("s1j2", active(this.lumiView) ? "lumi-stagekeeper" : undefined);
+    // Wait at the oven once the basket has arrived. The customer and Pomu share the shot.
+    const hearth = this.mokaView?.basket === "delivered" ? "moka-customer" : "moka-guide";
+    move("v1j2", active(this.mokaView) ? hearth : undefined);
     move("t1p2", active(this.echoView) ? "echo-organizer" : undefined);
     move("s2j2", active(this.orView) ? "or-assistant" : undefined);
     const elsewhere = active(this.lumiView) || active(this.echoView) || active(this.mokaView);
@@ -982,17 +976,19 @@ export class Village {
    * While a line is being spoken, the player and the speaker lean slightly toward each other. It follows the
    * conversation partner only, and stops while choices are on screen so no actor is singled out during a choice.
    */
-  private attendSpeaker(): void {
-    const speaking = this.talking && !this.enabled && !this.choiceHeld ? this.actors.get(this.talking) : undefined;
+  private attendSpeaker(id: string | null | undefined): void {
+    const speaking = id && !this.enabled && !this.choiceHeld ? this.actors.get(id) : undefined;
     const side = speaking ? screenSide(speaking.object.position.x - this.player.position.x, speaking.object.position.z - this.player.position.z) : 0;
     this.playerCharacter?.figure.attend(side);
     for (const actor of this.actors.values()) actor.character?.figure.attend(actor === speaking ? -side : 0);
   }
   /** The resident being walked to turns toward the player as they come close, instead of facing the wrong way until the greeting. */
-  private noticeApproach(id: string): void {
+  private noticeApproach(id: string, mutual = false): void {
     const actor = this.actors.get(id); if (!actor?.character) return;
     const dx = actor.object.position.x - this.player.position.x, dz = actor.object.position.z - this.player.position.z;
-    if (this.gathered || Math.hypot(dx, dz) < 2.4) actor.object.rotation.y = Math.atan2(-dx, -dz);
+    if (!this.gathered && Math.hypot(dx, dz) >= 2.4) return;
+    actor.object.rotation.y = Math.atan2(-dx, -dz);
+    if (mutual) this.player.rotation.y = Math.atan2(dx, dz);
   }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
@@ -1166,12 +1162,13 @@ export class Village {
       if (!this.demiPath) this.demi.face(this.player.position);
     }
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
-    const talking = this.briefing ? this.speaker : this.talking;
+    // A workbench or a customer can start a conversation that a guardian answers.
+    const talking = this.speaker ?? (this.briefing ? null : this.talking);
     for (const [id, actor] of this.actors) {
       const speaking = !this.enabled && talking === id && !this.choiceHeld;
       this.animate(actor.character, moving && together?.id === id ? "walk" : speaking ? "talk" : "idle");
     }
-    this.attendSpeaker();
+    this.attendSpeaker(talking);
     const nearby = this.enabled && this.ready && !this.paused && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
     this.nearbyMarker.visible = !!nearby;
