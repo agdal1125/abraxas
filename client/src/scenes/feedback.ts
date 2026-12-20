@@ -11,13 +11,14 @@ export function titleView(player: THREE.Vector3, aspect: number) {
   return { focus: new THREE.Vector3(player.x - shift, player.y + .37, player.z + shift), halfHeight };
 }
 
-// The upper row spans 1.4 world units in projection, the whole group just under two.
+// At 35 degrees the court reaches from the front paws (-.92) to the highest ear (+.76).
 export function courtView(center: THREE.Vector3, height: number, base: number, choicesTop?: number, walking = false) {
   const row = choicesTop !== undefined;
   const available = choicesTop ?? (walking ? height - 96 : THREE.MathUtils.clamp(height - 128, height * .48, height * .78));
-  const span = row ? .7 : walking ? .86 : 1;
-  const halfHeight = THREE.MathUtils.clamp(span * height / Math.max(1, available - CHOICES_GAP), walking ? base * .77 : base, 3.25);
-  const offset = halfHeight * (available / height - 1) + (row ? .34 : 0);
+  const span = row || walking ? .86 : 1;
+  const room = Math.max(1, available - (row ? 2 : 1) * CHOICES_GAP);
+  const halfHeight = THREE.MathUtils.clamp(span * height / room, walking ? base * .77 : base, row ? 4.2 : 3.25);
+  const offset = halfHeight * (available / height - 1) - (row ? .07 : 0);
   return { focus: center.clone().addScaledVector(UP, offset), halfHeight };
 }
 

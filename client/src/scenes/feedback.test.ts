@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { dialogueView, landmarkView, titleView } from "./feedback";
+import { courtView, dialogueView, landmarkView, titleView } from "./feedback";
 
 it("frames nearby characters above the dialogue without changing their scale", () => {
   const player = new THREE.Vector3(0, 0, 0), speaker = new THREE.Vector3(.8, 0, 0);
@@ -74,3 +74,17 @@ it.each([360, 390])("fits the memory gate and both pairs of feet above the text 
   expect(landmarkView(gate, demi, hero, height, 1.8, 98)).toEqual({ focus, halfHeight });
   expect(gate.toArray()).toEqual([-9, 1.9, -15.59]);
 });
+
+it.each([[360, 128], [390, 143], [360, 88], [320, 82]])(
+  "keeps the whole court above answers with %ipx height and %ipx available", (height, top) => {
+    const center = new THREE.Vector3(-.22, 0, .22);
+    const { focus, halfHeight } = courtView(center, height, 1.8, top);
+    const up = new THREE.Vector3(-1, Math.SQRT2 / Math.tan(35 * Math.PI / 180), -1).normalize();
+    const y = (x: number, h: number, z: number) =>
+      (1 - new THREE.Vector3(x, h, z).sub(focus).dot(up) / halfHeight) * height / 2;
+    expect(y(0, .72, -.4)).toBeGreaterThan(6);
+    expect(y(-1.15, .83, 1.25)).toBeGreaterThan(6);
+    expect(y(.81, 0, 1.21)).toBeLessThan(top - 6);
+    expect(y(1.22, 0, .87)).toBeLessThan(top - 6);
+  },
+);

@@ -1019,7 +1019,7 @@ export class Village {
     const parent = this.renderer.domElement.parentElement!;
     const w = parent.clientWidth, h = parent.clientHeight;
     if (!w || !h) return;
-    this.viewAspect = w / h; this.paused = h > w || parent.inert; if (!keepCamera) this.choicesTop = null;
+    this.viewAspect = w / h; this.paused = h > w || parent.inert;
     const mobile = navigator.maxTouchPoints > 0 || Math.min(w, h) < 600;
     const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2, QUALITY_STEPS[this.qualityStep]!.pixelRatio);
     const shadowSize = Math.min(mobile ? 1024 : 2048, Math.max(512, 2 ** Math.ceil(Math.log2(Math.max(w, h) * ratio))));
@@ -1028,7 +1028,7 @@ export class Village {
     this.camera.near = .1; this.camera.far = 100; this.renderer.setSize(w, h);
     if (!keepCamera) this.updateCamera(0, true);
     // After updateCamera, which measures the view height for the new size.
-    this.lights.resize(this.viewHalfHeight, this.viewAspect, shadowSize);
+    this.lights.resize(Math.max(this.viewHalfHeight, this.cameraHalfHeight), this.viewAspect, shadowSize);
   }
   private updateCamera(dt: number, snap = false): void {
     const height = this.renderer.domElement.clientHeight;
@@ -1057,12 +1057,16 @@ export class Village {
       group = dialogueView(this.player.position, partner, this.viewHalfHeight, choices);
     }
     const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
-    if (lakeside || (group && reducedMotion?.matches)) snap = true;
+    // A choice is a still frame from the first render, including its save and any viewport changes.
+    if (group && (choices || reducedMotion?.matches)) snap = true;
     const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
       : group ? group.focus
       : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
-    if (snap) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
-    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
+    if (snap) {
+      // Even on alternate-frame shadows a camera cut needs the new shadow map immediately.
+      if (this.camera.top !== desired || !this.cameraTarget.equals(focus)) this.renderer.shadowMap.needsUpdate = true;
+      this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0);
+    } else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
     const target = this.cameraTarget.clone();
     this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     this.cameraHalfHeight = snap ? desired : this.cameraHalfHeight + (desired - this.cameraHalfHeight) * (1 - Math.exp(-5 * dt));
@@ -1085,7 +1089,7 @@ export class Village {
       if (this.propMarker.visible) this.placeMarker(this.propMarker, box, up, pixel, bob);
     } else if (this.propMarker) this.propMarker.visible = false;
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
-    this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
+    this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y), Math.max(this.viewHalfHeight, desired), this.cameraHalfHeight);
   }
   private placeMarker(marker: THREE.Sprite, box: THREE.Box3, up: THREE.Vector3, pixel: number, bob: number): void {
     const size = box.getSize(new THREE.Vector3());
@@ -1214,7 +1218,7 @@ export class Village {
     this.nature.update(dt, this.player.position, this.camera, figures, this.enabled && !storyPaused);
     this.groundCover.update(this.camera);
     const every = QUALITY_STEPS[this.qualityStep]!.shadowEvery;
-    if (every > 1) this.renderer.shadowMap.needsUpdate = this.frameCount % every === 0;
+    if (every > 1 && this.frameCount % every === 0) this.renderer.shadowMap.needsUpdate = true;
     this.frameCount++;
     if (this.ready) this.renderer.render(this.scene, this.camera); this.frame = requestAnimationFrame(() => this.tick());
   }

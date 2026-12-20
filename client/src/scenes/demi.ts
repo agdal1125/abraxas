@@ -91,8 +91,10 @@ export class Demi {
     // Leave the space between the two speakers open when the camera cuts to dialogue.
     const at = speaker ?? this.object.position;
     const side = screenSide(at.x - player.x, at.z - player.z) * (speaker ? -1 : 1) < 0 ? -1 : 1;
-    const near = flankSpot(player, side), other = flankSpot(player, side === 1 ? -1 : 1);
-    return speaker ? [near, flankSpot(player, side, -.06), other] : [near, other];
+    const opposite = side === 1 ? -1 : 1;
+    const near = flankSpot(player, side), other = flankSpot(player, opposite);
+    // At a stall or a wall, test the back and front corners before leaving Demi in the player's footsteps.
+    return speaker ? [near, flankSpot(player, side, -.06), other, flankSpot(player, side, .24), flankSpot(player, opposite, -.2)] : [near, other];
   }
 
   restBeside(player: Vec2, yaw: number, clear: (a: Vec2, b: Vec2) => boolean, speaker?: Vec2): void {

@@ -1,4 +1,4 @@
-import { Camera, Group, Scene, type WebGLRenderer } from "three";
+import { type BufferAttribute, Camera, Group, Scene, type WebGLRenderer } from "three";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { angleBetween } from "./motion";
 import { TurnFigure } from "./turn-figure";
@@ -91,6 +91,37 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     expect(figure.mesh.scale.y).toBe(1);
     expect(figure.mesh.position.y).toBe(0);
   });
+});
+
+it("retains pending motion while off camera without duplicating limb ranges", () => {
+  const { figure } = actor("char-c");
+  const position = figure.mesh.geometry.getAttribute("position") as BufferAttribute;
+  const rest = position.array.slice();
+  figure.play("walk");
+  for (let i = 0; i < 90; i++) {
+    figure.advanceStride(.047);
+    figure.update(1 / 30);
+  }
+  const queued = position.updateRanges;
+  const moved = position.array.map((v, i) => Number(v !== rest[i]));
+  expect(queued.length).toBeGreaterThan(0);
+  expect(queued.reduce((n, r) => n + r.count, 0)).toBeLessThan(rest.length);
+  expect(moved.some(Boolean)).toBe(true);
+  for (const { start, count } of queued) moved.fill(0, start, start + count);
+  expect(moved.some(Boolean)).toBe(false);
+});
+
+it("uploads both full buffers when Demi stands and starts walking before the next draw", () => {
+  const { figure } = actor("demi");
+  figure.setSeat(1);
+  for (const key of ["position", "normal"]) (figure.mesh.geometry.getAttribute(key) as BufferAttribute).clearUpdateRanges();
+  figure.play("walk");
+  figure.advanceStride(.03);
+  figure.update(.016);
+  for (const key of ["position", "normal"]) {
+    const attr = figure.mesh.geometry.getAttribute(key) as BufferAttribute;
+    expect(attr.updateRanges).toEqual([{ start: 0, count: attr.array.length }]);
+  }
 });
 
 it("tilts the hood around the collar with the paint and feet anchored", () => {

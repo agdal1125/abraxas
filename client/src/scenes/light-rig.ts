@@ -78,6 +78,8 @@ export class LightRig {
   private right = new THREE.Vector3().crossVectors(new THREE.Vector3(0, 1, 0), SUN_DIRECTION).normalize();
   private up = new THREE.Vector3();
   private texel = 0;
+  private halfHeight = 0;
+  private aspect = 1;
   private distance = SUN_DISTANCE;
   private reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -110,6 +112,8 @@ export class LightRig {
 
   /** Fits the shadow map to what the camera can see, around the view centre that `update` receives. */
   resize(halfHeight: number, aspect: number, mapSize: number): void {
+    this.halfHeight = halfHeight;
+    this.aspect = aspect;
     // The visible ground reaches halfHeight * aspect to each side and halfHeight / sin(35deg) up and down the screen,
     // and the slab above it reaches SLAB along the view either way from its middle. The box takes the farthest reach
     // along the shadow camera's axes, with a small margin for the texel snapping and the soft edge.
@@ -122,7 +126,11 @@ export class LightRig {
     this.texel = 2 * extent / mapSize;
   }
 
-  update(dt: number, focus: Focus): void {
+  update(dt: number, focus: Focus, desired = this.halfHeight, current = desired): void {
+    // Expand once before pulling back. Keep the same texel grid until the closer shot settles.
+    if (desired > this.halfHeight || (desired < this.halfHeight && current <= desired + .01)) {
+      this.resize(desired, this.aspect, this.sun.shadow.mapSize.x);
+    }
     if (!this.reduced.matches) this.cloudShade.material.uniforms.time!.value += dt;
     this.cloudShade.position.set(focus.x, 0, focus.z);
     // Moving the shadow camera in whole texels keeps shadow edges from crawling while the player walks.

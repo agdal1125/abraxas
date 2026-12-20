@@ -1,3 +1,4 @@
+import { LightRig } from "./light-rig";
 import { expect, it, onTestFinished, vi } from "vitest";
 import * as THREE from "three";
 import { Village } from "./village";
@@ -132,6 +133,42 @@ it.each(["interlude", "gate"])("keeps Demi beside the player with a clear path a
   expect(walkable(village.colliders, map.bounds, .12)(spot, demi.object.position)).toBe(true);
 });
 
+it("frames the court on the first choice frame and holds it through a viewport notification", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const camera = new THREE.OrthographicCamera(), player = new THREE.Group();
+  const { x, z } = map.zones["ending-player"];
+  player.position.set(x, 0, z);
+  const domElement = { clientHeight: 360, parentElement: { clientWidth: 740, clientHeight: 360 }, getBoundingClientRect: () => ({ top: 0 }) };
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, player, choicesTop: null, gathered: true, demiMode: "sit", demi: new Demi(player.position),
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), qualityStep: 0,
+    postman: { visible: false }, actors: new Map(), lights: new LightRig(new THREE.Scene()),
+    renderer: { shadowMap: {}, domElement, setSize() {}, setPixelRatio() {}, getPixelRatio: () => 1 },
+    motes: { resize() {} }, nature: { resize() {} },
+  });
+  village.resize();
+  const sun = village.lights.sun.shadow.camera, initial = sun.top;
+  village.renderer.shadowMap.needsUpdate = false;
+  village.setChoicesTop(128);
+  village.updateCamera(1 / 60);
+  const frame = camera.position.clone(), scale = camera.top;
+  expect((1 - player.position.clone().project(camera).y) * 180).toBeLessThan(120);
+  expect(sun.top).toBeGreaterThan(initial);
+  expect(village.renderer.shadowMap.needsUpdate).toBe(true);
+  village.renderer.shadowMap.needsUpdate = false;
+  village.updateCamera(1 / 60);
+  expect(village.renderer.shadowMap.needsUpdate).toBe(false);
+  village.resize();
+  expect(camera.position).toEqual(frame);
+  expect(camera.top).toBe(scale);
+  village.setChoicesTop(null);
+  village.updateCamera(1 / 60);
+  expect(sun.top).toBeGreaterThan(initial);
+  for (let i = 0; i < 120; i++) village.updateCamera(1 / 60);
+  expect(sun.top).toBeCloseTo(initial);
+});
+
 it.each([[480, 228, 44], [568, 320, 79], [740, 360, 110]])("holds both figures above the lake choices through saving at %i×%i", (width, height, top) => {
   vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
   onTestFinished(() => { vi.unstubAllGlobals(); });
@@ -141,7 +178,7 @@ it.each([[480, 228, 44], [568, 320, 79], [740, 360, 110]])("holds both figures a
   const village = Object.assign(Object.create(Village.prototype), {
     player, demi, camera, talking: "lake", postman: { visible: false }, actors: new Map(), lights: { update() {} },
     cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: width / height,
-    renderer: { domElement: { clientHeight: height, getBoundingClientRect: () => ({ top: 0 }) } },
+    renderer: { shadowMap: {}, domElement: { clientHeight: height, getBoundingClientRect: () => ({ top: 0 }) } },
   });
   village.setChoicesTop(top);
   village.updateCamera(0, true);
@@ -406,7 +443,7 @@ it.each([[568, 320], [740, 360], [844, 390]])("frames Selen, the archivist, read
     camera, player, props: new Map([["echo-story", book.position]]), colliders: [], colliderOwners: [], actors: new Map([["C", { object: selen, marker: { visible: false } }], ["t1p2", { object: guide, marker: { visible: false } }]]),
     propObjects: new Map([["echo-story", book]]), postman: { visible: false }, speaker: "t1p2", talking: "echo-story", echoView: { phase: "reading" },
     cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: width / height, choicesTop: null,
-    setAvailable() {}, available: new Set(), setResidentView() {}, renderer: { domElement: { clientHeight: height } }, lights: { update() {} },
+    setAvailable() {}, available: new Set(), setResidentView() {}, renderer: { shadowMap: {}, domElement: { clientHeight: height } }, lights: { update() {} },
   });
   village.focusSpeaker("echo-story");
   village.focusSpeaker("t1p2");

@@ -9,6 +9,15 @@ const reduced = (): boolean => typeof window !== "undefined" && !!window.matchMe
 // Preserve the original footstep sound cadence, one audible beat per full stride.
 export const PLAYER_STRIDE = Math.PI * 1.4 / 11;
 
+// Off-screen meshes can skip several uploads. Keep each pending limb once, including a full pose reset.
+function markLimb(attribute: THREE.BufferAttribute, start: number, end: number): void {
+  const first = start * 3, count = (end - start) * 3;
+  for (const range of attribute.updateRanges) {
+    if (range.start <= first && range.start + range.count >= first + count) return;
+  }
+  attribute.addUpdateRange(first, count);
+}
+
 export class TurnFigure {
   readonly object = new THREE.Group();
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
@@ -38,10 +47,14 @@ export class TurnFigure {
     this.limbs = sculpt.limbs;
     this.hasTail = this.limbs.some(limb => limb.motion === "wag");
     this.stepLength = key === "demi" ? .13 : PLAYER_STRIDE / 2;
-    this.rest = new Float32Array(geometry.getAttribute("position").array);
+    const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+    positions.setUsage(THREE.DynamicDrawUsage);
+    normals.setUsage(THREE.DynamicDrawUsage);
+    this.rest = new Float32Array(positions.array);
     // Keep the painted motifs in bind space when a tail or limb moves.
     geometry.setAttribute("restPoint", new THREE.BufferAttribute(this.rest, 3));
-    this.normals = new Float32Array(geometry.getAttribute("normal").array);
+    this.normals = new Float32Array(normals.array);
     this.mesh = new THREE.Mesh(geometry, turnMaterial);
     this.mesh.name = `sculpt-${key}`;
     // The camera sees the top of the volumes too. Fit the silhouette to the original footprint.
@@ -140,9 +153,11 @@ export class TurnFigure {
     // Both poses share a mesh. The front paws stay planted as the haunches fold.
     const weight = THREE.MathUtils.smoothstep(next, 0, 1);
     for (const name of ["position", "normal"]) {
-      const out = this.mesh.geometry.getAttribute(name), seated = this.seated.getAttribute(name).array;
+      const out = this.mesh.geometry.getAttribute(name) as THREE.BufferAttribute, seated = this.seated.getAttribute(name).array;
       const standing = name === "position" ? this.rest : this.normals;
       for (let i = 0; i < standing.length; i++) out.array[i] = THREE.MathUtils.lerp(standing[i]!, seated[i]!, weight);
+      out.clearUpdateRanges();
+      out.addUpdateRange(0, out.array.length);
       out.needsUpdate = true;
     }
     this.wasWalking = false; this.previousWag = this.previousLean = 0;
@@ -152,13 +167,16 @@ export class TurnFigure {
   private pose(walking: boolean, wag: number, lean: number): void {
     const tailChanged = wag !== this.previousWag, leanChanged = lean !== this.previousLean;
     if (!walking && !this.wasWalking && !tailChanged && !leanChanged) return;
-    const positions = this.mesh.geometry.getAttribute("position"), normals = this.mesh.geometry.getAttribute("normal");
+    const positions = this.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normals = this.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
     const p = this.rest, n = this.normals, out = positions.array, lit = normals.array;
     for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
       if (motion !== "stride") {
         // Tails turn in XZ. Ears, bells and the hood turn in XY, with the same deformation in the shadow pass.
         const tail = motion === "wag";
         if (tail ? !tailChanged : !leanChanged) continue;
+        markLimb(positions, start, end);
+        markLimb(normals, start, end);
         const angle = swing * (tail ? wag : -lean), c = Math.cos(angle), s = Math.sin(angle);
         const offset = tail ? 2 : 1, pivot = tail ? z : y;
         for (let i = start * 3; i < end * 3; i += 3) {
@@ -169,6 +187,7 @@ export class TurnFigure {
         continue;
       }
       if (!walking && !this.wasWalking) continue;
+      markLimb(positions, start, end);
       // The planted half of a stride moves back at constant speed. Only the returning foot lifts.
       const phase = (this.stride / Math.PI + (swing > 0 ? 0 : 1)) % 2;
       const reach = walking ? Math.abs(swing) * this.stepLength / (2 * this.object.scale.x) : 0;

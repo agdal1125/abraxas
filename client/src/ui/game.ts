@@ -136,7 +136,7 @@ export class Game {
     syncVisibility();
     window.addEventListener("abraxas:viewport", () => {
       this.resumeAuto();
-      // The village clears its choices offset on a viewport change; measure the rebuilt layout again once it settles.
+      // Keep the previous framing until the new choice layout settles.
       requestAnimationFrame(() => this.fitDialogue());
     });
     this.controls = new Controls(app, village as Village & VillageInput);

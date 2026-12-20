@@ -128,6 +128,14 @@ it("steps to the player's screen side, a little behind, once the player has stoo
   expect(demi.object.position.z).toBeCloseTo(before.z, 6);
 });
 
+it.each([[-1, .24], [1, -.2]] as const)("finds a clear seat on side %i at depth %f in a narrow aisle", (side, depth) => {
+  const player = { x: 0, z: 0 }, speaker = { x: .65, z: -.2 };
+  const demi = new Demi(player), seat = flankSpot(player, side, depth);
+  demi.restBeside(player, 0, (_a, b) => Math.hypot(b.x - seat.x, b.z - seat.z) < .01, speaker);
+  expect(demi.object.position.x).toBeCloseTo(seat.x);
+  expect(demi.object.position.z).toBeCloseTo(seat.z);
+});
+
 it("keeps the side it is on and takes the other side only when its own is blocked", () => {
   const player = { x: 0, z: 0 };
   const settle = (start: { x: number; z: number }, clear?: (a: { x: number; z: number }, b: { x: number; z: number }) => boolean) => {
