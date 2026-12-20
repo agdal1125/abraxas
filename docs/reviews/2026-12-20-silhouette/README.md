@@ -12,3 +12,16 @@
 - **별아이의 첫걸음**은 게임 조형으로 직접 연출한 [30초 영상](abraxas-30s.mp4)이다. 12월 20일 밤 11시 작업본의 첫 촬영은 `7b0a9ea`에 남아 있다. 현재 영상에는 21일 `281a35a`의 조형과 식생을 담았다. [장면 구성과 촬영법](../../../assets/source/marketing/first-light/README.md)을 참고한다.
 
 [검수 기록과 한계](../../qa/2026-12-21-silhouette.md) · [인물 원화 기준](../../design/cosmic-overhaul-canon.md#23-캐릭터-외형-기준-2026-12-04) · [조형과 초상화 다시 만들기](../../art/asset-registry.md#화자-초상화-다시-만들기)
+
+## 다시 열기
+
+재시작 뒤 작업을 이어 갈 때는 `art/silhouette` 작업 폴더에서 [현재 상태](../../memory/status.md)를 읽는다. 비교와 영상은 이 폴더의 `index.html`을 열어 바로 볼 수 있다.
+
+이전에 의존성을 설치한 작업 폴더의 최상위에서 아래 명령을 각각 별도 터미널로 실행하면 같은 로컬 주소로 돌아온다.
+
+```sh
+node scripts/dev-play.mjs 5292 8292
+node client/node_modules/vite/bin/vite.js preview --outDir docs/reviews/2026-12-20-silhouette --host 127.0.0.1 --port 5294 --strictPort
+```
+
+[로컬 게임](http://127.0.0.1:5292/)은 개발용 인증과 메모리 저장을 쓴다. API가 종료되면 체험 진행 기록은 사라진다. [비교 페이지](http://127.0.0.1:5294/)와 게임은 이 컴퓨터에서만 접속 가능하다.
