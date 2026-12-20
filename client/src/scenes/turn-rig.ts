@@ -438,16 +438,37 @@ export const turnMaterial = new THREE.ShaderMaterial({
             + vec3(1., .46, .047) * core * core + vec3(.95, .895, .32) * heart
             + vec3(.46, .281, .045) * edge;
         }
+      } else if (kind > 17.2) {
+        // Tortoise plastron. The ridges turn upwards under the arms.
+        vec2 q = vPoint.xy;
+        float plate = fract((q.y - .19 - .29 * abs(q.x)) * 15.4);
+        float line = min(plate, 1. - plate);
+        float bevel = smoothstep(.02, .15, line) * (1. - smoothstep(.14, .3, plate));
+        float groove = min(line * .065, abs(q.x));
+        color *= .82 + .21 * smoothstep(.0003, .004, groove) + .164 * bevel;
+        color += vec3(.137, .072, .029) * pow(gloss, 11.);
       } else if (kind > 16.5) {
         // Staggered six-sided plates, with a shallow bevel and a cooler lower seam.
         vec2 q = vec2(vPoint.x + .49 * vPoint.z, vPoint.y + .18 * vPoint.z) * vec2(27., 32.);
+        q += vec2(.19, .14) * sin(2.7 * q.yx + .46 * q);
         vec2 a = fract(q * vec2(1., .5)) * vec2(1., 2.) - vec2(.5, 1.);
         vec2 b = fract((q + vec2(.5, 1.)) * vec2(1., .5)) * vec2(1., 2.) - vec2(.5, 1.);
         vec2 cell = abs(a.y) + .5 * abs(a.x) < abs(b.y) + .5 * abs(b.x) ? a : b;
         float ridge = max(abs(cell.x), dot(abs(cell), vec2(.5, .75)));
         float line = smoothstep(.36, .53, ridge);
-        color *= 1. + (.07 * cell.y - line * (.108 + .17 * cell.y)) * (1. - smoothstep(.26, .77, fwidth(q.y)));
-        color += vec3(.105, .085, .14) * pow(gloss, 9.);
+        color *= 1. + (.085 * cell.y - line * (.167 + .23 * cell.y)) * (1. - smoothstep(.26, .77, fwidth(q.y)));
+        color += vec3(.052, .043, .08) * pow(gloss, 10.);
+        if (kind > 17.06) {
+          vec2 jaw = vec2(abs(vPoint.x), vPoint.y);
+          vec2 socket = (jaw - vec2(.077, .58)) / vec2(.046, .031);
+          color *= 1. - .57 * exp(-.71 * dot(socket, socket)) * smoothstep(.165, .22, vPoint.z);
+          float pad = smoothstep(.206, .297, vPoint.z) * (1. - smoothstep(.529, .573, jaw.y));
+          color = mix(color, vec3(.644, .475, .351) * (.28 + .78 * diffuse), pad * .75);
+          float nostril = length((jaw - vec2(.024, .541)) * vec2(.93, 1.41));
+          float lip = abs(jaw.y - .511 + 1.41 * jaw.x * jaw.x);
+          float ink = min(nostril, max(lip * 1.83, jaw.x - .058));
+          color = mix(color, vec3(.065, .026, .026), (1. - smoothstep(.003, .007, ink)) * smoothstep(.249, .282, vPoint.z));
+        }
       } else if (kind > 15.5) {
         vec2 p = vPoint.xy;
         float glow = length((p - vec2(0., .378)) / vec2(.165, .124));
@@ -471,8 +492,22 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color = mix(color, vec3(1., .79, .26), stars);
       } else if (kind > 12.5) {
         // Hammered bronze catches alternating warm and cool facets.
-        float fleck = dust(floor(vPoint * 115.));
-        color = color * (.86 + .28 * fleck) + vec3(.27, .16, .12) * pow(gloss, 14.);
+        float fleck = fibres(vec2(vPoint.z + .29 * vPoint.x, vPoint.y - vPoint.x) * 125.);
+        color = color * (.91 + .31 * fleck) + vec3(.27, .16, .12) * pow(gloss, 14.);
+        if (kind > 13.2) {
+          vec2 q = vec2(abs(vPoint.x) / .27, (vPoint.y - .36) / .242);
+          float a = atan(q.y, q.x + 1.e-6);
+          float groove = abs(sin(8. * a + .12));
+          float plate = smoothstep(.68, .87, length(q));
+          vec3 copper = mix(color, gild(base, n, diffuse, gloss, edge), .31);
+          copper *= .64 + .48 * smoothstep(.013, .08, groove);
+          copper += vec3(.154, .089, .043) * smoothstep(.049, .082, groove) * (1. - smoothstep(.08, .21, groove));
+          copper += vec3(.7, .42, .12) * sparkle((q - vec2(.862, .402)) * 16.);
+          color = mix(color, copper, plate);
+        } else if (kind > 13.08) {
+          float crest = sparkle((vPoint.xy - vec2(-.102, .309)) / vec2(.018, .023));
+          color += crest * vec3(.925, .556, .148) * smoothstep(.23, .248, vPoint.z);
+        }
       } else if (kind > 11.5) {
         // Warm reflected light from the seed under Pomu's chin.
         float heat = 1. - smoothstep(.017, .284, length(vPoint - vec3(0., .242, .235)));
@@ -504,20 +539,38 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color += nebula(vPoint, .46 * cloud) + vec3(.35, .18, .73) * pow(edge, 2.);
         color = mix(color, vec3(1., .76, .41), mark);
       } else if (kind > 8.5) {
-        vec3 q = (vPoint - vec3(0., .335, -.122)) / vec3(.288, .31, .209);
-        float a = atan(q.y, q.x + 1.e-6) * 3.;
-        float ribs = abs(sin(a));
-        float shell = abs(q.z);
-        float inlay = min(abs(shell - .73), min(abs(shell - .34), ribs * .34 + step(.73, shell)));
-        color *= vec3(.78, 1., 1.) * (.88 + .2 * cos(a));
-        color = mix(color, vec3(.69, .35, .09), 1. - smoothstep(.006, .027, inlay));
-        float hub = length(q.xy);
-        float dial = 1. - smoothstep(.008, .023, abs(hub - .435));
-        float tick = smoothstep(.92, .99, cos(a * 8.)) * (1. - smoothstep(.028, .059, abs(hub - .371)));
-        float compass = sparkle(q.xy * 3.4);
-        color = mix(color, vec3(1., .59, .19), max(dial, max(tick, compass)));
-        color += vec3(.21, .54, .61) * pow(gloss, 21.);
-        if (q.z < -.35) color = embroider(color, vec2(vPoint.x * 1.42, (vPoint.y - .502) * 1.26));
+        vec2 q = vPoint.xy;
+        if (kind > 9.2) {
+          vec2 dial = vec2((vPoint.z + .127) / .063, (q.y - .344) / .066);
+          float radius = length(dial), a = atan(dial.y, dial.x + 1.e-6);
+          float pinion = max(abs(radius - .619) - .113, -.1);
+          float tooth = max(abs(radius - .758) - .098, .014 - cos(16. * a));
+          float hand = max(radius - .537, .795 - cos(5. * a));
+          float stamp = 1. - smoothstep(-.018, .022, min(min(pinion, tooth), hand));
+          color = mix(color, gild(vec3(.788, .335, .046), n, diffuse, gloss, edge), stamp);
+        } else {
+          vec2 uv = q + .44 * vPoint.z * vec2(.74, -.51);
+          float layer = fibres(uv * 35.) + .5 * fibres(uv * 79.);
+          float frost = max(0., layer) * (.5 - .5 * n.y);
+          vec3 jade = color * (.67 + .46 * layer);
+          jade += vec3(.006, .083, .09) * smoothstep(-.27, .29, n.x + n.y);
+          jade += vec3(.36, .82, .729) * pow(gloss, 53.) + vec3(.088, .191, .162) * frost;
+          jade += vec3(.036, .141, .166) * pow(1. - abs(n.z), 2.);
+          vec3 cell = vPoint * 129.;
+          float fleck = dust(floor(cell));
+          float grain = 1. - smoothstep(.07, .37, length(fract(cell) - .5));
+          jade += vec3(.59, .72, .681) * smoothstep(.78, 1., fleck) * grain * (1. - smoothstep(.27, 1.1, length(fwidth(cell))));
+          float glint = smoothstep(.47, .81, dot(n, normalize(vec3(.64, .66, .34))));
+          jade += vec3(.012, .146, .109) * glint * glint;
+          float mark = max(constellation(q, vec2(-.151, .244), vec2(-.092, .326)), constellation(q, vec2(-.092, .326), vec2(-.123, .414)));
+          mark = max(mark, constellation(q, vec2(-.123, .414), vec2(.002, .486)));
+          mark = max(mark, constellation(q, vec2(.002, .486), vec2(.1, .436)));
+          mark = max(mark, constellation(q, vec2(.1, .436), vec2(.15, .27)));
+          mark = max(mark, constellation(q, vec2(.15, .27), vec2(.04, .231)));
+          mark = max(mark, constellation(q, vec2(.04, .231), vec2(-.151, .244)));
+          mark = max(mark, max(sparkle((q - vec2(-.123, .414)) / .026), sparkle((q - vec2(.15, .27)) / .024)));
+          color = mix(jade, vec3(.99, .587, .123) * (.78 + .51 * diffuse), mark * (1. - smoothstep(-.14, -.097, vPoint.z)));
+        }
       } else if (kind > 7.5) {
         vec2 q = vPoint.xy;
         float fold = abs(vPoint.x) + .36 * vPoint.z;

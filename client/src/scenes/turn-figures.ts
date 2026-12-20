@@ -1,4 +1,5 @@
 import { Sculpt, Surface } from "./turn-rig";
+import { tors } from "./turn-tors";
 
 const pearl: [string, number] = ["#fff1df", 1];
 const brass: [string, number] = ["#ebaf5b", 4];
@@ -529,54 +530,6 @@ function pomu(s: Sculpt): void {
     s.leaf([0, .235, .235], [.036, .086, .038], ["#ffb421", 18], [-.27, 0, -.17]);
     star(s, 0, .207, .269, .022);
   }, "lean");
-}
-
-function hammer(s: Sculpt, x: number, y: number, z: number): void {
-  s.taper([x - .023, y - .071, z], .012, .015, .222, 1, "#7f4d39", [0, 0, -.38], 7);
-  s.taper([x + .01, y + .014, z], .044, .042, .124, 1, "#70464a", [0, 0, 1.19], 6);
-  s.taper([x + .061, y - .006, z], .045, .045, .014, 1, brass, [0, 0, 1.19], 6);
-  s.taper([x - .047, y + .036, z], .045, .045, .016, 1, ["#817176", 13], [0, 0, 1.19], 6);
-  star(s, x + .018, y + .015, z + .043, .018, true);
-}
-
-function tors(s: Sculpt): void {
-  const hide: [string, number] = ["#9ca8bb", 17], plate = "#d4a36d", rim = "#94613d";
-  s.ball([0, .334, -.052], [.28, .281, .134], rim, undefined, 16);
-  s.ball([0, .335, -.122], [.288, .31, .209], ["#158d88", 9], undefined, 26);
-  s.ring([0, .335, -.209], .272, .012, brass);
-  for (let i = 0; i < 12; i++) {
-    const a = i * Math.PI / 6;
-    s.ball([.248 * Math.sin(a), .335 + .267 * Math.cos(a), -.229], [.016, .016, .016], brass, undefined, 6);
-  }
-  s.ball([0, .303, .029], [.185, .211, .152], hide, undefined, 14);
-  for (let i = 0; i < 3; i++) s.ball([0, .237 + .064 * i, .126], [.152 - .013 * Math.abs(i - 1), .068, .066], plate, undefined, 12);
-  s.ball([0, .49, .119], [.189, .152, .173], hide, undefined, 22);
-  s.ball([0, .469, .216], [.134, .071, .097], "#c9bab0", [-.19, 0, 0], 16);
-  for (const d of sides) s.eye([.083 * d, .541, .267], [.041, .034, .015], "bronze", .012);
-  for (const d of sides) {
-    s.limb([d * .105, .18, 0], d, () => {
-      s.ball([.111 * d, .11, .022], [.077, .108, .082], hide);
-      s.ball([.112 * d, .047, .055], [.08, .047, .093], hide, undefined, 12);
-      for (let j = -1; j <= 1; j++) s.ball([.112 * d + j * .033, .026, .132 - .007 * j * j], [.019, .019, .026], "#d7cbaf", undefined, 8);
-    });
-    s.ball([.173 * d, .301, .083], [.061, .163, .07], hide, [-.32, 0, .19 * d], 16);
-    s.ball([.157 * d, .218, .151], [.059, .066, .059], hide, [-.37, 0, .19 * d], 12);
-    s.ball([d * .082, .586, .237], [.051, .009, .018], hide, [-.49, .32 * d, -.086 * d], 12);
-    s.ball([d * .037, .51, .302], [.01, .006, .007], "#5f4844", undefined, 6);
-    s.ball([.086 * d, .633, .124], [.046, .056, .048], ["#958988", 13], [-.46, 0, -d * .215], 10);
-    s.ring([d * .278, .337, -.123], .074, .017, brass, [0, d * 1.57, 0]);
-    s.taper([d * .293, .337, -.123], .04, .04, .03, 1, brass, [0, 0, 1.57], 8);
-    s.limb([.25 * d, .252, -.118], 1, () => {
-      s.ring([d * .255, .148, -.114], .025, .006, brass);
-      s.taper([.252 * d, .213, -.117], .012, .039, .075, 1, brass, [0, 0, -d * .21], 8);
-      s.ball([.255 * d, .17, -.118], [.013, .014, .013], brass);
-    }, "lean");
-  }
-  s.curl([[-.051, .47, .307, .001], [0, .47, .314, .004], [.051, .47, .307, .001]], "#614443", 6);
-  hammer(s, -.111, .293, .208);
-  for (let finger = -1; finger <= 1; finger++) {
-    s.ball([-.151 + finger * .007, .21 + finger * .019, .207], [.024, .011, .018], hide, [0, 0, -.28], 6);
-  }
 }
 
 function feet(s: Sculpt, x: number, width: number, tone: string): void {
