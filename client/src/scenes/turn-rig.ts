@@ -935,14 +935,20 @@ export const turnMaterial = new THREE.ShaderMaterial({
           float lip = min(max(abs(q.y - .435 - 3.9 * q.x * q.x), q.x - .026), max(q.x, abs(q.y - .444) - .009));
           color = mix(color, vec3(.13, .016, .036), (1. - smoothstep(.001, .003, lip)) * smoothstep(.162, .184, q.z));
           color *= 1. + .8 * locks(vec2(q.y - .19 * q.x - .216 * q.z, q.x));
+          float stars = max(sparkle((q.xy - vec2(.133, .477)) / .009), sparkle((q.xy - vec2(.125, .47)) / .005));
+          color += vec3(1., .654, .23) * stars * smoothstep(.041, .075, q.z);
           color += vec3(.474, .427, .344) * motes(vPoint) * (1. - front);
-          if (q.z < -.049) color = embroider(color, vec2(vPoint.x * 1.11, q.y - .537));
+          if (q.z < 0.) color = embroider(color, vec2(atan(vPoint.x, .023 - q.z) * .133, .535 - q.y));
         } else if (kind > 2.21) {
           float bib = length((q.xy - vec2(0., .255)) / vec2(.088, .163));
           color = mix(color, vec3(.918, .665, .539) * (.28 + .68 * diffuse), smoothstep(.03, .064, q.z) * (1. - smoothstep(.58, 1., bib)));
           color += vec3(.084, .054, .18) * smoothstep(.049, .104, q.z);
           color *= 1. + .9 * locks(vec2(q.x - .169 * q.y, q.y));
-          color *= .67 + .33 * smoothstep(.018, .109, q.y);
+          color *= .54 + .46 * smoothstep(.018, .109, q.y);
+          float pad = abs(abs(q.x - .066) - .016);
+          float toes = (1. - smoothstep(.001, .004, pad)) * (1. - smoothstep(.009, .034, q.y));
+          color *= 1. - .44 * toes * smoothstep(.04, .059, q.z);
+          color += vec3(.682, .464, .226) * motes(vPoint) * smoothstep(.081, .118, q.x);
         } else if (kind > 2.15) {
           vec2 p = vec2(vPoint.x, q.y - .256);
           vec2 facet = abs(fract(p * 31.) - .5);
@@ -953,11 +959,17 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color += vec3(.717, .493, .086) * sparkle((p - vec2(.022, .046)) * 42.);
           color += vec3(.526, .428, .392) * motes(vPoint);
         } else if (kind > 2.07) {
-          color = vec3(.956, .263, .13) * (.36 + .76 * diffuse) + vec3(.56, .173, .068) * edge;
+          float lamp = kind > 2.1 ? 1. : smoothstep(.107, .214, q.y + .088 * q.z + .035 * (q.x - .1));
+          color = mix(vec3(.12, .071, .165), vec3(.983, .219, .087), lamp) * (.47 + .66 * diffuse);
+          color += vec3(.364, .123, .064) * edge + vec3(.412, .239, .296) * motes(vPoint);
         } else {
-          color += .68 * nebula(vPoint, 0.) + vec3(.069, .034, .113) * edge * edge;
-          if (q.z < -.09) color = embroider(color, vec2(vPoint.x * .76, q.y - .298 - .059 * q.z));
-          if (q.x > .127) color = embroider(color, vec2(vPoint.z, q.y - .247 + .39 * (q.x - .133)));
+          color += .68 * nebula(vPoint, 0.) + vec3(.055, .039, .114) * edge * edge;
+          if (kind < 2.02) {
+            float across = atan(q.x, .026 - q.z);
+            color = embroider(color, vec2(across * .155 - .146, q.y - .341 + across * .036));
+          } else {
+            color *= 1. + locks(vec2(q.x - .42 * q.z, q.y));
+          }
         }
       } else {
         if (kind > .5) {
