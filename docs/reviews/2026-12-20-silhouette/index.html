@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성소의 얼굴들 · Abraxas</title>
+<style>
+:root{color-scheme:dark;--sun:#ffda96;--faint:#bcb6cf;--line:#514762}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 18% 20%,#241c36,transparent 60%),#141120;color:#f8f2ea;font:16px/1.55 system-ui,sans-serif;min-height:100svh;word-break:keep-all}
+main{width:min(95%,1000px);margin:auto;padding:3vh 0 5vh}
+header,nav,.group{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:1.25rem;margin-bottom:1rem}
+strong{color:var(--sun);font:600 14px Georgia,serif;letter-spacing:.22em}
+h1{font:600 clamp(1.25rem,3.7vw,1.85rem) Georgia,serif;letter-spacing:-.04em;margin:.36rem 0 0}
+a{color:var(--sun);text-decoration:none}a:hover{text-decoration:underline}
+button,select{color:inherit;background:#28223a;border:1px solid var(--line);padding:.65em .95em;border-radius:8px;font:inherit;font-size:.94rem;cursor:pointer;min-height:42px}
+button[aria-pressed=true]{color:#2e1f36;background:var(--sun);border-color:transparent;font-weight:650}
+button:hover,select:hover{border-color:var(--sun)}
+:focus-visible{outline:3px solid #acddff;outline-offset:3px}
+select{min-width:9rem}
+#pair{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin:1rem 0;--x:0%;--y:100%}
+figure{position:relative;margin:0;overflow:hidden;border-radius:14px;background:#2b243d;aspect-ratio:1;border:1px solid var(--line)}
+figure a{display:block;position:absolute;inset:0;background-size:400% 200%;background-position:var(--x) var(--y)}
+figcaption{position:absolute;top:.64rem;left:.85rem;color:var(--faint);font-weight:600;font-size:.9rem;pointer-events:none}
+figure:last-of-type figcaption{color:var(--sun)}
+#links{font-size:.91rem}
+#view{display:flex;gap:5px}
+[hidden]{display:none!important}
+#talk{display:block;margin:1rem 0}
+#talk img{display:block;width:100%;height:auto;border-radius:12px}
+#links{flex-wrap:wrap;justify-content:start;gap:.4rem 1rem}
+p{margin:.9rem 0 .35rem;min-height:1.6em}
+small{font-size:.85rem;color:var(--faint)}
+@media(max-width:700px){
+main{width:93%}header{gap:16px}.group{gap:5px}button,select{font-size:.875rem;padding:.55em .74em}
+#pair{gap:4px;margin:.75rem 0}figure{border-radius:8px}figcaption{font-size:.7rem;top:.2rem;left:.37rem}
+#view{margin-top:.15rem;flex:1}#view button{flex:1}p{font-size:.94rem}
+}
+@media(orientation:landscape) and (max-height:560px){
+main{width:96%;padding:2vh 0;display:grid;grid-template-columns:1fr minmax(224px,34%);gap:6px 14px;align-items:start}
+header{margin:0;padding:0 0 .33rem;gap:.3rem}
+header strong{display:none}#links{font-size:.76rem;gap:.2rem .6rem}
+h1{font-size:1.1rem;margin:0}h1::before{content:"✦ ";color:var(--sun)}#pair,#talk{grid-column:1;grid-row:1/5;align-self:center;margin:0}
+.group,#view{gap:3px}button,select{font-size:.81rem;min-height:35px;padding:.3rem .49rem}select{min-width:0;width:8rem}
+p{font-size:.8rem;margin:0}small{font-size:.73rem}nav[aria-label]{gap:5px}#view{flex-basis:100%}#view button{flex:1;white-space:nowrap}
+}
+</style>
+<main>
+<header><div><strong>✦　ABRAXAS</strong><h1>성소의 얼굴들</h1></div><nav id="links"><a href="./star.html">별아이 원화</a><a href="./portraits.png">초상화</a><a href="./village.html">마을</a><a href="./teaser.html">30초 영상</a></nav></header>
+<nav aria-label="인물과 앵글">
+<div class="group"><button id="prev" aria-label="이전 인물">←</button><select id="who" aria-label="인물"></select><button id="next" aria-label="다음 인물">→</button></div>
+<div class="group" id="pitch"><button>눈높이</button><button>쿼터뷰 35°</button><button id="dialogue">대화창</button></div>
+<div id="view"><button>정면</button><button>사선</button><button>옆</button><button>뒤</button></div>
+</nav>
+<div id="pair">
+<figure><a id="before" target="_blank" rel="noopener"></a><figcaption>변경 전</figcaption></figure>
+<figure><a id="after" target="_blank" rel="noopener"></a><figcaption>변경 후</figcaption></figure>
+</div>
+<a id="talk" target="_blank" rel="noopener" hidden><img width="1480" height="720" alt=""></a>
+<p id="detail" aria-live="polite"></p>
+<small id="note">그림을 누르면 조명과 배율을 맞춘 여덟 각도를 볼 수 있습니다.</small>
+<small id="caption" hidden>게임 대화창에 검수용 대사 한 줄을 넣어 촬영했습니다. 그림을 눌러 확대하세요.</small>
+</main>
+<script>
+const figures = [["player","별아이","크림빛 껍질이 얼굴에서 통통한 배까지 감쌉니다. 목을 지나 이어지는 밤하늘과 짧은 발, 흰 망토를 보세요."],
+  ["demi","데미","귀가 정수리에서 접혀 뺨을 따라 흐릅니다. 옆에서 코로 이어지는 이마와 앞발목, 뒤로 꺾이는 발뒤꿈치를 보세요."],
+  ["sit","데미가 앉을 때","앞발은 같은 자리를 딛고, 뒷발이 가슴 안쪽으로 모입니다. 무릎과 귀 밑에 생기는 털 그늘을 살펴보세요."],
+  ["char-d","토르스","청록빛 판 25개를 황동 테가 감쌉니다. 옆에서 보이는 태엽과 종, 망치를 쥔 손과 팔꿈치가 만드는 각을 보세요."],
+  ["char-a","솔라","등에서 목으로 이어지는 선과 네 발굽을 보세요. 목 아래 두 겹 갈기의 끝은 불꽃처럼 가늘어집니다."],
+  ["char-b","포무","얼굴을 감싼 양털은 이마에서 등을 지나 발끝까지 이어집니다. 아래쪽에는 불씨가 비추는 따뜻한 색을 남겼습니다."],
+  ["char-c","셀렌","뺨에서 코로 이어지는 선과 단안경의 다리, 끝에서 한 번 더 말리는 꼬리의 별을 살펴보세요."],
+  ["resident-postman","문지기령","눈가의 흰 깃과 작은 발톱, 가슴 안쪽에 걸린 등불을 살펴보세요. 뒤쪽의 깃은 별자리 아래에서 겹칩니다."],
+  ["resident-tasting","온기 정령","턱 밑의 그늘과 불씨가 비추는 이마, 깃의 각도를 보세요. 부리, 날개, 세 갈래로 나뉜 발가락을 다듬었습니다."],
+  ["resident-stage","빛줄 정령","귀의 앞면과 뒷면이 각각 분홍빛과 잎맥을 보입니다. 어깨와 허리를 지나는 사다리 끈, 가슴의 별도 확인하세요."],
+  ["resident-books","서고 정령","가지 끝의 잔가지와 양손으로 감싸 쥔 기록석을 보세요. 날개에 수놓은 별자리가 어깨를 따라 옆으로 이어집니다."],
+  ["resident-workshop","모루 정령","이마에서 등을 지나 꼬리까지 숯빛 광석이 겹쳐집니다. 앞발의 발톱과 나무 집게를 감싸는 양손을 살펴보세요."],
+  ["resident-fisher","물가 정령","연잎 앞을 들어 두 눈을 드러내고, 턱의 빛을 목과 배까지 이었습니다. 손가락으로 잡은 막대 끝에 물방울이 맺힙니다."],
+  ["resident-merchant","유랑 정령","하나로 감기는 나선 껍질에 청록 끈으로 지도를 묶었습니다. 별빛 등불은 서로 다른 높이에서 걸음을 따라 움직입니다."],
+  ["resident-villager-a","작은 정령 · 씨앗","두 볼과 배를 한 겹의 세이지빛 털이 덮고 있습니다. 오목한 귀 사이에서 돋아난 두 잎이 움직이고 가슴 앞에 작은 손을 모읍니다."],
+  ["resident-villager-b","작은 정령 · 물방울","몸에서 여덟 가닥이 물결치듯 이어지고, 끝에는 작은 물방울이 맺혀 함께 흔들립니다. 두 뺨과 이마의 별은 표면에 빛으로 그렸습니다."]];
+const get = id => document.getElementById(id);
+const who = get('who');
+for (const [id, name] of figures) who.add(new Option(name, id));
+const parts = location.hash.slice(1).split('/');
+who.value = figures.some(row => row[0] === parts[0]) ? parts[0] : 'player';
+let pitch = /^[0-2]$/.test(parts[1]) ? Number(parts[1]) : 1;
+let view = /^[0-3]$/.test(parts[2]) ? Number(parts[2]) : 1;
+function show() {
+  const [id, name, detail] = figures[who.selectedIndex];
+  get('dialogue').hidden = id === 'resident-merchant';
+  if (pitch === 2 && get('dialogue').hidden) pitch = 1;
+  const talking = pitch === 2;
+  for (const key of ['pair', 'view', 'note']) get(key).hidden = talking;
+  for (const key of ['talk', 'caption']) get(key).hidden = !talking;
+  if (talking) {
+    const link = get('talk'), img = link.firstElementChild;
+    img.alt = name + '의 마을 모습과 대화 초상화';
+    img.src = link.href = 'talk/' + (id === 'sit' ? 'demi' : id) + '.webp';
+  }
+  get('pair').style.setProperty('--x', (view * 100 / 3) + '%');
+  get('pair').style.setProperty('--y', (pitch ? 100 : 0) + '%');
+  for (const key of ['before', 'after']) {
+    const a = get(key);
+    const file = 'figures/' + id + '-' + key + '.webp';
+    a.href = file;
+    a.style.backgroundImage = 'url(' + file + ')';
+    a.setAttribute('aria-label', name + (key === 'before' ? ' 이전' : ' 변경') + ' 모델 여덟 방향 보기');
+  }
+  get('detail').textContent = detail;
+  for (const [group, index] of [['pitch', pitch], ['view', view]]) {
+    Array.from(get(group).children).forEach((b, i) => b.setAttribute('aria-pressed', i === index));
+  }
+  history.replaceState(null, '', '#' + [id, pitch, view].join('/'));
+}
+function step(d) { who.selectedIndex = (who.selectedIndex + who.length + d) % who.length; show(); }
+get('prev').onclick = () => step(-1);
+get('next').onclick = () => step(1);
+who.onchange = show;
+Array.from(get('pitch').children).forEach((b, i) => b.onclick = () => { pitch = i; show(); });
+Array.from(get('view').children).forEach((b, i) => b.onclick = () => { view = i; show(); });
+show();
+</script>
+</html>
