@@ -52,7 +52,9 @@ export function dialogueView(player: THREE.Vector3, speaker: THREE.Vector3, base
   // Reserve the projected height of a guardian and the space between both pairs of feet.
   const { top, viewportHeight } = choices;
   const spread = Math.abs(player.dot(UP) - partner.dot(UP));
-  const head = .7 + spread / 2, toes = .06 + spread / 2;
+  // At 35° Sola's antlers reach .80 above the pivot and Selen's feet can project .156 below it.
+  const solo = partner.equals(player);
+  const head = (solo ? .7 : .82) + spread / 2, toes = (solo ? .1 : .16) + spread / 2;
   const available = Math.max(1, top - HEAD_MARGIN - CHOICES_GAP);
   const halfHeight = THREE.MathUtils.clamp((head + toes) * viewportHeight / (2 * available), base, 3.25);
   const pixel = 2 * halfHeight / viewportHeight;

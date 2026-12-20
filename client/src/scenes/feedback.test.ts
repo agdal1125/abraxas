@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
+import { TurnFigure } from "./turn-figure";
 import { courtView, dialogueView, landmarkView, TITLE_PITCH, titleView } from "./feedback";
 
 it("frames nearby characters above the dialogue without changing their scale", () => {
@@ -41,6 +42,30 @@ it.each([[740, 360, 128], [844, 390, 143], [740, 360, 88], [960, 540, 204]])(
     expect(halfHeight).toBeGreaterThanOrEqual(base);
   },
 );
+
+it.each(["char-a", "char-b", "char-c", "char-d"])("keeps the full %s silhouette clear of the choices at either end of the path", key => {
+  const speaker = new THREE.Vector3(), up = new THREE.Vector3(-1, Math.SQRT2 / Math.tan(35 * Math.PI / 180), -1).normalize();
+  const figure = new TurnFigure(key), p = new THREE.Vector3();
+  const positions = figure.mesh.geometry.getAttribute("position");
+  for (const side of [-1, 1]) {
+    const player = new THREE.Vector3(.3 * side, 0, .74 * side);
+    figure.object.rotation.y = Math.atan2(player.x, player.z);
+    figure.object.updateMatrixWorld(true);
+    let low = Infinity, high = -Infinity;
+    for (let i = 0; i < positions.count; i++) {
+      const y = p.fromBufferAttribute(positions, i).applyMatrix4(figure.mesh.matrixWorld).dot(up);
+      low = Math.min(low, y);
+      high = Math.max(high, y);
+    }
+    for (const [height, top] of [[320, 95], [360, 128], [390, 143], [720, 307]] as const) {
+      const base = THREE.MathUtils.clamp(.743 * height / 148, 1.78, 3.25);
+      const { focus, halfHeight } = dialogueView(player, speaker, base, { top, viewportHeight: height });
+      const screen = (y: number) => (1 + (focus.dot(up) - y) / halfHeight) * height / 2;
+      expect(screen(high)).toBeGreaterThanOrEqual(12);
+      expect(screen(low)).toBeLessThanOrEqual(top - 8);
+    }
+  }
+});
 
 it("keeps the face in frame when the text leaves too little room for the feet", () => {
   const at = new THREE.Vector3(), height = 360;
