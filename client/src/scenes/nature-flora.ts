@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
 import { BiomeMap, groundPatch, patchNoise, type Biome } from "./nature-biome";
-import { GroundSampler, Obstacles, TINTS, flatIcosahedron, seeded, tuftGeometry } from "./nature-grass";
+import { GroundSampler, Obstacles, TINTS, flatIcosahedron, meadowTexture, seeded, tuftGeometry } from "./nature-grass";
 import { ScatterLayer } from "./nature-layer";
 import { applyWind, liteMaterial } from "./nature-wind";
 import type { PathField } from "./path-field";
@@ -38,18 +38,17 @@ const STEM: V3 = [.13, .27, .28];
 
 /** A five-petal star blossom, ankle high, on a hair-thin stem with one leaf. */
 function flowerGeometry(): THREE.BufferGeometry {
-  const soup = new Soup(), h = .085;
-  const heart: V3 = [0, h, 0], pollen: V3 = [1, .69, .23];
+  const soup = new Soup(), h = .085, throat = .017 * Math.tan(Math.PI / 5);
+  const heart: V3 = [0, h + .002, 0], pollen: V3 = [.8, .355, .071];
   for (let k = 0; k < 5; k++) {
     const a = k * Math.PI * .4, c = Math.cos(a), s = Math.sin(a);
     const at = (r: number, offset: number, y: number): V3 => [c * r - s * offset, y, s * r + c * offset];
-    // Each lobe cups the centre and turns up to catch the light.
-    const left = at(.028, -.018, h - .009), right = at(.028, .018, h - .009);
-    const tip = at(.047, .002, h + .003 * (k % 2));
-    soup.tri(heart, right, tip, .52, .98, 1.24).tri(heart, tip, left, .52, 1.24, .85);
-    soup.tri([0, h + .007, 0], at(.01, .0073, h), at(.01, -.0073, h), pollen);
+    const lip = at(.032, .015, h + .004), tip = at(.047, -.002, h + .01 + .006 * (k % 2));
+    soup.tri(heart, at(.017, throat, h - .006), lip, pollen, .67, 1.17);
+    soup.tri(heart, lip, tip, pollen, 1.17, 1.34);
+    soup.tri(heart, tip, at(.017, -throat, h - .006), pollen, 1.34, .67);
   }
-  soup.tri([-.004, 0, 0], [.004, 0, 0], [0, h - .006, 0], STEM, STEM, [.2, .38, .38], false);
+  soup.tri([-.004, 0, 0], [.004, 0, 0], heart, STEM, STEM, [.2, .38, .38], false);
   soup.tri([0, .024, 0], [.036, .05, .014], [0, .04, .004], STEM, [.17, .33, .34], STEM, false);
   return soup.build();
 }
@@ -60,12 +59,12 @@ function tallGeometry(): THREE.BufferGeometry {
   for (let blade = 0; blade < 9; blade++) {
     const angle = random() * Math.PI * 2, spread = .09 * Math.sqrt(random()), ox = Math.cos(angle) * spread, oz = Math.sin(angle) * spread;
     const yaw = random() * Math.PI, c = Math.cos(yaw), s = Math.sin(yaw);
-    const h = .2 + random() * .2, w = .026 + random() * .018, lean = (random() - .5) * .2;
+    const h = .19 + random() * .19, w = .022 + random() * .017, lean = (random() - .52) * .29;
     const at = (x: number, y: number, bend: number): V3 => [ox + c * x - s * bend, y, oz + s * x + c * bend];
-    const left = at(-w * .62, h * .55, lean * .22), right = at(w * .62, h * .55, lean * .22);
-    soup.tri(at(-w * .61, 0, 0), at(w * .61, 0, 0), left, .45, .5, .85);
-    soup.tri(left, at(w * .61, 0, 0), right, .85, .5, 1.05);
-    soup.tri(left, right, at(0, h, lean), .85, 1.05, 1.35);
+    const left = at(-w * .57, h * .42, lean * .16), right = at(w * .64, h * .55, lean * .31);
+    soup.tri(at(-w * .32, 0, 0), at(w * .41, 0, 0), left, .25, .4, .66);
+    soup.tri(left, at(w * .41, 0, 0), right, .66, .4, 1.12);
+    soup.tri(left, right, at(-w * .34, h, lean), .66, 1.12, 1.48);
   }
   return soup.build();
 }
@@ -147,15 +146,22 @@ function fernGeometry(): THREE.BufferGeometry {
 /** Two or three flat pebbles lying in the grass: the small stones along a path verge or at a wall's foot. */
 function pebbleGeometry(): THREE.BufferGeometry {
   const random = seeded(89), soup = new Soup();
+  const p = flatIcosahedron().getAttribute("position"), normal = new THREE.Vector3();
   for (const [ox, oz, size] of [[0, 0, .055], [.075, .035, .036], [-.04, .06, .028]] as const) {
-    const ico = flatIcosahedron(), p = ico.getAttribute("position"), sx = size * (1 + random() * .4), sy = size * .5, yaw = random() * Math.PI;
+    const sx = size * (1 + random() * .4), sy = size * .5, yaw = random() * Math.PI;
     const vertex = (i: number): V3 => {
       const x = p.getX(i) * sx, z = p.getZ(i) * size;
       return [ox + Math.cos(yaw) * x - Math.sin(yaw) * z, Math.max(0, p.getY(i) * sy + sy * .4), oz + Math.sin(yaw) * x + Math.cos(yaw) * z];
     };
     for (let i = 0; i < p.count; i += 3) {
-      const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2), top = (a[1] + b[1] + c[1]) / 3 / sy;
-      soup.tri(a, b, c, .7 + .45 * top, .7 + .45 * top, .7 + .45 * top, false);
+      const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2);
+      const start = soup.normal.length;
+      soup.tri(a, b, c, .51 + .6 * a[1] / sy, .51 + .6 * b[1] / sy, .51 + .6 * c[1] / sy);
+      // Smooth only the rolled edges while keeping the low, cleaved stone silhouette.
+      for (let j = start; j < soup.position.length; j += 3) {
+        normal.fromArray(soup.position, j);
+        normal.set(normal.x - ox, size * .36 + normal.y, normal.z - oz).normalize().toArray(soup.normal, j);
+      }
     }
   }
   return soup.build();
@@ -287,7 +293,10 @@ export class Meadow {
   readonly pebbles: ScatterLayer;
 
   constructor(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = [], pathField?: PathField, clearObjects: Vec2[] = []) {
-    const grassMaterial = liteMaterial(); grassMaterial.vertexColors = true; applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
+    const grassMaterial = liteMaterial();
+    grassMaterial.map = meadowTexture();
+    grassMaterial.alphaTest = .44;
+    applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
     this.grass = new ScatterLayer(scene, "grass-field", tuftGeometry(), grassMaterial, GRASS_CAPACITY);
     this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 7000, .12);
     this.cover = new ScatterLayer(scene, "clover-field", coverGeometry(), floraMaterial("nature-cover"), 5000, .02);
@@ -295,7 +304,7 @@ export class Meadow {
     this.shrubs = new ScatterLayer(scene, "low-bushes", shrubGeometry(), floraMaterial("nature-shrub", undefined, true), 240, .12);
     this.mushrooms = new ScatterLayer(scene, "mushrooms", mushroomGeometry(), floraMaterial("nature-mushroom", undefined, true), 120, .08);
     this.ferns = new ScatterLayer(scene, "ferns", fernGeometry(), floraMaterial("nature-fern", { amp: .031, height: .17 }), 900, .2);
-    this.pebbles = new ScatterLayer(scene, "pebbles", pebbleGeometry(), floraMaterial("nature-pebble", undefined, true), 900, .04);
+    this.pebbles = new ScatterLayer(scene, "pebbles", pebbleGeometry(), floraMaterial("nature-pebble"), 900, .04);
     this.scatter(ground, colliders, biomes, keepClear, bridges.map(points => ({ minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5, minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5 })), pathField, clearObjects.length ? new ObjectClearance(clearObjects) : undefined);
     for (const layer of this.layers) layer.seal();
   }

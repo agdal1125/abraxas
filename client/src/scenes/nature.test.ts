@@ -107,7 +107,14 @@ it.each([true, false])("opens the foreground with hardware coverage only on anti
 it("keeps bent tufts ankle high, grounded and within eight triangles", () => {
   const grass = tuftGeometry();
   const positions = grass.getAttribute("position");
-  expect(positions.count / 3).toBeLessThanOrEqual(8);
+  expect(grass.index!.count / 3).toBeLessThanOrEqual(8);
+  expect(grass.index!.array.every(i => i < positions.count)).toBe(true);
+  expect(positions.count).toBe(grass.getAttribute("uv").count);
+  const normals = grass.getAttribute("normal"), n = new THREE.Vector3();
+  for (let i = 0; i < positions.count; i++) {
+    expect(n.fromBufferAttribute(normals, i).length()).toBeCloseTo(1);
+    expect(grass.getAttribute("uv").getY(i)).toBe(positions.getY(i) === 0 ? 0 : 1);
+  }
   expect(positions.count).toBe(grass.getAttribute("color").count);
   expect(positions.array.every(Number.isFinite)).toBe(true);
   grass.computeBoundingBox();
