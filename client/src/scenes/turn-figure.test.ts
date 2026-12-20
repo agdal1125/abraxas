@@ -192,6 +192,12 @@ it("Demi folds the hind legs, keeps front paws planted and rises before walking"
   expect(Math.max(...feet())).toBeCloseTo(Math.max(...standing));
   figure.mesh.geometry.computeBoundingBox();
   expect(figure.mesh.geometry.boundingBox!.min.y).toBeCloseTo(0, 5);
+  // Both haunches bear weight over a patch, not a single corner.
+  for (const side of [-1, 1]) {
+    const pad = Array.from({ length: p.count }, (_, i) => i)
+      .filter(i => p.getZ(i) < -.1 && p.getY(i) < .001 && side * p.getX(i) > 0);
+    expect(pad.length).toBeGreaterThanOrEqual(3);
+  }
   const seated = p.array.slice();
   expect(access.array).not.toEqual(open);
   face(0, .5, true);

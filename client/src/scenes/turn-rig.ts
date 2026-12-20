@@ -268,15 +268,15 @@ export const turnMaterial = new THREE.ShaderMaterial({
     vec3 dogCoat(vec3 p, vec3 shade, float edge, float gloss) {
       vec3 q = vec3(abs(p.x), p.y - .334, p.z - .096);
       // Blend separate grooms, never their coordinates. Blended UVs fold into growth rings.
-      vec2 front = vec2(p.x - .33 * p.z + .016 * sin(17. * p.y), p.y - .2 * p.z);
+      vec2 front = vec2(p.x * (.84 + .73 * p.y) + .005 * sin(17. * p.y + 7. * p.x), p.y - .2 * p.z);
       vec2 side = vec2(p.z + .43 * q.x + .013 * sin(p.y * 27.), p.y);
-      float blend = .78;
+      float blend = .78 * smoothstep(.006, .081, q.x);
       float region = vPaint.a - 19.;
       if (region > .25) {
         front = vec2(q.x + .23 * p.z - .31 * p.y, p.z);
         side = vec2(length(p.zy - vec2(-.175, .22)) + .16 * q.x, p.y - p.z);
       } else if (region > .15) {
-        front = vec2(q.x - .28 * q.z, q.y - q.z);
+        front = vec2(p.x * (1. + .92 * q.y) - .24 * q.z, q.y - q.z);
         side = vec2(q.y + .36 * q.x + 1.86 * q.x * q.x, q.x);
         blend = .88 * smoothstep(.045, .101, q.z) * (1. - smoothstep(.0, .061, q.y));
       } else if (region > .05) {
@@ -286,7 +286,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       }
       float lay = mix(locks(front), locks(side), blend);
       float velvet = edge * edge;
-      shade *= vec3(1.024, 1.017, .968) * (1. + lay);
+      shade *= vec3(1.024, 1.017, .968) * (1. + 1.14 * lay);
       shade += vec3(.085, .09, .087) * pow(gloss, 5.) * (.57 + lay) + vec3(.14, .15, .159) * velvet;
       // Short creases above the toe pads, fading before the wrist.
       float forward = step(0., p.z);
@@ -294,12 +294,12 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float toes = (1. - smoothstep(.0004, .0034, pad)) * (1. - smoothstep(.009, .033, p.y))
         * smoothstep(.036, .052, p.z - mix(-.151, .085, forward));
       shade *= 1. - .33 * toes;
-      vec2 socket = (q.xy - vec2(.05, .036)) / vec2(.033, .032);
+      vec2 socket = (q.xy - vec2(.05, .031)) / vec2(.033, .033);
       float brow = exp(-dot(socket, socket)) * smoothstep(.03, .064, q.z);
       shade *= 1. - vec3(.26, .41, .45) * brow;
       // The lip follows the surface instead of crossing the muzzle as a separate strip.
-      float mouth = abs(q.y + .026 + .22 * q.x - 9. * q.x * q.x);
-      float line = min(max(mouth, q.x - .021), max(q.x, abs(q.y + .014) - .013));
+      float mouth = abs(q.y + .016 + .31 * q.x - 4. * q.x * q.x);
+      float line = min(max(mouth, q.x - .019), max(q.x, abs(q.y + .008) - .008));
       float aa = min(.003, .56 * fwidth(line));
       float ink = (1. - smoothstep(.0011 - aa, .0024 + aa, line)) * smoothstep(.113, .131, q.z);
       return mix(shade, vec3(.175, .052, .064), ink);
