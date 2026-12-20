@@ -234,6 +234,20 @@ it("keeps one unbroken sky from the belly to above the star eyes", () => {
   expect(front.every(i => tint.getX(i) > .5)).toBe(true);
 });
 
+it("leaves both heels below the hem from the village camera behind the player", () => {
+  const geometry = actor("player").figure.mesh.geometry;
+  const p = geometry.getAttribute("position"), pigment = geometry.getAttribute("pigment");
+  const pitch = 35 * Math.PI / 180;
+  const up = (i: number) => Math.cos(pitch) * p.getY(i) + Math.sin(pitch) * p.getZ(i);
+  const vertices = Array.from({ length: p.count }, (_, i) => i);
+  const hem = Math.min(...vertices.filter(i => pigment.getW(i) === 4).map(up));
+  expect(Number.isFinite(hem)).toBe(true);
+  for (const side of [-1, 1]) {
+    const foot = vertices.filter(i => p.getY(i) < .001 && side * p.getX(i) > 0);
+    expect(hem - Math.min(...foot.map(up))).toBeGreaterThan(.03);
+  }
+});
+
 it("lifts the hem behind the player without moving the collar and settles after walking", () => {
   const { figure, face } = actor("player");
   const geom = figure.mesh.geometry, p = geom.getAttribute("position"), rest = geom.getAttribute("restPoint");

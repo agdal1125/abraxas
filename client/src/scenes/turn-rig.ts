@@ -336,6 +336,16 @@ export const turnMaterial = new THREE.ShaderMaterial({
       p = abs(p);
       return 1. - smoothstep(.75, 1.12, p.x + p.y + 4. * p.x * p.y);
     }
+    // A warm corona keeps the same four knots visible as the hero walks away.
+    vec3 starlight(vec3 base, vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
+      float line = max(constellation(p, a, b), max(constellation(p, b, c), constellation(p, c, d)));
+      vec2 star = p - b;
+      float glint = max(sparkle(star / .023), sparkle((p - d) / .016));
+      float halo = max(1. - smoothstep(.0, .045, length(star)), 1. - smoothstep(.0, .029, length(p - d)));
+      base = mix(base, vec3(1., .462, .051), max(line, glint) * .94);
+      base += vec3(.91, .282, .018) * halo;
+      return base + vec3(1., .625, .378) * (1. - smoothstep(.002, .008, length(star)));
+    }
     // The iris is convex, with the same sky reflected in both eyes.
     vec3 irisGlass(vec3 n, float kind) {
       vec2 p = 2. * vPaint.xy - 1.;
@@ -973,7 +983,10 @@ export const turnMaterial = new THREE.ShaderMaterial({
         } else {
           color += vec3(.059, .049, .037) * pow(gloss, 12.) + vec3(.161, .144, .192) * edge * edge;
           color *= 1. + .044 * fibres(vec2(q.x + .51 * vPoint.z, q.y) * 317.);
-          if (vPoint.z < -.115) color = embroider(color, vec2(q.x * .89, q.y - .208));
+          if (vPoint.z < -.115) {
+            color *= .934 + .084 * smoothstep(.212, .316, q.y);
+            color = starlight(color, q, vec2(-.112, .24), vec2(-.029, .218), vec2(.055, .253), vec2(.117, .214));
+          }
         }
       } else if (kind > 6.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
@@ -1025,12 +1038,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color = mix(color, glaze(color, n, gloss, edge), .67);
         color += vec3(.124, .076, .026) * (.74 + .31 * diffuse);
         if (q.z < -.061 && q.y > .371) {
-          vec2 p = vPoint.xy;
-          float mark = max(constellation(p, vec2(-.094, .491), vec2(-.043, .553)),
-            constellation(p, vec2(-.043, .553), vec2(.034, .573)));
-          mark = max(mark, constellation(p, vec2(.034, .573), vec2(.099, .528)));
-          mark = max(mark, sparkle((p - vec2(.099, .528)) / .013));
-          color = mix(color, vec3(1., .507, .078) * (.77 + .45 * diffuse), mark);
+          color = starlight(color, vPoint.xy, vec2(-.104, .503), vec2(-.046, .551), vec2(.037, .572), vec2(.095, .529));
         }
         float toe = abs(abs(q.x - .077) - .019);
         float cleft = (1. - smoothstep(.001, .004, toe)) * smoothstep(.051, .072, q.z) * (1. - smoothstep(.017, .046, q.y));

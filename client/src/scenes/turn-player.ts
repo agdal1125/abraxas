@@ -103,13 +103,15 @@ function mantle(s: Sculpt): void {
     const fold = Math.exp(-((side - 1) ** 2) * 84 - ((t - .165) ** 2) * 64);
     const a = Math.PI - u * (Math.PI - edge);
     const shoulder = Math.sin(Math.PI * t);
-    const scallop = .006 * Math.cos(7 * Math.PI * u) + .002 * Math.sin(11 * Math.PI * u);
+    const scallop = .009 * Math.cos(7 * Math.PI * u) + .003 * Math.sin(11 * Math.PI * u);
     const width = .109 + .122 * t + .036 * shoulder + offset;
-    const depth = .142 + .053 * t + .026 * shoulder + offset;
+    const depth = .142 + .032 * t + .024 * shoulder + offset;
     const rise = side * side * (3 - 2 * side);
-    const y = .346 - t * (.225 - .122 * rise + scallop * t + .032 * Math.exp(-((side - .728) ** 2) * 27)) + offset;
+    // The back projects below the feet at 35 degrees unless the cloth clears the heels.
+    const back = Math.exp(-((side / .38) ** 4));
+    const y = .346 - t * (.225 - .044 * back - .122 * rise + scallop * t + .032 * Math.exp(-((side - .728) ** 2) * 27)) + offset;
     const collar = .016 * Math.exp(-((t - .36) ** 2) * 24 - ((1 - side) ** 2) * 84);
-    return mesh.point(width * Math.sin(a), y - collar, depth * Math.cos(a) - .019 * t + .019 * fold);
+    return mesh.point(width * Math.sin(a), y - collar, (depth + .023 * t * (1 - back)) * Math.cos(a) - .015 * t + .019 * fold);
   };
   const arc = (mesh: Surface, t: number, offset: number) =>
     Array.from({ length: 37 }, (_, i) => point(mesh, i / 18 - 1 - .051 * Math.sin(Math.PI * i / 18), t, offset));
