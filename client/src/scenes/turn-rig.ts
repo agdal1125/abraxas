@@ -571,11 +571,50 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color += vec3(.14, .21, .031) * (1. - smoothstep(.0, .073, veins));
         color += vec3(.22, .26, .055) * smoothstep(.87, 1., length(p));
       } else if (kind > 13.5) {
-        vec2 p = vec2(abs(vPoint.x), vPoint.y);
-        float ring = length((p - vec2(.18, .51)) / vec2(.082, .096));
-        color = mix(vec3(.99, .22, .13), color, smoothstep(.19, 1., ring));
-        float stars = max(constellation(p, vec2(.142, .532), vec2(.198, .548)), constellation(p, vec2(.198, .548), vec2(.201, .487)));
-        color = mix(color, vec3(1., .79, .26), stars);
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        if (kind > 14.32) {
+          color += vec3(.13, .046, .061) * edge;
+        } else if (kind > 14.06) {
+          float mask = 0.;
+          if (kind > 14.2) {
+            float front = smoothstep(.056, .117, q.z);
+            float muzzle = length((q.xy - vec2(.0, .412)) / vec2(.088, .046));
+            float cheek = length((q.xy - vec2(.067, .473)) / vec2(.058, .061));
+            mask = min(muzzle, cheek) + .043 * sin(q.x * 223.);
+            mask = (1. - smoothstep(.339, 1.26, mask)) * front;
+            color = mix(color, vec3(.847, .865, .291) * (.53 + .61 * diffuse), mask);
+            float blush = length((q.xy - vec2(.091, .441)) / vec2(.036, .014));
+            color = mix(color, vec3(1., .228, .177), front * .61 * (1. - smoothstep(.1, 1., blush)));
+            float mouth = min(max(q.x, abs(q.y - .42) - .012), max(abs(q.y - .41 - 3.6 * q.x * q.x), q.x - .026));
+            color = mix(color, vec3(.133, .026, .025), (1. - smoothstep(.001, .004, mouth)) * front);
+          } else {
+            vec2 p = vec2(q.x, q.y - .192);
+            float bib = length(p / vec2(.084, .119));
+            mask = (1. - smoothstep(.376, 1.113, bib)) * smoothstep(.046, .077, q.z);
+            color = mix(color, vec3(.717, .776, .208) * (.51 + .58 * diffuse), mask);
+            float toe = 1. - smoothstep(.008, .024, q.y - .279 * q.z);
+            color = mix(color, vec3(.924, .366, .229) * (.46 + .64 * diffuse), toe);
+          }
+          vec2 uv = vec2(vPoint.x + .33 * q.z, q.y);
+          float nap = locks(uv);
+          float velvet = fibres(vec2(q.y - q.z * .275, vPoint.x + .43 * q.z) * 142.);
+          color *= 1. + 1.16 * nap + .252 * velvet;
+          color += vec3(.034, .061, .009) * edge + vec3(.052, .063, .008) * pow(gloss, 6.);
+        } else {
+          vec2 p = vec2(q.x - .192, q.y - .519);
+          float ear = length(p / vec2(.092, .118));
+          float cup = smoothstep(.007, .017, q.z + .01 - .284 * p.x);
+          float vein = abs(p.x - .174 * p.y + .009);
+          float rib = abs(fract((p.y - .55 * vein) * 29.) - .5);
+          float light = (.51 + .56 * diffuse);
+          color += vec3(.144, .127, .014) * (1. - smoothstep(.0, .007, vein));
+          color += vec3(.108, .15, .017) * (1. - smoothstep(.019, .087, rib)) * (1. - smoothstep(.076, .094, vein));
+          vec3 shell = mix(vec3(.72, .092, .037), vec3(1., .418, .263), .39 + 3.2 * p.x);
+          color = mix(color, shell * (.69 + .32 * diffuse), cup * (1. - smoothstep(.836, 1., ear)));
+          float stars = max(constellation(p, vec2(-.04, .018), vec2(.009, .045)), constellation(p, vec2(.009, .045), vec2(.039, -.011)));
+          color = mix(color, vec3(1., .801, .261), stars);
+          color += vec3(.18, .174, .02) * edge * light;
+        }
       } else if (kind > 12.5) {
         // Hammered bronze catches alternating warm and cool facets.
         float fleck = fibres(vec2(vPoint.z + .29 * vPoint.x, vPoint.y - vPoint.x) * 125.);
