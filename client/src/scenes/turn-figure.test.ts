@@ -206,6 +206,38 @@ it("Demi folds the hind legs, keeps front paws planted and rises before walking"
   expect(p.array).toEqual(seated);
 });
 
+it.each(["player", "demi"])("%s has closed hip seams and one continuous skin down to every sole", key => {
+  const geom = actor(key).figure.mesh.geometry, index = geom.index!.array;
+  const p = geom.getAttribute("position"), neighbours = Array.from({ length: p.count }, () => new Set<number>());
+  for (let i = 0; i < index.length; i++) {
+    neighbours[index[i]!]!.add(index[i + (i % 3 === 2 ? -2 : 1)]!);
+  }
+  const feet = Array.from({ length: p.count }, (_, i) => i).filter(i => p.getY(i) === 0);
+  const body = new Set([feet[0]!]);
+  for (const a of body) {
+    for (const b of neighbours[a]!) {
+      if (!neighbours[b]!.has(a)) throw new Error("Open or reversed edge " + a + "-" + b);
+      body.add(b);
+    }
+  }
+  expect(feet.every(i => body.has(i))).toBe(true);
+  const neck = key === "player" ? .343 : .276;
+  expect([...body].some(i => p.getY(i) > neck)).toBe(true);
+});
+
+it("lifts the hem behind the player without moving the collar and settles after walking", () => {
+  const { figure, face } = actor("player");
+  const geom = figure.mesh.geometry, p = geom.getAttribute("position"), rest = geom.getAttribute("restPoint");
+  const cloth = Array.from({ length: p.count }, (_, i) => i).filter(i => geom.getAttribute("pigment").getW(i) === 8);
+  figure.play("walk");
+  face(0, .1);
+  expect(cloth.some(i => p.getY(i) > rest.getY(i) + .012)).toBe(true);
+  expect(cloth.filter(i => rest.getY(i) > .31).every(i => p.getZ(i) === rest.getZ(i))).toBe(true);
+  figure.play("idle");
+  face(0, .2);
+  expect(cloth.every(i => p.getY(i) === rest.getY(i) && p.getZ(i) === rest.getZ(i))).toBe(true);
+});
+
 it("keeps the fore and hind pads apart on both sides of Demi's full stride", () => {
   const { figure, face } = actor("demi");
   const p = figure.mesh.geometry.getAttribute("position");

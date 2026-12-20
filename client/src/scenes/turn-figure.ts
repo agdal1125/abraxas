@@ -53,6 +53,7 @@ export class TurnFigure {
   private wasWalking = false;
   private previousWag = 0;
   private previousLean = 0;
+  private cloth = 0;
   tilt = 0;
   hop = 0;
 
@@ -138,7 +139,9 @@ export class TurnFigure {
       if (this.seat > 0) return;
     }
     const wag = still || !this.hasTail ? 0 : this.key === "demi" ? .49 * Math.sin(t * 14) : .115 * Math.sin(t * 2.3);
-    this.pose(walking, wag, still ? 0 : this.secondaryMotion(t, walking, speaking));
+    const drift = walking && this.key === "player" ? .13 + .048 * Math.sin(2 * this.stride - .86) : 0;
+    const cloth = still || (!walking && this.cloth < .001) ? 0 : THREE.MathUtils.lerp(this.cloth, drift, Math.min(1, 12 * dt));
+    this.pose(walking, wag, still ? 0 : this.secondaryMotion(t, walking, speaking), cloth);
   }
 
   private secondaryMotion(t: number, walking: boolean, speaking: boolean): number {
@@ -188,15 +191,33 @@ export class TurnFigure {
   }
 
   // Deform from the bind pose every time, so the feet and the shadow never accumulate drift.
-  private pose(walking: boolean, wag: number, lean: number): void {
+  private pose(walking: boolean, wag: number, lean: number, cloth: number): void {
     const tailChanged = wag !== this.previousWag, leanChanged = lean !== this.previousLean;
-    if (!walking && !this.wasWalking && !tailChanged && !leanChanged) return;
+    if (!walking && !this.wasWalking && !tailChanged && !leanChanged && this.cloth === cloth) return;
     const positions = this.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = this.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
     const p = this.rest, n = this.normals, out = positions.array, lit = normals.array;
     const puppy = this.key === "demi";
     const animateFeet = walking || this.wasWalking;
     for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
+      if (motion === "drape") {
+        if (this.cloth === cloth) continue;
+        // A short run raises the cut hem, leaving the shoulder and fasteners attached.
+        markLimb(positions, start, end);
+        markLimb(normals, start, end);
+        for (let i = 3 * start; i < 3 * end; i += 3) {
+          const dy = p[i + 1]! - y, dz = p[i + 2]! - z;
+          const slope = THREE.MathUtils.clamp((-dy - .056) / .194, 0, 1);
+          const arc = cloth * slope * slope * (3 - 2 * slope);
+          const curl = cloth * 6 * slope * (1 - slope) / .194;
+          out[i + 1] = p[i + 1]! - arc * dz;
+          out[i + 2] = p[i + 2]! + arc * dy;
+          const ny = (n[i + 1]! - (arc - dy * curl) * n[i + 2]!) / (1 + curl * dz + arc * (arc - dy * curl));
+          lit[i + 1] = ny;
+          lit[i + 2] = n[i + 2]! + arc * ny;
+        }
+        continue;
+      }
       if (motion !== "stride") {
         // Tails turn in XZ. Ears, bells and the hood turn in XY, with the same deformation in the shadow pass.
         const tail = motion === "wag";
@@ -240,7 +261,8 @@ export class TurnFigure {
       }
     }
     positions.needsUpdate = true;
-    if (tailChanged || leanChanged || animateFeet) normals.needsUpdate = true;
+    normals.needsUpdate = true;
+    this.cloth = cloth;
     this.wasWalking = walking;
     this.previousWag = wag; this.previousLean = lean;
   }

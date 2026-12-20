@@ -13,30 +13,193 @@ function star(s: Sculpt, x: number, y: number, z: number, size: number, gold = f
   s.ball([x, y, z], [.23 * size, 1.2 * size, .32 * size], paint, [-.52, 0, 0], 6);
 }
 
-function player(s: Sculpt): void {
-  s.ball([0, .216, .012], [.158, .179, .148], ["#fff1df", 7], undefined, 26);
-  const [x, y, z, width] = s.mantle();
-  s.limb([0, .383, -.013], 1, () => {
-    s.ball([0, .481, -.013], [.202, .19, .194], ["#fff2e4", 6], undefined, 32);
-    for (const d of sides) {
-      s.ball([.124 * d, .626, -.033], [.058, .037, .053], pearl, [.08, 0, -.57 * d], 18);
-    }
-  }, "lean");
+// From the nape to the face, one aperture shared by ceramic, rolled gold and the sky within.
+function hood(s: Sculpt): void {
+  const count = 64;
+  const angles = Array.from({ length: count }, (_, i) => Math.PI * 2 * i / count);
+  const aperture = angles.map((a, i) => .811 + .023 * Math.sin(3 * a) - .011 * Math.cos(5 * a)
+    + .019 * Math.sin(9 * a + .75) + .029 * Math.sin(17 * a) + (i % 9 === 0 ? -.037 : 0));
+  const shell = new Surface(), trim = new Surface(), sky = new Surface();
+  const point = (mesh: Surface, a: number, r: number, depth: number) => {
+    const vertical = r * Math.sin(a);
+    const h = .9063 * vertical + .4226 * depth;
+    const z = .9063 * depth - .4226 * vertical;
+    // A broad cheek, flatter chin and narrower crown are visible from above.
+    const x = r * Math.cos(a) * (1 - .095 * h - .32 * Math.max(0, -.43 - h));
+    return mesh.point(.19 * x, .516 + .178 * h, -.014 + .177 * z);
+  };
+  let row = [point(shell, 0, 0, -1)];
+  for (let j = 1; j <= 13; j++) {
+    const arc = angles.map((a, i) => {
+      const phi = Math.PI + (Math.asin(aperture[i]! + .022) - Math.PI) * j / 13;
+      return point(shell, a, Math.sin(phi), Math.cos(phi));
+    });
+    shell.join(row, arc);
+    row = arc;
+  }
+  s.skin(shell, ["#fff1dd", 6]);
+  const ring = (mesh: Surface, scale: number, outset: number, depth: number) => angles.map((a, i) => {
+    const r = aperture[i]! * scale + outset;
+    return point(mesh, a, r, Math.sqrt(1 - r * r) + depth);
+  });
+  const lip = ring(trim, 1, 0, .008);
+  const roll = ring(trim, 1, -.007, -.011);
+  trim.join(ring(trim, 1, .022, 0), lip);
+  trim.join(lip, roll);
+  trim.join(roll, ring(trim, 1, .003, -.093));
+  s.skin(trim, brass);
+  row = ring(sky, 1, .003, -.093);
+  for (let j = 6; j > 0; j--) {
+    const arc = ring(sky, j / 7, 0, -.093);
+    sky.join(row, arc);
+    row = arc;
+  }
+  sky.join(row, [point(sky, 0, 0, .907)]);
+  s.skin(sky, ["#170f38", 6.25]);
+
   for (const d of sides) {
-    s.limb([d * .072, .128, 0], d, () => {
-      s.ball([.072 * d, .085, 0], [.044, .063, .044], pearl);
-      s.ball([.072 * d, .039, .02], [.06, .039, .062], pearl, undefined, 16);
-      for (let toe = -1; toe <= 1; toe++) {
-        s.ball([.072 * d + toe * .031, .026, .062 - .005 * toe * toe], [.023, .025, .029], pearl, undefined, 10);
-      }
+    s.loft([
+      [-.026, 0, 0], [-.018, .048, .042], [-.008, .052, .046],
+      [.008, .051, .045], [.026, .043, .039], [.036, .028, .026], [.04, 0, 0],
+    ], pearl, 16, p => {
+      p.set(.112 + .793 * p.x + .609 * p.y, .651 + .793 * p.y - .609 * p.x, -.041 + p.z);
+    }, d);
+  }
+}
+
+// The fold axes run from the collar to a cut hem. Both sides share the edge, with
+// a warm lining visible below the two outside points when the character turns.
+function mantle(s: Sculpt): void {
+  const segments = 40;
+  const front = new Surface(), inside = new Surface(), gold = new Surface();
+  const vertex = (mesh: Surface, u: number, t: number, offset: number) => {
+    const side = Math.abs(u);
+    const a = Math.PI - u * (2.756 - .59 * t);
+    const shoulder = Math.sin(Math.PI * t);
+    const pleat = (.014 * Math.cos(7 * Math.PI * u) + .005 * Math.cos(12 * Math.PI * u)) * t ** 1.4;
+    const point = Math.max(0, 1 - 4 * side, 1 - 5 * Math.abs(side - .5), 1 - 6.67 * Math.abs(side - .8));
+    const reach = .09 + .154 * t + .034 * shoulder + pleat + offset;
+    const x = Math.sin(a) * reach;
+    const y = .343 - (.195 - .078 * side + .049 * point) * t + offset;
+    const z = Math.cos(a) * (.106 + .12 * t + .029 * shoulder + pleat + offset) - .05 * t * t;
+    return mesh.point(x, y, z);
+  };
+  const across = (mesh: Surface, t: number, offset: number) =>
+    Array.from({ length: segments + 1 }, (_, i) => vertex(mesh, i * 2 / segments - 1, t, offset));
+  const rows = [0, .125, .265, .47, .68, .84, .965, 1];
+  for (const mesh of [front, inside]) {
+    const outer = mesh === front;
+    let upper = across(mesh, 0, outer ? 0 : -.004);
+    for (const t of rows.slice(1)) {
+      const lower = across(mesh, t, outer ? 0 : -.004);
+      if (outer) mesh.join(upper, lower, false);
+      else mesh.join(lower, upper, false);
+      upper = lower;
+    }
+  }
+  s.skin(front, ["#fff2df", 8]);
+  s.skin(inside, ["#362253", 8.25]);
+  const hem = across(gold, 1, .002);
+  gold.join(across(gold, .955, .002), hem, false);
+  gold.join(hem, across(gold, 1, -.004), false);
+  for (const d of sides) {
+    const edge = rows.map(t => vertex(gold, d, t, .002));
+    const inset = rows.map(t => vertex(gold, d * .978, t, .002));
+    if (d > 0) gold.join(edge, inset, false);
+    else gold.join(inset, edge, false);
+  }
+  // The fasteners sit on the folds themselves, so neither floats clear of the cloth in profile.
+  for (const d of sides) {
+    const pin = vertex(gold, d * .919, .533, .019);
+    const rays = [0, 1, 2, 3, 4, 5, 6, 7].map(j => {
+      const a = Math.PI * j / 4, radius = j % 2 ? .4 : 1;
+      return vertex(gold, d * .919 + radius * .061 * Math.sin(a), .533 + radius * .16 * Math.cos(a), .004);
     });
-    s.limb([.139 * d, .305, 0], -d * .57, () => {
-      s.ball([.159 * d, .223, .029], [.041, .101, .047], pearl, [-.27, 0, .13 * d], 16);
+    gold.join([pin], rays);
+  }
+  s.skin(gold, brass);
+  s.curl([[-.054, .332, .098, .0035], [-.033, .327, .11, .003],
+    [0, .318, .115, .0035], [.033, .327, .11, .003], [.054, .332, .098, .0035]], brass, 6);
+  const clasp = new Surface(), tip = clasp.point(0, .323, .131);
+  const rhombus = Array.from({ length: 8 }, (_, i) => {
+    const a = Math.PI * i / 4, r = i % 2 ? .008 : .021;
+    return clasp.point(r * Math.sin(a), .319 + r * Math.cos(a), .115 - .005 * Math.cos(a));
+  });
+  clasp.join([tip], rhombus);
+  clasp.join(rhombus, [clasp.point(0, .314, .109)]);
+  s.skin(clasp, brass);
+}
+
+function starBody(s: Sculpt): void {
+  const shell = new Surface();
+  // A shared crotch flows into the hips. The little boots never disappear into a moving belly.
+  const seam = [-.091, -.062, -.031, 0, .031, .062, .091].map(z => shell.point(0, .084 + 4.7 * z * z, z + .005));
+  const ring: number[] = [];
+  for (const d of [1, -1]) {
+    const start = shell.count;
+    let lower = [shell.point(.064 * d, 0, .018)];
+    const section = (y: number, width: number, depth: number, forward: number, toes = 0) => {
+      const upper = Array.from({ length: 20 }, (_, j) => {
+        const a = (j - 2) * Math.PI / 10;
+        const u = Math.sin(a) * d, v = Math.cos(a) * d;
+        const crease = v > .92 && v < .99 ? toes : 0;
+        return shell.point(.061 * d + u * width + .09 * d * (v * depth + forward),
+          y - .003 * crease, forward + depth * v - .006 * crease);
+      });
+      shell.join(lower, upper);
+      lower = upper;
+    };
+    section(0, .042, .049, .016);
+    section(.007, .052, .066, .02, .7);
+    section(.021, .054, .071, .019, 1);
+    section(.037, .051, .061, .015, .58);
+    section(.052, .045, .047, .006);
+    section(.071, .042, .043, -.002);
+    section(.091, .046, .055, -.002);
+    const end = shell.count;
+    const arc = d > 0 ? [...seam].reverse() : seam;
+    const top = [arc[0]!];
+    for (let j = 1; j < 14; j++) {
+      const a = j * Math.PI / 14;
+      top.push(shell.point(d * .115 * Math.sin(a), .128 + .008 * Math.sin(a), .005 + d * .101 * Math.cos(a)));
+    }
+    ring.push(...top);
+    top.push(...arc.slice(1).reverse());
+    shell.join(lower, top);
+    shell.strides.push({ start, end, joint: [d * .061, .131, 0], swing: d });
+  }
+  let previous = ring;
+  for (const [y, rx, rz, z] of [
+    [.162, .118, .112, .009], [.196, .113, .117, .013], [.232, .108, .115, .017],
+    [.272, .114, .11, .015], [.302, .118, .098, .009], [.323, .105, .093, .003],
+    [.342, .08, .076, 0], [.379, .072, .071, 0], [.405, .066, .061, 0],
+  ] as const) {
+    const next = ring.map((_, i) => {
+      const a = i * Math.PI / 14;
+      return shell.point(rx * Math.sin(a), y, z + rz * Math.cos(a));
     });
-    s.leaf([.141 * d, .306, .087], [.039, .096, .042], pearl, [-.15, .2 * d, -2.49 * d], 15);
-    s.curl([[.081 * d, .352, .142, .004], [.139 * d, .318, .133, .004],
-      [.176 * d, .277, .12, .005], [x * d, y, z, width]], brass, 6);
-    star(s, .119 * d, .333, .144, .014, true);
+    shell.join(previous, next);
+    previous = next;
+  }
+  shell.join(previous, [shell.point(0, .427, 0)]);
+  shell.relax(.064, 1);
+  s.skin(shell, ["#fff1df", 7]);
+}
+
+function player(s: Sculpt): void {
+  starBody(s);
+  s.limb([0, .343, 0], 1, () => mantle(s), "drape");
+  s.limb([0, .383, -.013], 1, () => hood(s), "lean");
+  for (const d of sides) {
+    s.limb([.106 * d, .306, 0], -d * .45, () => {
+      s.loft([
+        [.127, 0, 0, .082, .159], [.139, .026, .032, .077, .157],
+        [.16, .032, .037, .068, .161], [.177, .031, .032, .056, .161],
+        [.193, .025, .027, .041, .156], [.207, .031, .032, .032, .152],
+        [.225, .031, .032, .027, .14], [.256, .032, .04, .012, .127],
+        [.29, .034, .041, .006, .108], [.313, 0, 0, 0, .096],
+      ], ["#fff0dc", 1.25], 16, undefined, d);
+    });
   }
 }
 
