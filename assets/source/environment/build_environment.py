@@ -14,6 +14,8 @@ import os
 import sys
 import json
 from mathutils import Vector, Euler, Matrix
+from mathutils.bvhtree import BVHTree
+from mathutils.geometry import barycentric_transform
 
 # -----------------------------------------------------------------------------
 # Configuration Flags
@@ -680,18 +682,18 @@ class PartBuilder:
             heading = math.atan2(at.y - center.y, at.x - center.x)
             for side, size, tone in ((-0.52, 0.74, tones[1]), (0.52, 1.0, tones[2])):
                 a = heading + side + 0.28 * math.sin(i * 3 + seed)
-                length = min(span * 0.43, 0.116) * size
-                direction = Vector((math.cos(a), math.sin(a), 0.36)) * length
+                length = min(span * 0.61, 0.167) * size
+                direction = Vector((math.cos(a), math.sin(a), 0.24 + 0.38 * size)) * length
                 across = Vector((-math.sin(a), math.cos(a), 0.0)) * length * 0.28
                 up = Vector((0.0, 0.0, length))
-                mid = at + 0.38 * direction + 0.07 * up
+                mid = at + 0.47 * direction + 0.08 * up
                 bm = bmesh.new()
                 base, left, tip, right, vein = [bm.verts.new(p) for p in (
                     at - 0.13 * up, mid + across, at + direction, mid - across, mid + 0.17 * up)]
                 for u, v in ((base, left), (left, tip), (tip, right), (right, base)):
                     bm.faces.new((u, v, vein))
                 bm.faces.new((base, right, tip, left))
-                self._finalize_part_mesh(bm, tone, bevel_width=0)
+                self._finalize_part_mesh(bm, (tones[0], tones[1], tone), bevel_width=0, smooth=True)
 
     def add_ring(self, radius, width, thickness, center, color_hex, vertices=12, rot_euler=(0.0, 0.0, 0.0), scale_xy=(1.0, 1.0)):
         # Square-section hoop lying in XY before rotation.
@@ -2243,15 +2245,27 @@ def t031_cleaved_rock(
     skirt_h = height * skirt_ratio
     skirt_bot = make_ring(skirt_flare, 0.0, 0.0, twist_frac=0.0)
     skirt_top = make_ring(0.99, skirt_h, skirt_ratio, twist_frac=0.10)
-    pb.add_loft([skirt_bot, skirt_top], tones[0])
-
-    b0 = make_ring(1.00, skirt_h * 0.65, skirt_ratio * 0.65, twist_frac=0.0)
-    b1 = make_ring(0.87, height * 0.42, 0.44, tilt_frac=0.22, mods=h_mods, twist_frac=0.45)
+    b1 = make_ring(0.87, height * 0.49, 0.47, tilt_frac=0.22, mods=h_mods, twist_frac=0.45)
     t_top = make_ring(top_scale, height, 1.00, tilt_frac=1.00, twist_frac=1.00, clamp_max_z=height)
     top_center_z = sum(p[2] for p in t_top) / n
     b2 = make_ring(top_scale + 0.19, max(height * 0.66, top_center_z - height * 0.16), 0.78, tilt_frac=0.62, mods=c_mods, twist_frac=0.76)
-    pb.add_loft([b0, b1, b2], tones[1])
-    pb.add_loft([b2, t_top], tones[2])
+
+    # Wear just the exposed corners. Keep a broad plane on each face and on the tilted top.
+    def worn(ring):
+        return [
+            Vector(point).lerp(Vector(ring[(i + side) % n]), 0.12)
+            for i, point in enumerate(ring) for side in (-1, 1)
+        ]
+
+    def between(a, b, t):
+        return [Vector(p).lerp(Vector(q), t) for p, q in zip(a, b)]
+
+    centre = sum(map(Vector, t_top), Vector()) / n
+    cap = [Vector(p).lerp(centre, 0.12) for p in t_top]
+    pb.add_loft([worn(ring) for ring in (
+        skirt_bot, skirt_top, b1, between(b1, b2, 0.82), b2,
+        between(b2, t_top, 0.79), t_top, cap,
+    )], tones)
 
 
 def t031_pebble(pb: PartBuilder, center_xy, rx, ry, height, profile_pts, tone, top_tilt_xy=(0.0, 0.0), lean_xy=(0.0, 0.0)):
@@ -2940,16 +2954,22 @@ def build_flower_bed(pb: PartBuilder):
 
 
 def build_grass_tuft(pb: PartBuilder):
-    # Five angular blades stay within the 160-triangle budget.
-    blades = (
-        ((0.0, 0.0, 0.09), (0.045, 0.035, 0.18), (0.0, 0.0, 0.0), PALETTE["nature_leaf"]),
-        ((-0.05, -0.02, 0.08), (0.04, 0.03, 0.15), (0.12, -0.28, 0.2), PALETTE["silver_leaf"]),
-        ((0.05, 0.02, 0.08), (0.04, 0.03, 0.15), (-0.12, 0.28, -0.2), PALETTE["lavender_leaf"]),
-        ((0.0, -0.04, 0.07), (0.038, 0.03, 0.13), (0.25, 0.05, 0.0), PALETTE["nature_leaf_light"]),
-        ((0.0, 0.04, 0.07), (0.038, 0.03, 0.13), (-0.25, -0.05, 0.0), PALETTE["nature_leaf_dark"]),
-    )
-    for center, size, rot, tone in blades:
-        box(pb, size, center, tone, rot=rot, taper=(0.25, 0.35))
+    # Five narrow blades with an arched spine and a crease down the middle.
+    for i, (height, reach, hue) in enumerate((
+        (0.18, 0.038, "nature_leaf"), (0.135, 0.078, "silver_leaf"),
+        (0.144, 0.074, "nature_leaf"), (0.106, 0.090, "lavender_leaf"),
+        (0.126, 0.087, "nature_leaf"),
+    )):
+        angle = i * 2.4
+        c, s = math.cos(angle), math.sin(angle)
+        rings = []
+        for t, width in ((0, 0.008), (0.285, 0.016), (0.65, 0.015), (1, 0.001)):
+            distance = 0.012 + reach * t * t
+            rings.append([
+                (c * (distance + d) - s * x, s * (distance + d) + c * x, height * t)
+                for x, d in ((-width, 0), (0, 0.19 * width), (width, 0), (0, -0.21 * width))
+            ])
+        pb.add_loft(rings, (PALETTE[hue + "_dark"], PALETTE[hue], PALETTE[hue + "_light"]))
 
 
 def build_mushroom(pb: PartBuilder):
@@ -2973,7 +2993,7 @@ def build_pebbles(pb: PartBuilder):
         0.052,
         0.060,
         ((8, 0.96), (76, 1.02), (156, 1.00), (228, 0.92), (298, 0.98)),
-        PALETTE["nature_stone"],
+        (PALETTE["nature_stone_dark"], PALETTE["nature_stone"], PALETTE["nature_stone"]),
         top_tilt_xy=(math.radians(-15), math.radians(10)),
         lean_xy=(-0.005, 0.003),
     )
@@ -2984,7 +3004,7 @@ def build_pebbles(pb: PartBuilder):
         0.042,
         0.044,
         ((0, 1.00), (62, 0.90), (144, 0.98), (218, 0.92), (296, 0.94)),
-        PALETTE["cream"],
+        (PALETTE["nature_stone_dark"], PALETTE["cream"], PALETTE["cream"]),
         top_tilt_xy=(math.radians(16), math.radians(-10)),
         lean_xy=(0.004, -0.003),
     )
@@ -2995,7 +3015,7 @@ def build_pebbles(pb: PartBuilder):
         0.046,
         0.042,
         ((18, 0.94), (92, 1.00), (168, 0.96), (242, 0.92), (312, 0.98)),
-        PALETTE["nature_stone_dark"],
+        (PALETTE["nature_stone_dark"], PALETTE["nature_stone_dark"], PALETTE["nature_stone_dark"]),
         top_tilt_xy=(math.radians(12), math.radians(14)),
         lean_xy=(0.003, 0.004),
     )
@@ -3006,7 +3026,7 @@ def build_pebbles(pb: PartBuilder):
         0.044,
         0.036,
         ((24, 0.96), (102, 0.92), (176, 1.00), (266, 1.00), (326, 0.94)),
-        PALETTE["nature_stone_light"],
+        (PALETTE["nature_stone_dark"], PALETTE["nature_stone_light"], PALETTE["nature_stone_light"]),
         top_tilt_xy=(math.radians(-14), math.radians(-14)),
         lean_xy=(-0.003, -0.004),
     )
@@ -3017,7 +3037,7 @@ def build_pebbles(pb: PartBuilder):
         0.028,
         0.028,
         ((15, 1.00), (105, 0.94), (198, 0.98), (288, 0.92)),
-        PALETTE["nature_stone_dark"],
+        (PALETTE["nature_stone_dark"], PALETTE["nature_stone_dark"], PALETTE["nature_stone_dark"]),
         top_tilt_xy=(math.radians(15), math.radians(-12)),
         lean_xy=(0.002, 0.002),
     )
@@ -3709,10 +3729,74 @@ BUILDERS = {
 # -----------------------------------------------------------------------------
 # Bake Diagnostic Image & GLB Export
 # -----------------------------------------------------------------------------
-def save_ao_diagnostic_map(key: str):
+SHADED_ASSETS = {k for k in ASSET_SPECS if k.startswith(("tree-", "bush", "rock-"))} | {"pebbles", "grass-tuft"}
+
+
+def bake_contact(mesh, key, dims):
+    # Cosine-weighted local visibility. Bake before Draco export, with no runtime texture.
+    points = [v.co.copy() for v in mesh.vertices]
+    faces = [tuple(p.vertices) for p in mesh.polygons]
+    tree = BVHTree.FromPolygons(points, faces, all_triangles=True)
+    span = max(dims)
+    radius = span * 0.32
+    rays = []
+    for i in range(64):
+        z, a = (i + 0.5) / 32 - 1, i * 2.3999632297
+        r = math.sqrt(1 - z * z)
+        rays.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+
+    light = []
+    for v in mesh.vertices:
+        normal = v.normal
+        origin = v.co + normal * (span * 0.0002)
+        total = blocked = 0.0
+        for ray in rays:
+            weight = normal.dot(ray)
+            if weight <= 0:
+                continue
+            total += weight
+            distance = tree.ray_cast(origin, ray, radius)[3]
+            if distance is not None:
+                blocked += weight * (1 - distance / radius)
+        light.append(1 - 0.76 * blocked / max(1e-6, total))
+    assert 0 < min(light) < max(light) <= 1
+    colors = mesh.color_attributes["COLOR_0"].data
+    # Grade the occlusion relative to the most exposed point of each painted shade.
+    # Even a branch entirely under the canopy needs a lit side in the moonlight.
+    peaks = {}
+    pigments = [None] * len(points)
+    for loop in mesh.loops:
+        i = loop.vertex_index
+        tone = tuple(colors[loop.index].color[:3])
+        pigments[i] = tone
+        peaks[tone] = max(light[i], peaks.get(tone, 0.0))
+    light = [1.0 - (peaks[tone] - k) for tone, k in zip(pigments, light)]
+    for loop in mesh.loops:
+        sample = colors[loop.index]
+        r, g, b, _ = sample.color
+        k = light[loop.vertex_index]
+        sample.color = (k * r, k * g, k * b, 1.0)
+
+    # Project the actual per-vertex factors into the preview camera, without albedo.
+    size = 128
+    eye = Vector((1, -1, 1)).normalized()
+    right = Vector((1, 1, 0)).normalized()
+    up = eye.cross(right)
+    base = Vector((0, 0, dims[2] * 0.5)) + eye * (2 * span)
+    grey = [Vector((k, k, k)) for k in light]
+    pixels = []
+    for y in range(size):
+        row = base + up * ((y + 0.5 - size / 2) * 1.5 * span / size)
+        for x in range(size):
+            start = row + right * ((x + 0.5 - size / 2) * 1.5 * span / size)
+            hit, _, index, _ = tree.ray_cast(start, -eye)
+            value = 0.025
+            if hit is not None:
+                a, b, c = faces[index]
+                value = barycentric_transform(hit, points[a], points[b], points[c], grey[a], grey[b], grey[c]).x
+            pixels.extend((value, value, value, 1.0))
     os.makedirs(BAKES_DIR, exist_ok=True)
-    img = bpy.data.images.new(f"{key}_ao", width=128, height=128, alpha=False)
-    pixels = [0.88, 0.88, 0.88, 1.0] * (128 * 128)
+    img = bpy.data.images.new(f"{key}_ao", width=size, height=size, alpha=False)
     img.pixels[:] = pixels
     img.file_format = 'PNG'
     img.filepath_raw = os.path.join(BAKES_DIR, f"{key}_ao.png")
@@ -4584,8 +4668,8 @@ REVISED_KEYS = {
 }
 # Keys made after that revision name their own author.
 KEY_AUTHORS = {
+    **{key: "Codex (T040, 2026-12-21)" for key in SHADED_ASSETS},
     "light-flower": "Codex (curved petals T039, 2026-12-20) after Claude (plaza light flower, 2026-12-12)",
-    **{key: "Codex (sanctum foliage T039, 2026-12-20)" for key in ASSET_SPECS if key.startswith(("tree-", "bush"))},
 }
 
 
@@ -4629,7 +4713,8 @@ def main():
         for other_k, other_obj in built_objects.items():
             other_obj.hide_render = (other_k != key)
 
-        save_ao_diagnostic_map(key)
+        if key in SHADED_ASSETS:
+            bake_contact(obj.data, key, spec["dims"])
         glb_path = export_asset_glb(obj, key)
         color_verify = verify_glb_colors(glb_path, key, list(obj.get("used_palette_colors", [])))
         render_4up_preview(obj, key, spec["dims"], studio)
