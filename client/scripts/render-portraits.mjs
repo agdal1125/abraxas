@@ -9,19 +9,19 @@ import { PORTRAIT_FILES } from "../src/ui/speaker-portrait.ts";
 // Frame for the eyes and the identifying outline (antlers, ears, leaf or hood) at 64 CSS pixels.
 const framing = {
   "player": [0.5, 0.434, 15],
-  "demi": [0.454, 0.28359, 19],
-  "wisp": [0.474, 0.33568, 23],
-  "sola": [0.655, 0.53852, 20],
-  "pomu": [0.591, 0.41895, 17],
-  "selen": [0.509, 0.50021, 17],
-  "tors": [0.557, 0.40956, 19],
-  "garland": [0.595, 0.36278, 19],
-  "hearth": [0.548, 0.43220, 18],
-  "archive": [0.524, 0.47383, 19],
-  "anvil": [0.496, 0.42855, 20],
-  "shore": [0.65, 0.34267, 22],
-  "little-a": [0.598, 0.36168, 6],
-  "little-b": [0.557, 0.36994, 16],
+  "demi": [0.376, 0.299, 21],
+  "wisp": [0.484, 0.337, 23],
+  "sola": [0.66, 0.562, 20],
+  "pomu": [0.653, 0.396, 17],
+  "selen": [0.512, 0.517, 17],
+  "tors": [0.502, 0.414, 23],
+  "garland": [0.673, 0.36, 19],
+  "hearth": [0.5, 0.435, 18],
+  "archive": [0.524, 0.474, 19],
+  "anvil": [0.468, 0.419, 20],
+  "shore": [0.657, 0.31, 34],
+  "little-a": [0.56, 0.367, 6],
+  "little-b": [0.539, 0.375, 16],
 };
 
 export function renderPortraits() {
