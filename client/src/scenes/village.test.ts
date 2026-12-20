@@ -460,6 +460,41 @@ it("lifts only visible star tips and resets them exactly on skip and completion"
   expect(geometry.drawRange.count).toBe(count);
 });
 
+it("shows the monocle light only during the reading and clears it before the next prompt", () => {
+  const selen = new THREE.Group(), book = new THREE.Group(), mesh = new THREE.Mesh();
+  selen.add(mesh);
+  selen.position.set(-11, 0, -1.7);
+  book.position.set(-8, 0, 0);
+  const scene = new THREE.Scene();
+  const village = Object.assign(Object.create(Village.prototype), {
+    scene, colliders: [], colliderOwners: [], actors: new Map([["C", { object: selen, character: { figure: { mesh } } }]]),
+    props: new Map([["echo-story", book.position]]), propObjects: new Map([["echo-story", book]]),
+    available: new Set(), setAvailable() {}, setResidentView() {}, echoView: { phase: "reading" },
+  });
+  village.showReadingLight(true);
+  expect(scene.children).toHaveLength(0);
+  village.focusSpeaker("echo-story");
+  village.showReadingLight(true);
+  const light = scene.children[0] as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  expect(light.visible).toBe(true);
+  const beam = light.material.uniforms;
+  expect(beam.source!.value.distanceTo(selen.position)).toBeLessThan(.62);
+  expect(beam.page!.value.x).toBe(book.position.x);
+  expect(beam.reveal!.value).toBe(0);
+  village.showReadingLight(true, .125);
+  expect(beam.reveal!.value).toBe(.5);
+  village.showReadingLight(true, .2);
+  expect(beam.reveal!.value).toBe(1);
+  village.showReadingLight(false);
+  expect(light.visible).toBe(false);
+  expect(beam.reveal!.value).toBe(0);
+  village.showReadingLight(true);
+  expect(scene.children).toHaveLength(1);
+  village.setEchoView({ phase: "choose_05" });
+  expect(light.visible).toBe(false);
+  expect(selen.rotation.y).toBe(0);
+});
+
 it.each([[568, 320], [740, 360], [844, 390]])("frames Selen, the archivist, reader and book together at %ix%i", (width, height) => {
   vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
   onTestFinished(() => { vi.unstubAllGlobals(); });

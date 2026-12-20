@@ -12,6 +12,8 @@ const brass: [string, number] = ["#ebaf5b", 4];
 const black: [string, number] = ["#160f23", 5];
 const sides = [-1, 1];
 
+export const SELEN_LENS: [number, number, number] = [-.069, .533, .139];
+
 function selen(s: Sculpt): void {
   const velvet: [string, number] = ["#3e296e", 10.125], indigo: [string, number] = ["#442679", 10.25];
   const plum = "#251839";
@@ -139,7 +141,7 @@ function selen(s: Sculpt): void {
     s.curl([[.04 * d, .563, .098, 0], [.068 * d, .568, .086, .004], [.104 * d, .554, .048, 0]], "#b280df", 6);
   }
   // A hinged monocle with a second, smaller orbit beyond the cheek.
-  s.ring([-.069, .533, .139], .053, .0041, brass, [-.42, -.291, 0]);
+  s.ring(SELEN_LENS, .053, .0041, brass, [-.42, -.291, 0]);
   s.ring([-.148, .537, .115], .021, .0034, brass, [-.42, -.291, 0]);
   s.star([-.148, .537, .115], .02, true);
   s.curl([[-.119, .531, .124, .004], [-.129, .536, .118, .005],

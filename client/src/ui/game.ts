@@ -856,6 +856,7 @@ export class Game {
             }
             if (beat <= dismissed) continue;
             if (knot === "interlude_1_outro") this.village.showCrossing(beat === 1);
+            if (knot === "echo_reading") this.village.showReadingLight(beat === 2);
             if (knot === "festival_outro" && beat === 3) this.village.lookAtGate();
             if (knot === "demi_follow" && beat === 3) arrival ??= this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival ??= this.village.walkOpening("fork");

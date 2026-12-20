@@ -33,6 +33,7 @@ import { LakeCrossing } from "./lake-crossing";
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
 import { LightFlower } from "./light-flower";
+import { ReadingLight } from "./reading-light";
 import { GROUND_COVER, GroundCover } from "./ground-cover";
 
 // Characters nearer the camera than this many others are posed every frame.
@@ -120,6 +121,7 @@ export class Village {
   private nearby: string | null = null;
   private talking?: string;
   private reading?: { selen: THREE.Object3D; book: THREE.Vector3; yaw: number };
+  private readingLight?: ReadingLight;
   private speaker: string | null = null;
   private titleVisible = false;
   private briefing = false;
@@ -297,6 +299,7 @@ export class Village {
     // Completing this walk would resume the abandoned opening over the title.
     this.openingWalk = undefined;
     this.companionWalk = undefined;
+    this.readingLight?.hide();
     this.showCrossing(false);
     this.setFestivalLights(false);
   }
@@ -438,6 +441,18 @@ export class Village {
     if (show) this.crossing.start(!!reducedMotion?.matches);
     else { this.crossing.group.visible = false; this.cameraTarget.copy(this.player.position); }
     this.updateCamera(0, true);
+  }
+  showReadingLight(on: boolean, dt = 0): void {
+    const lens = this.actors.get("C")?.character?.figure.mesh;
+    if (!on || !this.reading || !lens || this.enabled || this.choiceHeld) {
+      this.readingLight?.hide();
+      return;
+    }
+    if (!this.readingLight) {
+      this.readingLight = new ReadingLight();
+      this.scene.add(this.readingLight.mesh);
+    }
+    this.readingLight.update(lens, this.reading.book, dt, !!reducedMotion?.matches);
   }
   focusSpeaker(id: string | null, briefing = false): void {
     if (!id) this.setChoicesTop(null);
@@ -603,6 +618,7 @@ export class Village {
   setLumiView(view: ResidentView<"lumi"> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
   setEchoView(view: ResidentView<"echo"> | null): void {
     if (this.reading && view?.phase !== "reading") {
+      this.readingLight?.hide();
       this.reading.selen.rotation.y = this.reading.yaw;
       this.reading = undefined;
     }
@@ -1205,6 +1221,7 @@ export class Village {
     if (!storyPaused) {
       this.crossing?.update(dt, !!reducedMotion?.matches);
       this.gateLight?.update(dt, !!reducedMotion?.matches);
+      if (this.readingLight?.mesh.visible) this.showReadingLight(true, dt);
     }
     this.blobs.update();
     this.updateCamera(this.postman.visible ? elapsed : dt);
