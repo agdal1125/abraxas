@@ -287,7 +287,7 @@ async ({width = 1920, quality = .978}) => {
     } else if(!parting){
       const p=ramp(f,.046,1.693), land=ramp(f,1.47,1.88);
       eye.position.set(.029,.566+f*.042,1.93-.094*f);
-      look.set(.01,.368,.003);
+      look.set(.01,.259,.003);
       turn=.01;
       act(hero,.319,-.024,-.471-.958*ramp(f,0,.985),t-4);
       h.rotation.z=.086*bell(f,1.877,.45);
