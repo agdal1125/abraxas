@@ -2,6 +2,7 @@ import { Sculpt, Surface } from "./turn-rig";
 import { demi, sola } from "./turn-quadrupeds";
 import { hearth, wisp } from "./turn-birds";
 import { archive, garland } from "./turn-residents";
+import { anvil } from "./turn-anvil";
 import { player } from "./turn-player";
 import { tors } from "./turn-tors";
 
@@ -250,48 +251,6 @@ function feet(s: Sculpt, x: number, width: number, tone: string): void {
     s.ball([x * d, .084, 0], [width * .79, .066, width * .83], tone, undefined, 10);
     s.ball([x * d, .029, .017], [width, .029, width * 1.16], tone, undefined, 12);
   });
-}
-
-function anvil(s: Sculpt): void {
-  const ochre = "#c48660", stone: [string, number] = ["#494050", 26];
-  feet(s, .083, .064, ochre);
-  s.ball([0, .249, -.024], [.162, .211, .167], ochre, undefined, 14);
-  s.ball([0, .251, .09], [.134, .153, .083], "#e4b587");
-  s.ball([0, .436, .038], [.155, .149, .159], ochre, undefined, 14);
-  s.ball([0, .426, .151], [.096, .063, .099], "#e3ab79", undefined, 10);
-  s.ball([0, .442, .238], [.029, .022, .026], "#51333b");
-  for (const d of sides) s.eye([.068 * d, .483, .177], [.033, .033, .014], "amber", .036);
-  s.ball([0, .345, -.075], [.193, .243, .164], stone, undefined, 14);
-  s.ball([0, .502, -.034], [.163, .113, .146], stone, undefined, 12);
-  s.leaf([0, .146, -.216], [.092, .165, .084], stone, [-2.23, 0, 0]);
-  // Layer the stone armour down the back and over the brow. Offset rows leave warm seams between the scales.
-  for (let row = 0; row < 4; row++) for (let i = -3; i <= 3; i++) {
-    const a = i * .47 + (row % 2) * .17, size = 1 - .095 * Math.abs(row - 1.5);
-    s.leaf([.185 * Math.sin(a) * size, .204 + row * .098, -.073 - .164 * Math.cos(a) * size],
-      [.067 * size, .098, .039], [row % 2 === 0 ? "#726678" : "#62596c", 26],
-      [-.22 - .14 * (row - 2), -a, Math.PI], 8);
-  }
-  for (let row = 0; row < 5; row++) {
-    const arc = -1 + .431 * row, width = row === 4 ? 2 : 3;
-    for (let i = -width; i <= width; i++) {
-      const a = .392 * i + (row % 2) * .144;
-      s.ball([.157 * Math.sin(a), .448 + .164 * Math.cos(a) * Math.cos(arc), .017 + .17 * Math.cos(a) * Math.sin(arc)],
-        [.057, .037, .065], [i % 2 ? "#665a69" : "#71626c", 26], [arc, .13 * i, -a], 7);
-    }
-  }
-  s.leaf([0, .547, .154], [.037, .063, .03], ["#665a69", 26], [-.56, 0, Math.PI], 9);
-  for (const d of sides) {
-    s.ball([.147 * d, .572, .071], [.054, .058, .048], ["#564653", 13], undefined, 12);
-    star(s, .151 * d, .597, .112, .026);
-    for (let i = 0; i < 3; i++) {
-      s.ball([d * (.107 + .021 * i), .217 + .016 * i + .049 * d, .188], [.015, .022, .018], "#855038");
-    }
-    s.ball([.123 * d, .246 + .025 * d, .12], [.053, .111, .061], ochre, [-.54, 0, -d * .34], 12);
-    s.ball([.075 * d, .517, .166], [.026, .004, .007], "#945a48", [-.36, .31 * d, -.22 * d]);
-    s.taper([0, .222 + d * .011, .19], .011, .014, .326, 1, "#643d37", [0, 0, 1.98 + d * .109], 8);
-  }
-  s.curl([[-.024, .425, .247, .001], [0, .416, .249, .003], [.024, .425, .247, .001]], "#6f3231", 6);
-  s.ball([0, .222, .204], [.015, .015, .012], brass);
 }
 
 function shore(s: Sculpt): void {

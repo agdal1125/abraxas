@@ -10,7 +10,7 @@ type Paint = string | [string, number];
 // Finish IDs travel with vertex colour so all surfaces share a single draw.
 // 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 shell and night sky, 8 cape,
 // 9 dial, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 fire, 19.0–19.3 dog coat, ear, face and tail.
-// 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's basalt, 27 + height places a gold stitch on velvet.
+// 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's stone, fur and wood, 27 + height places a gold stitch on velvet.
 const irises = { amber: 20, onyx: 21, amethyst: 22, bronze: 23, azure: 24, honey: 25 };
 const origin: XYZ = [0, 0, 0];
 
@@ -415,6 +415,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float kind = stitchHeight > 0. ? 0. : vPaint.a;
       vec3 base = vPaint.rgb;
       if (abs(kind - 6.) < .1) base.r = 1.;
+      if (abs(kind - 26.03125) < .005) base.r = .133;
       vec3 color = base * mix(vec3(.17, .113, .275), vec3(1.08, .99, .92), diffuse);
       color *= .96 - .16 * edge * edge;
       // A cool skylight rolls over the shadow side. The foot stays grounded.
@@ -494,18 +495,53 @@ export const turnMaterial = new THREE.ShaderMaterial({
             color += vec3(.47, .587, .873) * motes(vPoint);
           }
         }
+      } else if (kind > 26.15) {
+        vec2 p = vec2(dot(vPoint.xy, vec2(.881, .473)), dot(vPoint.xy, vec2(-.473, .881)));
+        float grain = fibres(p * vec2(17., 441.) + 59. * vPoint.z);
+        color *= .89 + .53 * grain;
+        color += vec3(.191, .047, .015) * pow(gloss, 8.);
+      } else if (kind > 26.08) {
+        vec3 p = vec3(abs(vPoint.x), vPoint.yz);
+        vec2 uv = vec2(p.x - p.y * .39 + .269 * p.z, p.y + .332 * p.z);
+        float fur = locks(uv);
+        float light = smoothstep(.035, .116, p.z) * step(26.12, kind);
+        vec2 belly = (p.xy - vec2(.0, .257)) / vec2(.112, .164);
+        float warmth = 1. - smoothstep(.63, 1.1, length(belly) - .57 * fur);
+        float face = smoothstep(.395, .459, p.y);
+        float chin = length((p.xy - vec2(0., .435)) / vec2(.109, .041));
+        vec3 honey = vec3(.97, .551, .262) * (.33 + .725 * diffuse);
+        color = mix(color, honey, max(warmth, face * .68) * light);
+        color = mix(color, honey + .028, light * (1. - smoothstep(.274, 1.1, chin)));
+        float cheek = length((p.xy - vec2(.089, .461)) / vec2(.039, .022));
+        color += vec3(.31, .044, .036) * (1. - smoothstep(.14, 1., cheek)) * light;
+        float mouth = max(p.x - .026, abs(p.y - .429 - 4.26 * p.x * p.x));
+        color = mix(color, vec3(.162, .026, .019), (1. - smoothstep(.001, .003, mouth)) * smoothstep(.169, .187, p.z));
+        color *= (1. + fur * .71) * (.75 + .25 * smoothstep(.024, .133, p.y));
+        color += vec3(.158, .078, .051) * edge * edge;
+        color *= .35 + .65 * smoothstep(-.11, .064, p.z) + .25 * (1. - smoothstep(.1, .22, p.y));
       } else if (kind > 25.5) {
         vec2 p = vPoint.xy;
         vec2 q = vec2(p.x + .34 * vPoint.z, p.y - .53 * vPoint.z);
         float crack = abs(sin(38. * q.x + 2.1 * sin(46. * q.y) + .3 * sin(79. * q.x)));
         float coal = (1. - smoothstep(.0, .14, crack)) * smoothstep(.3, .96, sin(69. * q.y + 25. * p.x));
-        float mark = max(constellation(p, vec2(-.084, .527), vec2(-.035, .475)),
-          constellation(p, vec2(-.035, .475), vec2(.072, .5)));
-        mark = max(mark, constellation(p, vec2(.072, .5), vec2(.038, .368)));
+        float mark = max(constellation(p, vec2(-.061, .491), vec2(.018, .451)),
+          constellation(p, vec2(.018, .451), vec2(.096, .473)));
+        mark = max(mark, constellation(p, vec2(.096, .473), vec2(.038, .368)));
         mark = max(mark, constellation(p, vec2(.038, .368), vec2(.12, .29)));
         mark = max(mark, constellation(p, vec2(.12, .29), vec2(.12, .275)));
-        color += vec3(.145, .11, .115) * pow(gloss, 12.) + vec3(.86, .134, .024) * coal;
-        color = mix(color, vec3(1., .61, .126), mark * (1. - smoothstep(-.16, -.12, vPoint.z)));
+        float stone = fibres(q * 129.) + .63 * fibres(q * 256.);
+        color += vec3(.106, .09, .135) * pow(gloss, 13.) + vec3(.62, .094, .019) * coal;
+        color *= 1. + .348 * stone;
+        if (kind > 26.01) {
+          float bevel = smoothstep(.091, .36, vPaint.r) - smoothstep(.62, .785, vPaint.r);
+          color += vec3(.135, .076, .088) * bevel * (.38 + .62 * diffuse);
+          float ember = smoothstep(.054, .309, fibres(q * 37.) + .273 * stone);
+          color += vec3(1.87, .369, .017) * ember * (1. - smoothstep(.078, .49, vPaint.r));
+        }
+        mark = max(mark, constellation(p, vec2(.038, .368), vec2(-.036, .309)));
+        mark = max(mark, constellation(p, vec2(-.036, .309), vec2(-.127, .301)));
+        mark = max(mark, constellation(p, vec2(-.127, .301), vec2(-.135, .217)));
+        color = mix(color, vec3(1.61, .837, .176), mark * (1. - smoothstep(-.13, -.103, vPoint.z)));
       } else if (kind > 19.5) {
         color = irisGlass(n, kind);
       } else if (kind > 18.5) {
