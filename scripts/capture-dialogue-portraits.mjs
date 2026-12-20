@@ -4,6 +4,7 @@
 // portrait removed, and measure.json records whether the dialogue, choices and line count stay identical.
 // Needs a running dev server (node scripts/dev-play.mjs <vitePort> <apiPort>); uses the dev hook window.__abraxas.
 // Usage: node scripts/capture-dialogue-portraits.mjs <origin> <output-directory> [repo-root] [scene,scene,...]
+//   Pass --render in place of repo-root to write the neutral WebP portraits instead.
 //   With a scene list only those scenes are captured, at 740x360 and 844x390, into measure-<scenes>.json.
 import { spawn, execSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
@@ -15,7 +16,8 @@ const picked = only ? only.split(",") : null;
 const out = resolve(outArg); mkdirSync(out, { recursive: true });
 const ink = (lang, file, n) => readFileSync(join(repo, `content/ink/${lang}/${file}`), "utf8").split(/\r?\n/)[n - 1].trim();
 const choiceText = line => line.replace(/^\*\s*\[/, "").replace(/\s*#.*$/, "").replace(/\]$/, "").trim();
-const viewports = [[740, 360, "740x360"], [844, 390, "844x390"], [1280, 720, "desktop"]];
+const render = repo === "--render";
+const viewports = render ? [] : [[740, 360, "740x360"], [844, 390, "844x390"], [1280, 720, "desktop"]];
 const candidates = process.platform === "win32" ? [
   join(process.env.PROGRAMFILES ?? "C:/Program Files", "Google/Chrome/Application/chrome.exe"),
   join(process.env["PROGRAMFILES(X86)"] ?? "C:/Program Files (x86)", "Microsoft/Edge/Application/msedge.exe"),
@@ -79,6 +81,7 @@ try {
       await sleep(900);
       const tag = `${label}-${lang}${large ? "-large-reduced" : ""}-${name}`;
       const anim = await evaluate(`document.querySelector('.speaker-portrait') ? getComputedStyle(document.querySelector('.speaker-portrait')).animationName : null`);
+      if (large && anim && anim !== "none") throw new Error(`Portrait moves with reduced motion: ${tag}`);
       await shot(`after-${tag}`);
       // Headless software rendering can leave the 200 ms entrance mid-way; measure the settled layout.
       await evaluate(`(() => { const s = document.createElement('style'); s.id = 'no-anim'; s.textContent = '*{animation:none!important}'; document.head.append(s); })()`);
@@ -94,7 +97,27 @@ try {
       console.log(tag, same ? "same layout" : "LAYOUT CHANGED", JSON.stringify(after));
     }
   }
-  writeFileSync(join(out, picked ? `measure-${picked.join("-")}.json` : "measure.json"), JSON.stringify(report, null, 2));
+  if (render) {
+    // Start on the module itself to avoid booting a game or sharing its light uniforms.
+    const url = new URL("/scripts/render-portraits.mjs", origin).href;
+    const ready = new Promise(resolve => {
+      const listener = event => {
+        if (JSON.parse(event.data).method !== "Page.loadEventFired") return;
+        socket.removeEventListener("message", listener);
+        resolve();
+      };
+      socket.addEventListener("message", listener);
+    });
+    await send("Page.navigate", { url });
+    await ready;
+    const images = await evaluate('import("/scripts/render-portraits.mjs").then(m => m.renderPortraits())');
+    for (const [file, data] of Object.entries(images)) {
+      if (!/^[a-z][a-z-]*$/.test(file) || !data.startsWith("data:image/webp;base64,")) throw new Error("Invalid portrait");
+      const bytes = Buffer.from(data.split(",")[1], "base64");
+      writeFileSync(join(out, file + ".webp"), bytes);
+      console.log(file, bytes.length);
+    }
+  } else writeFileSync(join(out, picked ? `measure-${picked.join("-")}.json` : "measure.json"), JSON.stringify(report, null, 2));
   socket.close();
 } finally {
   // Headless Chrome leaves helper processes on Windows unless the whole tree is ended.

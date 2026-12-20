@@ -248,17 +248,20 @@ export const turnMaterial = new THREE.ShaderMaterial({
       else if (kind > 22.5) hue = vec3(.37, .144, .045);
       else if (kind > 21.5) hue = vec3(.5, .13, .91);
       else if (kind > 20.5) hue = vec3(.103, .039, .065);
-      float pupil = length((p + vec2(0., .035)) * vec2(1.25, .98));
-      float ring = smoothstep(.33, .48, pupil) * (1. - smoothstep(.63, .8, pupil));
+      float pupil = length((p + vec2(0., .026)) * vec2(1.19, .98));
+      float ring = smoothstep(.34, .51, pupil) * (1. - smoothstep(.66, .85, pupil));
       float rays = .08 * sin(24. * atan(p.y, p.x + 1.e-6)) * (1. - smoothstep(.046, .19, fwidth(r)));
-      vec3 colour = ink + hue * ring * (.075 + rays + .94 * smoothstep(-.08, .83, .09 - p.y));
+      vec3 colour = ink + hue * ring * (.065 + rays + 1.06 * smoothstep(-.08, .83, .09 - p.y));
       // The two broad-eyed shapes show a little ivory at their outer corners.
       if (abs(kind - 20.) < .5 || abs(kind - 23.) < .5) {
         colour = mix(colour, vec3(.89, .705, .58), smoothstep(.86, 1., pupil) * (1. - smoothstep(.86, 1., r)) * smoothstep(-.96, -.08, -p.y));
       }
-      colour += vec3(.085, .063, .126) * smoothstep(.04, .86, n.y);
+      // A broad reflection on the curved lens fades under the upper lid.
+      float windowLight = 1. - smoothstep(.43, .64, length((p - vec2(-.16, .53)) * vec2(.82, 1.37)));
+      colour += vec3(.044, .032, .072) * smoothstep(.04, .86, n.y) + vec3(.071, .055, .093) * windowLight;
+      colour *= 1. - .62 * smoothstep(.21, .88, p.y + .21 * p.x * p.x);
       colour += vec3(1., .942, .789) * (1. - smoothstep(.09, .26, length(p - vec2(-.305, .29))));
-      colour += vec3(.66, .408, .29) * (1. - smoothstep(.06, .16, length(p - vec2(.41, -.385))));
+      colour += vec3(.47, .348, .258) * (1. - smoothstep(.027, .154, length(p - vec2(.345, -.476))));
       float lid = 1. - smoothstep(.83, .99, r + .11 * p.y);
       return mix(ink, colour, lid * (1. - smoothstep(.52, .94, uBlink)));
     }
@@ -473,8 +476,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color += (base + .084) * vec3(.24, .19, .31) * edge * edge;
           color += vec3(.066, .038, .043) * pow(gloss, 9.);
           vec2 tuft = vec2(vPoint.x + .42 * vPoint.z + .007 * sin(37. * vPoint.y), vPoint.y);
-          float grain = sin(407. * tuft.x + 3. * sin(49. * tuft.y + 81. * tuft.x) + 2. * sin(206. * tuft.x + 26. * tuft.y));
-          color *= 1. + .043 * grain * (1. - smoothstep(.003, .014, fwidth(tuft.x)));
+          float grain = sin(592. * tuft.x + 4. * sin(49. * tuft.y + 81. * tuft.x) + 3. * sin(289. * tuft.x + 32. * tuft.y));
+          color *= 1. + .029 * grain * (1. - smoothstep(.002, .011, fwidth(tuft.x)));
           if (stitchHeight > 0. && vPoint.z < -.056) color = embroider(color, vec2(vPoint.x * 1.14, vPoint.y - stitchHeight));
         }
       }

@@ -10,7 +10,7 @@ description: Abraxas 2D 산출물(유형 일러스트, 공유 카드와 OG 이�
 ## 원화와 초상화
 
 - 월드의 배우는 입체 모델이다. 2D 원화는 [정체성](../../../assets/source/concepts/characters-v2/)과 얼굴 비율, 소품과 색을 맞추는 기준이다. 기존 카드의 가이드·크로마키와 후처리는 [제작 이력](../../../assets/source/concepts/characters-v3/build_cards.py)을 참고한다.
-- [화자 초상화](../../../client/src/ui/speaker-portrait.ts)는 인물마다 한 가지 중립 표정이다. 64px와 88px로 줄여 눈·귀·소품 잘림, 빛 방향과 테두리를 본다. 측정 문항에 신수가 없으면 초상화를 숨긴다.
+- [화자 초상화](../../../client/src/ui/speaker-portrait.ts)는 별아이를 포함해 이름표가 있는 인물의 월드 모델로 [다시 촬영](../../../docs/art/asset-registry.md#화자-초상화-다시-만들기)한다. 인물마다 한 가지 중립 표정이다. 64px와 88px로 줄여 눈·귀·소품 잘림, 빛 방향과 테두리를 본다. 측정 문항에 신수가 없으면 초상화를 숨긴다.
 - 게임용 파일, 생성 원본, 출처와 검수 기록은 분리한다. 용량은 [아트 바이블 6절](../../../docs/art/art-bible.md)을 따른다.
 
 ## 일반 2D 산출물 순서 (공유 카드 · OG · 아이콘 · 시안)

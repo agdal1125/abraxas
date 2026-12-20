@@ -1,5 +1,6 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { readdirSync, readFileSync } from "node:fs";
+import { SPRITES } from "../scenes/sprite-figure";
 import { data, translations } from "../content";
 import { measuredPortrait, PORTRAIT_FILES, portraitElement, portraitFor } from "./speaker-portrait";
 
@@ -23,6 +24,18 @@ describe("speaker portraits", () => {
     });
   }
 
+  it("has a dedicated portrait for every voiced world model", () => {
+    // The drifter appears in the world, but only the narrator describes the pair at the shore.
+    const voiced = Object.values(SPRITES).map(actor => actor.file).filter(file => file !== "drifter");
+    expect([...PORTRAIT_FILES].sort()).toEqual(voiced.sort());
+    for (const file of PORTRAIT_FILES) {
+      const bytes = readFileSync(new URL(`../../public/assets/abraxas/portraits/${file}.webp`, import.meta.url));
+      expect(bytes.toString("ascii", 8, 16), file).toBe("WEBPVP8X");
+      expect(bytes[20]! & 0x10, file).toBe(0x10);
+      expect([bytes.readUIntLE(24, 3) + 1, bytes.readUIntLE(27, 3) + 1], file).toEqual([192, 192]);
+    }
+  });
+
   it("draws a still, unlabelled picture that screen readers skip", () => {
     const element = () => { const attrs: Record<string, string> = {}; const node = { className: "", dataset: {} as Record<string, string>, children: [] as unknown[], alt: "x", src: "", setAttribute: (k: string, v: string) => { attrs[k] = v; }, getAttribute: (k: string) => attrs[k] ?? null, append: (...c: unknown[]) => node.children.push(...c), querySelector: () => node.children[0], classList: { contains: (name: string) => node.className.split(" ").includes(name) } }; return node; };
     vi.stubGlobal("document", { createElement: element });
@@ -32,7 +45,7 @@ describe("speaker portraits", () => {
     expect(still.querySelector("img")?.alt).toBe("");
     expect(still.querySelector("img")?.src).toContain("assets/abraxas/portraits/sola.webp");
     expect(still.classList.contains("is-new")).toBe(false);
-    expect(portraitElement("player", false).querySelector("img")?.src).toContain("sprites/player.webp");
+    expect(portraitElement("player", false).querySelector("img")?.src).toContain("assets/abraxas/portraits/player.webp");
     expect(fresh.classList.contains("is-new")).toBe(true);
     expect(new Set(PORTRAIT_FILES).size).toBe(PORTRAIT_FILES.length);
   });
