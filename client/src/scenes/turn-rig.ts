@@ -10,8 +10,8 @@ type Paint = string | [string, number];
 // Finish IDs travel with vertex colour so all surfaces share a single draw.
 // 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 shell and night sky, 7 whorl, 8 cape,
 // 9 dial, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 fire, 19.0–19.3 dog coat, ear, face and tail.
-// 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's stone, fur and wood, 27 + height places a gold stitch on velvet.
-const irises = { amber: 20, onyx: 21, amethyst: 22, bronze: 23, azure: 24, honey: 25 };
+// 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's stone, fur and wood, 27 is Sprout's down, ears and leaves.
+const irises = { amber: 20, onyx: 21, amethyst: 22, bronze: 23, azure: 24, honey: 25, hazel: 25.25 };
 const origin: XYZ = [0, 0, 0];
 
 // Curves can share vertices. At a junction, one ring can span several branches.
@@ -361,6 +361,15 @@ export const turnMaterial = new THREE.ShaderMaterial({
       colour *= 1. - .62 * smoothstep(.21, .88, p.y + .21 * p.x * p.x);
       colour += vec3(1., .942, .789) * (1. - smoothstep(.09, .26, length(p - vec2(-.305, .29))));
       colour += vec3(.47, .348, .258) * (1. - smoothstep(.027, .154, length(p - vec2(.345, -.476))));
+      if (kind > 25.12) {
+        float lash = p.y - .393 + .17 * p.x * p.x;
+        colour += vec3(.174, .075, .015) * ring;
+        colour = mix(colour, vec3(.963, .738, .598), smoothstep(.724, .871, pupil));
+        colour = mix(colour, vec3(.138, .092, .073), smoothstep(.87, 1., r));
+        colour = mix(colour, ink, smoothstep(-.154, .008, lash));
+        colour = mix(colour, vec3(.175, .193, .139) * (.63 + .56 * n.y), smoothstep(.04, .36, lash));
+        return mix(colour, ink, smoothstep(.493, .925, uBlink));
+      }
       float lid = 1. - smoothstep(.83, .99, r + .11 * p.y);
       return mix(ink, colour, lid * (1. - smoothstep(.52, .94, uBlink)));
     }
@@ -398,8 +407,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float diffuse = .84 * smoothstep(-.52, .95, sun) + .16 * smoothstep(.01, .31, sun);
       float gloss = max(0., dot(n, normalize(key + vec3(0., 0., 1.))));
       float edge = 1. - clamp(n.z, 0., 1.);
-      float stitchHeight = vPaint.a < 27.91 ? vPaint.a - 27. : 0.;
-      float kind = stitchHeight > 0. ? 0. : vPaint.a;
+      float kind = vPaint.a;
       vec3 base = vPaint.rgb;
       if (abs(kind - 6.) < .1) base.r = 1.;
       if (abs(kind - 26.03125) < .005) base.r = .133;
@@ -481,6 +489,49 @@ export const turnMaterial = new THREE.ShaderMaterial({
             }
             color += vec3(.47, .587, .873) * motes(vPoint);
           }
+        }
+      } else if (kind > 26.75) {
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        if (kind > 27.44) {
+          float t = clamp((q.y - .525 + q.x) * 5.4, 0., 1.);
+          float vein = abs(q.z + .021 - .008 * sin(t * 3.14159));
+          color += vec3(.197, .243, .039) * (1. - smoothstep(.0, .008, vein));
+          color += vec3(.126, .151, .071) * edge;
+        } else if (kind > 27.31) {
+          float pad = abs(q.x - .071 - .147 * q.z);
+          float toe = 1. - smoothstep(.001, .004, abs(pad - .011));
+          color *= 1. - .49 * toe * smoothstep(.034, .052, q.z) * (1. - smoothstep(.009, .024, q.y));
+          color += vec3(.22, .094, .081) * (pow(gloss, 24.) + .41 * edge);
+        } else if (kind > 27.06 && kind < 27.2) {
+          float inside = q.z - .067 + .405 * (q.x - .162) + .24 * (q.y - .43);
+          float lip = length((q.xy - vec2(.162 + .18 * (q.y - .43), .43)) / vec2(.053, .06));
+          float bowl = smoothstep(-.021, .001, inside) * (1. - smoothstep(.89, 1., lip));
+          color = mix(color, mix(vec3(.728, .128, .096), vec3(.993, .387, .309), lip) * (.67 + .4 * diffuse), bowl);
+        } else {
+          vec2 p = vec2(vPoint.x + .43 * q.z, q.y - .46 * q.z);
+          float flank = smoothstep(.098, .185, q.x) * (1. - smoothstep(.076, .159, abs(q.z)));
+          float groom = mix(locks(vec2(p.x - .86 * p.y * vPoint.x + .018 * sin(q.y * 21.), p.y)),
+            locks(vec2(q.z - .15 * vPoint.x + .012 * sin(q.y * 17.), q.y)), flank);
+          if (kind < 27.06) {
+            float front = smoothstep(.045, .144, q.z);
+            float cheek = length((q.xy - vec2(.077, .283)) / vec2(.097, .052));
+            float bib = length((q.xy - vec2(0., .17)) / vec2(.109, .132));
+            float cream = min(bib, cheek) + .52 * groom;
+            vec3 fur = vec3(.974, .808, .66) * (.432 + diffuse * .586);
+            color = mix(color, fur, front * (1. - smoothstep(.73, 1.143, cream)));
+            vec2 blush = (q.xy - vec2(.116, .305)) / vec2(.041, .021);
+            color = mix(color, vec3(1., .335, .242), .648 * front * exp(-dot(blush, blush)));
+            float brow = length(vec2(q.x - .076, (q.y - .403 + .29 * (q.x - .076)) * 4.6));
+            float lip = min(max(q.x, abs(q.y - .296) - .007),
+              max(q.x - .023, abs(q.y - .287 - 37. * (q.x - .012) * (q.x - .012))));
+            float ink = max(1. - smoothstep(.008, .019, brow), 1. - smoothstep(.0013, .0033, lip));
+            color = mix(color, vec3(.132, .042, .033), ink * front);
+            if (q.z < -.046) color = embroider(color, vec2(vPoint.x * .714, q.y - .27 + .21 * vPoint.x));
+            float star = sparkle((vec2(q.z, q.y) - vec2(.076, .132)) * 57.);
+            color += vec3(1., .614, .086) * smoothstep(.109, .138, q.x) * star;
+          }
+          color *= 1. + .92 * groom;
+          color += vec3(.075, .093, .083) * edge * edge;
         }
       } else if (kind > 26.15) {
         vec2 p = vec2(dot(vPoint.xy, vec2(.881, .473)), dot(vPoint.xy, vec2(-.473, .881)));
@@ -1079,7 +1130,6 @@ export const turnMaterial = new THREE.ShaderMaterial({
           vec2 tuft = vec2(vPoint.x + .42 * vPoint.z + .007 * sin(37. * vPoint.y), vPoint.y);
           float grain = sin(592. * tuft.x + 4. * sin(49. * tuft.y + 81. * tuft.x) + 3. * sin(289. * tuft.x + 32. * tuft.y));
           color *= 1. + .029 * grain * (1. - smoothstep(.002, .011, fwidth(tuft.x)));
-          if (stitchHeight > 0. && vPoint.z < -.056) color = embroider(color, vec2(vPoint.x * 1.14, vPoint.y - stitchHeight));
         }
       }
       // A warm backlight and a small cool fill describe the silhouette at phone scale.

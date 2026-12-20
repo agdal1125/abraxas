@@ -2,6 +2,7 @@ import { Sculpt, Surface } from "./turn-rig";
 import { demi, sola } from "./turn-quadrupeds";
 import { hearth, wisp } from "./turn-birds";
 import { archive, garland, shore } from "./turn-residents";
+import { sprout } from "./turn-little";
 import { drifter } from "./turn-drifter";
 import { anvil } from "./turn-anvil";
 import { player } from "./turn-player";
@@ -11,7 +12,6 @@ const brass: [string, number] = ["#ebaf5b", 4];
 const shine: [string, number] = ["#fff5c2", 3];
 const black: [string, number] = ["#160f23", 5];
 const sides = [-1, 1];
-const embroidered = (tone: string, height: number): [string, number] => [tone, 27 + height];
 
 function star(s: Sculpt, x: number, y: number, z: number, size: number, gold = false): void {
   const paint = gold ? brass : shine;
@@ -245,38 +245,6 @@ function pomu(s: Sculpt): void {
     }
     s.star([0, .219, .254], .024);
   }, "lean");
-}
-
-function feet(s: Sculpt, x: number, width: number, tone: string): void {
-  for (const d of sides) s.limb([d * x, .118, 0], d, () => {
-    s.ball([x * d, .084, 0], [width * .79, .066, width * .83], tone, undefined, 10);
-    s.ball([x * d, .029, .017], [width, .029, width * 1.16], tone, undefined, 12);
-  });
-}
-
-function sprout(s: Sculpt): void {
-  const sage = "#90aa89", pale = "#e2dbb0";
-  feet(s, .089, .04, "#c77c70");
-  s.ball([0, .268, -.017], [.223, .211, .21], embroidered(sage, .345), undefined, 32);
-  s.ball([0, .268, .109], [.176, .12, .117], pale, undefined, 24);
-  s.ball([0, .165, .082], [.106, .11, .108], pale, undefined, 18);
-  for (const d of sides) {
-    s.ball([.171 * d, .415, .03], [.068, .074, .051], sage, undefined, 20);
-    s.ball([.176 * d, .43, .056], [.051, .056, .036], "#ef9586", undefined, 18);
-    s.ball([.083 * d, .373, .162], [.022, .005, .007], "#645048", [-.32, .32 * d, -.34 * d]);
-    s.ball([.067 * d, .282, .184], [.066, .048, .037], "#ffedcb", [-.35, .31 * d, 0], 14);
-    s.ball([.101 * d, .179, .15], [.066, .045, .052], sage, [-.21, .28 * d, .55 * d], 12);
-    s.ball([.045 * d, .2, .2], [.022, .023, .02], "#ed9b91", undefined, 10);
-    s.ball([.106 * d, .289, .2], [.029, .013, .009], "#f4ad99", [-.19, .28 * d, 0]);
-  }
-  s.ball([0, .222, -.211], [.051, .057, .051], sage, undefined, 14);
-  s.limb([0, .468, -.031], 1, () => {
-    s.taper([0, .502, -.031], .009, .013, .115, 1, "#658661", undefined, 7);
-    for (const d of sides) s.leaf([.043 * d, .573, -.031], [.034, .085, .048], "#86b171", [-.25, 0, -d * .97], 14);
-  }, "lean");
-  for (const d of sides) s.eye([d * .077, .331, .204], [.032, .024, .012], "honey", -.032);
-  s.ball([0, .294, .226], [.017, .013, .013], "#cb7376", undefined, 10);
-  for (const d of sides) s.curl([[0, .287, .228, .002], [.007 * d, .272, .228, .003], [.02 * d, .274, .225, .001]], "#8f584a", 6);
 }
 
 function drop(s: Sculpt): void {
