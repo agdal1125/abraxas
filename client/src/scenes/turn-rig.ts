@@ -89,7 +89,7 @@ export class Sculpt {
   // A continuous skin around a series of cross sections. Share the seam and both tips,
   // including between sculpted features such as the stop of the nose and the cheek.
   loft(profile: Section[], paint: Paint, sides = 16,
-    shape?: (p: THREE.Vector3, row: number, lateral: number, front: number) => void, side = 1): void {
+    shape?: (p: THREE.Vector3, row: number, lateral: number, front: number) => void, side = 1, smooth = 0): void {
     const surface = new Surface(), p = new THREE.Vector3();
     let previous: number[] = [];
     for (const [row, [y, rx, rz, z = 0, x = 0]] of profile.entries()) {
@@ -105,6 +105,7 @@ export class Sculpt {
       previous = ring;
     }
     if (side < 0) surface.indices.reverse();
+    if (smooth) surface.relax(0, smooth);
     this.skin(surface, paint);
   }
 
@@ -518,14 +519,49 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color += crest * vec3(.925, .556, .148) * smoothstep(.23, .248, vPoint.z);
         }
       } else if (kind > 11.5) {
-        // Warm reflected light from the seed under Pomu's chin.
-        float heat = 1. - smoothstep(.017, .284, length(vPoint - vec3(0., .242, .235)));
-        color += vec3(1.27, .72, .087) * heat * heat + vec3(.21, .116, .126) * edge * edge;
-        color *= mix(vec3(.97, .614, .45), vec3(1.), smoothstep(.08, .56, vPoint.y));
-        vec3 weave = sin(vPoint * 126. + 1.7 * sin(vPoint.yzx * 81.));
-        color *= 1. + .028 * dot(weave, weave.zxy) * (1. - smoothstep(.004, .017, fwidth(vPoint.y)));
-        color += vec3(.03, .01, .001) * sin(54. * vPoint.y + 2. * weave.z);
-        if (vPoint.z < -.15) color = embroider(color, vec2(vPoint.x * .71, .487 - vPoint.y));
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        float heat = 1. - smoothstep(.021, .246, length(vPoint - vec3(0., .261, .235)));
+        if (kind > 12.32) {
+          float cleft = (1. - smoothstep(.001, .005, abs(q.x - .091))) * (1. - smoothstep(.011, .039, q.y));
+          color *= 1. - .47 * cleft * smoothstep(.058, .098, q.z);
+          color += vec3(.09, .04, .037) * pow(gloss, 7.);
+        } else if (kind > 12.19) {
+          vec3 amber = mix(vec3(.843, .187, .012), vec3(1., .728, .175), smoothstep(.477, .55, q.y));
+          float glint = 1. - smoothstep(.056, .205, length(n.xy - vec2(-.246, .46)));
+          vec2 uv = vec2(q.x + .7 * q.z, q.y - .6 * q.z);
+          float sugar = fibres(uv * 351.);
+          color = amber * (.46 + .5 * diffuse + .33 * n.z + .38 * sugar) + vec3(.79, .44, .085) * edge;
+          color += vec3(1., .91, .542) * (1.37 * pow(gloss, 36.) + .6 * glint + .39 * smoothstep(.29, .44, sugar));
+        } else if (kind > 12.06) {
+          color = mix(color, vec3(.996, .716, .513) * (.64 + .42 * diffuse), .68);
+          vec2 cheeks = (q.xy - vec2(.085, .457)) / vec2(.035, .021);
+          color = mix(color, vec3(.964, .179, .179), .69 * exp(-dot(cheeks, cheeks)));
+          vec2 socket = (q.xy - vec2(.066, .506)) / vec2(.04, .031);
+          color *= 1. - vec3(.251, .513, .562) * exp(-.7 * dot(socket, socket));
+          vec2 seed = (q.xy - vec2(.0, .462)) / vec2(.014, .01);
+          float nose = length(vec2(seed.x * (1. - .41 * seed.y), seed.y));
+          color = mix(color, vec3(.736, .207, .123), 1. - smoothstep(.77, 1.12, nose));
+          float mouth = abs(q.y - .44 + .364 * q.x - 15. * q.x * q.x);
+          float smile = min(max(mouth, q.x - .028), max(q.x, abs(q.y - .448) - .009));
+          color = mix(color, vec3(.253, .068, .035), 1. - smoothstep(.001, .0035, smile));
+        } else {
+          // Soft, crimped yarn has broad shadows and a fuzzier rim than the glazed horns.
+          vec2 uv = vec2(vPoint.x + .25 * q.z, q.y - .22 * q.z);
+          float fold = fibres(uv * 29.);
+          float knit = fibres(uv * 108. + 1.2 * fold);
+          float fluff = fibres(uv * 376. + knit * 1.31) * (1. - smoothstep(.002, .008, fwidth(uv.x)));
+          vec2 side = q.zy + .003 * sin(132. * q.yz);
+          float fleece = fibres(side * 139.) + fibres(side * 310. + fold * 1.35);
+          knit = mix(knit, fleece, .81 * smoothstep(.075, .195, q.x));
+          color *= 1. + .156 * fold + .26 * knit + .213 * fluff;
+          color += vec3(.252, .165, .131) * pow(edge, 1.4) + vec3(.047, .018, .003);
+          color *= mix(vec3(.98, .672, .467), vec3(1.), smoothstep(.011, .471, q.y));
+          if (vPoint.z < -.102) color = embroider(color, vec2(vPoint.x * .78, .503 - vPoint.y));
+          float stitch = max(sparkle((q.xy - vec2(.114, .612)) * 67.), sparkle((q.xy - vec2(.135, .14)) * 43.));
+          stitch = max(stitch, sparkle((q.xy - vec2(.098, .165)) * 83.));
+          color = mix(color, vec3(1., .518, .09), stitch);
+        }
+        color += (kind > 12.31 ? vec3(.371, .091, .037) : vec3(1.27, .584, .077)) * heat * heat;
       } else if (kind > 10.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 11.32) {
