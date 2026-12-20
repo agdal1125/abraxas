@@ -221,8 +221,17 @@ it.each(["player", "demi"])("%s has closed hip seams and one continuous skin dow
     }
   }
   expect(feet.every(i => body.has(i))).toBe(true);
-  const neck = key === "player" ? .343 : .276;
-  expect([...body].some(i => p.getY(i) > neck)).toBe(true);
+  const height = key === "player" ? .66 : .276;
+  expect([...body].some(i => p.getY(i) > height)).toBe(true);
+});
+
+it("keeps one unbroken sky from the belly to above the star eyes", () => {
+  const geom = actor("player").figure.mesh.geometry;
+  const p = geom.getAttribute("position"), tint = geom.getAttribute("pigment");
+  const front = Array.from({ length: p.count }, (_, i) => i).filter(i =>
+    tint.getW(i) === 6 && p.getZ(i) > 0 && Math.abs(p.getX(i)) < .001 && p.getY(i) > .14 && p.getY(i) < .61);
+  expect(front.length).toBeGreaterThan(12);
+  expect(front.every(i => tint.getX(i) > .5)).toBe(true);
 });
 
 it("lifts the hem behind the player without moving the collar and settles after walking", () => {

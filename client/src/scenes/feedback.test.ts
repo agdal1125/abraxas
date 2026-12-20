@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { courtView, dialogueView, landmarkView, titleView } from "./feedback";
+import { courtView, dialogueView, landmarkView, TITLE_PITCH, titleView } from "./feedback";
 
 it("frames nearby characters above the dialogue without changing their scale", () => {
   const player = new THREE.Vector3(0, 0, 0), speaker = new THREE.Vector3(.8, 0, 0);
@@ -54,7 +54,7 @@ it.each([740 / 360, 844 / 390, 16 / 9])("frames the title figure clear of the co
   const player = new THREE.Vector3(6, 0, 10);
   const { focus, halfHeight } = titleView(player, aspect);
   const camera = new THREE.OrthographicCamera(-aspect * halfHeight, aspect * halfHeight, halfHeight, -halfHeight, .1, 100);
-  camera.position.copy(focus).add(new THREE.Vector3(1, Math.SQRT2 * Math.tan(35 * Math.PI / 180), 1));
+  camera.position.copy(focus).add(new THREE.Vector3(1, Math.SQRT2 * Math.tan(TITLE_PITCH * Math.PI / 180), 1));
   camera.lookAt(focus);
   camera.updateMatrixWorld();
   const center = player.clone().setY(.37).project(camera);

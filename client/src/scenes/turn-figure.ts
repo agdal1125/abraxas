@@ -20,8 +20,8 @@ function accessMap(key: string, count: number): Uint8Array {
 
 const reduced = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
-// Preserve the original footstep sound cadence, one audible beat per full stride.
-export const PLAYER_STRIDE = Math.PI * 1.4 / 11;
+// One audible beat per full stride. Keep both paws within the short legs' reach.
+export const PLAYER_STRIDE = .32;
 
 // Off-screen meshes can skip several uploads. Keep each pending limb once, including a full pose reset.
 function markLimb(attribute: THREE.BufferAttribute, start: number, end: number): void {
@@ -62,7 +62,7 @@ export class TurnFigure {
     if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
     this.hasTail = this.limbs.some(limb => limb.motion === "wag");
-    this.stepLength = key === "demi" ? .118 : key === "char-a" ? .171 : PLAYER_STRIDE / 2;
+    this.stepLength = key === "demi" ? .118 : key === "char-a" ? .171 : key === "player" ? PLAYER_STRIDE / 2 : .2;
     const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
     const access = accessMap(key, positions.count);
@@ -202,7 +202,7 @@ export class TurnFigure {
     for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
       if (motion === "drape") {
         if (this.cloth === cloth) continue;
-        // A short run raises the cut hem, leaving the shoulder and fasteners attached.
+        // A short run raises the cut hem, leaving the shoulders attached.
         markLimb(positions, start, end);
         markLimb(normals, start, end);
         for (let i = 3 * start; i < 3 * end; i += 3) {
@@ -229,7 +229,8 @@ export class TurnFigure {
         for (let i = start * 3; i < end * 3; i += 3) {
           const j = i + offset, dx = p[i]! - x, dy = p[j]! - pivot;
           // The fold is rooted in the crown. Only the free end follows a footfall.
-          const free = puppy && !tail ? THREE.MathUtils.smoothstep(-dy, .008, .167) : 1;
+          const free = puppy && !tail ? THREE.MathUtils.smoothstep(-dy, .008, .167)
+            : this.key === "player" ? THREE.MathUtils.smoothstep(dy, -.056, .026) : 1;
           const cos = 1 + (c - 1) * free, sin = s * free;
           out[i] = x + cos * dx + sin * dy; out[j] = pivot - sin * dx + cos * dy;
           lit[i] = cos * n[i]! + sin * n[j]!; lit[j] = cos * n[j]! - sin * n[i]!;
@@ -243,21 +244,27 @@ export class TurnFigure {
       const phase = (this.stride / Math.PI + (swing > 0 ? 0 : 1)) % 2;
       const reach = walking ? Math.abs(swing) * this.stepLength / (2 * this.object.scale.x) : 0;
       const step = reach * (phase < 1 ? 1 - 2 * phase : Math.cos(Math.PI * phase));
-      const lift = phase > 1 ? reach * (puppy ? .48 : .35) * Math.sin(Math.PI * (phase - 1)) : 0;
+      const lift = phase > 1 ? reach * (puppy ? .48 : this.key === "player" ? .23 : .35) * Math.sin(Math.PI * (phase - 1)) : 0;
       const bend = quadruped ? lift * (z > 0 ? .51 : -.36) : 0;
+      const hip = this.key === "player" && Math.abs(swing) === 1;
       const sole = y * .25, span = y - sole;
       for (let i = 3 * start; i < 3 * end; i += 3) {
         const t = THREE.MathUtils.clamp((y - p[i + 1]!) / span, 0, 1);
-        const w = t * t * (3 - 2 * t);
+        // Ease across the short inseam where the two hips meet above the paws.
+        const seam = hip ? THREE.MathUtils.clamp((p[i + 1]! - Math.abs(p[i]!) - .006) / .054, 0, 1) : 0;
+        const spread = 1 - seam * seam * (3 - 2 * seam);
+        const weight = t * t * (3 - 2 * t), w = weight * spread;
         out[i + 1] = p[i + 1]! + w * lift;
         out[i + 2] = p[i + 2]! + w * step + 4 * w * (1 - w) * bend;
         // Inverse transpose of the vertical compression and shear above the sole.
         // Without this the highlight stays on the straight leg as the hock folds.
-        const slope = -6 * t * (1 - t) / span;
-        const dz = slope * (step + 4 * (1 - 2 * w) * bend);
-        const ny = (n[i + 1]! - dz * n[i + 2]!) / (1 + slope * lift);
-        const inv = 1 / (Math.sqrt(n[i]! ** 2 + ny ** 2 + n[i + 2]! ** 2) || 1);
-        lit[i] = n[i]! * inv; lit[i + 1] = ny * inv; lit[i + 2] = n[i + 2]! * inv;
+        const cross = weight * 6 * seam * (1 - seam) / .054;
+        const slope = -6 * t * (1 - t) * spread / span - cross;
+        const shift = step + 4 * (1 - 2 * w) * bend;
+        const ny = (n[i + 1]! - slope * shift * n[i + 2]!) / (1 + slope * lift);
+        const nx = n[i]! - Math.sign(x) * cross * (ny * lift + shift * n[i + 2]!);
+        const inv = 1 / (Math.sqrt(nx * nx + ny * ny + n[i + 2]! ** 2) || 1);
+        lit[i] = nx * inv; lit[i + 1] = ny * inv; lit[i + 2] = n[i + 2]! * inv;
       }
     }
     positions.needsUpdate = true;

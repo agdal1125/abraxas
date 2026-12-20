@@ -1,12 +1,13 @@
 import * as THREE from "three";
 
+export const TITLE_PITCH = 21;
 const angle = THREE.MathUtils.degToRad(35);
 const CHOICES_GAP = 8, HEAD_MARGIN = 12;
 const UP = new THREE.Vector3(-Math.sin(angle) / Math.SQRT2, Math.cos(angle), -Math.sin(angle) / Math.SQRT2);
 
 // Show the face beside the start controls without changing the walk camera or the player position.
 export function titleView(player: THREE.Vector3, aspect: number) {
-  const halfHeight = .835;
+  const halfHeight = .736;
   const shift = .4 * halfHeight * aspect / Math.SQRT2;
   return { focus: new THREE.Vector3(player.x - shift, player.y + .37, player.z + shift), halfHeight };
 }

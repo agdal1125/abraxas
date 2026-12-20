@@ -8,7 +8,7 @@ import { PORTRAIT_FILES } from "../src/ui/speaker-portrait.ts";
 // Width and projected vertical centre in model units, then downward camera angle in degrees.
 // Frame for the eyes and the identifying outline (antlers, ears, leaf or hood) at 64 CSS pixels.
 const framing = {
-  "player": [0.508, 0.40359, 29],
+  "player": [0.5, 0.434, 15],
   "demi": [0.454, 0.28359, 19],
   "wisp": [0.474, 0.33568, 23],
   "sola": [0.655, 0.53852, 20],

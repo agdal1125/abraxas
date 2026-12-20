@@ -105,7 +105,7 @@ function quadruped(s: Sculpt, pose: "sit" | "stand" | "fawn"): void {
     });
     skin.join(loop, mid);
     skin.join(mid, hips);
-    skin.strides.push({ start, end: loop[15]! + 1, joint: [x, fawn ? .25 : fore ? .131 : .135, paw], swing: fore ? d : -d });
+    skin.joints.push({ start, end: loop[15]! + 1, joint: [x, fawn ? .25 : fore ? .131 : .135, paw], swing: fore ? d : -d });
   }
 
   // Preserve the slope of the back and turn up into the neck over the front legs.

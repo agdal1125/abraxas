@@ -12,7 +12,7 @@ import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { courtView, dialogueView, lakesideView, landmarkView, titleView } from "./feedback";
+import { courtView, dialogueView, lakesideView, landmarkView, TITLE_PITCH, titleView } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -61,8 +61,10 @@ const DEMI_SNIFF_ASSETS = new Set(["bench", "barrel", "log", "bush", "tree-young
 const COURT = new THREE.Vector3(-.22, 0, .22);
 const arch = map.props.find(prop => prop.asset === "memory-gate")!;
 const GATE_CROWN = new THREE.Vector3(arch.x, 1.9, arch.z);
-// Where the camera sits relative to the point it looks at: down at 35 degrees along (-1, -, -1).
-const CAMERA_OFFSET = new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10);
+// Only the title looks closer to eye level. Walking and dialogue keep the village pitch.
+const cameraOffset = (pitch: number) => new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(pitch)) * Math.SQRT2, 10);
+const CAMERA_OFFSET = cameraOffset(35);
+const TITLE_OFFSET = cameraOffset(TITLE_PITCH);
 const NEARBY_RANGE = .85;
 const ERRAND_PROPS = new Set(map.props.filter(p => /^(moka|lumi|echo|or)-/.test(p.id)).map(p => p.id));
 const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-borrower", "or-fisher", "or-merchant"]);
@@ -260,7 +262,7 @@ export class Village {
       this.setStoryScene("entrance");
       this.postman.visible = false;
       this.setDemiMode("hidden");
-      this.player.rotation.y = Math.PI / 4 - .32;
+      this.player.rotation.y = Math.PI / 4 - .276;
     } else this.cameraTarget.copy(this.player.position);
     this.updateCamera(0, true);
   }
@@ -1064,7 +1066,8 @@ export class Village {
       this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0);
     } else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
     const target = this.cameraTarget.clone();
-    this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
+    const offset = this.titleVisible ? TITLE_OFFSET : CAMERA_OFFSET;
+    this.camera.position.copy(target).add(offset); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     this.cameraHalfHeight = snap ? desired : this.cameraHalfHeight + (desired - this.cameraHalfHeight) * (1 - Math.exp(-5 * dt));
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
     const pixel = 2 * this.cameraHalfHeight / height;
@@ -1085,7 +1088,7 @@ export class Village {
       if (this.propMarker.visible) this.placeMarker(this.propMarker, box, up, pixel, bob);
     } else if (this.propMarker) this.propMarker.visible = false;
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
-    this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y), Math.max(this.viewHalfHeight, desired), this.cameraHalfHeight);
+    this.lights.update(dt, target.addScaledVector(offset, -target.y / offset.y), Math.max(this.viewHalfHeight, desired), this.cameraHalfHeight);
   }
   private placeMarker(marker: THREE.Sprite, box: THREE.Box3, up: THREE.Vector3, pixel: number, bob: number): void {
     const size = box.getSize(new THREE.Vector3());
