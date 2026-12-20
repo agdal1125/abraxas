@@ -4,18 +4,64 @@ import { FIGURE_LIGHT } from "./figure-light";
 
 type Motion = "stride" | "wag" | "lean";
 type XYZ = [number, number, number];
+// Sections run from the sole to the crown. Offsets allow a bend without a separate joint.
+type Section = [height: number, halfWidth: number, halfDepth: number, forward?: number, right?: number];
 type Paint = string | [string, number];
 // Finish IDs travel with vertex colour so all surfaces share a single draw.
 // 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 hood, 7 core, 8 cape,
-// 9 dial, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 fire, 19 silk.
+// 9 dial, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 fire, 19.0–19.3 dog coat, ear, face and tail.
 // 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's basalt, 27 + height places a gold stitch on velvet.
 const irises = { amber: 20, onyx: 21, amethyst: 22, bronze: 23, azure: 24, honey: 25 };
 const origin: XYZ = [0, 0, 0];
 
+// Curves can share vertices. At a junction, one ring can span several branches.
+export class Surface {
+  readonly vertices: number[] = [];
+  readonly indices: number[] = [];
+  readonly strides: { start: number; end: number; joint: XYZ; swing: number }[] = [];
+
+  get count(): number { return this.vertices.length / 3; }
+
+  point(x: number, y: number, z: number): number {
+    this.vertices.push(x, y, z);
+    return this.count - 1;
+  }
+
+  // Relax junctions between branches. Keep the soles and individual toes fixed.
+  relax(above: number, passes: number): void {
+    const p = this.vertices, faces = this.indices;
+    const sum = new Float32Array(p.length), degree = new Uint16Array(this.count);
+    for (let pass = 0; pass < passes; pass++) {
+      sum.fill(0);
+      degree.fill(0);
+      for (let i = 0; i < faces.length; i++) {
+        const a = faces[i]!, b = faces[i % 3 === 2 ? i - 2 : i + 1]!;
+        for (let axis = 0; axis < 3; axis++) sum[3 * a + axis]! += p[3 * b + axis]!;
+        degree[a]!++;
+      }
+      for (let i = 0; i < p.length; i += 3) {
+        if (p[i + 1]! <= above || !degree[i / 3]) continue;
+        for (let j = i; j < i + 3; j++) p[j]! += .48 * (sum[j]! / degree[i / 3]! - p[j]!);
+      }
+    }
+  }
+
+  // One-vertex sections are tips. Do not collapse an entire row of triangles at a pole.
+  join(lower: number[], upper: number[], closed = true): void {
+    const n = Math.max(lower.length, upper.length);
+    for (let j = 0; j < (closed ? n : n - 1); j++) {
+      const next = (j + 1) % n;
+      const a = lower[j] ?? lower[0]!, b = lower[next] ?? lower[0]!;
+      const c = upper[j] ?? upper[0]!, d = upper[next] ?? upper[0]!;
+      if (a !== b) this.indices.push(a, b, c);
+      if (c !== d) this.indices.push(b, d, c);
+    }
+  }
+}
+
 // One indexed surface per actor. The parts share one draw and the same chapter lighting.
 export class Sculpt {
   private parts: THREE.BufferGeometry[] = [];
-  private volumes: { at: XYZ; radius: number }[] = [];
   private count = 0;
   readonly limbs: { start: number; end: number; joint: XYZ; swing: number; motion: Motion }[] = [];
 
@@ -37,9 +83,40 @@ export class Sculpt {
   }
 
   ball(at: XYZ, radii: XYZ, paint: Paint, rotate: XYZ = origin, sides = 8): void {
-    const radius = Math.cbrt(radii[0] * radii[1] * radii[2]);
-    if (radius > .034) this.volumes.push({ at, radius });
     this.add(new THREE.SphereGeometry(1, sides, Math.max(3, Math.round(sides * .54))).scale(...radii), at, paint, rotate);
+  }
+
+  // A continuous skin around a series of cross sections. Share the seam and both tips,
+  // including between sculpted features such as the stop of the nose and the cheek.
+  loft(profile: Section[], paint: Paint, sides = 16,
+    shape?: (p: THREE.Vector3, row: number, lateral: number, front: number) => void, side = 1): void {
+    const surface = new Surface(), p = new THREE.Vector3();
+    let previous: number[] = [];
+    for (const [row, [y, rx, rz, z = 0, x = 0]] of profile.entries()) {
+      const tip = rx === 0 && rz === 0;
+      const ring = Array.from({ length: tip ? 1 : sides }, (_, j) => {
+        const angle = j * 2 * Math.PI / sides;
+        const u = tip ? 0 : Math.sin(angle), v = tip ? 0 : Math.cos(angle);
+        p.set(x + rx * u, y, z + rz * v);
+        shape?.(p, row, u, v);
+        return surface.point(side * p.x, p.y, p.z);
+      });
+      if (row) surface.join(previous, ring);
+      previous = ring;
+    }
+    if (side < 0) surface.indices.reverse();
+    this.skin(surface, paint);
+  }
+
+  skin(surface: Surface, paint: Paint): void {
+    const mesh = new THREE.BufferGeometry();
+    mesh.setAttribute("position", new THREE.Float32BufferAttribute(surface.vertices, 3));
+    mesh.setIndex(surface.indices);
+    mesh.computeVertexNormals();
+    for (const { start, end, joint, swing } of surface.strides) {
+      this.limbs.push({ start: this.count + start, end: this.count + end, joint, swing, motion: "stride" });
+    }
+    this.add(mesh, origin, paint, origin);
   }
 
   eye(at: XYZ, radii: XYZ, iris: keyof typeof irises, slant = 0): void {
@@ -156,24 +233,7 @@ export class Sculpt {
   }
 
   finish(): THREE.BufferGeometry {
-    // Bake soft contact shade once. Only volumes in the outward hemisphere can occlude a vertex.
-    const geometry = mergeGeometries(this.parts);
-    const p = geometry.getAttribute("position"), n = geometry.getAttribute("normal");
-    const paint = geometry.getAttribute("pigment");
-    for (let i = 0; i < p.count; i++) {
-      if (paint.getW(i) === 3 || (paint.getW(i) >= 20 && paint.getW(i) <= 25)) continue;
-      let shade = 0;
-      for (const { at, radius } of this.volumes) {
-        const x = at[0] - p.getX(i), y = at[1] - p.getY(i), z = at[2] - p.getZ(i);
-        const facing = x * n.getX(i) + y * n.getY(i) + z * n.getZ(i);
-        if (facing <= 0) continue;
-        const d2 = x * x + y * y + z * z;
-        const coverage = Math.min(1, radius * radius / d2);
-        shade = Math.max(shade, coverage * facing / Math.sqrt(d2));
-      }
-      paint.setXYZ(i, paint.getX(i) * (1 - .52 * shade), paint.getY(i) * (1 - .64 * shade), paint.getZ(i) * (1 - .38 * shade));
-    }
-    return geometry;
+    return mergeGeometries(this.parts);
   }
 }
 
@@ -184,6 +244,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
   vertexShader: `
     uniform float uBlink;
     attribute vec4 pigment;
+    attribute float access;
+    varying float vAccess;
     attribute vec3 restPoint;
     varying vec3 vNormal, vPoint;
     varying vec4 vPaint;
@@ -191,6 +253,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       vNormal = normalMatrix * normal;
       vPoint = restPoint;
       vPaint = pigment;
+      vAccess = access;
       vec3 point = position;
       if (pigment.a > 19.5 && pigment.a < 25.5) {
         float x = pigment.r * 2. - 1.;
@@ -202,12 +265,69 @@ export const turnMaterial = new THREE.ShaderMaterial({
   fragmentShader: `
     uniform vec3 uTint, uRim, uBounce;
     uniform float uRimStrength, uBlink;
+    varying float vAccess;
     varying vec3 vNormal, vPoint;
     varying vec4 vPaint;
     float dust(vec3 p) {
       p = fract(p * .1031);
       p += dot(p, p.yzx + 33.33);
       return fract((p.x + p.y) * p.z);
+    }
+    float fibres(vec2 p) {
+      vec2 grid = floor(p), f = fract(p);
+      f = f * f * (3. - 2. * f);
+      float a = mix(dust(vec3(grid, 1.)), dust(vec3(grid + vec2(1., 0.), 1.)), f.x);
+      float b = mix(dust(vec3(grid + vec2(0., 1.), 1.)), dust(vec3(grid + 1., 1.)), f.x);
+      return mix(a, b, f.y) - .5;
+    }
+    float locks(vec2 uv) {
+      uv.x += .0023 * sin(42. * uv.y + 71. * uv.x) + .00087 * sin(83. * uv.y - 18. * uv.x);
+      float width = fwidth(uv.x);
+      float large = fibres(uv * vec2(81., 12.));
+      float middling = fibres(uv * vec2(310., 26.) + large * .48);
+      float small = fibres(uv * vec2(804., 48.) + middling * .42);
+      return .09 * large * (1. - smoothstep(.004, .018, width))
+        + .22 * middling * (1. - smoothstep(.001, .008, width))
+        + .28 * small * (1. - smoothstep(.0005, .003, width));
+    }
+    vec3 dogCoat(vec3 p, vec3 shade, float edge, float gloss) {
+      vec3 q = vec3(abs(p.x), p.y - .334, p.z - .096);
+      // Blend separate grooms, never their coordinates. Blended UVs fold into growth rings.
+      vec2 front = vec2(p.x - .33 * p.z + .016 * sin(17. * p.y), p.y - .2 * p.z);
+      vec2 side = vec2(p.z + .43 * q.x + .013 * sin(p.y * 27.), p.y);
+      float blend = .78;
+      float region = vPaint.a - 19.;
+      if (region > .25) {
+        front = vec2(q.x + .23 * p.z - .31 * p.y, p.z);
+        side = vec2(length(p.zy - vec2(-.175, .22)) + .16 * q.x, p.y - p.z);
+      } else if (region > .15) {
+        front = vec2(q.x - .28 * q.z, q.y - q.z);
+        side = vec2(q.y + .36 * q.x + 1.86 * q.x * q.x, q.x);
+        blend = .88 * smoothstep(.045, .101, q.z) * (1. - smoothstep(.0, .061, q.y));
+      } else if (region > .05) {
+        front = vec2(q.x + .24 * q.y, q.y);
+        side = vec2(q.z - .19 * q.y + .004 * cos(44. * q.y), q.y);
+        blend = .9;
+      }
+      float lay = mix(locks(front), locks(side), blend);
+      float velvet = edge * edge;
+      shade *= vec3(1.024, 1.017, .968) * (1. + lay);
+      shade += vec3(.085, .09, .087) * pow(gloss, 5.) * (.57 + lay) + vec3(.14, .15, .159) * velvet;
+      // Short creases above the toe pads, fading before the wrist.
+      float forward = step(0., p.z);
+      float pad = abs(abs(q.x - mix(.064, .055, forward)) - .014);
+      float toes = (1. - smoothstep(.0004, .0034, pad)) * (1. - smoothstep(.009, .033, p.y))
+        * smoothstep(.036, .052, p.z - mix(-.151, .085, forward));
+      shade *= 1. - .33 * toes;
+      vec2 socket = (q.xy - vec2(.05, .036)) / vec2(.033, .032);
+      float brow = exp(-dot(socket, socket)) * smoothstep(.03, .064, q.z);
+      shade *= 1. - vec3(.26, .41, .45) * brow;
+      // The lip follows the surface instead of crossing the muzzle as a separate strip.
+      float mouth = abs(q.y + .026 + .22 * q.x - 9. * q.x * q.x);
+      float line = min(max(mouth, q.x - .021), max(q.x, abs(q.y + .014) - .013));
+      float aa = min(.003, .56 * fwidth(line));
+      float ink = (1. - smoothstep(.0011 - aa, .0024 + aa, line)) * smoothstep(.113, .131, q.z);
+      return mix(shade, vec3(.175, .052, .064), ink);
     }
     vec3 nebula(vec3 p, float core) {
       vec2 q = vec2(p.x + .72 * p.z + .012 * sin(p.y * 31.), p.y - .35 * p.z + .016 * sin(32. * p.x));
@@ -302,14 +422,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       } else if (kind > 19.5) {
         color = irisGlass(n, kind);
       } else if (kind > 18.5) {
-        // Strands run down the cheek and follow the curl of the ear.
-        float u = vPoint.x + .25 * vPoint.z + .011 * sin(27. * vPoint.y + 15. * vPoint.x);
-        u += .0025 * sin(vPoint.y * 87. + 43. * vPoint.z + 9. * vPoint.x);
-        float wave = sin(294. * u + 1.74 * sin(131. * u + 21. * vPoint.y));
-        float fibre = sin(977. * u + 1.6 * wave + sin(113. * vPoint.y + 620. * u));
-        float loft = smoothstep(.004, .016, fwidth(u));
-        color *= 1. + (.021 * wave + .046 * fibre) * (1. - loft);
-        color += vec3(.089, .082, .097) * pow(gloss, 7.) + vec3(.16, .141, .127) * edge * edge;
+        color = dogCoat(vPoint, color, edge, gloss);
       } else if (kind > 17.5) {
         float flame = smoothstep(.61, .86, vPoint.y);
         color = mix(vec3(.89, .32, .027), vec3(.94, .076, .022), flame) * (.41 + .65 * diffuse);
@@ -490,6 +603,10 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float foot = (1. - smoothstep(.0, .17, vPoint.y)) * .14;
       color *= mix(mix(uTint, vec3(1.), .29), uBounce, foot) * (.83 + .17 * smoothstep(0., .11, vPoint.y));
       color = mix(color, uRim, edge * edge * max(0., dot(n.xy, vec2(.75, .66))) * uRimStrength);
+      // Creases occlude the sky and the reflected rim. The self-lit stars and lenses keep their highlights.
+      float cavity = smoothstep(.005, .665, 1. - vAccess);
+      if ((kind > 19.5 && kind < 25.5) || abs(kind - 3.) < .5 || abs(kind - 5.) < .5) cavity *= .21;
+      color *= mix(vec3(1.), vec3(.225, .136, .29), cavity);
       gl_FragColor = vec4(color, 1.);
       #include <colorspace_fragment>
     }`,

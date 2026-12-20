@@ -1,4 +1,4 @@
-import { Sculpt } from "./turn-rig";
+import { Sculpt, Surface } from "./turn-rig";
 
 const pearl: [string, number] = ["#fff1df", 1];
 const brass: [string, number] = ["#ebaf5b", 4];
@@ -40,51 +40,187 @@ function player(s: Sculpt): void {
   }
 }
 
-function demi(s: Sculpt, sit: boolean): void {
-  const fur: [string, number] = ["#fff9f7", 19];
-  if (sit) s.ball([0, .15, -.047], [.11, .101, .164], fur, [-.98, 0, 0], 20);
-  else s.ball([0, .156, -.034], [.116, .106, .156], fur, undefined, 20);
-  for (const d of sides) {
-    for (const end of sides) {
-      const x = .061 * d, z = end > 0 ? .054 : -.111;
-      s.limb([x, .128, z], d * end, () => {
-        if (sit && end < 0) {
-          s.ball([d * .082, .081, -.078], [.057, .075, .085], fur, [-.45, 0, 0], 10);
-          s.ball([d * .089, .03, -.022], [.043, .03, .064], fur, undefined, 12);
-          for (let j = -1; j <= 1; j++) {
-            s.ball([d * .089 + .022 * j, .019, .024 - .006 * j * j], [.017, .018, .02], fur, undefined, 8);
-          }
-        } else {
-          s.ball([x, sit ? .12 : .092, z], [.044, sit ? .1 : .073, .044], fur, undefined, 10);
-          s.ball([x, .03, z + .01], [.045, .03, .053], fur, undefined, 12);
-          for (let j = -1; j <= 1; j++) {
-            s.ball([x + .022 * j, .019, z + .05 - .006 * j * j], [.017, .018, .02], fur, undefined, 8);
-          }
-        }
+// Four leg loops meet at the underside of the rib cage. Their outer halves form
+// the first torso ring; their inner halves share the four seams under the belly.
+function puppyBody(s: Sculpt, sit: boolean): void {
+  const skin = new Surface();
+  const centre = skin.point(0, sit ? .064 : .12, -.035);
+  const seam = (x: number, y: number, z: number, floor: number) => [
+    skin.point(x, y, z),
+    skin.point(x * .86, floor + .009, z * .82 - .006),
+    skin.point(x * .53, floor, z * .55 - .016),
+    skin.point(x * .24, floor, z * .28 - .025), centre,
+  ];
+  const side = (d: number) => seam(d * (sit ? .096 : .081), sit ? .133 : .17, -.045, sit ? .059 : .129);
+  const seams = [
+    seam(0, .16, sit ? .097 : .135, sit ? .106 : .115), side(1),
+    seam(0, sit ? .098 : .166, sit ? -.188 : -.2, sit ? .055 : .132), side(-1),
+  ];
+
+  const rim: number[] = [];
+  for (let k = 0; k < 4; k++) {
+    const d = k < 2 ? 1 : -1, fore = k === 0 || k === 3;
+    const x = d * (fore ? .055 : sit ? .081 : .064);
+    const paw = fore ? .085 : sit ? -.053 : -.151;
+    const start = skin.count;
+    let loop = [skin.point(x, 0, paw + .015)];
+    const section = (y: number, width: number, depth: number, z: number, toe = 0) => {
+      const next = Array.from({ length: 16 }, (_, j) => {
+        const a = (k * 4 + j - 2) * Math.PI / 8, u = Math.sin(a), v = Math.cos(a);
+        const cleft = v > .89 && v < .99 ? toe : 0;
+        return skin.point(x + width * u, y - Math.min(y, .0025 * cleft), z + depth * v - .005 * cleft);
       });
+      skin.join(loop, next);
+      loop = next;
+    };
+    section(0, .031, .039, paw + .013, .58);
+    section(.007, .041, .046, paw + .014, 1);
+    section(.018, .042, .047, paw + .014, 1);
+    section(.029, .037, .041, paw + .01, .6);
+    section(.041, .033, .033, paw + .002);
+    if (fore) {
+      section(.06, .031, .031, sit ? .065 : .078);
+      section(.083, .034, .033, sit ? .05 : .061);
+      section(.104, .036, .038, sit ? .037 : .056);
+    } else if (sit) {
+      section(.048, .034, .045, -.065);
+      section(.055, .041, .066, -.078);
+      section(.067, .047, .071, -.093);
+    } else {
+      section(.06, .031, .032, -.159);
+      section(.083, .032, .037, -.153);
+      section(.106, .038, .047, -.13);
     }
+    const first = seams[k]!, last = seams[(k + 1) % 4]!;
+    const hips = [first[0]!];
+    for (let j = 1; j < 8; j++) {
+      const a = (k * 8 + j) * Math.PI / 16;
+      const u = Math.sin(a), v = Math.cos(a);
+      const px = u * ((sit ? .096 : .08) + (sit ? .031 : .041) * Math.abs(v));
+      const py = sit ? .133 + .035 * v : .17 - (fore ? .01 : .004) * Math.abs(v);
+      const pz = -.034 + (fore ? (sit ? .133 : .17) : sit ? .154 : .166) * v;
+      hips.push(skin.point(px, py, pz));
+    }
+    rim.push(...hips);
+    hips.push(...last, ...first.slice(1, 4).reverse());
+    const mid = loop.map((i, j) => {
+      const top = hips[j]! * 3;
+      const coord = (axis: number) => (skin.vertices[3 * i + axis]! + skin.vertices[top + axis]!) / 2;
+      const a = (k * 4 + j - 2) * Math.PI / 8;
+      return skin.point(coord(0) + (fore ? .004 : .01) * Math.sin(a),
+        coord(1), coord(2) + (fore ? .005 : .01) * Math.cos(a));
+    });
+    skin.join(loop, mid);
+    skin.join(mid, hips);
+    skin.strides.push({ start, end: loop[15]! + 1, joint: [x, fore ? .131 : .135, paw], swing: fore ? d : -d });
   }
-  s.limb([0, .146, -.131], 1, () => {
-    const y = sit ? .074 : .129;
-    s.curl([[0, y, -.128, .031], [.031, y + .044, -.198, .041], [.084, y + .105, -.195, .048],
-      [.115, y + .143, -.149, .048], [.102, y + .134, -.103, .04], [.079, y + .105, -.088, .022],
-      [.072, y + .074, -.095, 0]], fur, 16);
+
+  // Preserve the slope of the back and turn up into the neck over the front legs.
+  let lower = rim;
+  const trunk = (height: number, rx: number, rz: number, z: number, tilt: number, bulge: number) => {
+    const upper = rim.map((_, i) => {
+      const a = i * Math.PI / 16, u = Math.sin(a), v = Math.cos(a);
+      return skin.point((rx + bulge * Math.abs(v)) * u, height + tilt * v, z + rz * v);
+    });
+    skin.join(lower, upper);
+    lower = upper;
+  };
+  if (sit) {
+    trunk(.168, .098, .139, -.039, .028, .024);
+    trunk(.201, .088, .115, -.017, .021, .012);
+    trunk(.226, .078, .096, -.003, .006, 0);
+    trunk(.255, .068, .079, .004, 0, 0);
+    trunk(.282, .067, .068, .015, 0, 0);
+    trunk(.312, .069, .067, .023, 0, 0);
+  } else {
+    trunk(.194, .084, .169, -.031, -.003, .036);
+    trunk(.224, .078, .154, -.019, -.005, .029);
+    trunk(.248, .067, .126, -.002, -.01, .014);
+    trunk(.262, .061, .091, .03, -.003, 0);
+    trunk(.276, .063, .071, .061, .004, 0);
+    trunk(.311, .073, .073, .081, .005, 0);
+  }
+  skin.join(lower, [skin.point(0, sit ? .339 : .327, sit ? .022 : .09)]);
+  skin.relax(.042, sit ? 4 : 3);
+  if (sit) {
+    // The haunches bear the seated weight. Leave the paws on the same plane.
+    const p = skin.vertices;
+    for (let i = 0; i < p.length; i += 3) {
+      const z = p[i + 2]!, y = p[i + 1]!;
+      const fold = Math.max(0, Math.min(1, (-z - .048) / .087, (.168 - y) / .11));
+      const rump = Math.max(0, .003 + 8 * (z + .134) ** 2);
+      if (z < -.065) p[i + 1] = Math.min(y, Math.max(rump, y - fold * .076));
+    }
+    skin.relax(.009, 4);
+  }
+  s.skin(skin, ["#fffaf5", 19]);
+}
+
+function demi(s: Sculpt, sit: boolean): void {
+  const y = sit ? .339 : .334, z = sit ? .022 : .096;
+
+  const silk: [string, number] = ["#fffaf4", 19.2];
+  puppyBody(s, sit);
+  const tail = sit ? .07 : .163;
+  s.limb([0, tail, -.153], 1, () => {
+    s.curl([[0, tail, -.153, .024], [.022, tail + .02, -.208, .034], [.054, tail + .066, -.224, .042],
+      [.089, tail + .12, -.202, .05], [.092, tail + .131, -.155, .043], [.076, tail + .112, -.116, .027],
+      [.047, tail + .095, -.113, .015], [.023, tail + .093, -.139, 0]], ["#fffaf5", 19.3], 16);
   }, "wag");
-  const y = sit ? .335 : .278, z = sit ? .027 : .094;
-  s.ball([0, y, z], [.139, .121, .127], fur, undefined, 32);
-  s.ball([0, y - .012, z + .12], [.057, .038, .039], fur, [-.36, 0, 0], 18);
-  s.ball([0, y + .011, z + .158], [.023, .016, .014], black, undefined, 12);
-  s.ball([0, y - .032, z + .15], [.014, .019, .009], "#ff869c", [-.26, 0, 0], 10);
+
+  const relief = [0, .005, .01, .022, .033, .043, .038, .017, .006, .003];
+  // The bridge, two cheek pads, stop and jaw are relief on the head, not separate muzzles.
+  s.loft([
+    [-.079, 0, 0, .024], [-.075, .048, .055, .035],
+    [-.064, .082, .081, .024], [-.044, .104, .093, .014],
+    [-.027, .114, .098, .01], [-.011, .116, .1, .002],
+    [.005, .118, .101], [.018, .117, .103, -.002],
+    [.032, .115, .103, -.004], [.045, .11, .103, -.004],
+    [.057, .106, .1, -.006], [.077, .094, .09, -.007],
+    [.094, .076, .074, -.009], [.108, .053, .052, -.01],
+    [.114, .026, .029, -.011], [.119, 0, 0, -.011],
+  ], silk, 40, (p, row, u, v) => {
+    const protrusion = relief[row] ?? 0;
+    if (row === 14) p.y += .0038 * (1 + Math.sin(12 * u + v)) * Math.abs(u);
+    if (v > 0) {
+      p.z += protrusion * v ** 5 * (1 + .28 * Math.sin(u * 9) ** 2);
+      p.z -= .011 * Math.exp(-((Math.abs(u) - .46) ** 2) * 40 - ((p.y - .035) ** 2) * 1500);
+      p.y -= .006 * v ** 7 * Math.sin(7 * u) ** 2 * Math.exp(-((p.y + .02) ** 2) * 520);
+    }
+    p.set(p.x, p.y + y, p.z + z);
+  });
+  s.loft([
+    [y - .005, 0, 0, z + .144], [y, .01, .01, z + .145],
+    [y + .011, .019, .013, z + .143], [y + .017, .018, .01, z + .142],
+    [y + .021, .012, .008, z + .142], [y + .022, 0, 0, z + .141],
+  ], black, 16);
+  s.ball([0, y - .035, z + .137], [.013, .011, .008], "#ff8192", [-.35, 0, 0], 12);
   for (const d of sides) {
-    s.ball([.028 * d, y - .009, z + .135], [.037, .028, .026], fur, [-.35, 0, -.26 * d], 14);
-    s.limb([.11 * d, y + .047, z - .026], d, () => {
-      s.leaf([.131 * d, y - .026, z - .008], [.053, .113, .084], ["#f9edf4", 19], [-.22, 0, d * .35], 17);
-      for (let i = -1; i <= 1; i++) {
-        s.leaf([(.131 - .009 * i * i) * d, y - .02 + .005 * i, z + .043 + .006 * i],
-          [.027, .103 - .016 * i * i, .028], [i === 0 ? "#fff8f6" : "#fbf1f6", 19], [-.18, 0, (.35 + .21 * i) * d], 10);
-      }
+    // Short cheek tufts change the outline below the ear.
+    for (let i = 0; i < 3; i++) {
+      const dx = .013 * i, h = .006 * i;
+      s.curl([[(.085 - dx) * d, y - .032, z + .036, .008],
+        [(.084 - dx) * d, y - .051 - h, z + .046 + dx, .009],
+        [(.068 - dx) * d, y - .068 - h, z + .038 + dx, 0]], silk, 5);
+    }
+    s.eye([.05 * d, y + .036, z + .083], [.021, .021, .008], "onyx");
+    // A folded flap with a narrow section across the skull and a wider one along it.
+    // Its upper end is buried in the crown and its thin free edge twists back.
+    s.limb([.084 * d, y + .082, z - .014], d, () => {
+      s.loft([
+        [-.103, 0, 0, -.02, .123], [-.101, .009, .031, -.021, .128],
+        [-.092, .014, .049, -.025, .135], [-.074, .017, .062, -.025, .142],
+        [-.054, .018, .068, -.021, .146], [-.016, .02, .071, -.015, .14],
+        [.017, .02, .074, -.012, .127], [.046, .021, .072, -.009, .113],
+        [.073, .022, .06, -.009, .094], [.091, .02, .043, -.013, .076],
+        [.1, .015, .023, -.011, .058], [.104, 0, 0, -.01, .04],
+      ], ["#fff5ef", 19.1], 28, (p, row, u, v) => {
+        p.x += (-.009 - .0012 * row) * v - .013 * v * v + .0031 * u * Math.sin(10 * v + .18 * row);
+        p.y += (.008 * v + .0028 * Math.sin(v * 11)) * Math.max(0, 1 - row / 5);
+        if (row === 1 || row === 2) p.y -= .006 * Math.max(0, Math.cos(24 * v + row)) ** 4;
+        p.set(p.x, y + p.y, z + p.z);
+      }, d);
     }, "lean");
-    s.eye([.052 * d, y + .032, z + .112], [.023, .024, .012], "onyx");
   }
 }
 

@@ -1,6 +1,7 @@
 import { type BufferAttribute, Camera, Group, Scene, type WebGLRenderer } from "three";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { angleBetween } from "./motion";
+import { sculptActor } from "./turn-figures";
 import { TurnFigure } from "./turn-figure";
 import { SPRITES } from "./sprite-figure";
 
@@ -38,6 +39,11 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     expect(pigment.array.every(value => Number.isFinite(value) && value >= 0)).toBe(true);
     expect(figure.mesh.geometry.getAttribute("normal").array.every(Number.isFinite)).toBe(true);
     expect(figure.mesh.castShadow).toBe(true);
+    const access = figure.mesh.geometry.getAttribute("access");
+    expect(access.normalized).toBe(true);
+    expect(access.count).toBe(pigment.count);
+    expect(Math.min(...access.array)).toBeLessThan(155);
+    expect(Math.max(...access.array)).toBeGreaterThan(249);
     expect(figure.mesh.geometry.index!.count / 3).toBeLessThan(6500);
     expect(figure.mesh.geometry.getAttribute("position").array.every(Number.isFinite)).toBe(true);
   });
@@ -174,6 +180,8 @@ it("Demi folds the hind legs, keeps front paws planted and rises before walking"
   const { figure, face } = actor("demi");
   const p = figure.mesh.geometry.getAttribute("position");
   const feet = () => Array.from({ length: p.count }, (_, i) => i).filter(i => p.getY(i) < .001).map(i => p.getZ(i));
+  const access = figure.mesh.geometry.getAttribute("access");
+  const open = access.array.slice();
   const standing = feet();
   figure.play("sit");
   face(0, 1 / 30);
@@ -185,15 +193,38 @@ it("Demi folds the hind legs, keeps front paws planted and rises before walking"
   figure.mesh.geometry.computeBoundingBox();
   expect(figure.mesh.geometry.boundingBox!.min.y).toBeCloseTo(0, 5);
   const seated = p.array.slice();
+  expect(access.array).not.toEqual(open);
   face(0, .5, true);
   expect(p.array).toEqual(seated);
   figure.play("idle");
   face(0, .5);
   expect(feet()).toEqual(standing);
+  expect(access.array).toEqual(open);
   figure.play("sit");
   face(0, .01);
   figure.setSeat(1);
   expect(p.array).toEqual(seated);
+});
+
+it("keeps the fore and hind pads apart on both sides of Demi's full stride", () => {
+  const { figure, face } = actor("demi");
+  const p = figure.mesh.geometry.getAttribute("position");
+  const rest = figure.mesh.geometry.getAttribute("restPoint");
+  const legs = sculptActor("demi").limbs.filter(part => part.motion === "stride");
+  const pads = (side: number, end: number) => {
+    const { start, end: stop } = legs.find(({ joint }) => joint[0] * side > 0 && joint[2] * end > 0)!;
+    return Array.from({ length: stop - start }, (_, i) => start + i).filter(i => rest.getY(i) <= .03);
+  };
+  const paws = [-1, 1].map(side => ({ front: pads(side, 1), back: pads(side, -1) }));
+  figure.play("walk");
+  for (let step = 0; step < 125; step++) {
+    face(0, 1 / 60);
+    for (const { front, back } of paws) {
+      const gap = Math.min(...front.map(i => p.getZ(i))) - Math.max(...back.map(i => p.getZ(i)));
+      expect(gap).toBeGreaterThan(0);
+    }
+    figure.advanceStride(.002);
+  }
 });
 
 it.each(["player", "demi"])("%s keeps the planted paw on the same world point at changing speeds", key => {

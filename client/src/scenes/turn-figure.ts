@@ -4,6 +4,20 @@ import { sculptActor } from "./turn-figures";
 import { turnMaterial, type Sculpt } from "./turn-rig";
 import type { FigureState } from "./sprite-figure";
 
+// The visibility baker and game construct the same indexed vertices in the same order.
+const maps = import.meta.glob<string>("./visibility/*.bin", { eager: true, query: "?url&inline", import: "default" });
+function accessMap(key: string, count: number): Uint8Array {
+  const uri = maps[`./visibility/${key}.bin`];
+  const bytes = uri && atob(uri.slice(uri.indexOf(",") + 1));
+  if (bytes && bytes.length === count) return Uint8Array.from(bytes, char => char.charCodeAt(0));
+  if (import.meta.env.DEV && !import.meta.env.TEST) {
+    // Let artists preview new topology until its contact shadows have been rebaked.
+    console.warn("Run node client/scripts/bake-figure-visibility.mjs " + key.replace("-sit", ""));
+    return new Uint8Array(count).fill(255);
+  }
+  throw new Error("Missing or stale actor visibility: " + key);
+}
+
 const reduced = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 
 // Preserve the original footstep sound cadence, one audible beat per full stride.
@@ -27,6 +41,7 @@ export class TurnFigure {
   private facing?: number;
   private state: FigureState | "sit" = "idle";
   private readonly seated?: THREE.BufferGeometry;
+  private readonly seatAccess?: { up: Uint8Array; down: Uint8Array };
   private seat = 0;
   private readonly stepLength: number;
   private readonly hasTail: boolean;
@@ -46,9 +61,12 @@ export class TurnFigure {
     if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
     this.hasTail = this.limbs.some(limb => limb.motion === "wag");
-    this.stepLength = key === "demi" ? .13 : PLAYER_STRIDE / 2;
+    this.stepLength = key === "demi" ? .118 : PLAYER_STRIDE / 2;
     const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+    const access = accessMap(key, positions.count);
+    geometry.setAttribute("access", new THREE.Uint8BufferAttribute(access, 1, true));
+    if (this.seated) this.seatAccess = { up: access, down: accessMap("demi-sit", positions.count) };
     positions.setUsage(THREE.DynamicDrawUsage);
     normals.setUsage(THREE.DynamicDrawUsage);
     this.rest = new Float32Array(positions.array);
@@ -160,6 +178,12 @@ export class TurnFigure {
       out.addUpdateRange(0, out.array.length);
       out.needsUpdate = true;
     }
+    if (this.seatAccess) {
+      const { up, down } = this.seatAccess;
+      const access = this.mesh.geometry.getAttribute("access") as THREE.BufferAttribute;
+      for (let i = 0; i < up.length; i++) access.array[i] = Math.round(THREE.MathUtils.lerp(up[i]!, down[i]!, weight));
+      access.needsUpdate = true;
+    }
     this.wasWalking = false; this.previousWag = this.previousLean = 0;
   }
 
@@ -170,6 +194,8 @@ export class TurnFigure {
     const positions = this.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = this.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
     const p = this.rest, n = this.normals, out = positions.array, lit = normals.array;
+    const puppy = this.key === "demi";
+    const animateFeet = walking || this.wasWalking;
     for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
       if (motion !== "stride") {
         // Tails turn in XZ. Ears, bells and the hood turn in XY, with the same deformation in the shadow pass.
@@ -181,26 +207,40 @@ export class TurnFigure {
         const offset = tail ? 2 : 1, pivot = tail ? z : y;
         for (let i = start * 3; i < end * 3; i += 3) {
           const j = i + offset, dx = p[i]! - x, dy = p[j]! - pivot;
-          out[i] = x + c * dx + s * dy; out[j] = pivot - s * dx + c * dy;
-          lit[i] = c * n[i]! + s * n[j]!; lit[j] = c * n[j]! - s * n[i]!;
+          // The fold is rooted in the crown. Only the free end follows a footfall.
+          const free = puppy && !tail ? THREE.MathUtils.smoothstep(-dy, .008, .167) : 1;
+          const cos = 1 + (c - 1) * free, sin = s * free;
+          out[i] = x + cos * dx + sin * dy; out[j] = pivot - sin * dx + cos * dy;
+          lit[i] = cos * n[i]! + sin * n[j]!; lit[j] = cos * n[j]! - sin * n[i]!;
         }
         continue;
       }
-      if (!walking && !this.wasWalking) continue;
+      if (!animateFeet) continue;
       markLimb(positions, start, end);
+      markLimb(normals, start, end);
       // The planted half of a stride moves back at constant speed. Only the returning foot lifts.
       const phase = (this.stride / Math.PI + (swing > 0 ? 0 : 1)) % 2;
       const reach = walking ? Math.abs(swing) * this.stepLength / (2 * this.object.scale.x) : 0;
       const step = reach * (phase < 1 ? 1 - 2 * phase : Math.cos(Math.PI * phase));
-      const lift = phase > 1 ? reach * .35 * Math.sin(Math.PI * (phase-1)) : 0;
+      const lift = phase > 1 ? reach * (puppy ? .48 : .35) * Math.sin(Math.PI * (phase - 1)) : 0;
+      const bend = puppy ? lift * (z > 0 ? .51 : -.36) : 0;
+      const sole = y * .25, span = y - sole;
       for (let i = 3 * start; i < 3 * end; i += 3) {
-        const weight = THREE.MathUtils.clamp((y - p[i+1]!) / (y * .71), 0, 1);
-        out[i+1] = p[i+1]! + weight * lift;
-        out[i+2] = p[i+2]! + weight * step;
+        const t = THREE.MathUtils.clamp((y - p[i + 1]!) / span, 0, 1);
+        const w = t * t * (3 - 2 * t);
+        out[i + 1] = p[i + 1]! + w * lift;
+        out[i + 2] = p[i + 2]! + w * step + 4 * w * (1 - w) * bend;
+        // Inverse transpose of the vertical compression and shear above the sole.
+        // Without this the highlight stays on the straight leg as the hock folds.
+        const slope = -6 * t * (1 - t) / span;
+        const dz = slope * (step + 4 * (1 - 2 * w) * bend);
+        const ny = (n[i + 1]! - dz * n[i + 2]!) / (1 + slope * lift);
+        const inv = 1 / (Math.sqrt(n[i]! ** 2 + ny ** 2 + n[i + 2]! ** 2) || 1);
+        lit[i] = n[i]! * inv; lit[i + 1] = ny * inv; lit[i + 2] = n[i + 2]! * inv;
       }
     }
     positions.needsUpdate = true;
-    if (tailChanged || leanChanged) normals.needsUpdate = true;
+    if (tailChanged || leanChanged || animateFeet) normals.needsUpdate = true;
     this.wasWalking = walking;
     this.previousWag = wag; this.previousLean = lean;
   }
