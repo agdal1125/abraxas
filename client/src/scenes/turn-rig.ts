@@ -610,6 +610,11 @@ export const turnMaterial = new THREE.ShaderMaterial({
             + vec3(1., .46, .047) * core * core + vec3(.95, .895, .32) * heart
             + vec3(.46, .281, .045) * edge;
         }
+      } else if (kind > 17.3) {
+        vec2 rock = vec2(vPoint.y - .64 * vPoint.x, vPoint.z + .32 * vPoint.y);
+        float vein = fibres(rock * 71.) + .5 * fibres(rock * 168.);
+        color *= .98 + .65 * vein;
+        color += vec3(.15, .121, .098) * smoothstep(.23, .447, vein) * diffuse;
       } else if (kind > 17.2) {
         // Tortoise plastron. The ridges turn upwards under the arms.
         vec2 q = vPoint.xy;
@@ -621,7 +626,9 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color += vec3(.137, .072, .029) * pow(gloss, 11.);
       } else if (kind > 16.5) {
         // Staggered six-sided plates, with a shallow bevel and a cooler lower seam.
-        vec2 q = vec2(vPoint.x + .49 * vPoint.z, vPoint.y + .18 * vPoint.z) * vec2(27., 32.);
+        vec2 q = vec2(vPoint.x + .49 * vPoint.z, vPoint.y + .18 * vPoint.z);
+        if (kind > 17.06) q.x = .15 * atan(vPoint.x, vPoint.z - .122);
+        q *= vec2(27., 32.);
         q += vec2(.19, .14) * sin(2.7 * q.yx + .46 * q);
         vec2 a = fract(q * vec2(1., .5)) * vec2(1., 2.) - vec2(.5, 1.);
         vec2 b = fract((q + vec2(.5, 1.)) * vec2(1., .5)) * vec2(1., 2.) - vec2(.5, 1.);
@@ -632,13 +639,13 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color += vec3(.052, .043, .08) * pow(gloss, 10.);
         if (kind > 17.06) {
           vec2 jaw = vec2(abs(vPoint.x), vPoint.y);
-          vec2 socket = (jaw - vec2(.077, .58)) / vec2(.046, .031);
+          vec2 socket = (jaw - vec2(.077, .576)) / vec2(.049, .032);
           color *= 1. - .57 * exp(-.71 * dot(socket, socket)) * smoothstep(.165, .22, vPoint.z);
-          float pad = smoothstep(.206, .297, vPoint.z) * (1. - smoothstep(.529, .573, jaw.y));
-          color = mix(color, vec3(.644, .475, .351) * (.28 + .78 * diffuse), pad * .75);
-          float nostril = length((jaw - vec2(.024, .541)) * vec2(.93, 1.41));
-          float lip = abs(jaw.y - .511 + 1.41 * jaw.x * jaw.x);
-          float ink = min(nostril, max(lip * 1.83, jaw.x - .058));
+          float pad = smoothstep(.173, .279, vPoint.z) * (1. - smoothstep(.533, .584, jaw.y));
+          color = mix(color, vec3(.735, .488, .308) * (.36 + .74 * diffuse), pad * .82);
+          float nostril = length((jaw - vec2(.018, .546)) * vec2(.93, 1.41));
+          float lip = abs(jaw.y - .519 + .48 * (length(vec2(jaw.x, .016)) - .016));
+          float ink = min(nostril, max(lip * 1.56, jaw.x - .057));
           color = mix(color, vec3(.065, .026, .026), (1. - smoothstep(.003, .007, ink)) * smoothstep(.249, .282, vPoint.z));
         }
       } else if (kind > 15.5) {
@@ -965,8 +972,12 @@ export const turnMaterial = new THREE.ShaderMaterial({
           float fleck = dust(floor(cell));
           float grain = 1. - smoothstep(.07, .37, length(fract(cell) - .5));
           jade += vec3(.59, .72, .681) * smoothstep(.78, 1., fleck) * grain * (1. - smoothstep(.27, 1.1, length(fwidth(cell))));
+          if (kind > 9.06) {
+            jade *= .43 + .85 * max(n.y, 0.);
+            jade += vec3(.24, .416, .342) * pow(gloss, 13.);
+          }
           float glint = smoothstep(.47, .81, dot(n, normalize(vec3(.64, .66, .34))));
-          jade += vec3(.012, .146, .109) * glint * glint;
+          jade += vec3(.012, .167, .132) * glint * glint;
           float mark = max(constellation(q, vec2(-.151, .244), vec2(-.092, .326)), constellation(q, vec2(-.092, .326), vec2(-.123, .414)));
           mark = max(mark, constellation(q, vec2(-.123, .414), vec2(.002, .486)));
           mark = max(mark, constellation(q, vec2(.002, .486), vec2(.1, .436)));

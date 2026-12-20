@@ -41,12 +41,12 @@ function carapace(s: Sculpt): void {
   const facet = (corners: Vector3[]) => {
     const centre = corners.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(corners.length);
     const axis = centre.clone().sub(new Vector3(0, .36, -.063)).normalize();
-    const upper = corners.map(p => p.clone().lerp(centre, .086).addScaledVector(axis, .005));
+    const upper = corners.map(p => p.clone().lerp(centre, .106).addScaledVector(axis, .0065));
     const base = corners.map(p => bevel.point(p.x, p.y, p.z));
     const edge = upper.map(p => bevel.point(p.x, p.y, p.z));
     bevel.join(base, edge);
     const surface = upper.map(p => enamel.point(p.x, p.y, p.z));
-    centre.addScaledVector(axis, .011);
+    centre.addScaledVector(axis, .012);
     enamel.join(surface, [enamel.point(centre.x, centre.y, centre.z)]);
   };
   const outer = section(.96, .109), middle = section(.775, .207), boss = section(.424, .28);
@@ -57,7 +57,7 @@ function carapace(s: Sculpt): void {
   }
   facet(boss.filter((_, i) => i % 2 === 0).reverse());
   s.skin(enamel, ["#087f79", 9]);
-  s.skin(bevel, ["#2db59a", 9.125]);
+  s.skin(bevel, ["#169285", 9.125]);
 
   for (const d of [-1, 1]) {
     // The winding mechanism faces out along the side, above a suspended bell.
@@ -109,37 +109,37 @@ export function tors(s: Sculpt): void {
     [.216, .139, .073, .099], [.27, .153, .084, .101],
     [.341, .153, .077, .104], [.392, .139, .076, .102],
     [.413, .124, .051, .094], [.419, .106, .036, .075], [.421, 0, 0, .074],
-  ], ["#d7aa71", 17.25], 18, (p, row, u, v) => {
+  ], ["#e5b775", 17.25], 18, (p, row, u, v) => {
     p.y -= Math.max(0, v) * (row > 5 ? .035 : .012) * (1 - Math.abs(u));
   });
 
   // A wide, shallow jaw and an angled brow grow out of the neck.
   s.loft([
-    [.432, 0, 0, .134], [.445, .077, .082, .132], [.461, .122, .113, .141],
+    [.418, 0, 0, .134], [.433, .081, .086, .132], [.453, .122, .113, .141],
     [.48, .144, .119, .154], [.501, .165, .124, .162],
     [.526, .171, .128, .157], [.546, .169, .13, .147],
     [.568, .166, .126, .137], [.591, .164, .124, .131],
     [.614, .156, .13, .122], [.636, .145, .122, .117],
     [.656, .121, .106, .114], [.677, .084, .076, .112], [.685, 0, 0, .109],
-  ], ["#909cac", 17.125], 32, (p, row, u, v) => {
+  ], ["#909cac", 17.125], 38, (p, row, u, v) => {
     if (v <= 0) {
       p.z += v * .026 * Math.exp(-((p.y - .553) ** 2) * 135);
       return;
     }
     const brow = v * Math.exp(-((Math.abs(u) - .52) ** 2) * 20);
     const chin = Math.max(0, 1 - Math.abs(row - 5) / 3);
-    p.z += .01 * v ** 6 * chin + (row === 7 || row === 8 ? -.008 : row === 9 ? .003 : 0) * brow;
+    p.z += .017 * v ** 6 * chin + (row === 7 || row === 8 ? -.008 : row === 9 ? .003 : 0) * brow;
     p.y += .011 * v ** 4 * chin;
   });
   for (const d of [-1, 1]) {
-    s.eye([.078 * d, .58, .243], [.038, .027, .011], "bronze", .004);
-    s.curl([[.039 * d, .601, .246, 0], [.059 * d, .607, .239, .005],
-      [.085 * d, .609, .231, .006], [.114 * d, .599, .211, .004], [.124 * d, .589, .199, 0]], ["#767d8b", 17], 6);
+    s.eye([.078 * d, .576, .243], [.043, .023, .011], "bronze", .007);
+    s.curl([[.031 * d, .589, .246, 0], [.055 * d, .596, .245, .011],
+      [.085 * d, .6, .235, .012], [.115 * d, .597, .217, .009], [.131 * d, .589, .194, 0]], ["#8895a2", 17], 6);
     s.loft([
       [.639, 0, 0, .138, .082], [.653, .047, .051, .136, .082],
       [.679, .044, .044, .137, .086], [.7, .035, .03, .128, .09],
       [.711, .015, .019, .122, .085], [.715, 0, 0, .119, .083],
-    ], ["#8d7970", 13], 8, undefined, d);
+    ], ["#8d7e77", 17.375], 11, (p, row, u, v) => { p.y += .004 * Math.sin(8 * u + v + row) * v; }, d);
     s.limb([d * .11, .204, .023], d, () => {
       s.loft([
         [0, 0, 0, .034, .123], [0, .073, .083, .04, .123],
