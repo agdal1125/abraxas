@@ -9,19 +9,19 @@ import { PORTRAIT_FILES } from "../src/ui/speaker-portrait.ts";
 // Frame for the eyes and the identifying outline (antlers, ears, leaf or hood) at 64 CSS pixels.
 const framing = {
   "player": [0.508, 0.40359, 29],
-  "demi": [0.413, 0.30464, 19],
+  "demi": [0.454, 0.28359, 19],
   "wisp": [0.474, 0.33568, 23],
   "sola": [0.655, 0.53852, 20],
   "pomu": [0.591, 0.41895, 17],
   "selen": [0.509, 0.50021, 17],
   "tors": [0.557, 0.40956, 19],
-  "garland": [0.568, 0.37033, 19],
+  "garland": [0.595, 0.36278, 19],
   "hearth": [0.548, 0.43220, 18],
   "archive": [0.524, 0.47383, 19],
   "anvil": [0.496, 0.42855, 20],
-  "shore": [0.615, 0.36566, 17],
-  "little-a": [0.562, 0.37610, 13],
-  "little-b": [0.557, 0.35991, 16],
+  "shore": [0.65, 0.34267, 22],
+  "little-a": [0.598, 0.36168, 6],
+  "little-b": [0.557, 0.36994, 16],
 };
 
 export function renderPortraits() {
