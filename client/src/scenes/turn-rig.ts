@@ -316,14 +316,18 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float ink = (1. - smoothstep(.0011 - aa, .0024 + aa, line)) * smoothstep(.113, .131, q.z);
       return mix(shade, vec3(.175, .052, .064), ink);
     }
+    float motes(vec3 p) {
+      vec3 cell = 43. * p;
+      float seed = dust(floor(cell));
+      float grain = 1. - smoothstep(.045, .224, length(fract(cell) - .5));
+      return smoothstep(.48, .85, seed) * grain * (1. - smoothstep(.29, 1.23, length(fwidth(cell))));
+    }
     vec3 nebula(vec3 p, float core) {
       vec2 q = vec2(p.x + .72 * p.z + .012 * sin(p.y * 31.), p.y - .35 * p.z + .016 * sin(32. * p.x));
       float glow = .4 + .28 * sin(52. * q.y + 22. * q.x + 1.7 * cos(q.x * 34.)) + .24 * sin(81. * q.x - 45. * q.y + 2. * sin(q.y * 62.));
-      vec2 cell = q * 47.;
-      float seed = dust(vec3(floor(cell), 3.));
-      float pin = step(.55, seed) * (1. - smoothstep(.015, .14, length(fract(cell) - .5)));
+      float pin = motes(p);
       return vec3(.044, .012, .135) * glow * glow * (1. + 4. * core)
-        + vec3(.42, .185, .94) * core * (.57 + .7 * glow) + vec3(.95, .77, .51) * pin * seed;
+        + vec3(.42, .185, .94) * core * (.57 + .7 * glow) + vec3(.95, .77, .51) * pin;
     }
     float constellation(vec2 p, vec2 a, vec2 b) {
       vec2 d = b - a;
@@ -615,14 +619,62 @@ export const turnMaterial = new THREE.ShaderMaterial({
         float flank = smoothstep(.03, .095, q.x) * (1. - smoothstep(.48, .56, q.y));
         color *= 1. + .74 * mix(locks(hair), locks(vec2(q.z + .2 * q.y + .031 * sin(15. * q.y), q.y)), flank);
       } else if (kind > 9.5) {
-        // Aurora on Selen's plume, fixed to the fur as it sways.
-        vec2 p = vec2(vPoint.z, vPoint.y);
-        float wave = p.y - .2 - .036 * sin(24. * p.x) + .017 * sin(41. * p.x + 14. * vPoint.x);
-        float cloud = exp(-abs(wave) * 22.);
-        float mark = max(constellation(p, vec2(-.366, .31), vec2(-.315, .243)),
-          constellation(p, vec2(-.315, .243), vec2(-.214, .216)));
-        color += nebula(vPoint, .46 * cloud) + vec3(.35, .18, .73) * pow(edge, 2.);
-        color = mix(color, vec3(1., .76, .41), mark);
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        if (kind > 10.31) {
+          float h = (q.y - .554) / .194;
+          float w = max(.006, .046 - .034 * h);
+          float x = (q.x - .103 - .056 * h) / w;
+          float petal = abs(x) + abs(h - .372) * 1.069;
+          float front = smoothstep(-.005, .006, q.z + h * .017 + .004 + .006 * x);
+          float glow = 1. - smoothstep(.37, .81, petal);
+          vec3 silk = mix(vec3(.66, .17, .278), vec3(.984, .482, .422), glow * glow);
+          float hairs = locks(vec2(q.x - .29 * q.y, q.y));
+          color = mix(color, silk, front * smoothstep(.01, .21, h) * (1. - smoothstep(.75, 1., petal)));
+          color = color * (1. + hairs) + .64 * nebula(vPoint, 0.);
+        } else if (kind > 10.19) {
+          // The cream marking follows the taper of the muzzle out to the cheek points.
+          float ruff = .481 - .175 * q.x + 1.38 * q.x * q.x;
+          float cheek = (1. - smoothstep(-.012, .012, q.y - ruff)) * smoothstep(.026, .116, q.z + q.x * .2);
+          float bridge = smoothstep(.45, .474, q.y) * (1. - smoothstep(.006, .07, q.x));
+          color = mix(color, vec3(.96, .716, .919) * (.332 + .649 * diffuse), cheek * (1. - bridge));
+          float blush = length((q.xy - vec2(.089, .484)) * vec2(1., 2.25));
+          color += vec3(.291, .072, .115) * (1. - smoothstep(.0, .054, blush)) * smoothstep(.065, .114, q.z);
+          vec2 p = vec2(vPoint.x, q.y - .568);
+          float crescent = max(length(p) - .031, .029 - length(p - vec2(.012, .012)));
+          color = mix(color, vec3(1., .846, .989), (1. - smoothstep(-.001, .001, crescent)) * smoothstep(.055, .087, q.z));
+          float curve = .442 + .094 * q.x + 4.81 * q.x * q.x;
+          float mouth = min(max(abs(q.y - curve), q.x - .046), max(q.x * 1.22, abs(q.y - .452) - .013));
+          color = mix(color, vec3(.067, .02, .068), (1. - smoothstep(.001, .0046, mouth)) * smoothstep(.139, .166, q.z));
+          color *= 1. + .71 * locks(vec2(q.y + .16 * q.z - .24 * q.x, q.x + q.z));
+          float comet = max(constellation(vPoint.xy, vec2(-.07, .551), vec2(-.019, .577)), constellation(vPoint.xy, vec2(-.019, .577), vec2(.046, .551)));
+          color = mix(color, vec3(1., .758, .281), comet * (1. - smoothstep(-.048, .0, q.z)));
+        } else if (kind > 10.06) {
+          float bib = length((q.xy - vec2(0., .293)) / vec2(.065, .153));
+          float warm = smoothstep(.025, .064, q.z) * (1. - smoothstep(.414, 1.12, bib));
+          vec2 uv = vec2(q.x - .38 * q.z + .009 * sin(22. * q.y), q.y);
+          color += vec3(.249, .096, .43) * warm * (.61 + .36 * diffuse);
+          color *= 1. + .78 * locks(uv);
+          float hand = smoothstep(.079, .102, q.x) * (1. - smoothstep(.181, .246, q.y));
+          color *= 1. - .617 * max(hand, 1. - smoothstep(.071, .141, q.y));
+          float star = max(sparkle((vPoint.xy - vec2(-.023, .331)) * 81.), sparkle((vPoint.xy - vec2(.021, .293)) * 112.));
+          color = mix(color, vec3(1., .565, .118), star);
+          color += .44 * nebula(vPoint, 0.);
+        } else {
+          // The aurora and the three stars stay on the plume as it sways.
+          vec2 p = vec2(vPoint.z + abs(vPoint.x - .08) * .26, vPoint.y);
+          float wave = p.y - .193 - .036 * sin(24. * p.x) + .017 * sin(41. * p.x + 14. * vPoint.x);
+          float cloud = exp(-abs(wave) * 22.);
+          float mark = max(constellation(p, vec2(-.357, .241), vec2(-.315, .201)),
+            constellation(p, vec2(-.315, .201), vec2(-.251, .132)));
+          mark = max(mark, sparkle((p - vec2(-.251, .132)) * 52.));
+          mark *= smoothstep(.035, .081, abs(vPoint.x - .08));
+          color += nebula(vPoint, .43 * cloud) + vec3(.194, .094, .437) * pow(edge, 2.);
+          float flow = locks(vec2(length(p - vec2(-.164, .267)) + .291 * vPoint.x, p.x + p.y));
+          color *= 1. + .86 * flow;
+          color += vec3(.219, .061, .37) * exp(-abs(wave + .025) * 112.);
+          color = mix(color, vec3(1., .76, .41), mark);
+        }
+        color += vec3(.072, .042, .157) * pow(edge, 1.7);
       } else if (kind > 8.5) {
         vec2 q = vPoint.xy;
         if (kind > 9.2) {
