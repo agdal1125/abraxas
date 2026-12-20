@@ -2,22 +2,15 @@ import { Sculpt, Surface } from "./turn-rig";
 import { demi, sola } from "./turn-quadrupeds";
 import { hearth, wisp } from "./turn-birds";
 import { archive, garland, shore } from "./turn-residents";
-import { sprout } from "./turn-little";
+import { drop, sprout } from "./turn-little";
 import { drifter } from "./turn-drifter";
 import { anvil } from "./turn-anvil";
 import { player } from "./turn-player";
 import { tors } from "./turn-tors";
 
 const brass: [string, number] = ["#ebaf5b", 4];
-const shine: [string, number] = ["#fff5c2", 3];
 const black: [string, number] = ["#160f23", 5];
 const sides = [-1, 1];
-
-function star(s: Sculpt, x: number, y: number, z: number, size: number, gold = false): void {
-  const paint = gold ? brass : shine;
-  s.ball([x, y, z], [size, .24 * size, .25 * size], paint, [0, 0, 0], 6);
-  s.ball([x, y, z], [.23 * size, 1.2 * size, .32 * size], paint, [-.52, 0, 0], 6);
-}
 
 function selen(s: Sculpt): void {
   const velvet: [string, number] = ["#3e296e", 10.125], indigo: [string, number] = ["#442679", 10.25];
@@ -153,10 +146,6 @@ function selen(s: Sculpt): void {
     [-.134, .538, .059, .004], [-.111, .524, .003, .004]], brass, 6);
 }
 
-function eyes(s: Sculpt, x: number, y: number, z: number, size: number, tone: "amber" | "azure" | "onyx" | "honey" = "amber"): void {
-  for (const d of sides) s.eye([x * d, y, z], [size, size * 1.06, size * .42], tone);
-}
-
 function pomu(s: Sculpt): void {
   const wool: [string, number] = ["#ffedd2", 12], honey: [string, number] = ["#ffb328", 12.25];
   // A single fleece from the hem to the crown. Offsetting the curls keeps the back seamless.
@@ -245,31 +234,6 @@ function pomu(s: Sculpt): void {
     }
     s.star([0, .219, .254], .024);
   }, "lean");
-}
-
-function drop(s: Sculpt): void {
-  const water: [string, number] = ["#aeddf6", 1];
-  s.ball([0, .387, 0], [.215, .202, .203], ["#9fcbed", 16], undefined, 32);
-  s.ball([0, .227, 0], [.139, .112, .118], ["#81b0da", 1], undefined, 18);
-  for (let i = 0; i < 8; i++) {
-    const a = i * Math.PI / 4;
-    s.limb([0, .25, 0], i % 2 ? .48 : -.48, () => {
-      const r = i % 2 ? .14 : .102, h = i % 2 ? .161 : .135;
-      s.leaf([r * Math.sin(a), h, r * Math.cos(a)], [.038, .1, .038], i % 2 ? water : ["#8ebbe1", 1],
-        [-.52 * Math.cos(a), 0, .52 * Math.sin(a)], 14);
-      s.ball([(r + .055) * Math.sin(a), h - .114, (r + .055) * Math.cos(a)], [.019, .019, .019], water, undefined, 10);
-    });
-  }
-  for (const d of sides) {
-    for (let i = -1; i <= 1; i++) s.ball([(.13 + i * .031) * d, .573 - Math.abs(i) * .021, 0], [.027, .054, .032], water, [-.2, 0, -d * (.38 + i * .4)], 12);
-    s.ball([.098 * d, .375, .175], [.024, .013, .009], "#f0a7b6", [-.13, .36 * d, 0]);
-    s.leaf([.143 * d, .22, .064], [.04, .087, .042], water, [0, 0, -d * 2.44], 14);
-  }
-  eyes(s, .067, .426, .19, .026, "azure");
-  s.curl([[-.018, .395, .202, .002], [0, .391, .203, .004], [.018, .395, .202, .002]], "#893450", 6);
-  star(s, .111, .49, .14, .023, true);
-  star(s, .138, .452, .143, .012, true);
-  star(s, .022, .235, .117, .014, true);
 }
 
 export function sculptActor(key: string, sit = false): Sculpt {

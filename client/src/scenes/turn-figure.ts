@@ -164,6 +164,8 @@ export class TurnFigure {
         return (speaking ? .24 : .125) * Math.cos(t * 2.8 - .45);
       case "resident-villager-a":
         return .083 * Math.sin(t * 1.84);
+      case "resident-villager-b":
+        return .143 * Math.sin(t * 2.8 - .91);
       default: return 0;
     }
   }

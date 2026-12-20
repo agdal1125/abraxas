@@ -632,13 +632,48 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color = mix(color, vec3(.065, .026, .026), (1. - smoothstep(.003, .007, ink)) * smoothstep(.249, .282, vPoint.z));
         }
       } else if (kind > 15.5) {
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         vec2 p = vPoint.xy;
-        float glow = length((p - vec2(0., .378)) / vec2(.165, .124));
-        vec3 foam = mix(vec3(1., .74, .66), vec3(.22, .57, .88), smoothstep(0., 1.4, glow));
-        color = mix(color, foam, smoothstep(.103, .202, vPoint.z));
-        if (vPoint.z < -.109) color = embroider(color, vec2(-p.x, p.y - .421));
-        color += vec3(.45, .62, .8) * (pow(gloss, 32.) + .58 * edge * edge);
-        color += .24 * nebula(vPoint, 0.);
+        float wall = edge * edge;
+        float light = smoothstep(-.51, .93, n.y);
+        float ripple = .5 + .5 * sin(29. * q.y + 37. * q.x + 1.4 * sin(36. * q.z));
+        vec3 deep = vec3(.07, .228, .431);
+        vec3 frost = vec3(.425, .741, .845);
+        color = mix(deep, frost, .31 * diffuse + .244 * light + .112 * ripple);
+        float clear = kind < 16.06 ? 1. - smoothstep(.101, .243, q.y + .012 * cos(55. * q.x)) : 1.;
+        if (kind < 16.06) {
+          float front = smoothstep(.047, .174, q.z);
+          float face = length((p - vec2(0., .357)) / vec2(.193, .149));
+          vec3 cream = vec3(.983, .784, .679) * (.703 + .35 * diffuse);
+          color = mix(color, cream, front * (1. - smoothstep(.116, 1.19, face)));
+          vec2 blush = (q.xy - vec2(.096, .374)) / vec2(.041, .024);
+          color = mix(color, vec3(.983, .269, .288), .724 * front * exp(-dot(blush, blush)));
+          float lip = max(abs(q.y - .374 - 36. * (q.x - .01) * (q.x - .01)), q.x - .019);
+          color = mix(color, vec3(.052, .016, .092), (1. - smoothstep(.0011, .0033, lip)) * front);
+          color += vec3(.091, .139, .156) * (1. - smoothstep(.001, .036, abs(q.y - .287)));
+          vec2 sky = vec2(vPoint.x, q.y + .28 * q.z);
+          float line = max(constellation(sky, vec2(.115, .547), vec2(.122, .49)),
+            constellation(sky, vec2(.146, .473), vec2(.179, .421)));
+          float star = sparkle((sky - vec2(.115, .547)) * 58.);
+          line = max(line, constellation(sky, vec2(-.036, .231), vec2(.029, .267)));
+          line = max(line, sparkle((sky - vec2(-.142, .479)) * 91.));
+          if (q.z < -.075) {
+            color = embroider(color, vec2(-p.x * .887, q.y - .487));
+          } else color = mix(color, vec3(1.18, .687, .164), max(line, star) * smoothstep(.011, .054, q.z));
+          color += vec3(.625, .496, .207) * motes(vPoint) * smoothstep(.058, .186, face - .514);
+        }
+        if (clear > 0.) {
+          color = mix(color, vec3(.469, .485, .918), clear * (.236 + .147 * ripple));
+          color += clear * vec3(.276, .167, .118) * (1. - light) * (1. - light);
+          if (kind > 16.06 && kind < 16.2) {
+            vec2 fin = q.xy - vec2(.117, .536);
+            float ray = abs(sin(4.63 * atan(fin.x + .0001, fin.y) - 1.92)) * length(fin);
+            color += vec3(.314, .204, .094) * (1. - smoothstep(.001, .027, ray));
+          }
+        }
+        color += vec3(.713, .789, .861) * (wall * .768 + .285 * pow(gloss, 117.));
+        color += vec3(.312, .241, .32) * pow(max(0., -dot(n, key)), 7.);
+        color += vec3(.517, .31, .298) * pow(wall, 1.7) + vec3(.097, .089, .07) * motes(vPoint * 1.74);
       } else if (kind > 14.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 15.32) {
@@ -1147,6 +1182,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       if (kind > 28.32 && kind < 28.57) cavity = 0.;
       if (kind > 11.32 && kind < 11.5) cavity *= .38;
       if (kind > 7.31 && kind < 7.5) cavity *= .085;
+      if (kind > 15.5 && kind < 16.5) cavity *= .472;
       if (kind > 10.99 && kind < 11.05 && vPoint.z > .118) cavity *= .6;
       color *= mix(vec3(1.), vec3(.225, .136, .29), cavity);
       gl_FragColor = vec4(color, 1.);
