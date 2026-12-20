@@ -268,17 +268,25 @@ it("keeps the fore and hind pads apart on both sides of Demi's full stride", () 
   }
 });
 
-it.each(["player", "demi"])("%s keeps the planted paw on the same world point at changing speeds", key => {
+const walkers = Object.keys(SPRITES).filter(key => key !== "resident-postman" && key !== "resident-villager-b");
+it.each(walkers)("%s keeps the planted foot still at changing speeds and within leg reach", key => {
   const { face, figure } = actor(key);
   const position = figure.mesh.geometry.getAttribute("position");
-  const sole = Array.from({ length: position.count }, (_, i) => i)
-    .find(i => position.getY(i) < .001 && position.getX(i) > 0 && position.getZ(i) > 0)!;
+  if (key === "resident-villager-a") figure.object.scale.setScalar(.86);
+  const leg = sculptActor(key).limbs.find(part => part.motion === "stride" && part.swing === 1)!;
+  const sole = Array.from({ length: leg.end - leg.start }, (_, i) => leg.start + i)
+    .find(i => position.getY(i) < .001)!;
   expect(sole).toBeDefined();
+  const rest = position.getZ(sole);
   figure.play("walk");
   face(0, 0);
+  const reach = position.getZ(sole) - rest;
+  expect(reach).toBeGreaterThan(0);
+  expect(reach).toBeLessThan(leg.joint[1] * (key === "player" ? 1 : .6));
   const origin = position.getZ(sole) * figure.object.scale.x;
   let travelled = 0;
-  for (const distance of [.004, .015, .037, .046, .012]) {
+  for (const fraction of [.04, .15, .28, .42, .1]) {
+    const distance = fraction * 2 * reach * figure.object.scale.x;
     travelled += distance;
     figure.advanceStride(distance);
     face(0, 1 / 30);

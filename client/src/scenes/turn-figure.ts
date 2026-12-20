@@ -62,7 +62,10 @@ export class TurnFigure {
     if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
     this.hasTail = this.limbs.some(limb => limb.motion === "wag");
-    this.stepLength = key === "demi" ? .118 : key === "char-a" ? .171 : key === "player" ? PLAYER_STRIDE / 2 : .2;
+    // Short walkers take more steps over the same path. Four paws also need clearance between pairs.
+    const leg = this.limbs.find(limb => limb.motion === "stride" && limb.swing === 1);
+    this.stepLength = key === "demi" ? .118 : key === "char-a" ? .171 :
+      key === "player" ? PLAYER_STRIDE / 2 : Math.min(.2, leg?.joint[1] ?? .2);
     const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
     const access = accessMap(key, positions.count);
