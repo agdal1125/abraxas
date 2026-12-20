@@ -1,4 +1,4 @@
-import type { Sculpt } from "./turn-rig";
+import { type Sculpt, Surface } from "./turn-rig";
 
 const brass: [string, number] = ["#eeb260", 4];
 type Paint = string | [string, number];
@@ -103,4 +103,108 @@ export function garland(s: Sculpt): void {
     s.curl([[0, .14, -.067, .012], [.03, .083, -.127, .012], [.103, .056, -.156, .01],
       [.192, .069, -.189, .008], [.227, .126, -.186, .006], [.211, .19, -.153, .003], [.19, .206, -.126, 0]], fingertips, 8);
   }, "wag");
+}
+
+function archiveCloak(s: Sculpt): void {
+  // The shoulder seam is continuous. Two leaves part over the tail and lift at either side.
+  const velvet = new Surface(), lining = new Surface(), edge = new Surface();
+  for (const side of [-1, 1]) {
+    const path = (mesh: Surface, u: number, t: number, offset: number) => {
+      const a = .521 + .687 * t + u * (2.629 - .741 * t);
+      const pleat = (.007 * Math.cos(17 * u) + .003 * Math.cos(42 * u)) * t;
+      const r = .051 + .201 * t ** 1.09 + .014 * Math.sin(t * Math.PI * .8) + pleat + offset;
+      const hem = .186 - .054 * u ** 3 + .061 * Math.sin(4.7 * u);
+      return mesh.point(side * r * Math.sin(a), .37 - t * hem + offset,
+        (.053 + .173 * t + .017 * Math.sin(Math.PI * t) + pleat + offset) * Math.cos(a) + .013 - .057 * t);
+    };
+    const arc = (mesh: Surface, t: number, offset: number) =>
+      Array.from({ length: 17 }, (_, j) => path(mesh, side === 1 ? j / 16 : 1 - j / 16, t, offset));
+    const steps = [0, .08, .165, .31, .45, .61, .73, .868, .971, 1];
+    let outer = arc(velvet, 0, 0), inner = arc(lining, 0, -.005);
+    for (const t of steps.slice(1)) {
+      const front = arc(velvet, t, 0), back = arc(lining, t, -.005);
+      velvet.join(front, outer, false);
+      lining.join(inner, back, false);
+      outer = front;
+      inner = back;
+    }
+    edge.join(arc(edge, 1, .001), arc(edge, .971, .001), false);
+    edge.join(arc(edge, 1, -.005), arc(edge, 1, .001), false);
+    for (const u of [0, 1]) {
+      const seam = steps.map(t => path(edge, u, t, 0));
+      const inside = steps.map(t => path(edge, u, t, -.005));
+      if ((side < 0) === (u === 0)) edge.join(seam, inside, false);
+      else edge.join(inside, seam, false);
+    }
+  }
+  s.skin(velvet, ["#333264", 2]);
+  s.skin(lining, ["#ff936a", 2.125]);
+  s.skin(edge, brass);
+}
+
+export function archive(s: Sculpt): void {
+  const navy: [string, number] = ["#394071", 2.25];
+  feet(s, .063, .043, navy);
+  s.loft([
+    [.073, 0, 0], [.086, .076, .067], [.121, .108, .095], [.159, .122, .099, -.008],
+    [.204, .118, .101], [.274, .103, .101, .005], [.319, .082, .071, .013],
+    [.35, .057, .059, .023], [.391, .054, .056, .028], [.421, .067, .07, .029], [.438, 0, 0],
+  ], navy, 20);
+  s.limb([0, .149, -.066], 1, () => {
+    s.loft([
+      [.053, 0, 0, -.144], [.066, .053, .061, -.149], [.086, .073, .083, -.146],
+      [.125, .081, .099, -.135], [.168, .066, .082, -.121], [.198, .043, .057, -.107], [.214, 0, 0, -.081],
+    ], ["#35336a", 2], 18);
+  }, "wag");
+  archiveCloak(s);
+
+  s.loft([
+    [.389, 0, 0, .053], [.397, .074, .069, .059], [.411, .121, .101, .042],
+    [.435, .147, .113, .038], [.462, .158, .123, .034], [.495, .148, .129, .026],
+    [.519, .145, .127, .018], [.55, .133, .12, .015], [.58, .114, .103, .011],
+    [.609, .08, .076, .01], [.623, .04, .047, .007], [.628, 0, 0, .01],
+  ], ["#39447c", 2.375], 32, (p, _, u, v) => {
+    if (v <= 0) return;
+    const ridge = Math.exp(-((p.y - .447) ** 2) * 486) * v ** 6;
+    p.z += .047 * ridge - .017 * Math.exp(-((Math.abs(u) - .48) ** 2) * 33 - ((p.y - .517) ** 2) * 1722);
+    p.y += .013 * ridge;
+  });
+  s.loft([
+    [.451, 0, 0, .199], [.461, .016, .011, .2], [.468, .021, .01, .199],
+    [.474, .017, .008, .197], [.476, 0, 0, .194],
+  ], ["#b75e61", 5], 10);
+
+  for (const d of [-1, 1]) {
+    s.eye([.073 * d, .511, .128], [.035, .039, .015], "honey", .018);
+    s.loft([
+      [.515, 0, 0, -.013, .096], [.551, .046, .042, -.014, .113],
+      [.58, .054, .038, -.009, .131], [.615, .05, .033, -.004, .143],
+      [.641, .038, .027, -.002, .148], [.659, .021, .017, -.011, .146], [.666, 0, 0, -.015, .14],
+    ], ["#384273", 2.4375], 16, (p, _row, u, v) => { p.z += .023 * u * u - .026 * Math.max(0, v) + .015 * u; }, d);
+    s.curl([[.06 * d, .589, .027, .014], [.071 * d, .647, .007, .011], [.093 * d, .694, -.009, .009],
+      [.107 * d, .724, -.025, .006], [.108 * d, .753, -.021, 0]], "#885038", 7);
+    s.curl([[.085 * d, .674, -.004, .01], [.124 * d, .698, .001, .007], [.144 * d, .726, -.009, 0]], "#95523f", 6);
+    s.curl([[.078 * d, .659, .003, .009], [.066 * d, .683, .009, .007], [.067 * d, .705, .019, 0]], "#a95646", 6);
+    for (let i = -1; i <= 1; i++) {
+      s.curl([[.051 * d, .447, .17, .0016], [.12 * d, .447 + .014 * i, .148, .0014],
+        [.191 * d, .452 + .033 * i, .119, 0]], "#c7a995", 5);
+    }
+
+    s.loft([
+      [.202, 0, 0, .133, .083], [.212, .04, .043, .12, .091], [.232, .053, .057, .106, .107],
+      [.257, .042, .048, .091, .107], [.282, .034, .044, .077, .094],
+      [.309, .028, .032, .055, .078], [.33, 0, 0, .03, .065],
+    ], navy, 14, undefined, d);
+    for (let i = -1; i <= 1; i++) {
+      s.loft([[0, 0, 0], [.24, .012, .012], [.6, .012, .013], [1, 0, 0]], "#222039", 8,
+        p => { p.set(.108 - p.y * .087, .233 + .017 * i + p.x - .006 * p.y, .137 + .056 * Math.sin(1.4 * p.y) + p.z); }, d);
+    }
+  }
+  s.loft([
+    [.178, 0, 0], [.199, .048, .033], [.232, .073, .052], [.279, .068, .047], [.334, .034, .029], [.354, 0, 0],
+  ], ["#b984ed", 2.1875], 7, p => {
+    p.set(p.x + (p.y - .25) * .081, p.y, p.z + .14);
+  });
+  s.star([.004, .267, .19], .022);
+  s.star([-.025, .237, .188], .012);
 }

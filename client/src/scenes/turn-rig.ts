@@ -888,8 +888,48 @@ export const turnMaterial = new THREE.ShaderMaterial({
       } else if (kind > 2.5) {
         color = base;
       } else if (kind > 1.5) {
-        color += nebula(vPoint, 0.);
-        if (vPoint.z < -.09) color = embroider(color, vec2(vPoint.x, vPoint.y - .456 - .063 * vPoint.z));
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        if (kind > 2.41) {
+          float light = smoothstep(-.012, .0, q.z - .19 * (q.x - .137));
+          float edge = length((q.xy - vec2(.149, .604)) / vec2(.039, .055));
+          color = mix(color, vec3(.966, .268, .124) * (.62 + .57 * diffuse),
+            light * (1. - smoothstep(.68, 1., edge)));
+        } else if (kind > 2.31) {
+          float front = smoothstep(.065, .127, q.z);
+          vec2 cheek = (q.xy - vec2(.078, .51)) / vec2(.052, .064);
+          float nose = length((q.xy - vec2(0., .431)) / vec2(.09, .042));
+          float mask = min(nose, length(cheek));
+          vec3 ivory = vec3(.99, .716, .553) * (.47 + .47 * diffuse);
+          color = mix(color, ivory, front * (1. - smoothstep(.765, 1.241, mask)));
+          vec2 blush = (q.xy - vec2(.096, .465)) / vec2(.036, .016);
+          color = mix(color, vec3(.986, .238, .19), .53 * front * exp(-dot(blush, blush)));
+          float lip = min(max(abs(q.y - .435 - 3.9 * q.x * q.x), q.x - .026), max(q.x, abs(q.y - .444) - .009));
+          color = mix(color, vec3(.13, .016, .036), (1. - smoothstep(.001, .003, lip)) * smoothstep(.162, .184, q.z));
+          color *= 1. + .8 * locks(vec2(q.y - .19 * q.x - .216 * q.z, q.x));
+          color += vec3(.474, .427, .344) * motes(vPoint) * (1. - front);
+          if (q.z < -.049) color = embroider(color, vec2(vPoint.x * 1.11, q.y - .537));
+        } else if (kind > 2.21) {
+          float bib = length((q.xy - vec2(0., .255)) / vec2(.088, .163));
+          color = mix(color, vec3(.918, .665, .539) * (.28 + .68 * diffuse), smoothstep(.03, .064, q.z) * (1. - smoothstep(.58, 1., bib)));
+          color += vec3(.084, .054, .18) * smoothstep(.049, .104, q.z);
+          color *= 1. + .9 * locks(vec2(q.x - .169 * q.y, q.y));
+          color *= .67 + .33 * smoothstep(.018, .109, q.y);
+        } else if (kind > 2.15) {
+          vec2 p = vec2(vPoint.x, q.y - .256);
+          vec2 facet = abs(fract(p * 31.) - .5);
+          float gleam = length(p) * .97 + .013 * facet.x;
+          float iris = 1. - smoothstep(.011, .103, gleam);
+          color = vec3(.22, .064, .269) * (.68 + diffuse) + vec3(.63, .25, .207) * iris;
+          color += vec3(.36, .342, .797) * (pow(gloss, 7.) + .55 * edge + .7 * facet.y);
+          color += vec3(.717, .493, .086) * sparkle((p - vec2(.022, .046)) * 42.);
+          color += vec3(.526, .428, .392) * motes(vPoint);
+        } else if (kind > 2.07) {
+          color = vec3(.956, .263, .13) * (.36 + .76 * diffuse) + vec3(.56, .173, .068) * edge;
+        } else {
+          color += .68 * nebula(vPoint, 0.) + vec3(.069, .034, .113) * edge * edge;
+          if (q.z < -.09) color = embroider(color, vec2(vPoint.x * .76, q.y - .298 - .059 * q.z));
+          if (q.x > .127) color = embroider(color, vec2(vPoint.z, q.y - .247 + .39 * (q.x - .133)));
+        }
       } else {
         if (kind > .5) {
           color = mix(color, glaze(color, n, gloss, edge), kind > 1.12 ? .38 : 1.);

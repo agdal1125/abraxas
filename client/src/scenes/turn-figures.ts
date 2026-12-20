@@ -1,7 +1,7 @@
 import { Sculpt, Surface } from "./turn-rig";
 import { demi, sola } from "./turn-quadrupeds";
 import { hearth, wisp } from "./turn-birds";
-import { garland } from "./turn-residents";
+import { archive, garland } from "./turn-residents";
 import { tors } from "./turn-tors";
 
 const pearl: [string, number] = ["#fff1df", 1];
@@ -441,37 +441,6 @@ function feet(s: Sculpt, x: number, width: number, tone: string): void {
     s.ball([x * d, .084, 0], [width * .79, .066, width * .83], tone, undefined, 10);
     s.ball([x * d, .029, .017], [width, .029, width * 1.16], tone, undefined, 12);
   });
-}
-
-function archive(s: Sculpt): void {
-  const fur = "#43487f", cape: [string, number] = ["#39326b", 2];
-  feet(s, .066, .052, "#42416a");
-  s.ball([0, .238, 0], [.139, .181, .115], fur, undefined, 12);
-  s.taper([0, .236, -.032], .113, .237, .222, .66, cape, [.32, 0, 0], 18);
-  s.taper([0, .13, -.067], .234, .238, .008, .66, brass, [.32, 0, 0], 18);
-  s.limb([0, .157, -.069], 1, () => {
-    s.ball([0, .219, -.209], [.154, .144, .152], ["#35447e", 2], undefined, 24);
-    s.ball([0, .233, -.237], [.139, .135, .149], ["#534282", 2], undefined, 20);
-  }, "wag");
-  s.ball([0, .46, .012], [.183, .158, .154], [fur, 2], undefined, 26);
-  s.ball([0, .426, .116], [.105, .063, .063], "#d3d5ff", undefined, 16);
-  for (const d of sides) {
-    s.ball([d * .081, .477, .136], [.049, .051, .026], "#b2add9", [-.32, .44 * d, 0], 16);
-    s.taper([d * .056, .63, -.017], .009, .019, .14, .94, "#887045", [-.29, 0, -d * .18], 7);
-    s.curl([[d * .051, .597, -.005, .017], [d * .076, .665, -.018, .013], [d * .111, .68, -.022, .011], [d * .146, .712, -.035, .002]], "#ad6d53", 7);
-    s.ball([d * .136, .55, .003], [.067, .078, .053], fur, undefined, 19);
-    s.ball([d * .137, .566, .036], [.05, .056, .038], "#e4978b", undefined, 12);
-    s.ball([d * .109, .26, .086], [.05, .095, .054], fur, [-.68, 0, -.58 * d], 12);
-    s.ball([d * .071, .242, .161], [.044, .041, .051], fur, undefined, 12);
-    star(s, d * .174, .205, .084, .015, true);
-    s.leaf([d * .164, .228, .014], [.044, .148, .054], cape, [-.16, 0, -d * 2.55], 12);
-  }
-  eyes(s, .078, .483, .163, .037, "honey");
-  s.ball([0, .449, .18], [.022, .014, .015], "#b35c65", undefined, 12);
-  s.curl([[-.021, .428, .178, .001], [0, .426, .181, .003], [.021, .428, .178, .001]], "#493051", 6);
-  s.taper([0, .287, .157], .009, .078, .098, .73, ["#e3ccff", 1], [0, 0, -.11], 6);
-  s.taper([0, .206, .157], .078, .045, .066, .73, ["#ab84ef", 1], [0, 0, -.11], 6);
-  star(s, 0, .262, .216, .031);
 }
 
 function anvil(s: Sculpt): void {
