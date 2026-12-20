@@ -199,7 +199,7 @@ export class Village {
     this.postman.position.set(4.04, 0, 8.36);
     this.postman.rotation.y = 1.75;
     this.character("resident-postman", this.postman);
-    this.blobs.add(this.demi.object, .64);
+    this.blobs.add(this.demi.object, .64, .93);
     this.playerCharacter = this.character("player", this.player);
     const scenery: typeof map.props = [];
     for (const prop of map.props) {
@@ -971,7 +971,9 @@ export class Village {
   }
   private character(key: string, parent: THREE.Group): Character {
     const figure = new TurnFigure(key);
-    parent.add(figure.object); this.blobs.add(parent);
+    parent.add(figure.object);
+    if (key === "char-a") this.blobs.add(figure.object, .91, 1.54);
+    else this.blobs.add(parent);
     const character: Character = { object: figure.object, figure }; this.characters.push(character); this.animate(character, "idle"); return character;
   }
   /**
