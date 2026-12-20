@@ -460,6 +460,37 @@ it("lifts only visible star tips and resets them exactly on skip and completion"
   expect(geometry.drawRange.count).toBe(count);
 });
 
+it("closes in for a nearby farewell and restores the regular view for choices and walking", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const camera = new THREE.OrthographicCamera(), player = new THREE.Group(), guardian = new THREE.Group();
+  guardian.position.x = .8;
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, player, props: new Map(), postman: { visible: false }, speaker: "A", talking: "A",
+    actors: new Map([["A", { object: guardian, marker: { visible: false } }]]),
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: 740 / 360, choicesTop: null,
+    renderer: { shadowMap: {}, domElement: { clientHeight: 360, getBoundingClientRect: () => ({ top: 0 }) } },
+    lights: { update() {} }, setAvailable() {}, available: new Set(), input: { x: 0, z: 0 },
+  });
+  const frame = () => { village.updateCamera(0, true); return camera.top; };
+  const wide = frame();
+  village.frameFarewell();
+  expect(frame()).toBeLessThan(wide);
+  village.choicesTop = 128;
+  expect(frame()).toBeGreaterThanOrEqual(wide);
+  village.choicesTop = null;
+  guardian.position.x = 5;
+  expect(frame()).toBe(wide);
+  guardian.position.x = .8;
+  expect(frame()).toBeLessThan(wide);
+  village.setEnabled(true);
+  village.updateCamera(1 / 60);
+  expect(camera.top).toBe(wide);
+  village.enabled = false;
+  village.speaker = village.talking = "A";
+  expect(frame()).toBe(wide);
+});
+
 it("shows the monocle light only during the reading and clears it before the next prompt", () => {
   const selen = new THREE.Group(), book = new THREE.Group(), mesh = new THREE.Mesh();
   selen.add(mesh);

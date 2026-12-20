@@ -125,6 +125,7 @@ export class Village {
   private speaker: string | null = null;
   private titleVisible = false;
   private briefing = false;
+  private farewell = false;
   private crossing?: LakeCrossing;
   private gateLight?: GateLight;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
@@ -269,7 +270,7 @@ export class Village {
     this.updateCamera(0, true);
   }
 
-  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.setChoicesTop(null); this.talking = undefined; this.speaker = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
+  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.setChoicesTop(null); this.talking = undefined; this.speaker = null; this.farewell = false; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
   setDemiMode(mode: DemiMode): void {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
@@ -300,6 +301,7 @@ export class Village {
     this.openingWalk = undefined;
     this.companionWalk = undefined;
     this.readingLight?.hide();
+    this.farewell = false;
     this.showCrossing(false);
     this.setFestivalLights(false);
   }
@@ -442,6 +444,7 @@ export class Village {
     else { this.crossing.group.visible = false; this.cameraTarget.copy(this.player.position); }
     this.updateCamera(0, true);
   }
+  frameFarewell(): void { this.farewell = true; }
   showReadingLight(on: boolean, dt = 0): void {
     const lens = this.actors.get("C")?.character?.figure.mesh;
     if (!on || !this.reading || !lens || this.enabled || this.choiceHeld) {
@@ -1070,11 +1073,18 @@ export class Village {
     } else if (this.postman.visible || (!this.enabled && (speaker || choices))) {
       const partner = gate || (this.postman.visible && this.openingWalk) ? this.demi.object.position
         : speaker && !this.postman.visible ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position;
-      group = dialogueView(this.player.position, partner, this.viewHalfHeight, choices);
+      // Only the four completed errands share this closer shot, independent of answers.
+      const farewellHeight = 1.08;
+      const close = this.farewell && !choices && speaker && this.speaker === this.talking
+        && this.player.position.distanceToSquared(partner) <= farewellHeight ** 2;
+      group = close
+        ? dialogueView(this.player.position, partner, farewellHeight, { top: height * .62, viewportHeight: height })
+        : dialogueView(this.player.position, partner, this.viewHalfHeight, choices);
     }
     const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
     // A choice is a still frame from the first render, including its save and any viewport changes.
-    if (group && (choices || reducedMotion?.matches)) snap = true;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if ((group && choices) || (still && (group || this.cameraHalfHeight !== desired))) snap = true;
     const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
       : group ? group.focus
       : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
@@ -1091,7 +1101,7 @@ export class Village {
     const pixel = 2 * this.cameraHalfHeight / height;
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // Every marker floats on the same slow beat (design system: progress marker drifts up and down); still under reduced motion.
-    const bob = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
+    const bob = still ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
       const box = actor.character ? new THREE.Box3().setFromObject(actor.character.object) : new THREE.Box3().setFromCenterAndSize(actor.object.position.clone().add(new THREE.Vector3(0, .3, 0)), new THREE.Vector3(0, .6, 0));
