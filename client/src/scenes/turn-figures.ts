@@ -2,6 +2,7 @@ import { Sculpt, Surface } from "./turn-rig";
 import { demi, sola } from "./turn-quadrupeds";
 import { hearth, wisp } from "./turn-birds";
 import { archive, garland, shore } from "./turn-residents";
+import { drifter } from "./turn-drifter";
 import { anvil } from "./turn-anvil";
 import { player } from "./turn-player";
 import { tors } from "./turn-tors";
@@ -251,46 +252,6 @@ function feet(s: Sculpt, x: number, width: number, tone: string): void {
     s.ball([x * d, .084, 0], [width * .79, .066, width * .83], tone, undefined, 10);
     s.ball([x * d, .029, .017], [width, .029, width * 1.16], tone, undefined, 12);
   });
-}
-
-function drifter(s: Sculpt): void {
-  const copper = "#994963", melon = "#d77a86", plum = "#70306a";
-  feet(s, .062, .048, copper);
-  s.ball([0, .232, .061], [.096, .158, .095], copper, undefined, 13);
-  s.ball([0, .211, .114], [.076, .116, .06], melon, undefined, 12);
-  s.ball([0, .409, .114], [.134, .126, .119], melon, undefined, 20);
-  s.ball([0, .342, -.111], [.259, .249, .228], [plum, 2], undefined, 24);
-  for (const d of sides) {
-    s.ball([.111 * d, .227, .083], [.031, .108, .034], copper, [.1, 0, .26 * d], 10);
-    s.taper([.09 * d, .534, .087], .023, .032, .158, 1, melon, [-.16, 0, -d * .18], 8);
-    s.ball([.105 * d, .607, .084], [.042, .045, .043], melon, undefined, 12);
-    s.ball([.106 * d, .614, .112], [.03, .032, .019], "#f7d7bc");
-    s.eye([.105 * d, .619, .13], [.023, .024, .01], "onyx");
-    s.ball([d * .055, .431, .214], [.041, .036, .017], "#ffcede", [-.48, .29 * d, 0], 12);
-    s.curl([[.11 * d, .335, .121, .007], [.076 * d, .31, .174, .006], [0, .288, .184, .006]], brass, 6);
-    s.ball([d * .041, .301, .184], [.011, .011, .011], ["#a7c2f6", 1]);
-    s.ball([d * .083, .391, .201], [.022, .012, .008], "#eb8065", [-.19, .28 * d, 0]);
-    const coil: [number, number, number, number][] = [];
-    for (let i = 0; i <= 16; i++) {
-      const a = i * .67, radius = .012 + i * .011;
-      coil.push([d * Math.sqrt(1 - (radius / .249) ** 2) * .252, .342 + Math.sin(a) * radius, -.111 + Math.cos(a) * radius, .018 + i * .0006]);
-    }
-    s.curl(coil, "#aa5577", 7);
-    s.taper([.177 * d, .503, .004], .038, .038, .146, 1, "#fce3b2", [.4, 0, -d * .49], 10);
-    s.taper([.177 * d, .502, .006], .041, .041, .022, 1, "#904a45", [.4, 0, -d * .49], 10);
-    s.limb([.177 * d, .51, .04], 1, () => {
-      s.curl([[.177 * d, .51, .04, .01], [.207 * d, .45, .053, .01], [.245 * d, .354, .038, .007], [.245 * d, .257, .038, .004]], brass, 6);
-      s.taper([.245 * d, .219, .038], .027, .034, .065, 1, ["#ffca56", 4], undefined, 6);
-      s.taper([.245 * d, .258, .038], .014, .038, .025, 1, brass, undefined, 6);
-      star(s, .245 * d, .218, .066, .016);
-    }, "lean");
-  }
-  eyes(s, .056, .436, .228, .031, "honey");
-  s.curl([[-.02, .405, .231, .001], [0, .409, .233, .004], [.02, .405, .231, .001]], "#82314a", 6);
-  s.ring([0, .345, -.327], .089, .015, "#aa5577", undefined, 5.08);
-  star(s, 0, .279, .184, .026, true);
-  star(s, -.06, .356, -.338, .014, true);
-  star(s, .052, .301, -.335, .019, true);
 }
 
 function sprout(s: Sculpt): void {

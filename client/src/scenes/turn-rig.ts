@@ -8,7 +8,7 @@ type XYZ = [number, number, number];
 type Section = [height: number, halfWidth: number, halfDepth: number, forward?: number, right?: number];
 type Paint = string | [string, number];
 // Finish IDs travel with vertex colour so all surfaces share a single draw.
-// 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 shell and night sky, 8 cape,
+// 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 shell and night sky, 7 whorl, 8 cape,
 // 9 dial, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 fire, 19.0–19.3 dog coat, ear, face and tail.
 // 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's stone, fur and wood, 27 + height places a gold stitch on velvet.
 const irises = { amber: 20, onyx: 21, amethyst: 22, bronze: 23, azure: 24, honey: 25 };
@@ -122,7 +122,7 @@ export class Sculpt {
   }
 
   eye(at: XYZ, radii: XYZ, iris: keyof typeof irises, slant = 0): void {
-    const lens = new THREE.SphereGeometry(1, 16, 10);
+    const lens = radii[0] <= .02 ? new THREE.SphereGeometry(1, 12, 8) : new THREE.SphereGeometry(1, 16, 10);
     const pos = lens.getAttribute("position");
     const local = new Float32Array(4 * pos.count);
     const side = Math.sign(at[0]);
@@ -889,6 +889,46 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color *= 1. + .044 * fibres(vec2(q.x + .51 * vPoint.z, q.y) * 317.);
           if (vPoint.z < -.115) color = embroider(color, vec2(q.x * .89, q.y - .208));
         }
+      } else if (kind > 6.5) {
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        if (kind > 7.31) {
+          float y = q.y - .227 - .032 * sign(vPoint.x);
+          float flame = sparkle(vec2(q.x - .251, y) * 47.);
+          color = base * (.78 + .5 * diffuse) + vec3(1., .82, .275) * flame + vec3(.36, .124, .046) * edge;
+        } else if (kind > 7.06) {
+          float front = smoothstep(.109, .209, q.z);
+          float eye = length((q.xy - vec2(.062, .454)) / vec2(.035, .027));
+          if (kind > 7.18) {
+            eye = length((q.xy - vec2(.11, .626)) / vec2(.029, .031));
+            front = smoothstep(.12, .145, q.z);
+            color += vec3(.357, .123, .081) * (1. - smoothstep(.0, .142, q.y));
+          } else {
+            float chest = (1. - smoothstep(.042, .095, q.x)) * smoothstep(.088, .148, q.z);
+            float blush = length((q.xy - vec2(.083, .412)) / vec2(.041, .028));
+            color += vec3(.516, .208, .152) * (.42 + .64 * diffuse) * chest * (1. - smoothstep(.395, .454, q.y));
+            color += vec3(.41, .058, .032) * (1. - smoothstep(.0, 1., blush)) * front;
+            float lip = max(q.x - .018, abs(q.y - .42 + q.x * q.x * 10.));
+            color = mix(color, vec3(.109, .013, .037), front * (1. - smoothstep(.001, .003, lip)));
+          }
+          color += vec3(.115, .054, .069) * (pow(gloss, 12.) + .74 * edge * edge);
+          color = mix(color, vec3(.944, .654, .536) * (.68 + .36 * diffuse),
+            front * (1. - smoothstep(.912, 1.03, eye + uBlink)));
+        } else {
+          vec2 p = (vPoint.xy - vec2(0., .338)) / vec2(.234, .231);
+          float r = length(p), a = atan(p.y, p.x + .00001);
+          float coil = 14.96 * r + a - .24;
+          float groove = pow(.5 + .5 * cos(coil), 11.) * smoothstep(.068, .201, r);
+          float back = 1. - smoothstep(-.219, -.079, q.z);
+          float band = sin(48. * a + r * 4. + sin(4. * a));
+          color = mix(vec3(.094, .032, .236), vec3(.528, .086, .148), .43 + (.23 * sin(3. * a - r) + .216 * sin(coil)) * smoothstep(.06, .24, r));
+          color *= (.36 + diffuse) * (.933 + .067 * band) * (1. - .77 * groove * back);
+          color += .75 * nebula(vPoint, 0.) + vec3(.346, .211, .194) * pow(gloss, 19.);
+          color += vec3(.27, .15, .066) * motes(vPoint * 1.64);
+          if (q.z < -.16) color = embroider(color, vec2(vPoint.x * .741, q.y - .216));
+          vec2 star = vec2(q.x, q.y - .27 * vPoint.x);
+          color += vec3(1.07, .546, .038) * max(sparkle((star - vec2(.174, .322)) * 53.),
+            sparkle((star - vec2(.15, .44)) * 72.));
+        }
       } else if (kind > 5.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         float lip = (vPaint.r - .5) * .25;
@@ -1056,6 +1096,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       if ((kind > 19.5 && kind < 25.5) || abs(kind - 3.) < .5 || abs(kind - 5.) < .5) cavity *= .21;
       if (kind > 28.32 && kind < 28.57) cavity = 0.;
       if (kind > 11.32 && kind < 11.5) cavity *= .38;
+      if (kind > 7.31 && kind < 7.5) cavity *= .085;
       if (kind > 10.99 && kind < 11.05 && vPoint.z > .118) cavity *= .6;
       color *= mix(vec3(1.), vec3(.225, .136, .29), cavity);
       gl_FragColor = vec4(color, 1.);
