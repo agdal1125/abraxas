@@ -410,7 +410,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float diffuse = .84 * smoothstep(-.52, .95, sun) + .16 * smoothstep(.01, .31, sun);
       float gloss = max(0., dot(n, normalize(key + vec3(0., 0., 1.))));
       float edge = 1. - clamp(n.z, 0., 1.);
-      float stitchHeight = vPaint.a - 27.;
+      float stitchHeight = vPaint.a < 27.91 ? vPaint.a - 27. : 0.;
       float kind = stitchHeight > 0. ? 0. : vPaint.a;
       vec3 base = vPaint.rgb;
       vec3 color = base * mix(vec3(.17, .113, .275), vec3(1.08, .99, .92), diffuse);
@@ -420,7 +420,79 @@ export const turnMaterial = new THREE.ShaderMaterial({
       color += (base + .086) * vec3(.18, .155, .42) * sky;
       color += (base + .035) * vec3(.34, .14, .079) * max(-n.y, 0.) * (.24 + .76 * n.z);
       color += vec3(.085, .083, .16) * edge * edge * max(n.y, 0.);
-      if (kind > 25.5) {
+      if (kind > 27.91) {
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        if (kind > 28.47) {
+          float height = smoothstep(.567, .67, q.y);
+          float core = 1. - smoothstep(.007, .036, q.x + height * .023);
+          color = vec3(1., .262, .017) + vec3(1., .668, .27) * core;
+          color += vec3(.566, .143, .021) * (pow(gloss, 6.) + .67 * edge);
+        } else if (kind > 28.409) {
+          float glow = 1. - smoothstep(.033, .109, distance(q.xy, vec2(0., .214)));
+          color = vec3(.361, .084, .043) + vec3(.608, .286, .041) * glow;
+        } else if (kind > 28.32) {
+          float centre = 1. - smoothstep(.0, .053, abs(vPoint.x));
+          float glow = 1. - smoothstep(.008, .05, abs(q.y - .2));
+          color = vec3(1., .361, .043) + vec3(.168, .603, .291) * centre * glow;
+          color += vec3(.772, .563, .174) * pow(gloss, 15.);
+        } else {
+          vec2 uv = vec2(vPoint.x + .33 * q.z, q.y - .3 * q.z);
+          if (kind > 28.18) {
+            float vane = locks(vec2(q.y - .61 * q.x + .43 * q.z, q.x));
+            color = color * (1. + .91 * vane) + (base + .098) * (.39 * edge * edge + .15 * pow(gloss, 7.));
+          } else if (kind > 28.07) {
+            float face = length((q.xy - vec2(.013, .431)) / vec2(.137, .111));
+            float front = smoothstep(.091, .139, q.z);
+            float feather = locks(vec2(q.x + .38 * q.z + .006 * sin(32. * q.y), q.y));
+            vec3 peach = vec3(1., .684, .486) * (.61 + .48 * diffuse);
+            vec2 socket = (q.xy - vec2(.068, .452)) / vec2(.037, .041);
+            color = mix(color, peach, front * (1. - smoothstep(.789, 1.052, face + .371 * feather)));
+            color *= 1. - vec3(.262, .52, .63) * exp(-dot(socket, socket) * .68) * front;
+            float blush = length((q.xy - vec2(.102, .408)) / vec2(.046, .031));
+            color = mix(color, vec3(1., .185, .204), .64 * (1. - smoothstep(.12, 1., blush)) * front);
+            float crown = 1. - smoothstep(.064, .145, length(vPoint - vec3(0., .601, .043)));
+            color += vec3(1.2, .41, .052) * crown;
+            color += vec3(.385, .094, .043) * smoothstep(.028, .15, q.z) * (1. - smoothstep(.213, .27, q.y));
+            color *= 1. + .69 * feather;
+            if (q.z < -.065) {
+              color = embroider(color, vec2(vPoint.x * .92, q.y - (q.y > .285 ? .461 : .185)));
+            }
+            color = mix(color, vec3(1., .641, .078), sparkle((q.xy - vec2(.156, .401)) / .016) * smoothstep(.042, .081, q.z));
+            color += vec3(.214, .141, .086) * edge * edge + vec3(.91, .483, .087) * motes(vPoint);
+          } else {
+            // Two downy facial discs over the milky blue plumage.
+            float front = smoothstep(.049, .127, q.z);
+            vec2 orbit = (q.xy - vec2(.076, .431)) / vec2(.077, .083);
+            float radius = length(orbit);
+            float strand = fibres(uv * 177.) * (1. - smoothstep(.003, .014, fwidth(uv.x)));
+            vec2 wing = vec2(atan(vPoint.x, -.01 - q.z) * 3.50141, (q.y + .27 * q.z) * 23.);
+            float y = wing.y + .021 * strand;
+            float x = fract(wing.x + .5 * floor(y)) - .5;
+            float arch = abs(fract(y) - .23 - 2.04 * x * x);
+            float vane = (1. - smoothstep(.02, .141, arch)) * (1. - smoothstep(.26, .5, abs(x)));
+            color += vec3(.159, .173, .225) * (pow(edge, 2.) + .33 * vane);
+            color *= 1. + .116 * strand;
+            vec3 tufts = vec3(.621, .703, 1.) * (.49 + .51 * diffuse) * (1. + .316 * strand);
+            color = mix(color, tufts, front * (1. - smoothstep(.88, 1.13, radius + .112 * strand)));
+            vec2 eye = (q.xy - vec2(.075, .435)) / vec2(.049, .051);
+            float socket = length(eye);
+            color *= 1. - .718 * exp(-3.8 * abs(socket - 1.)) * front;
+            color = mix(color, vec3(.985, .802, .629) * (.61 + .408 * diffuse), front * (1. - smoothstep(.84, 1.005, socket)));
+            float halo = 1. - smoothstep(.067, .156, length(q.xy - vec2(.0, .214)));
+            color = mix(color, color * .42 + vec3(.912, .288, .106), halo * front);
+            if (q.z < -.095) {
+              vec2 p = vPoint.xy;
+              float line = max(constellation(p, vec2(-.049, .483), vec2(.047, .401)),
+                constellation(p, vec2(.047, .401), vec2(.034, .332)));
+              line = max(line, constellation(p, vec2(.034, .332), vec2(.076, .232)));
+              line = max(line, constellation(p, vec2(.076, .232), vec2(.078, .23)));
+              line = max(line, sparkle((p - vec2(-.118, .362)) * 34.));
+              color = mix(color, vec3(1., .683, .195), line);
+            }
+            color += vec3(.47, .587, .873) * motes(vPoint);
+          }
+        }
+      } else if (kind > 25.5) {
         vec2 p = vPoint.xy;
         vec2 q = vec2(p.x + .34 * vPoint.z, p.y - .53 * vPoint.z);
         float crack = abs(sin(38. * q.x + 2.1 * sin(46. * q.y) + .3 * sin(79. * q.x)));
@@ -803,6 +875,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       // Creases occlude the sky and the reflected rim. The self-lit stars and lenses keep their highlights.
       float cavity = smoothstep(.005, .665, 1. - vAccess);
       if ((kind > 19.5 && kind < 25.5) || abs(kind - 3.) < .5 || abs(kind - 5.) < .5) cavity *= .21;
+      if (kind > 28.32 && kind < 28.57) cavity = 0.;
       if (kind > 11.32 && kind < 11.5) cavity *= .38;
       if (kind > 10.99 && kind < 11.05 && vPoint.z > .118) cavity *= .6;
       color *= mix(vec3(1.), vec3(.225, .136, .29), cavity);
