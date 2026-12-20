@@ -99,23 +99,24 @@ function mantle(s: Sculpt): void {
   const front = new Surface(), lining = new Surface(), hem = new Surface();
   const point = (mesh: Surface, u: number, t: number, offset: number) => {
     const side = Math.abs(u);
-    const edge = .954 - .626 * Math.sin(Math.min(1, t / .235) * 1.57) + .62 * t ** 1.83;
+    const edge = .954 - .626 * Math.sin(Math.min(1, t / .235) * 1.57) + .62 * t * t * (3 - 2 * t);
     const fold = Math.exp(-((side - 1) ** 2) * 84 - ((t - .165) ** 2) * 64);
     const a = Math.PI - u * (Math.PI - edge);
     const shoulder = Math.sin(Math.PI * t);
-    const scallop = .009 * Math.cos(7 * Math.PI * u) + .003 * Math.sin(11 * Math.PI * u);
-    const width = .109 + .122 * t + .036 * shoulder + offset;
-    const depth = .142 + .032 * t + .024 * shoulder + offset;
+    const scallop = .011 * Math.cos(7 * Math.PI * u) + .004 * Math.sin(4 * Math.PI * u);
+    const gather = scallop * t * t;
+    const width = .105 + .137 * t + .018 * shoulder + .55 * gather + offset;
+    const depth = .137 + .041 * t + .015 * shoulder + gather + offset;
     const rise = side * side * (3 - 2 * side);
     // The back projects below the feet at 35 degrees unless the cloth clears the heels.
     const back = Math.exp(-((side / .38) ** 4));
-    const y = .346 - t * (.225 - .044 * back - .122 * rise + scallop * t + .032 * Math.exp(-((side - .728) ** 2) * 27)) + offset;
+    const y = .346 - t * (.22 - .046 * back - .111 * rise + scallop * t + .039 * Math.exp(-((side - .718) ** 2) * 21)) + offset;
     const collar = .016 * Math.exp(-((t - .36) ** 2) * 24 - ((1 - side) ** 2) * 84);
     return mesh.point(width * Math.sin(a), y - collar, (depth + .023 * t * (1 - back)) * Math.cos(a) - .015 * t + .019 * fold);
   };
   const arc = (mesh: Surface, t: number, offset: number) =>
     Array.from({ length: 37 }, (_, i) => point(mesh, i / 18 - 1 - .051 * Math.sin(Math.PI * i / 18), t, offset));
-  const rows = [0, .085, .153, .202, .265, .378, .538, .716, .872, .978, 1];
+  const rows = [0, .085, .153, .202, .265, .378, .538, .716, .872, .967, 1];
   let upper = arc(front, 0, 0), inner = arc(lining, 0, -.005);
   for (const t of rows.slice(1)) {
     const lower = t < 1 ? arc(front, t, 0) : upper, inside = arc(lining, t, -.005);
@@ -124,7 +125,7 @@ function mantle(s: Sculpt): void {
     upper = lower;
     inner = inside;
   }
-  hem.join(arc(hem, .978, 0), arc(hem, 1, 0), false);
+  hem.join(arc(hem, .967, 0), arc(hem, 1, 0), false);
   hem.join(arc(hem, 1, 0), arc(hem, 1, -.005), false);
   for (const d of [-1, 1]) {
     const along = rows.map(t => point(hem, d, t, 0));
@@ -146,7 +147,7 @@ export function player(s: Sculpt): void {
         [-.026, 0, 0], [-.019, .035, .029], [-.013, .044, .038], [-.004, .049, .041],
         [.006, .052, .043], [.017, .049, .042], [.026, .041, .035], [.033, .026, .023], [.037, 0, 0],
       ], pearl, 30, p => {
-        p.set(.113 + .82 * p.x + .527 * p.y, .6315 + .85 * p.y - .515 * p.x, -.004 + p.z);
+        p.set(.116 + .92 * p.x + .613 * p.y, .6315 + .91 * p.y - .57 * p.x, -.004 + 1.077 * p.z);
       }, d);
     }, "lean");
     s.limb([.119 * d, .308, 0], -.16 * d, () => {

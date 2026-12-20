@@ -984,8 +984,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color += vec3(.059, .049, .037) * pow(gloss, 12.) + vec3(.161, .144, .192) * edge * edge;
           color *= 1. + .044 * fibres(vec2(q.x + .51 * vPoint.z, q.y) * 317.);
           if (vPoint.z < -.115) {
-            color *= .934 + .084 * smoothstep(.212, .316, q.y);
-            color = starlight(color, q, vec2(-.112, .24), vec2(-.029, .218), vec2(.055, .253), vec2(.117, .214));
+            color *= .901 + .099 * smoothstep(.21, .283, q.y);
+            color = starlight(color, q, vec2(-.119, .257), vec2(-.066, .273), vec2(.037, .228), vec2(.112, .211));
           }
         }
       } else if (kind > 6.5) {
@@ -1038,7 +1038,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color = mix(color, glaze(color, n, gloss, edge), .67);
         color += vec3(.124, .076, .026) * (.74 + .31 * diffuse);
         if (q.z < -.061 && q.y > .371) {
-          color = starlight(color, vPoint.xy, vec2(-.104, .503), vec2(-.046, .551), vec2(.037, .572), vec2(.095, .529));
+          color = starlight(color, vPoint.xy, vec2(-.032, .62), vec2(-.01, .585), vec2(.04, .55), vec2(.076, .556));
         }
         float toe = abs(abs(q.x - .077) - .019);
         float cleft = (1. - smoothstep(.001, .004, toe)) * smoothstep(.051, .072, q.z) * (1. - smoothstep(.017, .046, q.y));
