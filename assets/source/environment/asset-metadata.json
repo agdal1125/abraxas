@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 45,
-    "totalTriangles": 49665,
-    "totalBytes": 539432,
-    "totalKiB": 526.79
+    "totalTriangles": 49737,
+    "totalBytes": 533420,
+    "totalKiB": 520.92
   },
   "assets": {
     "entrance-house": {
@@ -5901,7 +5901,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7824,
+      "bytes": 6560,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -5917,6 +5917,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6000,7 +6001,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7904,
+      "bytes": 6488,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -6016,6 +6017,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6099,7 +6101,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7952,
+      "bytes": 6648,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -6115,6 +6117,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6198,7 +6201,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7940,
+      "bytes": 6536,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -6214,6 +6217,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6297,7 +6301,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7880,
+      "bytes": 6516,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -6313,6 +6317,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6395,8 +6400,8 @@
       "path": "assets/abraxas/environment/grass-small.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 48,
-      "bytes": 2284,
+      "triangles": 120,
+      "bytes": 3024,
       "maxTriangles": 120,
       "maxBytes": 15360,
       "bounds": {
@@ -6412,6 +6417,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",

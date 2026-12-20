@@ -190,8 +190,9 @@ class PartBuilder:
         bpy.data.objects.remove(temp_obj)
         bpy.data.meshes.remove(temp_mesh)
 
-        for poly in final_mesh.polygons:
-            poly.use_smooth = smooth
+        if smooth is not None:
+            for poly in final_mesh.polygons:
+                poly.use_smooth = smooth
 
         # Store raw sRGB palette hex per part; COLOR_0 (FLOAT_COLOR) is written once in build_combined_object.
         self.parts.append((final_mesh, color_hex.upper(), shade_gradient))
@@ -245,78 +246,15 @@ class PartBuilder:
         bmesh.ops.translate(bm, vec=Vector(center), verts=bm.verts)
         self._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=smooth, shade_gradient=0.10)
 
-    def add_plump_petal(self, length, width, thickness, center, rot_euler, color_hex):
-        """
-        Builds a chunky 3D low-poly petal that narrows to a star point (8 triangles).
-        Top has 5 domed triangles; bottom has a 3-triangle pentagon base.
-        """
-        bm = bmesh.new()
-        v_base = bm.verts.new((0.0, 0.0, 0.0))
-        v_l = bm.verts.new((length * 0.40, -width * 0.46, thickness * 0.12))
-        v_tip_l = bm.verts.new((length * 1.04, -width * 0.07, thickness * 0.08))
-        v_tip_r = bm.verts.new((length * 1.04, width * 0.07, thickness * 0.08))
-        v_r = bm.verts.new((length * 0.40, width * 0.46, thickness * 0.12))
-        v_top = bm.verts.new((length * 0.42, 0.0, thickness))
-
-        # Top domed facets (5 tris)
-        bm.faces.new((v_base, v_l, v_top))
-        bm.faces.new((v_l, v_tip_l, v_top))
-        bm.faces.new((v_tip_l, v_tip_r, v_top))
-        bm.faces.new((v_tip_r, v_r, v_top))
-        bm.faces.new((v_r, v_base, v_top))
-        # Bottom pentagon face (triangulates to 3 tris -> 8 tris total)
-        bm.faces.new((v_base, v_r, v_tip_r, v_tip_l, v_l))
-
-        if any(abs(a) > 1e-5 for a in rot_euler):
-            rot_mat = Euler(rot_euler, 'XYZ').to_matrix().to_4x4()
-            bmesh.ops.transform(bm, matrix=rot_mat, verts=bm.verts)
-        bmesh.ops.translate(bm, vec=Vector(center), verts=bm.verts)
-        self._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=0.06)
-
-    def add_flower_head(self, center, radius, petal_count, tilt_euler, yaw_offset, petal_color, center_color):
-        """
-        Builds a 5-petal chunky wildflower blossom disc + center button.
-        5 petals * 8 tris + 1 center button (16 tris) = 56 triangles per blossom.
-        """
-        rot_head = Euler(tilt_euler, 'XYZ').to_matrix()
-        head_origin = Vector(center)
-
-        for i in range(petal_count):
-            angle = yaw_offset + (2.0 * math.pi * i) / petal_count
-            # Slight upward cup angle on each petal
-            local_rot = Euler((0.0, -0.16, angle), 'XYZ').to_matrix()
-            comb_euler = (rot_head @ local_rot).to_euler('XYZ')
-            local_offset = rot_head @ Vector((math.cos(angle) * radius * 0.12, math.sin(angle) * radius * 0.12, 0.0))
-            self.add_plump_petal(
-                length=radius * 0.90,
-                width=radius * 0.72,
-                thickness=radius * 0.28,
-                center=head_origin + local_offset,
-                rot_euler=comb_euler,
-                color_hex=petal_color,
-            )
-
-        btn_offset = rot_head @ Vector((0.0, 0.0, radius * 0.16))
-        self.add_cylinder(
-            radius_bottom=radius * 0.34,
-            radius_top=radius * 0.26,
-            depth=radius * 0.24,
-            center=head_origin + btn_offset,
-            color_hex=center_color,
-            vertices=5,
-            rot_euler=tilt_euler,
-            bevel=0.0,
-            segments=0,
-            smooth=False,
-        )
-
     def build_combined_object(self, key: str, target_dims, lock_x_bounds=False, z_ground_offset=0.0):
         bm = bmesh.new()
         part_id_layer = bm.faces.layers.int.new("part_id")
         palette_list = []
+        gradients = []
 
         for part_idx, (part_mesh, color_hex, shade_grad) in enumerate(self.parts):
             palette_list.append(color_hex)
+            gradients.append(shade_grad)
             part_bm = bmesh.new()
             part_bm.from_mesh(part_mesh)
 
@@ -402,8 +340,8 @@ class PartBuilder:
                 v = mesh.vertices[mesh.loops[loop_idx].vertex_index]
                 t_part = max(0.0, min(1.0, (v.co.z - pz_min) / pz_span))
                 # Single linear AO: top of each part reaches 1.0 (exact palette color), base has subtle grounding AO
-                part_ao = 0.84 + 0.16 * (t_part ** 0.55)
-                ao = max(0.78, min(1.0, part_ao * normal_ao))
+                part_ao = 1 - gradients[pid] * (1 - t_part ** 0.73)
+                ao = part_ao * normal_ao
                 col_attr.data[loop_idx].color = (
                     base_r * ao,
                     base_g * ao,
@@ -422,8 +360,7 @@ class PartBuilder:
 
 # --- T031 flower helpers ---
 
-def t031_add_loft(pb: PartBuilder, rings, color_hex: str, cap_bottom: bool = True, cap_top: bool = True, shade_gradient: float = 0.08):
-    """Creates a flat-shaded solid loft from rings of equal vertex count."""
+def t031_add_loft(pb: PartBuilder, rings, color_hex: str, shade_gradient: float):
     bm = bmesh.new()
     bm_rings = [[bm.verts.new(p) for p in ring] for ring in rings]
     n = len(bm_rings[0])
@@ -433,11 +370,9 @@ def t031_add_loft(pb: PartBuilder, rings, color_hex: str, cap_bottom: bool = Tru
         for i in range(n):
             j = (i + 1) % n
             bm.faces.new((r0[i], r0[j], r1[j], r1[i]))
-    if cap_bottom and n >= 3:
-        bm.faces.new(list(reversed(bm_rings[0])))
-    if cap_top and n >= 3:
-        bm.faces.new(bm_rings[-1])
-    pb._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=shade_gradient)
+    bm.faces.new(list(reversed(bm_rings[0])))
+    bm.faces.new(bm_rings[-1])
+    pb._finalize_part_mesh(bm, color_hex, smooth=True, shade_gradient=shade_gradient)
 
 
 def t031_add_curved_stem(pb: PartBuilder, base_xy, top_xy, height: float, r_bot: float, r_top: float, color_hex: str, bow: float = 0.014, segments: int = 2):
@@ -472,82 +407,44 @@ def t031_add_curved_stem(pb: PartBuilder, base_xy, top_xy, height: float, r_bot:
             ring.append((cx + math.cos(ang) * rad, cy + math.sin(ang) * rad, cz))
         rings.append(ring)
 
-    t031_add_loft(pb, rings, color_hex, cap_bottom=True, cap_top=True, shade_gradient=0.08)
+    t031_add_loft(pb, rings, color_hex, shade_gradient=0.47)
     return mid_pt
 
 
-def t031_add_cupped_petal(pb: PartBuilder, length: float, width: float, cup_height: float, thickness: float, origin: Vector, rot_mat, color_hex: str):
-    """
-    Builds a solid 8-triangle spoon-cupped star petal curving upward from base to tip.
-    Concave inner trough (4 tris) contrasts clearly against keeled outer cup wall (4 tris).
-    """
-    bm = bmesh.new()
-    v_base = bm.verts.new((0.0, 0.0, 0.0))
-    v_l = bm.verts.new((length * 0.48, -width * 0.50, cup_height * 0.44))
-    v_r = bm.verts.new((length * 0.48, width * 0.50, cup_height * 0.44))
-    v_mid_in = bm.verts.new((length * 0.48, 0.0, cup_height * 0.28))
-    v_keel = bm.verts.new((length * 0.48, 0.0, cup_height * 0.28 - thickness))
-    v_tip = bm.verts.new((length * 0.90, 0.0, cup_height))
-
-    # Inner cupped surface (4 tris)
-    bm.faces.new((v_base, v_mid_in, v_l))
-    bm.faces.new((v_base, v_r, v_mid_in))
-    bm.faces.new((v_l, v_mid_in, v_tip))
-    bm.faces.new((v_mid_in, v_r, v_tip))
-    # Outer keeled cup wall (4 tris)
-    bm.faces.new((v_base, v_l, v_keel))
-    bm.faces.new((v_base, v_keel, v_r))
-    bm.faces.new((v_l, v_tip, v_keel))
-    bm.faces.new((v_keel, v_tip, v_r))
-
-    for v in bm.verts:
-        v.co = origin + (rot_mat @ v.co)
-
-    pb._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=0.06)
-
-
 def t031_add_cupped_flower_head(pb: PartBuilder, center, radius: float, tilt_rad: float, tilt_azim: float, yaw_offset: float, petal_color: str, center_color: str):
-    """
-    Builds a 5-petal cupped star blossom tilted toward tilt_azim by tilt_rad,
-    with a 5-sided center nestled inside the cup bowl (5*8 + 16 = 56 tris).
-    """
-    head_origin = Vector(center)
-    head_euler = Euler((0.0, tilt_rad, tilt_azim), 'XYZ')
-    rot_head = head_euler.to_matrix()
+    # A continuous five-lobed cup. Split the upper normals at the thin edge of the rim.
+    origin = Vector(center)
+    euler = Euler((0.0, tilt_rad, tilt_azim), 'XYZ')
+    rotation = euler.to_matrix()
+    bm = bmesh.new()
 
-    petal_len = radius * 0.96
-    petal_w = radius * 0.88
-    cup_h = radius * 0.60
-    petal_thick = radius * 0.23
+    def point(angle, r, h):
+        p = Vector((math.cos(angle) * r, math.sin(angle) * r, h))
+        return bm.verts.new(origin + rotation @ (p * radius))
 
+    inner, rim = [], []
     for i in range(5):
-        angle = yaw_offset + (2.0 * math.pi * i) / 5.0
-        rot_petal = rot_head @ Euler((0.0, 0.0, angle), 'XYZ').to_matrix()
-        local_offset = rot_head @ Vector((math.cos(angle) * radius * 0.04, math.sin(angle) * radius * 0.04, 0.0))
-        t031_add_cupped_petal(
-            pb,
-            length=petal_len,
-            width=petal_w,
-            cup_height=cup_h,
-            thickness=petal_thick,
-            origin=head_origin + local_offset,
-            rot_mat=rot_petal,
-            color_hex=petal_color,
-        )
-
-    # Golden center nestled inside the petal cup
-    btn_offset = rot_head @ Vector((0.0, 0.0, radius * 0.21))
+        a = yaw_offset + i * math.tau / 5
+        h = 0.48 + 0.08 * math.sin(3 * a)
+        inner.append(point(a, 0.39, 0.04))
+        rim.append(point(a - math.pi / 5, 0.46, 0.18))
+        rim.append(point(a - 0.25, 0.84, h * 0.88))
+        rim.append(point(a + 0.06, 1.0, h))
+    base, throat = point(0, 0, -0.18), point(0, 0, 0)
+    for i, v in enumerate(inner):
+        k = i * 3
+        a, b, c = rim[k:k + 3]
+        d, w = rim[(k + 3) % 15], inner[(i + 1) % 5]
+        for face in ((throat, v, w), (v, a, b), (v, b, c), (v, c, d), (v, d, w)):
+            bm.faces.new(face).smooth = True
+        for p, q in ((a, b), (b, c), (c, d)):
+            bm.faces.new((base, q, p))
+    assert all(e.is_manifold for e in bm.edges)
+    pb._finalize_part_mesh(bm, petal_color, smooth=None, shade_gradient=0.48)
     pb.add_cylinder(
-        radius_bottom=radius * 0.30,
-        radius_top=radius * 0.24,
-        depth=radius * 0.28,
-        center=head_origin + btn_offset,
-        color_hex=center_color,
-        vertices=5,
-        rot_euler=head_euler,
-        bevel=0.0,
-        segments=0,
-        smooth=False,
+        radius_bottom=radius * 0.28, radius_top=radius * 0.18, depth=radius * 0.24,
+        center=origin + rotation @ Vector((0.0, 0.0, radius * 0.10)),
+        color_hex=center_color, vertices=5, rot_euler=euler,
     )
 
 
@@ -575,7 +472,7 @@ def t031_add_flower_bud(pb: PartBuilder, base_pos, length: float, radius: float,
     for v in bm.verts:
         v.co = origin + (rot_mat @ v.co)
 
-    pb._finalize_part_mesh(bm, petal_color, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=0.08)
+    pb._finalize_part_mesh(bm, petal_color, smooth=True, shade_gradient=0.44)
 
 
 def t031_add_rising_leaf(pb: PartBuilder, origin, azim: float, rise_angle: float, length: float, width: float, thickness: float, color_hex: str, arch_drop: float = 0.26):
@@ -611,7 +508,7 @@ def t031_add_rising_leaf(pb: PartBuilder, origin, azim: float, rise_angle: float
     for v in bm.verts:
         v.co = orig + (rot_z @ v.co)
 
-    pb._finalize_part_mesh(bm, color_hex, bevel_width=0.0, bevel_segments=0, smooth=False, shade_gradient=0.08)
+    pb._finalize_part_mesh(bm, color_hex, smooth=True, shade_gradient=0.47)
 
 
 def build_wildflower_cluster(pb: PartBuilder, spec: dict):
@@ -751,27 +648,20 @@ def build_wildflower_cluster(pb: PartBuilder, spec: dict):
 
 
 def build_grass_small(pb: PartBuilder):
-    """
-    Builds a small low-poly grass tuft (0.18m diameter, 0.10m height, <= 120 tris).
-    Uses four angular blades.
-    """
-    blades = [
-        ((0.0, 0.0, 0.050), (0.036, 0.028, 0.100), (0.05, 0.0, 0.0), PALETTE["blade_teal"], 0.0),
-        ((-0.038, -0.015, 0.044), (0.032, 0.024, 0.086), (0.14, -0.30, 0.25), PALETTE["blade_silver"], 0.0),
-        ((0.038, 0.018, 0.042), (0.032, 0.024, 0.082), (-0.14, 0.30, -0.22), PALETTE["blade_lavender"], 0.0),
-        ((0.005, 0.036, 0.038), (0.030, 0.022, 0.074), (-0.28, -0.08, 0.15), PALETTE["nature_leaf_dark"], 0.0),
-    ]
-    for center, size, rot, col, bev in blades:
-        pb.add_box(
-            size=size,
-            center=center,
-            color_hex=col,
-            rot_euler=rot,
-            bevel=bev,
-            segments=1 if bev > 0 else 0,
-            smooth=False,
-            taper_top=(0.24, 0.32),
-        )
+    # Six thin folded leaves with a shared root and differently arched tips.
+    colors = ("blade_teal", "blade_silver", "blade_lavender", "nature_leaf_dark")
+    for i in range(6):
+        c, s = math.cos(2.4 * i), math.sin(2.4 * i)
+        reach = 0.018 + i * 0.014
+        height = 0.10 - i * 0.009
+        rings = []
+        for t, w in ((0, 0.004), (0.37, 0.014), (0.74, 0.010), (1, 0.001)):
+            r = 0.009 + reach * t * t
+            rings.append([
+                (c * (r + d) - s * x, s * (r + d) + c * x, height * t)
+                for x, d in ((-w, 0), (0, 0.27 * w), (w, 0))
+            ])
+        t031_add_loft(pb, rings, PALETTE[colors[i % 4]], shade_gradient=0.60)
 
 
 def export_asset_glb(obj, key: str):
@@ -1080,6 +970,7 @@ def main():
             "dracoCompressed": True,
             "concept": f"assets/source/concepts/environment/{spec['concept_sheet']}",
             "preview": "assets/source/previews/environment/flowers.png",
+            "revisionAuthor": "Codex (T040, 2026-12-21)",
             "colorVerification": color_verify,
         }
         print(f"[OK] {key:22s} | tri={tri_count:3d}/{spec['max_tri']:3d} | bytes={byte_size:5d}/{spec['max_bytes']:5d} | bounds={bounds['width']}x{bounds['depth']}x{bounds['height']}")
