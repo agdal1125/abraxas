@@ -1,8 +1,8 @@
 # Abraxas (가제)
 
-기억을 잃은 내가 30분 동안 마을 사람들과 지내며, 선택으로 '진짜 나'를 되찾는 모바일 웹 심리 테스트형 연애 어드벤처.
+기억을 잃은 별아이가 흰 강아지 데미와 함께 경계의 성소를 걷는 모바일 웹 연애 어드벤처. 네 신수와 보낸 약 30분의 기억을 세 거울에 비추어 나의 성격과 나와 어울리는 상대, 마음이 향하는 상대를 돌아본다.
 
-- 기획: [docs/gdd](docs/gdd/README.md)
+- [기획](docs/gdd/README.md) · [게임 설계 정책](.agents/rules/game-design-policy.md) · [디자인 정책](.agents/rules/design-policy.md) · [아트 바이블](docs/art/art-bible.md)
 - 기술 스택: [ADR-0001](docs/adr/0001-tech-stack.md) · 에이전트 도구: [ADR-0002](docs/adr/0002-agent-tooling.md) · 멀티 플랫폼: [ADR-0003](docs/adr/0003-cross-platform.md)
 - 에이전트 지침: [AGENTS.md](AGENTS.md)
 

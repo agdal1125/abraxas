@@ -1,5 +1,7 @@
 # ADR-0007 캐릭터 그림 카드 전환 및 35° 카메라 매칭 · 성소 조명 정합
 
+> 2026-12-20 적용 범위 · 35° 카메라와 성소 조명은 유지한다. 월드 인물의 그림 카드 방식은 T036부터 연속 회전 모델로 교체됐다. 현행 조형은 [아트 바이블 4절](../art/art-bible.md#4-월드-인물과-초상화)을 따른다. 아래는 채택 당시 기록이다.
+
 - 상태: 확정 (2026-12-04 그림 카드 전환, 2026-12-06 `/grill-me` 카메라 매칭 M2 재생산 및 지면·조명 정렬 확정)
 - 보완: [ADR-0005](0005-threejs-rendering.md) (3D 환경 렌더링은 Three.js 정사영 쿼터뷰 유지, 캐릭터만 2D 그림 카드 빌보드로 전환)
 - 관련 기준: [docs/art/art-bible.md](../art/art-bible.md), [docs/design/cosmic-overhaul-canon.md](../design/cosmic-overhaul-canon.md)
