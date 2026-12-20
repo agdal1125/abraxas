@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#161427">
+  <title>마을에서 만난 얼굴 · Abraxas</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --paper:#fff8ee; --ink:#151326; --quiet:#c9c4df; --gold:#ffdc99; --line:#4c4765;
+      font:16px/1.65 "Pretendard Variable","Apple SD Gothic Neo","Malgun Gothic",system-ui,sans-serif;
+    }
+    * { box-sizing:border-box }
+    body { margin:0; color:var(--paper); background:radial-gradient(ellipse at 76% 0,#302440,transparent 42rem),var(--ink); word-break:keep-all }
+    main { width:min(1120px,92%); margin:auto; padding:0 max(0px,env(safe-area-inset-right)) 36px max(0px,env(safe-area-inset-left)) }
+    header,footer,.line,.switches { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px 16px }
+    header,footer { color:var(--quiet); font-size:.86rem; padding:18px 0 }
+    header { border-bottom:1px solid var(--line) }
+    header svg { display:block; width:125px }
+    nav { display:flex; align-items:center; gap:22px }
+    a { color:var(--gold); text-underline-offset:5px }
+    nav a { text-decoration:none; line-height:44px }
+    a:hover { text-decoration:underline }
+    h1,h2,p,figure { margin:0 }
+    h1,h2 { line-height:1.26; letter-spacing:-.045em; font-weight:700 }
+    h1 { font-size:clamp(2rem,3.33vw,2.75rem) }
+    h2 { font-size:clamp(1.4rem,3vw,2.05rem) }
+    .note,.index { color:var(--quiet); font-size:.92rem }
+    .index { color:var(--gold); font-variant-numeric:tabular-nums; letter-spacing:.07em; font-size:.81rem }
+    h1+.note { margin:12px 0 18px }
+    button,select { min-height:44px; font:inherit; font-size:.94rem; border:1px solid var(--line); border-radius:8px; color:inherit; background:#231f38; cursor:pointer }
+    button { padding:6px 15px; touch-action:manipulation }
+    button:hover, select:hover { border-color:var(--gold) }
+    :focus-visible { outline:3px solid #89dcff; outline-offset:3px }
+    button[aria-pressed="true"] { background:var(--gold); color:var(--ink); border-color:var(--gold); font-weight:700 }
+    .heading { margin:32px 0 20px }
+    .heading p { margin:8px 0 }
+    #roll { display:grid; grid-template-columns:repeat(15,minmax(0,1fr)); gap:8px; margin:22px -4px 25px; padding:5px 4px; overflow:auto; scrollbar-color:var(--line) transparent; scrollbar-width:thin }
+    #roll button { padding:2px; background:linear-gradient(140deg,#45355f,#24203d); overflow:hidden; aspect-ratio:1 }
+    #roll button[aria-pressed="true"] { box-shadow:0 0 0 2px var(--gold); background:#754f54 }
+    #roll img, #scene { width:100%; display:block }
+    button.step { min-width:44px; padding:0; font:28px/1 system-ui }
+    .actor { margin:0 0 24px; padding-top:24px; border-top:1px solid var(--line) }
+    #position { margin-right:8px }
+    .layout { display:grid; grid-template-columns:1fr 1.22fr; align-items:start; gap:clamp(20px,3.5vw,48px) }
+    .strip { display:grid; gap:8px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+    .strip figure { text-align:center; font-size:.88rem; color:var(--quiet) }
+    .strip figure:last-child { color:var(--gold) }
+    .tile { display:block; background:radial-gradient(#52446e,#211e37); aspect-ratio:1; overflow:hidden; border-radius:10px; margin-bottom:8px }
+    .tile img { width:100%; display:block }
+    .tile img.atlas { width:500% }
+    #actor { width:300% }
+    #notes { margin:20px 0 0; color:var(--quiet); font-size:.96rem }
+    #scene { border-radius:9px; aspect-ratio:740/360; background:#211e37; object-fit:contain }
+    .box figcaption { margin:14px 0 0 }
+    .box button { font-size:.85rem; padding:4px 12px }
+    .unvoiced .strip { grid-template-columns:1fr 1fr }
+    .unvoiced #previous, .unvoiced #versions { display:none }
+    #hearth { margin-top:36px; padding:26px 0 0; border-top:1px solid var(--line) }
+    #hearth p { margin:9px 0 18px }
+    .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px }
+    .pair img { display:block; width:100%; height:auto; border-radius:8px }
+    .pair figcaption { margin-top:8px; color:var(--quiet); font-size:.9rem }
+    @media (max-width:810px) { .pair { grid-template-columns:1fr } }
+    footer { margin-top:36px; border-top:1px solid var(--line) }
+    @media (max-width:900px) {
+      #roll { grid-template-columns:repeat(15,56px); margin:14px -4px }
+      .layout { grid-template-columns:1fr }
+      .heading { margin:18px 0 0 }
+      .actor { margin-bottom:16px; padding-top:16px }
+      .strip { max-width:620px; margin:auto }
+      #notes { margin:12px auto 0; max-width:620px; font-size:.88rem }
+    }
+    @media (max-width:520px) {
+      header,footer { padding:9px 0 }
+      header svg { width:96px }
+      h1 { font-size:1.7rem }
+      .heading .note { font-size:.86rem }
+      h2 { font-size:1.24rem }
+      .strip figure { font-size:.8rem }
+      #position { display:none }
+      .box figcaption { margin-top:9px }
+      footer { font-size:.78rem; margin-top:18px }
+    }
+    @media (min-width:670px) and (max-width:900px) and (max-height:500px) {
+      .layout { grid-template-columns:1fr 1.2fr }
+      .heading .note { display:none }
+      .line { gap:6px }
+    }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div role="img" aria-label="Abraxas"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 348 96">
+  <defs>
+    <linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="82">
+      <stop stop-color="#fffdf6"/>
+      <stop offset=".72" stop-color="#fff3d6"/>
+      <stop offset="1" stop-color="#ffdc98"/>
+    </linearGradient>
+    <path id="a" d="M40 42v33m0-16.5a16.5 16.5 0 1 1-33 0 16.5 16.5 0 1 1 33 0Z"/>
+    <path id="star" d="M0-13C1-3 3-1 10 0 3 1 1 3 0 13-1 3-3 1-10 0-3-1-1-3 0-13Z"/>
+  </defs>
+  <g fill="none" stroke="url(#pearl)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+    <use href="#a"/>
+    <path d="M59 22v53m0-16.5a16.5 16.5 0 1 1 33 0 16.5 16.5 0 1 1-33 0ZM111 42v33m0-15q.7-18 18-18"/>
+    <use href="#a" x="134"/>
+    <path d="m193 42 31 33m0-33-31 33"/>
+    <use href="#a" x="236"/>
+    <path d="M319 45c-8-6-25-5-25 4 0 10 27 6 27 17 0 10-18 13-29 5"/>
+  </g>
+  <g fill="#ffe49b">
+    <path d="M88 30Q140-7 209 20q-69-25-121 10Z" opacity=".86"/>
+    <use href="#star" transform="translate(209 20) scale(.92)"/>
+    <use href="#star" transform="translate(333 32) scale(.48)"/>
+    <circle cx="124" cy="14" r="2.3"/>
+    <circle cx="231" cy="15" r="1.5"/>
+    <circle cx="342" cy="22" r="1"/>
+  </g>
+</svg></div>
+    <nav aria-label="다른 장면"><a href="index.html">회전 영상과 성소 보기 ↗</a></nav>
+  </header>
+  <div class="heading">
+    <h1>마을에서 만난 얼굴</h1>
+    <p class="note">마을에서 움직이는 인물을 그대로 찍어 대화창에 담았습니다. <a href="#hearth">화로 앞 대화 보기 ↓</a></p>
+  </div>
+  <div id="roll" role="group" aria-label="인물 선택">
+    <button data-model="player" data-file="player" data-note="도자기 껍질이 갈라진 틈으로 밤하늘과 두 눈이 보인다. 금실은 어깨에서 망토 끝까지 이어진다." title="별아이"><img src="portraits/player.webp" alt="별아이"></button>
+    <button data-model="demi" data-file="demi" data-note="턱 아래까지 늘어진 두 귀와 등 위로 말린 꼬리. 털결을 따라 그늘이 지는 작은 흰 강아지다." title="데미"><img src="portraits/demi.webp" alt="데미"></button>
+    <button data-model="resident-postman" data-file="wisp" data-note="깃 끝이 겹치는 날개와 가슴의 작은 등불. 몸 아래에는 황동 종이 달려 있다." title="문지기령"><img src="portraits/wisp.webp" alt="문지기령"></button>
+    <button data-model="char-a" data-file="sola" data-note="가지가 갈라지는 곳마다 불씨가 맺혔다. 걸을 때는 앞발과 반대쪽 뒷발이 함께 땅을 짚는다." title="솔라"><img src="portraits/sola.webp" alt="솔라"></button>
+    <button data-model="char-b" data-file="pomu" data-note="말린 호박빛 뿔 아래로 구름 같은 털이 겹친다. 품에 안은 꿈씨앗의 빛이 두 팔에 닿는다." title="포무"><img src="portraits/pomu.webp" alt="포무"></button>
+    <button data-model="char-c" data-file="selen" data-note="이마에 뜬 초승달과 한쪽 눈 앞에 걸린 천체 렌즈. 꼬리가 흔들려도 별자리는 털에 붙어 있다." title="셀렌"><img src="portraits/selen.webp" alt="셀렌"></button>
+    <button data-model="char-d" data-file="tors" data-note="한 손에는 단조 망치를 쥐고 있다. 청록빛 등껍질을 따라 황동 눈금과 별자리가 이어진다." title="토르스"><img src="portraits/tors.webp" alt="토르스"></button>
+    <button data-model="resident-stage" data-file="garland" data-note="잎사귀 귀 안쪽이 복숭아색으로 비친다. 금빛 줄을 두르고 등에는 작은 사다리를 멨다." title="빛줄 정령"><img src="portraits/garland.webp" alt="빛줄 정령"></button>
+    <button data-model="resident-tasting" data-file="hearth" data-note="불꽃과 같은 빛을 띠는 부리, 꽃잎처럼 포개진 날개가 작은 접시를 감싼다." title="온기 정령"><img src="portraits/hearth.webp" alt="온기 정령"></button>
+    <button data-model="resident-books" data-file="archive" data-note="잔가지 뿔을 세우고 별 하나가 든 기록석을 두 손에 품었다. 망토 뒤로 둥근 꼬리가 보인다." title="서고 정령"><img src="portraits/archive.webp" alt="서고 정령"></button>
+    <button data-model="resident-workshop" data-file="anvil" data-note="식은 광석이 겹친 등과 이마에 불씨가 남아 있다. 손안에는 나무 집게가 있다." title="모루 정령"><img src="portraits/anvil.webp" alt="모루 정령"></button>
+    <button data-model="resident-fisher" data-file="shore" data-note="연잎 갓의 잎맥 아래로 금빛 눈이 보인다. 짧은 막대 끝의 물방울은 뺨보다 낮게 매달린다." title="물가 정령"><img src="portraits/shore.webp" alt="물가 정령"></button>
+    <button data-model="resident-merchant" data-file="drifter" data-note="두 쌍의 눈과 나선 모양 등껍질이 있다. 양옆의 등불이 걸음에 맞춰 흔들린다." title="유랑 정령"><img src="portraits/drifter.webp" alt="유랑 정령"></button>
+    <button data-model="resident-villager-a" data-file="little-a" data-note="두 손을 모은 둥근 몸 위로 새싹이 기운다. 연한 풀빛 등에 금빛 별을 이었다." title="작은 정령 · 새싹"><img src="portraits/little-a.webp" alt="작은 정령 · 새싹"></button>
+    <button data-model="resident-villager-b" data-file="little-b" data-note="이마에는 물빛이 감돌고 여덟 갈래 옷자락 끝에는 이슬이 맺혔다. 발끝을 땅에 대지 않고 떠다닌다." title="작은 정령 · 물방울"><img src="portraits/little-b.webp" alt="작은 정령 · 물방울"></button>
+  </div>
+  <section aria-labelledby="name">
+    <div class="actor line">
+      <h2 id="name" aria-live="polite">별아이</h2>
+      <div>
+        <span id="position" class="index"></span>
+        <button id="prev" class="step" aria-label="이전 인물">‹</button>
+        <button id="next" class="step" aria-label="다음 인물">›</button>
+      </div>
+    </div>
+    <div class="layout">
+      <div>
+        <div class="strip">
+          <figure id="previous"><span class="tile"><img id="old" alt=""></span><figcaption>이전 초상화</figcaption></figure>
+          <figure><span class="tile"><img id="actor" alt=""></span><figcaption>마을 모델</figcaption></figure>
+          <figure><span class="tile"><img id="portrait" alt=""></span><figcaption id="label">새 초상화</figcaption></figure>
+        </div>
+        <p id="notes"></p>
+      </div>
+      <figure class="box">
+        <a id="source" href=""><img id="scene" alt=""></a>
+        <figcaption class="line">
+          <div id="versions" role="group" aria-label="대화창에 보이는 얼굴">
+            <button id="before">교체 전</button>
+            <button id="after">교체 후</button>
+          </div>
+          <a class="note" id="original" href="">원본 열기 ↗</a>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+  <section id="hearth" aria-labelledby="fire">
+    <h2 id="fire">포무가 말을 건넬 때</h2>
+    <p class="note">“어쩌면 좋을까?” &nbsp; 화로 앞에서 포무가 묻습니다. 별아이는 손님에게서 고개를 돌려 포무를 바라봅니다.</p>
+    <div class="pair">
+      <figure>
+        <a href="portraits/oven-before.png"><img src="portraits/oven-before.png" width="740" height="360" alt="화면 위에는 온기 정령만 있고 포무는 대화창에서만 보인다."></a>
+        <figcaption>이전　·　포무가 멀리 있어 얼굴만 대화창에 보입니다.</figcaption>
+      </figure>
+      <figure>
+        <a href="portraits/oven-after.png"><img src="portraits/oven-after.png" width="740" height="360" alt="온기 정령과 포무가 나란히 서 있고 별아이와 데미가 마주 보고 있다."></a>
+        <figcaption>수정 후　·　별아이와 데미, 손님과 포무가 한자리에 모입니다.</figcaption>
+      </figure>
+    </div>
+  </section>
+  <footer>
+    <span>위의 인물별 대화는 같은 검수 문장과 이름 ‘하늘’을 썼습니다. 화로 앞 두 장은 실제 플레이 중에 촬영했습니다.</span>
+    <span>Abraxas　·　2026. 12. 20.</span>
+  </footer>
+</main>
+<script>
+  const get = id => document.getElementById(id);
+  const cast = Array.from(get('roll').children);
+  let current = 0, after = true;
+  function showScene(latest) {
+    after = latest;
+    const { file, model } = cast[current].dataset;
+    const speaking = file !== 'drifter';
+    const version = latest ? 'after' : 'before';
+    const src = speaking ? 'portraits/' + file + '-' + version + '.webp' : 'figures/' + model + '-after.webp';
+    get('source').href = get('original').href = get('scene').src = src;
+    get('scene').alt = cast[current].title + (speaking ? (latest ? ' 새 초상화로 대화하는 장면' : ' 이전 초상화로 대화하는 장면') : ' 정면, 옆면, 뒷면');
+    get('after').setAttribute('aria-pressed', String(latest));
+    get('before').setAttribute('aria-pressed', String(!latest));
+  }
+  function select(index) {
+    current = (index + cast.length) % cast.length;
+    const button = cast[current];
+    const { file, model, note } = button.dataset;
+    const guest = file === 'drifter';
+    cast.forEach((b, i) => b.setAttribute('aria-pressed', String(i === current)));
+    const roll = get('roll');
+    roll.scrollLeft += button.getBoundingClientRect().left + (button.clientWidth - roll.clientWidth) / 2 - roll.getBoundingClientRect().left;
+    document.querySelector('.layout').classList.toggle('unvoiced', guest);
+    get('position').textContent = String(current + 1).padStart(2, '0') + ' / ' + cast.length;
+    get('name').textContent = button.title;
+    get('notes').textContent = guest ? '유랑 정령은 단독 대사가 없습니다. 얼굴은 조형을 살피기 위해 촬영했고, 게임의 내레이션에는 표시하지 않습니다.' : note;
+    get('label').textContent = guest ? '검수용 얼굴' : '새 초상화';
+    get('old').classList.toggle('atlas', file === 'player');
+    if (!guest) get('old').src = 'portraits/' + file + '-old.webp';
+    get('actor').src = 'figures/' + model + '-after.webp';
+    get('portrait').src = button.firstElementChild.src;
+    showScene(after);
+  }
+  cast.forEach((button,i) => button.onclick = () => select(i));
+  get('prev').onclick = () => select(current - 1);
+  get('next').onclick = () => select(current + 1);
+  get('before').onclick = () => showScene(false);
+  get('after').onclick = () => showScene(true);
+  select(0);
+</script>
+</body>
+</html>
