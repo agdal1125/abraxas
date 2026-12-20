@@ -23,13 +23,13 @@ node assets/source/marketing/first-light/render.mjs http://127.0.0.1:5292 .stagi
 node assets/source/marketing/first-light/score.mjs .staging/first-light.wav
 ffmpeg -hide_banner -loglevel error -y -framerate 30 -i .staging/master2/%04d.jpg -vf "scale=1920:1080:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -colorspace bt709 -color_trc bt709 -color_primaries bt709 -t 30 .staging/picture.mp4
 ffmpeg -hide_banner -loglevel error -y -i .staging/picture.mp4 -i .staging/first-light.wav -map 0:v:0 -map 1:a:0 -c:v copy -c:a aac -b:a 256k -ar 48000 -af volume=1.75dB -t 30 -movflags +faststart -metadata title="Abraxas · 선택으로 그려 가는 나의 우주" .staging/cut2.mp4
-ffmpeg -hide_banner -loglevel error -y -framerate 30 -i .staging/master2/%04d.jpg -vf "scale=1920:1080:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -b:v 3120k -pass 1 -passlogfile .staging/sharestats -pix_fmt yuv420p -colorspace bt709 -color_trc bt709 -color_primaries bt709 -t 30 -an -f null -
-ffmpeg -hide_banner -loglevel error -y -framerate 30 -i .staging/master2/%04d.jpg -i .staging/first-light.wav -vf "scale=1920:1080:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -b:v 3120k -pass 2 -passlogfile .staging/sharestats -pix_fmt yuv420p -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a aac -b:a 192k -ar 48000 -af volume=1.75dB -t 30 -movflags +faststart -metadata title="Abraxas · 선택으로 그려 가는 나의 우주" .staging/share.mp4
+ffmpeg -hide_banner -loglevel error -y -framerate 30 -i .staging/master2/%04d.jpg -vf "scale=1920:1080:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -b:v 3120k -profile:v high -level:v 4.1 -refs 4 -maxrate 8M -bufsize 16M -pass 1 -passlogfile .staging/sharestats -pix_fmt yuv420p -colorspace bt709 -color_trc bt709 -color_primaries bt709 -t 30 -an -f null -
+ffmpeg -hide_banner -loglevel error -y -framerate 30 -i .staging/master2/%04d.jpg -i .staging/first-light.wav -vf "scale=1920:1080:in_range=full:out_color_matrix=bt709:out_range=tv,format=yuv420p" -c:v libx264 -preset slow -b:v 3120k -profile:v high -level:v 4.1 -refs 4 -maxrate 8M -bufsize 16M -pass 2 -passlogfile .staging/sharestats -pix_fmt yuv420p -colorspace bt709 -color_trc bt709 -color_primaries bt709 -c:a aac -b:a 192k -ar 48000 -af volume=1.75dB -t 30 -movflags +faststart -metadata title="Abraxas · 선택으로 그려 가는 나의 우주" .staging/share.mp4
 ffprobe -v error -show_entries stream=codec_name,width,height,r_frame_rate,channels,nb_frames,duration:format=size .staging/share.mp4
 ffmpeg -v error -xerror -i .staging/share.mp4 -f null -
 ```
 
-고화질본은 `.staging/cut2.mp4`, 공유본은 `.staging/share.mp4`에 생긴다. 두 파일 모두 1920×1080, 초당 30장, 영상 900장, 영상과 소리 각 30.000초다. 공유본은 12,463,428바이트, 통합 음량 −14.9 LUFS, 최대 피크 −2.1 dBTP를 기록했다. 9초 무렵 데미의 발과 14.25초부터 포무의 발을 전경이 가리지 않는지 확인한다. 브라우저, 그래픽 드라이버와 게임 버전에 따라 빛과 입자 위치, 용량은 달라질 수 있다.
+고화질본은 `.staging/cut2.mp4`, 공유본은 `.staging/share.mp4`에 생긴다. 두 파일 모두 1920×1080, 초당 30장, 영상 900장, 영상과 소리 각 30.000초다. 공유본은 H.264 High 4.1, 12,433,858바이트, 통합 음량 −14.9 LUFS, 최대 피크 −2.1 dBTP를 기록했다. 9초 무렵 데미의 발과 14.25초부터 포무의 발을 전경이 가리지 않는지 확인한다. 브라우저, 그래픽 드라이버와 게임 버전에 따라 빛과 입자 위치, 용량은 달라질 수 있다.
 
 ## 링크 미리보기
 
