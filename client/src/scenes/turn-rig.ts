@@ -168,19 +168,6 @@ export class Sculpt {
     this.add(new THREE.CylinderGeometry(top, bottom, height, sides).scale(1, 1, depth), at, paint, rotate);
   }
 
-  lilyPad(): void {
-    const pad = new THREE.SphereGeometry(1, 36, 12);
-    const p = pad.getAttribute("position");
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), z = p.getZ(i);
-      const a = Math.atan2(z, x);
-      const scallop = 1 + .055 * Math.sin(9 * a) * (x * x + z * z);
-      p.setXYZ(i, .278 * x * scallop, .033 * p.getY(i) + .016 * Math.cos(6 * a) * (x * x + z * z) + .074 * z, .224 * z * scallop);
-    }
-    pad.computeVertexNormals();
-    this.add(pad, [0, .573, -.032], ["#668955", 15], origin);
-  }
-
   ring(at: XYZ, radius: number, wire: number, paint: Paint, rotate: XYZ = origin, arc = Math.PI * 2): void {
     this.add(new THREE.TorusGeometry(radius, wire, 5, radius < .04 ? 14 : 22, arc).rotateZ(rotate[2]), at, paint, [rotate[0], rotate[1], 0]);
   }
@@ -602,12 +589,48 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color += vec3(.45, .62, .8) * (pow(gloss, 32.) + .58 * edge * edge);
         color += .24 * nebula(vPoint, 0.);
       } else if (kind > 14.5) {
-        vec2 p = vec2(vPoint.x / .278, (vPoint.z + .032) / .224);
-        float a = atan(p.y, p.x + 1.e-6);
-        float veins = abs(sin(5. * a)) * length(p);
-        color *= .73 + .42 * smoothstep(.28, 1., length(p));
-        color += vec3(.14, .21, .031) * (1. - smoothstep(.0, .073, veins));
-        color += vec3(.22, .26, .055) * smoothstep(.87, 1., length(p));
+        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
+        if (kind > 15.32) {
+          float light = 1. - smoothstep(-.93, .72, n.y);
+          color = base * (.22 + .61 * diffuse + .37 * light);
+          color += vec3(.27, .46, .55) * (edge * edge + .85 * pow(light, 5.));
+          color += vec3(.89, .96, 1.) * (pow(gloss, 68.) + 1. - smoothstep(.048, .147, length(n.xy - vec2(.56, -.46))));
+          color += vec3(.9, .88, .65) * sparkle((vPoint.xy - vec2(-.228, .049)) * 99.);
+        } else if (kind > 15.06) {
+          color += .032 * pow(gloss, 14.) + vec3(.072, .086, .038) * edge * edge;
+          color += vec3(.87, .51, .066) * motes(vPoint);
+          if (kind < 15.2) {
+            float lip = q.y - .437 - .026 * exp(-q.x * q.x * 155.);
+            float face = smoothstep(.018, .074, q.z);
+            float neck = 1. - smoothstep(.379, .426, q.y);
+            float width = .119 - .033 * exp(-(q.y - .342) * (q.y - .342) * 169.);
+            float belly = length(vec2(q.x / width, (q.y - .284) * 5.78));
+            float ivory = mix(1. - smoothstep(.92, 1., belly), 1. - smoothstep(.002, .006, lip), 1. - neck);
+            float water = 1. - smoothstep(.148, .338, q.y);
+            vec3 chest = mix(vec3(.98, .82, .579), vec3(.248, .531, .889), water);
+            chest *= .53 + .56 * diffuse;
+            chest += .37 * water * glaze(vec3(.1), n, gloss, edge);
+            chest += vec3(1., .84, .45) * motes(vPoint);
+            chest += vec3(.29, .21, .08) * water * constellation(q.xy, vec2(.021, .196), vec2(.059, .219));
+            color = mix(color, chest, face * ivory);
+            color *= 1. - .846 * face * (1. - smoothstep(.0016, .0053, abs(lip)));
+            float orbit = length((q.xy - vec2(.095, .499)) / vec2(.045, .042));
+            float rim = 1. - smoothstep(.92, 1.043, orbit);
+            color = mix(color, vec3(.898, .546, .144) * (.53 + diffuse), rim * smoothstep(.09, .121, q.z));
+            color += vec3(.33, .24, .109) * face * (1. - smoothstep(.0, .009, abs(lip - .009)));
+            if (vPoint.z < -.068) color = embroider(color, vec2(vPoint.x * 1.23, q.y - .211));
+            color += vec3(1., .689, .118) * face * sparkle(vec2(q.x, q.y - .506) * 91.);
+          }
+        } else {
+          vec2 p = vec2(vPoint.x / .285, (vPoint.z + .019) / .225);
+          float a = atan(p.y, p.x + 1.e-6), r = length(p);
+          float radial = sin(6. * a + .56 * r + .38 * sin(3. * a));
+          float ray = abs(radial) * r;
+          color *= .745 + .334 * r + .061 * cos(12. * a);
+          color += vec3(.197, .173, .037) * (1. - smoothstep(.0, .104, ray));
+          color += vec3(.041, .059, .026) * (1. - smoothstep(.0, .148, abs(sin(38. * r - 5. * abs(radial)))));
+          color += vec3(.36, .262, .072) * smoothstep(.921, 1.031, r);
+        }
       } else if (kind > 13.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 14.32) {

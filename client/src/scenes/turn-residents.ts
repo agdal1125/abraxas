@@ -223,3 +223,134 @@ export function archive(s: Sculpt): void {
   s.star([.004, .267, .19], .022);
   s.star([-.025, .237, .188], .012);
 }
+
+export function shore(s: Sculpt): void {
+  const moss: Paint = ["#7da657", 15.25];
+  // Join both thighs to the belly across a common seam. The membrane lies flat on the floor.
+  const skin = new Surface(), hips: number[] = [];
+  const seam = Array.from({ length: 7 }, (_, j) => {
+    const z = .022 * (j - 3);
+    return skin.point(0, .11 + 5 * z * z, z);
+  });
+  for (const d of [1, -1]) {
+    const start = skin.count;
+    let previous = [skin.point(d * .096, 0, .025)];
+    for (const [y, x, z, rx, rz, web] of [
+      [0, .092, .025, .046, .047, .47], [.008, .092, .025, .05, .052, 1],
+      [.017, .092, .024, .049, .051, .87], [.026, .091, .016, .038, .042, .29],
+      [.036, .091, -.001, .027, .031, 0], [.054, .09, -.008, .027, .03, 0],
+      [.081, .085, -.012, .035, .038, 0], [.104, .079, -.009, .045, .05, 0],
+      [.122, .071, -.004, .057, .062, 0],
+    ] as const) {
+      const ring = Array.from({ length: 24 }, (_, j) => {
+        const a = (j - 3) * Math.PI / 12;
+        const u = Math.sin(a), v = d * Math.cos(a);
+        const crease = v > .8 && v < .91 ? .02 * web : 0;
+        return skin.point(d * (x + u * rx + .151 * v * rz), y - (y === 0 ? 0 : .252 * crease), z + v * rz - .006 * web * u - crease);
+      });
+      skin.join(previous, ring);
+      previous = ring;
+    }
+    const bridge = d > 0 ? [...seam].reverse() : seam;
+    const thigh = [bridge[0]!];
+    for (let j = 1; j < 18; j++) {
+      const a = j * Math.PI / 18;
+      thigh.push(skin.point(d * .129 * Math.sin(a), .135 + .006 * Math.sin(a),
+        d * .089 * Math.cos(a) * (1 - .19 * Math.cos(a) ** 4)));
+    }
+    hips.push(...thigh);
+    thigh.push(...bridge.slice(1).reverse());
+    skin.join(previous, thigh);
+    skin.joints.push({ start, end: skin.count, joint: [d * .081, .132, 0], swing: d });
+  }
+
+  // A single throat joins the fold of the mouth to the clear belly.
+  let previous = hips;
+  const body = [
+    [.156, .131, .106, .006], [.185, .136, .122, .008], [.216, .138, .129, .008], [.248, .133, .125, .004],
+    [.282, .126, .111, -.002], [.316, .114, .099, -.004], [.352, .103, .095, .001],
+    [.375, .105, .101, .008], [.393, .12, .111, .018], [.411, .145, .119, .03],
+    [.423, .154, .131, .036], [.432, .154, .131, .036], [.438, .153, .126, .036],
+    [.445, .152, .134, .033], [.46, .151, .139, .029], [.481, .149, .136, .024],
+    [.503, .144, .128, .019], [.521, .14, .118, .014], [.537, .117, .098, .003],
+    [.549, .082, .074, -.003], [.564, .053, .044, -.007], [.57, 0, 0, -.007],
+  ] as const;
+  for (const [row, [y, rx, rz, z]] of body.entries()) {
+    const ring = Array.from({ length: rx === 0 ? 1 : 36 }, (_, j) => {
+      const a = j * Math.PI / 18;
+      const u = Math.sin(a), v = Math.cos(a);
+      const lip = Math.max(0, 1 - Math.abs(row - 12) / 4) * Math.max(0, v) ** 7;
+      const orbit = v < 0 ? 0 : Math.exp(-(((Math.abs(u) - .667) / .36) ** 2) - ((row - 16) ** 2) / 5.8);
+      const slope = Math.max(0, row - 14) * (.012 * Math.max(0, -v) + .003 * u);
+      return skin.point(rx * u, y + .026 * lip + .019 * orbit - slope, z + rz * v + .021 * lip + .031 * orbit);
+    });
+    skin.join(previous, ring);
+    previous = ring;
+  }
+  skin.relax(.039, 1);
+  s.skin(skin, ["#76a357", 15.125]);
+  for (const d of [-1, 1]) s.eye([d * .096, .499, .143], [.04, .042, .02], "onyx", .05);
+
+  s.loft([
+    [.146, 0, 0, -.096], [.152, .016, .015, -.11], [.168, .025, .026, -.117],
+    [.184, .024, .024, -.116], [.193, .018, .02, -.114], [.202, 0, 0, -.105],
+  ], moss, 14);
+
+  // Turn the brim up in front so the eyes remain visible from the village camera.
+  s.loft([
+    [-.007, 0, 0], [-.006, .29, .29], [-.006, .58, .58], [-.005, .89, .89],
+    [-.003, .987, .987], [0, 1, 1], [.004, .99, .99], [.006, .87, .87],
+    [.007, .671, .671], [.008, .461, .461], [.009, .19, .19], [.01, 0, 0],
+  ], ["#49865b", 15], 54, p => {
+    const a = Math.atan2(p.z, p.x), r = Math.hypot(p.x, p.z);
+    const edge = r ** 3;
+    const scallop = 1 + (.045 * Math.sin(9 * a) + .012 * Math.cos(15 * a)) * edge;
+    const notch = Math.max(0, Math.cos(a - 2.68)) ** 95;
+    const fold = .016 * Math.sin(5 * a + .45) + .009 * Math.sin(9 * a);
+    p.set(.285 * p.x * (scallop - .21 * notch * edge),
+      .56 + p.y + .079 * p.z - .041 * p.x + .037 * r - .028 * r * r + fold * edge,
+      .225 * p.z * (scallop - .21 * notch * edge) - .019);
+  });
+
+  // The right arm bends around the pole, the left arm hangs clear of the hip.
+  s.loft([
+    [.228, 0, 0, .119, -.101], [.232, .018, .02, .122, -.108],
+    [.246, .024, .024, .126, -.114], [.262, .024, .026, .115, -.127],
+    [.269, .026, .036, .085, -.139], [.278, .025, .037, .045, -.146],
+    [.302, .026, .038, .014, -.136], [.327, .027, .032, .005, -.116],
+    [.342, .027, .03, .004, -.1], [.352, .021, .025, .002, -.084], [.367, 0, 0, 0, -.072],
+  ], moss, 14, (p, row, u, v) => {
+    const bend = Math.exp(-.67 * (row - 4.22) ** 2);
+    p.y += .023 * bend * v - .013 * u * Math.max(0, Math.min(1, row - 6));
+    p.z -= .024 * bend * v; p.x -= .003 * bend * u;
+  });
+  s.loft([
+    [.161, 0, 0, .038, .148], [.18, .021, .024, .033, .148],
+    [.201, .023, .03, .022, .154], [.231, .021, .026, .006, .158],
+    [.27, .024, .031, -.009, .151], [.309, .026, .031, -.008, .134],
+    [.338, .027, .031, 0, .116], [.353, .024, .027, .001, .095],
+    [.364, 0, 0, 0, .078],
+  ], moss, 14);
+  for (const i of [-1, 0, 1]) {
+    s.curl([[.15 + i * .013, .191, .035, .011], [.149 + i * .013, .171, .052, .009],
+      [.142 + i * .012, .153 + .006 * i * i, .06, .009], [.142 + i * .012, .147 + .006 * i * i, .06, 0]], moss, 6);
+    const x = -.116 + .012 * i, y = .238 + .006 * i;
+    s.curl([[x - .005, y + .015, .139, .011], [x, y + .006, .153, .01],
+      [x + .004, y - .01, .151, .01], [x + .002, y - .014, .14, .005]], moss, 6);
+  }
+  const lace: Paint = ["#f6dfb0", 1.25];
+  s.curl([[-.11, .232, .136, .006], [-.033, .274, .126, .006],
+    [.043, .316, .09, .006], [.092, .35, .049, .006],
+    [.11, .36, -.006, .006], [.086, .349, -.061, .006],
+    [.014, .313, -.104, .006], [-.069, .273, -.099, .006],
+    [-.121, .242, -.067, .006], [-.143, .212, .009, .006],
+    [-.131, .213, .079, .006], [-.108, .232, .136, .006]], lace, 6);
+  s.taper([-.17, .209, .137], .01, .015, .186, 1, "#c38e54", [0, 0, -1.086], 12);
+  s.taper([-.231, .177, .137], .016, .016, .034, 1, lace, [0, 0, -1.086], 12);
+  s.taper([-.22, .143, .137], .003, .002, .078, 1, lace, undefined, 6);
+  s.loft([
+    [.021, 0, 0], [.025, .018, .018], [.036, .031, .031], [.053, .035, .035],
+    [.068, .032, .032], [.082, .025, .025], [.097, .013, .013],
+    [.115, .005, .005], [.127, 0, 0],
+  ], ["#6cbbe7", 15.375], 18, p => { p.x -= .22; p.z += .137; });
+}

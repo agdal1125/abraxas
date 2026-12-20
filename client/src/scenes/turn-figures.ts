@@ -1,7 +1,7 @@
 import { Sculpt, Surface } from "./turn-rig";
 import { demi, sola } from "./turn-quadrupeds";
 import { hearth, wisp } from "./turn-birds";
-import { archive, garland } from "./turn-residents";
+import { archive, garland, shore } from "./turn-residents";
 import { anvil } from "./turn-anvil";
 import { player } from "./turn-player";
 import { tors } from "./turn-tors";
@@ -251,35 +251,6 @@ function feet(s: Sculpt, x: number, width: number, tone: string): void {
     s.ball([x * d, .084, 0], [width * .79, .066, width * .83], tone, undefined, 10);
     s.ball([x * d, .029, .017], [width, .029, width * 1.16], tone, undefined, 12);
   });
-}
-
-function shore(s: Sculpt): void {
-  const moss = "#68977a", mint = "#a1dfbc";
-  feet(s, .097, .057, moss);
-  s.ball([0, .222, 0], [.153, .184, .139], embroidered(moss, .212), undefined, 22);
-  s.ball([0, .224, .094], [.109, .131, .064], [mint, 1], undefined, 20);
-  s.ball([0, .415, 0], [.183, .107, .157], moss, undefined, 23);
-  s.ball([0, .38, .057], [.157, .063, .119], "#bed39c", undefined, 18);
-  for (const d of sides) {
-    s.ball([d * .094, .478, .076], [.074, .074, .072], moss, undefined, 16);
-    s.ball([d * .094, .487, .126], [.054, .056, .034], ["#dda952", 1], [-.37, .18 * d, 0], 16);
-    s.eye([d * .094, .496, .155], [.043, .042, .026], "onyx");
-    s.ball([d * .138, .24, .071], [.036, .105, .042], moss, [-.53, 0, d * .13], 12);
-    for (let i = -1; i <= 1; i++) {
-      s.ball([d * .092 + i * .028, .019, .065 - i * i * .012], [.018, .016, .027], mint);
-    }
-  }
-  s.ball([0, .515, -.014], [.124, .057, .116], moss, undefined, 14);
-  s.lilyPad();
-  s.ball([0, .606, -.032], [.037, .018, .031], "#88a868");
-  s.ball([-.097, .628, .056], [.023, .022, .022], ["#bcf7ed", 1], undefined, 16);
-  star(s, 0, .466, .141, .014, true);
-  s.curl([[-.108, .4, .144, .002], [0, .407, .161, .004], [.108, .4, .144, .002]], "#424630", 6);
-  s.taper([-.151, .208, .133], .012, .016, .23, 1, "#947145", [0, 0, .42], 7);
-  s.taper([-.202, .227, .129], .004, .004, .145, 1, brass, undefined, 6);
-  s.leaf([-.202, .126, .129], [.039, .069, .039], ["#91e3f3", 1], undefined, 16);
-  star(s, -.21, .117, .17, .012);
-  s.curl([[.162, .283, .025, .008], [.112, .275, .114, .008], [0, .251, .163, .008], [-.097, .214, .134, .008], [-.152, .17, .079, .008]], "#e9d8ac", 6);
 }
 
 function drifter(s: Sculpt): void {
