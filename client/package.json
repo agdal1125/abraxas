@@ -10,6 +10,8 @@
     "dev": "npm run ink && vite",
     "build": "npm run ink && vite build",
     "ink": "node scripts/compile-ink.mjs",
+    "bake:actors": "node scripts/bake-figure-visibility.mjs",
+    "check:actors": "node scripts/bake-figure-visibility.mjs --check",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",

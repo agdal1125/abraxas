@@ -13,6 +13,15 @@ const walk = (pos: Vec2, input: Vec2, count: number, colliders: Collider[] = [],
 };
 
 describe('world movement', () => {
+  it('does not stop on a rounding error at the basket stand corner', () => {
+    const stand: Collider = { type: 'box', x: 8.7, z: -4.1, halfX: .27, halfZ: .2, rot: 0 };
+    const area = { ...bounds, outer: rect(-12, -12, 12, 12) };
+    const at = { x: 8.970000020596814, z: -3.7200000000000006 };
+    const result = step(at, { x: -1, z: 0 }, .038, [stand], area);
+    expect(result.x).toBeCloseTo(at.x - .038 * 1.4, 8);
+    expect(result.z).toBeCloseTo(at.z, 8);
+  });
+
   it('checks the entire route, including thin fences and endpoints inside large boxes', () => {
     const clear = walkable([
       { type: 'box', x: 0, z: 0, halfX: .01, halfZ: 1, rot: Math.PI / 4 },
@@ -23,6 +32,21 @@ describe('world movement', () => {
     expect(clear({ x: 3, z: 3 }, { x: 3.1, z: 3 })).toBe(false);
     expect(clear({ x: -4, z: -3 }, { x: 4, z: -3 })).toBe(false);
     expect(clear({ x: -4, z: -4 }, { x: 4, z: -4 })).toBe(true);
+  });
+
+  it('keeps edge collisions when reusing a cell and when crossing several cells', () => {
+    const post: Collider = { type: 'circle', x: 2.12, z: 0, radius: .2 };
+    const fence: Collider = { type: 'box', x: -2.35, z: -1.45, halfX: .01, halfZ: 2.1, rot: Math.PI / 4 };
+    const clear = walkable([post, fence], bounds);
+    expect(clear({ x: .01, z: .01 }, { x: .15, z: .01 })).toBe(true);
+    // The post is just within reach from the far side of the same cell.
+    expect(clear({ x: .99, z: .01 }, { x: 1.8, z: .01 })).toBe(false);
+    expect(clear({ x: .01, z: .01 }, { x: 3.5, z: .01 })).toBe(false);
+    expect(clear({ x: .01, z: .01 }, { x: -.8, z: .01 })).toBe(false);
+    const outside = step({ x: 0, z: 0 }, { x: 1, z: 0 }, .05, [post], bounds, { speed: 34 });
+    expect(outside.x).toBeCloseTo(1.7);
+    const hit = step({ x: 0, z: 0 }, { x: 1, z: 0 }, .05, [post], bounds, { speed: 36 });
+    expect(hit.x).toBeCloseTo(1.74);
   });
 
   it('limits diagonal input and elapsed time', () => {

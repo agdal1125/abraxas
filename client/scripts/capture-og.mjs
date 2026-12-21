@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Renders a title-screen link preview (1200x630) from the real game. Superseded on 2026-12-05: client/public/og.jpg now comes from
-// assets/source/marketing/og (build_og.py + compose_og.mjs); this writes the same path, so run it only to go back to the title-screen preview.
+// Historical title-screen preview. This overwrites client/public/og.jpg.
+// For the current game-model preview see assets/source/marketing/first-light/README.md.
 // Usage: node scripts/capture-og.mjs   (run from client/; needs Edge or Chrome, or ABRAXAS_BROWSER)
 import { spawn } from "node:child_process";
 import { existsSync, mkdtempSync, writeFileSync } from "node:fs";

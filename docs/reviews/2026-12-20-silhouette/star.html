@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>별아이의 첫 모습 · Abraxas</title>
+<style>
+
+:root{color-scheme:dark;--sun:#ffda96;--faint:#bcb6cf;--line:#514762}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 18% 20%,#241c36,transparent 60%),#141120;color:#f8f2ea;font:16px/1.55 system-ui,sans-serif;min-height:100svh;word-break:keep-all}
+main{width:min(95%,1000px);margin:auto;padding:3vh 0 5vh}
+header,nav,.group{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:1.25rem;margin-bottom:1rem}
+strong{color:var(--sun);font:600 14px Georgia,serif;letter-spacing:.22em}
+h1{font:600 clamp(1.25rem,3.7vw,1.85rem) Georgia,serif;letter-spacing:-.04em;margin:.36rem 0 0}
+a{color:var(--sun);text-decoration:none}a:hover{text-decoration:underline}
+button,select{color:inherit;background:#28223a;border:1px solid var(--line);padding:.65em .95em;border-radius:8px;font:inherit;font-size:.94rem;cursor:pointer;min-height:42px}
+button[aria-pressed=true]{color:#2e1f36;background:var(--sun);border-color:transparent;font-weight:650}
+button:hover,select:hover{border-color:var(--sun)}
+:focus-visible{outline:3px solid #acddff;outline-offset:3px}
+
+main{width:min(92%,840px)}
+header{margin-bottom:1.15rem}
+h1{font-weight:500;letter-spacing:-.05em;font-size:clamp(1.5rem,4vw,2.15rem)}
+header nav{gap:1.15rem;font-size:.94rem}
+#views {display:flex;justify-content:center;gap:.43rem;flex-wrap:wrap;margin-bottom:1rem}
+#views button {padding:.4rem 1.35rem}
+#spread{display:grid;grid-template-columns:1fr 1fr;gap:12px;justify-content:center;--x:0%}
+figure{margin:0;text-align:center;min-width:0}
+figcaption{font-size:.95rem;margin:.5rem 0 0;color:var(--faint)}
+#spread figure:last-of-type figcaption{color:var(--sun)}
+#spread a{display:block;aspect-ratio:7/12;background-size:300% 100%;background-position:var(--x) center;border:1px solid var(--line);border-radius:14px}
+#spread figure:first-child a{background-image:url(star/original.jpg)}
+#spread figure:last-child a{background-image:url(star/turn.webp)}
+#spread:not(.full){max-width:clamp(590px,77svh,804px);margin:auto}
+#spread.full{grid-template-columns:1fr}
+#spread.full a{aspect-ratio:7/4;background-size:100% 100%}
+.info{margin:1.75rem 0;display:grid;grid-template-columns:132px 1fr;align-items:center;gap:1.5rem;border-block:1px solid var(--line);padding:1.35rem 0}
+.info img{background:radial-gradient(ellipse at 30% 75%,#8e6481,#433458 68%,#312145);width:100%;border-radius:50%;border:1px solid #ffda9688;display:block}
+h2{font-weight:600;font-size:1.19rem;line-height:1.4;margin:.5rem 0;letter-spacing:-.03em}
+p{margin:0;color:var(--faint);line-height:1.7}
+#title img,video{width:100%;display:block;border-radius:12px}
+footer{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:1.5rem 0}
+@media(max-width:660px){
+header{padding-bottom:.82rem;gap:12px;align-items:end}
+header nav{font-size:.84rem;gap:.6rem}
+#spread{gap:6px}#spread a{border-radius:10px}
+#views{gap:5px}#views button{padding:.42rem .3rem;flex:1;min-width:18%}
+.info{grid-template-columns:84px 1fr;font-size:.91rem;gap:14px;margin:1.25rem 0;padding:1.1rem 0}h2{font-size:1rem;margin:0 0 .37rem}
+figcaption{font-size:.84rem}
+}
+@media(orientation:landscape) and (max-height:590px){
+main{padding:.75rem 0;display:grid;grid-template-columns:1fr auto;align-items:start;column-gap:1.5rem}
+h1{font-size:1.24rem}header{margin-top:.4rem;gap:9px;padding-bottom:.8rem;margin-bottom:1rem}
+header nav{font-size:.87rem}
+#views{gap:5px;justify-content:start}#views button{padding:.4rem .73rem;min-height:36px;font-size:.86rem}
+#spread:not(.full){grid-column:2;grid-row:1/4;width:99svh;margin:auto;align-self:start}
+#spread.full,#title,footer{grid-column:1/-1}
+.info{grid-template-columns:61px 1fr;margin:0;padding:.8rem 0;font-size:.82rem;gap:12px;border-bottom:0}
+h2{font-size:.94rem}
+#spread{gap:.4rem}
+figcaption{font-size:.8rem;margin:.2rem 0}
+#title{margin-top:1.5rem}
+}
+</style>
+<main>
+<header>
+<div><strong>✦　ABRAXAS</strong><h1>별아이의 첫 모습</h1></div>
+<nav><a href="./teaser.html">30초 영상 ↗</a><a href="./index.html#player/1/1">쿼터뷰 비교 ↗</a><a href="#title">첫 화면 ↓</a></nav>
+</header>
+<nav id="views" aria-label="보는 각도"><button>정면</button><button>사선</button><button>뒤</button><button>전체</button></nav>
+<section id="spread" aria-label="첫 기획 원화와 게임 모델">
+<figure><a href="star/original.jpg" aria-label="처음 그린 별아이의 세 방향 원화"></a><figcaption>초기 기획 원화</figcaption></figure>
+<figure><a href="star/turn.webp" aria-label="새 별아이 게임 모델의 세 방향 렌더"></a><figcaption>새 게임 모델</figcaption></figure>
+</section>
+<div class="info">
+<a href="star/portrait.webp"><img src="star/portrait.webp" alt="실제 대화에 쓰는 별아이 초상화"></a>
+<div><h2>껍질 안에 작은 밤하늘</h2>
+<p>금빛 눈 아래로 밤하늘이 이어져 배 속에 별이 피어납니다. 대화할 때는 같은 별아이를 조금 더 가까이서 바라봅니다.</p></div>
+</div>
+<figure id="title">
+<a href="star/title.webp"><img src="star/title.webp" alt="마을로 난 길에서 별아이가 기다리는 게임 첫 화면"></a>
+<figcaption>모바일 첫 화면</figcaption>
+</figure>
+<footer><a href="./index.html#player/0/0">이전 별아이와 비교</a><a href="./index.html#demi/1/1">데미와 마을 주민 보기 →</a></footer>
+</main>
+<script>
+const spread = document.querySelector('#spread');
+const buttons = document.querySelectorAll('#views button');
+function show(n) {
+  spread.classList.toggle('full', n === 3);
+  spread.style.setProperty('--x', (n % 3 * 50) + '%');
+  buttons.forEach((button, i) => button.setAttribute('aria-pressed', i === n));
+}
+buttons.forEach((button, i) => button.onclick = () => show(i));
+show(0);
+</script>
+</html>

@@ -1,12 +1,10 @@
-"""Renders the link preview backdrop (1200x630) for client/public/og.jpg with Blender Cycles.
-
-The world, mirror sea, cracked egg and floating sanctum come from the opening film's generator
-(assets/source/cinematics/prelude-v4/build_film.py), frozen just after the egg opens. The star-born hero and Demi are
-the game's own character cards (client/public/assets/abraxas/sprites/*.webp, front view), stood up as flat cards the
-way the game draws them, so the preview shows the same faces the player meets.
+"""Historical Blender backdrop for the 2026-12-05 link preview.
+The current preview uses the game models in ../first-light/README.md.
+This version used the opening's mirror sea, cracked egg and floating sanctum
+with front views of the old player and Demi sprites.
 
 Run: blender -b --python-exit-code 1 -P build_og.py -- --out <dir> [--samples 96]
-Then: node compose_og.mjs <dir>/backdrop.png   (adds the wordmark and writes client/public/og.jpg)
+Then: node compose_og.mjs <dir>/backdrop.png <dir>/legacy.jpg
 """
 import argparse
 import math

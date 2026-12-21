@@ -1,5 +1,26 @@
 # Abraxas 원본 환경 키트 제작 출처 및 이력 (Provenance)
 
+## 2026-12-21 돌 모서리, 나뭇잎 그늘과 들꽃 (T040)
+
+Blender 5.2.3 LTS에서 기존 생성기로 19종을 다시 만들었다. 새 외부 원본을 쓰지 않았다. GLB·정점 색·메타데이터와 해당 미리보기를 갱신했다.
+
+- [환경 생성기](build_environment.py)의 `ABRAXAS_ENV_TARGETS` 값은 `rock-small,rock-large,pebbles,grass-tuft,tree-round,tree-layered,tree-slender,tree-young,tree-young-lean,tree-young-twin,bush,bush-tall,bush-spread`이다. 돌의 닳은 가장자리를 둥글리고 풀의 윗면과 밑동을 연결했다. 정점에서 64방향 중 법선 쪽만 검사해 가장 긴 변의 32% 안에 있는 면의 차폐를 거리와 각도로 가중한다. 같은 색 중 가장 밝은 곳을 기준으로 삼아 선형 색에 한 번 곱한다. 128px 음영 그림은 진단용이다.
+- [들꽃 생성기](build_flowers.py)는 다섯 가지 꽃 군집과 작은 풀을 함께 만든다. 열다섯 꼭짓점으로 꽃잎의 가장자리가 말리는 모양을 잡았다. 꽃 군집은 각각 282삼각형, 작은 풀은 120삼각형이다.
+- [메타데이터](asset-metadata.json)에서 `75b8b6e`와 비교했다. 19종의 경로·배율·충돌은 같고 삼각형은 7,848개에서 8,366개로 늘었다. 파일 크기는 126,676바이트에서 107,728바이트로 줄었다. 전체 45종은 49,737삼각형, 533,420바이트다.
+- [마을에서 비교하기](../../../docs/reviews/2026-12-20-silhouette/village.html). 지면에 반복 배치하는 풀잎의 64×64 질감은 게임에서 만든다. 이 질감은 GLB 용량에 포함되지 않는다.
+
+## 2026-12-20 성소의 식생, 빛꽃과 지붕 (T039)
+
+Codex가 [기존 생성기](build_environment.py)를 다듬어 Blender 5.2.3 LTS에서 15종을 부분 빌드했다. `ABRAXAS_ENV_TARGETS`에 아래 목록을 지정한다.
+
+`tree-round,tree-layered,tree-slender,tree-young,tree-young-twin,tree-young-lean,bush,bush-tall,bush-spread,light-flower,entrance-house,plaza-hall,bakery,library,smithy`
+
+- 수관의 색 경계에서 법선을 이어 붙이고 표면 정점마다 작은 잎을 두 장씩 붙였다. 빛꽃은 세 장씩 겹친 꽃잎이 안쪽으로 모이고 바깥에서 낮게 벌어진다. 줄기와 봉오리의 기울기는 이전과 같다.
+- 기슭, 마당, 화로와 서고의 둥근 지붕에 색이 이어지는 유약과 황동 띠를 넣었다. 공방 지붕 아래 길을 향한 면에 황동 시계를 달았다. 바늘은 10시 10분에 고정된다.
+- [출력 명세](asset-metadata.json)에서 `193044f`와 비교했다. 식생 10종은 4,638 → 6,654삼각형, 104,884 → 76,904바이트다. 건물 5종은 12,984 → 15,736삼각형, 137,568 → 159,000바이트다. 15종 GLB의 합은 6,548바이트 줄었다.
+- 압축한 GLB를 다시 읽고 기준색마다 가장 가까운 정점의 채널 차이가 6/255 이내인지 확인했다. 모델별 치수·충돌·배율·상한·재질 수는 그대로다.
+- 개별 GLB, 메타데이터 및 [4면 미리보기](../previews/environment/)를 갱신했다. 전체 키트 `environment_kit.blend`와 구역·전체 미리보기에는 이전 모습이 남아 있다. 적용한 결과는 [성소 산책 화면](../../../docs/reviews/2026-12-20-character-finish/README.md)에서 본다.
+
 ## 2026-12-12 광장 빛의 꽃 (`light-flower`, `art/plaza-light-flower`)
 
 - 제작: Claude(graphic-designer). 사람 지시(2026-12-12) "작은 나무 보다는 빛의 꽃을 세워줘"와 함께 받은 참고 그림(어두운 돌밭의 금빛 튤립 봉오리)을 보고 형태만 따랐다. 첫 결과(0.72 m, 가는 줄기)가 가로등처럼 읽혀 사람 지시 "키 낮추고 더 크게. 그리고 이쁘게!"로 다시 만들었다. 참고 그림은 저장소에 넣지 않았다. AI 3D·이미지 생성 모델은 쓰지 않았다.

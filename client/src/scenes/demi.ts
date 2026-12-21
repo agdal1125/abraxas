@@ -1,5 +1,6 @@
 import * as THREE from "three";
-import { loadSpriteTexture, screenSide, SpriteFigure } from "./sprite-figure";
+import { screenSide } from "./sprite-figure";
+import { TurnFigure } from "./turn-figure";
 import type { DemiGesture } from "../core/world/demi-play";
 import type { Vec2 } from "../core/world/types";
 import { arrivalPace, paceToward } from "./motion";
@@ -7,13 +8,13 @@ import { arrivalPace, paceToward } from "./motion";
 export type DemiMode = "hidden" | "follow" | "lead" | "sit" | "gate" | "ending";
 
 const SPARK_LIFE = 1.1;
-// Once caught up and rested, Demi steps to the player's screen side and a little behind, so the white card
+// Once caught up and rested, Demi steps to the player's screen side and a little behind, so the white coat
 // never stands between the camera (+x+z diagonal) and the player's chest.
 const FLANK_SIDE = .42, FLANK_BACK = .14, REST_BEFORE_FLANK = .35, FLANK_SPEED = .9;
 
 /** Where Demi rests beside a standing player: `side` 1 is screen-right (+x, -z), -1 screen-left. */
-export function flankSpot(player: Vec2, side: 1 | -1): Vec2 {
-  const across = side * FLANK_SIDE * Math.SQRT1_2, back = FLANK_BACK * Math.SQRT1_2;
+export function flankSpot(player: Vec2, side: 1 | -1, depth = FLANK_BACK): Vec2 {
+  const across = side * FLANK_SIDE * Math.SQRT1_2, back = depth * Math.SQRT1_2;
   return { x: player.x + across - back, z: player.z - across - back };
 }
 // Faces the fixed village camera, which sits on the +x+z diagonal.
@@ -34,15 +35,13 @@ function buildPetSpark(): THREE.Mesh<THREE.ShapeGeometry, THREE.MeshBasicMateria
   return spark;
 }
 
-// Demi is the small white Maltese-Shih Tzu puppy of the opening film, drawn from its painted card (characters-v2/demi).
+// The small white puppy follows the silhouette of the opening film and characters-v2/demi.
 export class Demi {
   readonly object = new THREE.Group();
-  /** Resolves once the painting is loaded (immediately where there is no browser, as in unit tests). */
-  readonly ready: Promise<void>;
   private mode: DemiMode = "hidden";
   private trail: Vec2[] = [];
   private last: Vec2;
-  private figure = new SpriteFigure("demi");
+  private figure = new TurnFigure("demi");
   private time = 0;
   private held = false;
   private gesture: DemiGesture | null = null;
@@ -59,8 +58,6 @@ export class Demi {
   constructor(position: Vec2) {
     this.object.add(this.figure.object, this.spark);
     this.last = { ...position }; this.reset(position); this.object.visible = false;
-    this.ready = typeof document === "undefined" ? Promise.resolve()
-      : loadSpriteTexture("demi").then(texture => { this.figure.texture = texture; }, error => { console.warn("Demi sprite failed to load", error); });
   }
 
   reset(position: Vec2): void {
@@ -90,6 +87,29 @@ export class Demi {
     this.object.rotation.y = Math.atan2(position.x - this.object.position.x, position.z - this.object.position.z);
   }
 
+  private flankSpots(player: Vec2, speaker?: Vec2): Vec2[] {
+    // Leave the space between the two speakers open when the camera cuts to dialogue.
+    const at = speaker ?? this.object.position;
+    const side = screenSide(at.x - player.x, at.z - player.z) * (speaker ? -1 : 1) < 0 ? -1 : 1;
+    const opposite = side === 1 ? -1 : 1;
+    const near = flankSpot(player, side), other = flankSpot(player, opposite);
+    // At a stall or a wall, test the back and front corners before leaving Demi in the player's footsteps.
+    return speaker ? [near, flankSpot(player, side, -.06), other, flankSpot(player, side, .24), flankSpot(player, opposite, -.2)] : [near, other];
+  }
+
+  restBeside(player: Vec2, yaw: number, clear: (a: Vec2, b: Vec2) => boolean, speaker?: Vec2): void {
+    const spot = this.flankSpots(player, speaker).find(p => clear(player, p));
+    if (!spot) return;
+    this.reset(spot);
+    if (speaker) this.face(player);
+    else this.object.rotation.y = yaw;
+  }
+
+  holdForChoice(): void {
+    this.figure.holdForChoice();
+    if (this.mode === "sit") this.figure.setSeat(1);
+  }
+
   setMode(mode: DemiMode, position: Vec2): void {
     if (mode === this.mode) return;
     this.mode = mode; this.object.visible = mode !== "hidden";
@@ -105,8 +125,8 @@ export class Demi {
     const at = this.object.position, distance = Math.hypot(at.x - this.seen.x, at.z - this.seen.z);
     this.seen = { x: at.x, z: at.z };
     const walking = distance > 1e-4 && dt > 0 && !this.gesture;
-    if (walking) this.figure.setPace(1.2 * distance / (1.4 * dt));
-    this.figure.play(walking ? "walk" : "idle");
+    if (walking) this.figure.advanceStride(distance);
+    this.figure.play(walking ? "walk" : this.mode === "sit" ? "sit" : "idle");
     if (this.mode !== "hidden") this.figure.update(dt);
   }
 
@@ -117,7 +137,11 @@ export class Demi {
     const distance = Math.hypot(position.x - this.last.x, position.z - this.last.z);
     if (distance > 2) { this.reset(position); return; }
     const walking = distance > .025;
-    if (walking) { this.trail.push({ ...position }); this.last = { ...position }; this.rest = 0; this.flank = null; }
+    if (walking) {
+      // The first stride from a flank can cut across a corner even though the player's own path is clear.
+      if (!this.trail.length && clear && !clear(this.object.position, position)) this.trail.push(this.last);
+      this.trail.push({ ...position }); this.last = { ...position }; this.rest = 0; this.flank = null;
+    }
     if (this.chase(position, dt)) { this.rest = 0; return; }
     if (walking) return;
     this.rest += dt;
@@ -156,9 +180,8 @@ export class Demi {
   private stepAside(player: Vec2, dt: number, clear?: (a: Vec2, b: Vec2) => boolean): void {
     const at = this.object.position;
     if (!this.flank) {
-      const side: 1 | -1 = screenSide(at.x - player.x, at.z - player.z) < 0 ? -1 : 1;
       const here = { x: at.x, z: at.z };
-      this.flank = [flankSpot(player, side), flankSpot(player, side === 1 ? -1 : 1)].find(spot => !clear || clear(here, spot)) ?? here;
+      this.flank = this.flankSpots(player).find(spot => !clear || (clear(here, spot) && clear(spot, player))) ?? here;
       // The old trail leads back to where Demi caught up; a new walk starts from the player's next steps.
       this.trail = [];
     }

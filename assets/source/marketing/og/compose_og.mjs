@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Lays the wordmark and the title screen subtitle over the Blender backdrop and writes the link preview image.
+// Historical 2026-12-05 preview. Pass an output path to keep the current first-light cover.
 // Usage: node compose_og.mjs <backdrop.png> [out.jpg]   (default out: client/public/og.jpg; needs Chrome or Edge)
 // Text is drawn in a headless browser so it uses the game's own Pretendard font; no npm package is needed.
 import { spawn } from "node:child_process";

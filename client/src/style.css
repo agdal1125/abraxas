@@ -34,6 +34,7 @@
   --label-size: 12px;
   --caption-size: 12px;
   --night: #17142B;
+  --sky: url("./scenes/sky.svg");
   --shadow: 0 6px 18px rgba(23, 20, 43, .28);
   /* Star grain: two sparse layers of motes and one faint hairline, fixed to each slate's own corner so equal slates look identical. */
   --grain-night:
@@ -54,6 +55,10 @@
 html, body, #app { width: 100%; height: 100%; height: 100svh; height: 100dvh; margin: 0; overflow: hidden; }
 body { font: var(--body-size)/1.55 var(--font-body); color: var(--ink); background: var(--night); }
 canvas { display: block; touch-action: none; }
+.sanctum-sky {
+  background: var(--sky) center / 100% 100% no-repeat,
+    linear-gradient(to bottom, #1E1B38 0%, #4B3F72 40%, #8B6FA8 74%, #4A7C89 100%);
+}
 #app { position: fixed; display: block; }
 
 /* The astral-slate look: every surface is a cut stone tablet with faceted corners and a deeper lower edge. */
@@ -96,6 +101,7 @@ button {
 }
 button:active { transform: translateY(2px); box-shadow: inset 0 -2px 0 var(--edge), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--edge); }
 button:disabled { opacity: .55; cursor: default; }
+.result button[aria-disabled="true"] { cursor: wait; filter: saturate(.25); }
 button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--edge); }
 /* The corner cut clips anything outside the box, so focus rings sit inside it. */
 button:focus-visible, .continue:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
@@ -162,26 +168,33 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .indicator { position: absolute; right: 14px; bottom: 10px; font-size: 10px; animation: bob 1s ease-in-out infinite alternate; }
 @keyframes bob { to { transform: translateY(-4px); } }
 
-/* Who is talking: a still bust on a night slate just left of the dialogue, bottom edges aligned. It sits outside the
-   dialogue so the lines keep their full width and height. In the column it is pulled up over the gap and its own
-   height, so the dialogue does not move; `left` is a share of the overlay width, the same one the dialogue width uses. */
-.speaker-portrait {
+/* Align both images with the bottom of the dialogue, without taking space from the text. */
+.speaker-portrait, .memory-slate {
   --size: 64px;
   --panel-width: min(420px, 100%);
   position: relative;
   flex: none;
   align-self: center;
-  left: calc(var(--panel-width) / -2 - 8px - var(--size) / 2);
   width: var(--size);
   height: var(--size);
   margin-top: calc(-14px - var(--size));
-  background: var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
   pointer-events: none;
 }
+.speaker-portrait {
+  left: calc(var(--panel-width) / -2 - 8px - var(--size) / 2);
+  background: var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
+}
+.dialogue:has(> .memory-slate) { container-type: inline-size; }
+.memory-slate {
+  display: none;
+  left: calc(var(--panel-width) / 2 + 8px + var(--size) / 2);
+  background-size: 600% 100%;
+  background-repeat: no-repeat;
+}
+/* Compare the usable width after the 12px padding and each side's safe area. */
+@container (min-width: 544px) { .memory-slate { display: block; } }
+@container (min-width: 576px) { .memory-slate { --size: 76px; } }
 .speaker-portrait img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-user-drag: none; }
-/* The first cell of the 5 × 5 player sheet is the standing front view. */
-.speaker-portrait[data-portrait="player"] { overflow: hidden; }
-.speaker-portrait[data-portrait="player"] img { width: 500%; height: auto; }
 /* The rim, chin and facet lines are drawn over the picture so the bust reads as set into the slate. */
 .speaker-portrait::after { content: ""; position: absolute; inset: 0; background: var(--facets); box-shadow: inset 0 -4px 0 var(--astral-rim), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--astral-rim); }
 .speaker-portrait.is-cramped { visibility: hidden; }
@@ -191,48 +204,139 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .choices { display: grid; grid-auto-rows: 1fr; justify-items: stretch; align-content: start; gap: 8px; width: 100%; max-width: 420px; max-height: 40%; overflow-y: auto; pointer-events: auto; }
 .choices button { width: 100%; padding: 9px 14px; font-size: var(--body-size); text-align: left; }
 /* Equal outer rows keep the choices at the true screen centre until the dialogue needs more room. */
-.dialogue.has-choices { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto 1fr; justify-items: center; gap: 12px; }
-.dialogue.has-choices .panel, .dialogue.has-choices .choices { width: min(calc(var(--body-size) * 29), 100%); max-width: none; min-height: 0; }
+.dialogue.has-choices { --choice-width: min(calc(var(--body-size) * 29), 100%); display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 1fr auto minmax(min-content, 1fr); justify-items: center; gap: 12px; }
+.dialogue.has-choices .panel, .dialogue.has-choices .choices { width: var(--choice-width); max-width: none; min-height: 0; }
 .dialogue.has-choices .panel { grid-row: 3; align-self: end; max-height: calc(40vh - 12px); overflow: auto; }
 .dialogue.has-choices .panel p { flex: none; max-height: none; overflow: visible; }
-.dialogue.has-choices .choices { grid-row: 2; max-height: calc(60vh - 40px); grid-auto-rows: 1fr; overflow-y: auto; }
+.dialogue .panel.narration p { text-wrap: balance; }
+.dialogue.has-choices .choices { grid-row: 2; max-height: calc(60dvh - 32px); grid-auto-rows: 1fr; overflow-y: auto; }
+@media (max-height: 420px) {
+  .dialogue .panel.continue { max-height: 46dvh; padding-block: 8px 12px; line-height: 1.35; }
+  /* Leave room on either side for the settings button when the choices move up. */
+  .dialogue.has-choices:not([data-scene]) { --choice-width: min(calc(var(--body-size) * 29), calc(100% - 104px)); }
+  .dialogue.has-choices:not([data-scene]) .panel { max-height: 40dvh; padding: 6px 12px 10px; line-height: 1.35; }
+  .dialogue.has-choices:not([data-scene]) .choices button { padding: 4px 12px; }
+  /* Keep all four companion and confession options on screen in reading order. */
+  .dialogue.has-choices:not([data-scene]) .choices.four { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: calc(100dvh - 92px); }
+  .dialogue.has-choices:not([data-scene]) .choices.four button { padding: 4px 8px 8px; line-height: 1.25; text-wrap: balance; }
+}
+@media (min-width: 568px) and (max-height: 420px) {
+  /* Keep a 64px portrait and 8px on each side of it, including the overlay's 12px inset. */
+  .dialogue.has-choices:not([data-scene]) { --choice-width: min(calc(var(--body-size) * 29), calc(100% - 136px)); }
+}
+/* Two lines of large text in both answers and the prompt still leave the faces in view. */
+@media (max-height: 359px) {
+  .dialogue.has-choices:not([data-scene]) { gap: 6px; padding-block: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .dialogue.has-choices:not([data-scene]) .choices { gap: 4px; max-height: calc(100dvh - 120px); }
+  .dialogue.has-choices:not([data-scene]) .choices button { line-height: 1.25; padding-block: 3px; }
+  .dialogue.has-choices:not([data-scene]) .panel { padding-block: 4px 8px; line-height: 1.25; }
+  .dialogue.has-choices .speaker { margin-bottom: 2px; }
+}
+@media (max-height: 319px) and (max-width: 567px) {
+  /* With the portrait already out of frame, share a line with the speaker to free the lake view. */
+  .dialogue.has-choices:has([data-item-id^="interlude_"]) .panel { width: 100%; flex-direction: row; align-items: baseline; gap: 8px; }
+  .dialogue.has-choices:has([data-item-id^="interlude_"]) .panel p { flex: auto; min-width: 0; }
+  .dialogue.has-choices:has([data-item-id^="interlude_"]) :is(.choices button, .panel p) { text-wrap: balance; }
+}
 /* Over measured choices the portrait shares the situation's grid cell and never moves (no entrance, no motion). */
-.dialogue.has-choices .speaker-portrait { --panel-width: min(calc(var(--body-size) * 29), 100%); position: absolute; grid-area: 3 / 1 / 4 / 2; bottom: 0; left: calc(50% - var(--panel-width) / 2 - 8px - var(--size)); margin: 0; animation: none; }
+.dialogue.has-choices .speaker-portrait { --panel-width: var(--choice-width); position: absolute; grid-area: 3 / 1 / 4 / 2; bottom: 0; left: calc(50% - var(--panel-width) / 2 - 8px - var(--size)); margin: 0; animation: none; }
 
-.title { justify-content: center; gap: 16px; overflow-y: auto; pointer-events: auto; }
-.title .panel {
-  --hi: #B3A6EC;
-  --lo: var(--astral-rim);
-  margin: 0;
-  padding: 10px 24px 14px;
-  /* A faint nebula breathes out from behind the name. */
-  background: var(--facets), var(--grain-night), radial-gradient(ellipse 60% 70% at 50% 18%, rgb(255 224 130 / .1), transparent 70%), linear-gradient(180deg, var(--astral-glow), var(--astral));
-  box-shadow: inset 0 -4px 0 var(--astral-rim), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--astral-rim);
-  color: var(--astral-text);
-  text-align: center;
-}
-/* The game name: wide starlit tracking between two small gold stars. The last letter's tracking is given back so the name stays centred. */
-.title h1 { display: flex; justify-content: center; align-items: center; gap: 14px; margin: 0; font-family: var(--font-title); font-size: var(--title-size); font-weight: 800; letter-spacing: .16em; text-shadow: 0 0 14px rgb(255 224 130 / .3); }
-.title h1::before, .title h1::after { content: ""; flex: none; width: 11px; height: 11px; background: var(--star); clip-path: var(--star-shape); }
-.title h1::after { margin-left: -.16em; }
-.title p { font-size: var(--body-size); }
-/* A short constellation between the name and the line under it: three stars on a hairline. */
-.title p::before {
-  content: "";
-  display: block;
-  width: 132px;
-  height: 7px;
-  margin: 2px auto 8px;
+/* Leave the right side of the opening shot for the waking egg. */
+.title {
+  --menu-width: clamp(270px, 39vw, 408px);
+  --menu-left: max(12px, 6.5vw - 12px);
+  align-items: start;
+  justify-content: start;
+  pointer-events: auto;
+  overflow-y: auto;
+  gap: clamp(14px, 5dvh, 44px);
   background:
-    radial-gradient(circle, var(--star) 0 2.4px, transparent 3px) center / 7px 7px no-repeat,
-    radial-gradient(circle, rgb(255 224 130 / .8) 0 1.6px, transparent 2.2px) left center / 5px 5px no-repeat,
-    radial-gradient(circle, rgb(255 224 130 / .8) 0 1.6px, transparent 2.2px) right center / 5px 5px no-repeat,
-    linear-gradient(90deg, transparent, rgb(255 224 130 / .55) 20%, rgb(255 224 130 / .55) 80%, transparent) center / 100% 1px no-repeat;
+    radial-gradient(ellipse 48% 92% at 70% 48%, transparent 23%, rgb(20 16 49 / .14) 58%, rgb(15 12 38 / .65) 100%),
+    linear-gradient(94deg, #16142e 1%, rgb(28 21 60 / .92) 28%, rgb(44 29 78 / .72) 40%, transparent 62%),
+    linear-gradient(180deg, rgb(22 16 49 / .42), transparent 32% 62%, rgb(15 10 41 / .6));
 }
-.title-controls { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 320px; pointer-events: auto; }
-.title-controls button { padding: 9px 18px; }
-.title-controls .is-primary { flex: 0 0 100%; font-size: 18px; font-weight: 700; }
-.title-controls button:not(.is-primary) { padding: 4px 14px; font-size: 13px; }
+.title .panel, .title-controls {
+  flex: none;
+  margin-inline-start: var(--menu-left);
+  width: min(var(--menu-width), 100%);
+}
+.title .panel {
+  margin-block-start: auto;
+  padding: 0;
+  text-align: center;
+  color: var(--astral-text);
+  clip-path: none;
+  background: transparent;
+  box-shadow: none;
+}
+.title h1 {
+  width: 91%;
+  margin: 0 auto;
+  font-size: 0;
+  aspect-ratio: 348/96;
+  background: url("./ui/wordmark.svg") center / contain no-repeat;
+  filter: drop-shadow(0 1px 12px rgb(255 200 101 / .22));
+}
+.title p {
+  width: min(100%, 20em);
+  margin: .55em auto 0;
+  line-height: 1.48;
+  text-wrap: balance;
+  text-shadow: 0 1px 5px var(--night);
+}
+.title-controls, .title-local, .title-options { display: flex; justify-content: center; gap: 9px; }
+.title-controls { flex-direction: column; margin-block-end: auto; }
+.title-controls .is-primary {
+  --cut: 11px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 21px 9px;
+  min-height: clamp(50px, 10dvh, 60px);
+  font-size: max(18px, var(--body-size));
+  font-weight: 750;
+}
+.title-controls .is-primary::before, .title-controls .is-primary::after {
+  content: "";
+  width: 14px;
+  height: 17px;
+  background: #865432;
+  clip-path: var(--star-shape);
+}
+.title-local button {
+  flex: 1;
+  min-width: 0;
+  font-weight: 500;
+  font-size: max(14px, calc(var(--body-size) - 3px));
+  line-height: 1.44;
+  padding: 6px 12px;
+  text-wrap: balance;
+}
+.title-options {
+  position: absolute;
+  top: calc(14px + env(safe-area-inset-top, 0px));
+  right: calc(18px + env(safe-area-inset-right, 0px));
+}
+.title-options button {
+  background: var(--facets), rgb(27 22 56 / .91);
+  box-shadow: inset 0 0 0 1.5px var(--astral-rim);
+  font-size: 15px;
+  padding: 5px 12px;
+}
+.title-options button[aria-pressed="true"] { color: var(--star); }
+@media (max-height: 359px) {
+  .title { gap: 10px; }
+  .title h1 { width: 72%; }
+  .title p { margin-top: 4px; line-height: 1.32; }
+}
+@media (max-width: 639px), (max-height: 300px) {
+  .title { --menu-left: 0px; --menu-width: min(51vw, 284px); }
+  .title-options { gap: 6px; right: calc(10px + env(safe-area-inset-right, 0px)); }
+  .title-options button { padding-inline: 8px; font-size: 14px; }
+}
+@media (forced-colors: active) {
+  .title h1 { font-size: var(--title-size); background: none; filter: none; }
+}
 
 .result { justify-content: center; }
 .result h2 { margin: 0 0 10px; font-family: var(--font-title); font-size: var(--heading-size); }
@@ -283,8 +387,24 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .move-pad.is-active { opacity: .5; }
 .move-pad::after { content: ""; position: absolute; left: 50%; top: 50%; width: 36px; height: 36px; border-radius: 50%; background: var(--ink); transform: translate(calc(-50% + var(--knob-x, 0px)), calc(-50% + var(--knob-y, 0px))); }
 
-.loading-screen, .rotate-notice { display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; background: var(--slate); color: var(--ink); }
-.loading-screen { position: absolute; inset: 0; z-index: 50; background: var(--grain-night), var(--night); color: var(--astral-text); letter-spacing: .02em; transition: opacity 180ms; }
+.render-notice:not([hidden]) {
+  position: fixed;
+  inset: 0;
+  z-index: 98;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  background: var(--grain-night), var(--night);
+  color: var(--astral-text);
+  text-align: center;
+  word-break: keep-all;
+}
+.render-notice span { max-width: min(420px, 80vw); }
+.loading-screen, .rotate-notice { background: var(--grain-night), var(--night); color: var(--astral-text); }
+.loading-screen { position: absolute; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; letter-spacing: .02em; transition: opacity 180ms; }
 .loading-screen.is-ready { opacity: 0; pointer-events: none; }
 /* Waiting is a gold star turning slowly above the line and a short constellation under it. */
 .loading-screen::before { content: ''; width: 22px; height: 22px; background: var(--star); clip-path: var(--star-shape); animation: loading-twinkle 1.6s ease-in-out infinite; }
@@ -299,21 +419,47 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
     linear-gradient(90deg, transparent, rgb(255 224 130 / .4) 15%, rgb(255 224 130 / .4) 85%, transparent) center / 100% 1px no-repeat;
 }
 @keyframes loading-twinkle { 0% { transform: rotate(0) scale(.7); opacity: .65; } 50% { transform: rotate(45deg) scale(1); opacity: 1; } 100% { transform: rotate(90deg) scale(.7); opacity: .65; } }
-.rotate-notice { position: fixed; z-index: 100; padding: 24px; font-size: 1.2rem; text-align: center; }
+.rotate-notice {
+  position: fixed; z-index: 100; padding: 24px;
+  display: grid; grid-template: 62px auto / minmax(0, 1fr); place-items: center; align-content: center; gap: 8px;
+  font-size: 1.2rem; text-align: center; text-wrap: balance; word-break: keep-all;
+}
 .rotate-notice[hidden] { display: none; }
-.rotate-notice::before { content: ''; width: 34px; height: 22px; border: 3px solid var(--ink); border-radius: 5px; animation: rotate-hint 2.4s ease-in-out infinite; }
-@keyframes rotate-hint { 0%, 20%, 100% { transform: rotate(90deg); } 60%, 80% { transform: rotate(0); } }
+.rotate-notice::before, .rotate-notice::after { content: ''; grid-area: 1 / 1; }
+.rotate-notice::before {
+  width: 34px; height: 22px; border: 3px solid; border-radius: 5px;
+  background: radial-gradient(circle, currentColor 1.2px, transparent 1.7px) right 2px center / 4px 4px no-repeat;
+  animation: rotate-hint 1.4s ease-in-out;
+}
+.rotate-notice::after {
+  color: var(--star); width: 76px; height: 38px; transform: translateY(-14px);
+  background:
+    linear-gradient(45deg, transparent 35%, currentColor 38% 62%, transparent 65%) 0 26px / 9px 9px no-repeat,
+    linear-gradient(-45deg, transparent 35%, currentColor 38% 62%, transparent 65%) 7px 26px / 9px 9px no-repeat,
+    radial-gradient(circle at 50% 34px, transparent 28.5px, currentColor 29px 31px, transparent 31.5px) center top / 100% 33px no-repeat;
+}
+@keyframes rotate-hint { 0%, 25% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
 
 @keyframes appear { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
 .dialogue .panel, .choices button, .result .panel { animation: appear 200ms cubic-bezier(.34, 1.56, .64, 1); }
 @media (prefers-reduced-motion: reduce) {
-  .indicator, .dialogue .panel, .speaker-portrait, .choices button, .result .panel, .loading-screen::before, .rotate-notice::before, .world-notice, .world-notice::after { animation: none; }
+  .indicator, .dialogue .panel, .speaker-portrait.is-new, .choices button, .result .panel, .loading-screen::before, .rotate-notice::before, .world-notice, .world-notice::after { animation: none; }
   button, .loading-screen, .move-pad { transition: none; }
   button:active { transform: none; }
 }
 
 .panel, .choices, .hud-menu-card { scrollbar-width: thin; scrollbar-color: var(--slate-edge) transparent; }
-.panel form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 8px; margin-top: 8px; }
+/* A keyboard can shrink the game box while the layout viewport stays full height. */
+.dialogue .panel:has(> form) {
+  display: block;
+  max-width: calc(var(--body-size) * 29);
+  max-height: 100%;
+  padding-block: 8px;
+  overflow-y: auto;
+  touch-action: pan-y;
+  overscroll-behavior: contain;
+}
+.panel form { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 4px 8px; margin-top: 4px; }
 .panel form label { display: flex; align-items: center; gap: 8px; min-width: 0; }
 .panel form input { flex: 1; min-width: 0; width: 100%; }
 .panel form p { grid-column: 1 / -1; grid-row: 2; color: var(--star); }

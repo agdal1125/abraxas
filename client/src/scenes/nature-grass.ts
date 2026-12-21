@@ -173,26 +173,59 @@ export class Obstacles {
   }
 }
 
-const BLADES = 6;
 // Teal, silver-blue and lavender blades sitting on the terrain's moss (#557082, #676694, #4E7A87): the root shade
 // drops below the ground colour and the tip rises a little above it, so the field reads as texture, not as a new colour.
 export const TINTS = ["#4f7482", "#587c8c", "#66689a", "#4a7a84", "#6f7aa6"].map(hex => new THREE.Color(hex));
 
-// One flat triangle per blade: dark at the root, bright at the tip. Wind bends the tips in the vertex shader.
-// Blades stay ankle-high (a character is about .6 tall) so feet remain visible on the ground.
+// Three tapered blades share a 64px cutout. Mipmaps soften blades narrower than a pixel.
+export function meadowTexture(): THREE.DataTexture {
+  const size = 64, pixels = new Uint8Array(size * size * 4);
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+    const u = (x + .5) / size, v = (y + .5) / size;
+    let shade = .79, alpha = 0;
+    for (const side of [-1, 1, 0]) {
+      const t = v / (side === 0 ? 1 : side < 0 ? .64 : .81);
+      if (t >= 1) continue;
+      const mid = .5 + side * (.18 + .225 * t * t) - .136 * v * v;
+      const edge = (u - mid) / ((side ? .154 : .19) * (1 - t ** 1.6));
+      if (Math.abs(edge) > 1) continue;
+      alpha = 255;
+      shade = .77 + .105 * edge + .07 * (1 - Math.abs(edge)) + .055 * t;
+    }
+    pixels.set([shade * 243, shade * 255, shade * 249, alpha], 4 * (y * size + x));
+  }
+  const texture = new THREE.DataTexture(pixels, size, size);
+  texture.magFilter = THREE.LinearFilter;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.generateMipmaps = true;
+  texture.needsUpdate = true;
+  return texture;
+}
+
+// Splay four groups around a shared foot. Rolled normals catch different parts of the sky.
 export function tuftGeometry(): THREE.BufferGeometry {
-  const random = seeded(7), positions: number[] = [], colors: number[] = [], normals: number[] = [];
-  const push = (x: number, y: number, z: number, shade: number) => { positions.push(x, y, z); colors.push(shade * .95, shade, shade); normals.push(0, 1, 0); };
-  for (let blade = 0; blade < BLADES; blade++) {
-    const angle = random() * Math.PI * 2, spread = .045 * Math.sqrt(random()), ox = Math.cos(angle) * spread, oz = Math.sin(angle) * spread;
-    const yaw = random() * Math.PI, c = Math.cos(yaw), s = Math.sin(yaw);
-    const h = .05 + random() * .04, w = .024 + random() * .012, lean = (random() - .5) * .1;
-    const at = (x: number, y: number, bend: number): [number, number, number] => [ox + c * x - s * bend, y, oz + s * x + c * bend];
-    const [l, r, tip] = [at(-w, 0, 0), at(w, 0, 0), at(0, h, lean)];
-    push(...l, .5); push(...r, .5); push(...tip, 1.4);
+  const positions: number[] = [], colors: number[] = [], normals: number[] = [], uv: number[] = [];
+  const normal = new THREE.Vector3(), indices: number[] = [];
+  for (const [yaw, h, w, lean] of [[0, .097, .058, .055], [2.32, .078, .065, .071], [4.53, .069, .057, .063], [5.8, .053, .046, .062]] as const) {
+    const c = Math.cos(yaw), s = Math.sin(yaw);
+    const push = (side: number, t: number) => {
+      const bend = .006 + lean * t, x = w * side * (.53 + .47 * t);
+      positions.push(c * bend - s * x, h * t, s * bend + c * x);
+      uv.push(side * .5 + .5, t);
+      const shade = .56 + 1.36 * t;
+      colors.push(shade * (.84 + .28 * t), shade, shade * (1.11 - .24 * t));
+      const tilt = .44 * (t - .63), edge = .26 * side;
+      normal.set(c * tilt - s * edge, 1, s * tilt + c * edge).normalize();
+      normals.push(normal.x, normal.y, normal.z);
+    };
+    const i = positions.length / 3;
+    push(-1, 0); push(1, 0); push(-1, 1); push(1, 1);
+    indices.push(i, i + 1, i + 2, i + 2, i + 1, i + 3);
   }
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   return geometry;

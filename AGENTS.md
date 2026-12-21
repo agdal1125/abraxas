@@ -7,6 +7,9 @@ Three.js + TypeScript / Go / Firebase / Cloud Run.
 
 ## 기본 원칙
 
+- `git status -sb`와 [현재 상태](docs/memory/status.md)를 확인하고 [결정](docs/memory/decisions.md)과 [교훈](docs/memory/lessons.md)에서 관련 항목을 찾는다.
+- [측정 정책](.agents/rules/game-design-policy.md)을 [기획서](docs/gdd/README.md)보다 먼저 읽는다. 이미 승인된 범위는 다시 묻지 않는다.
+- [작업 분담](.agents/rules/delegation.md)에 따라 파일별 담당을 정하고 서로 다른 파일만 병렬로 작업한다.
 - 대화, 문서, 커밋 본문은 한국어. 코드 식별자와 주석은 영어.
 - 기존 구현과 프로젝트 관례를 먼저 확인한다.
 - 요청 범위 안에서 자율적으로 구현하고 검증한다.
@@ -24,6 +27,12 @@ Three.js + TypeScript / Go / Firebase / Cloud Run.
 - 외부 의존성 추가 시 필요성을 설명한다.
 - 저장소 자동화 스크립트는 크로스플랫폼 Node.js로 작성한다.
 - Phaser 관련 전역 스킬은 사용하지 않는다.
+
+## 공통 규칙
+
+- 문항·측정 수치·유형 이름, 비밀값·Firestore 규칙, 외부 서비스 연결, 데이터 삭제, 결제, 배포는 사람이 승인한다. 로컬 변경 승인은 배포에 적용되지 않는다.
+- 공유물에도 같은 노출 금지 규칙을 적용한다. 첫 거울만 공유하며 실제 선택 문장은 제외한다.
+- [공용 스크립트](.agents/rules/cross-platform.md)는 셸 전용 문법을 피한다. 새 의존성이 필요하면 PR에 이유를 적는다.
 
 ## Three.js 및 아트
 
@@ -43,6 +52,21 @@ Three.js + TypeScript / Go / Firebase / Cloud Run.
   `docs/memory/`와 `docs/devlog/`를 갱신한다.
 - 검증하지 못한 항목과 남은 위험을 명시한다.
 - 최종 검수, PR 및 병합은 Claude가 담당한다.
+
+## 작업별 기준
+
+| 작업 | 먼저 볼 것 |
+| --- | --- |
+| 클라이언트 | [Three.js](.agents/rules/frontend-phaser.md)와 [렌더링 결정](docs/adr/0005-threejs-rendering.md). 모르는 API는 설치된 타입과 공식 문서를 대조한다. Phaser 스킬은 쓰지 않는다. |
+| 서버·저장 | [Go](.agents/rules/backend-go.md) 표준 라이브러리를 먼저 검토하고 [보안 규칙](.agents/rules/security.md)을 지킨다. |
+| 대사·측정·연출 | 변경 전에 [심리 검토](.agents/skills/psych-review/SKILL.md)를 받고 한영을 함께 확인한다. |
+| 그림·화면 | [아트 기준](docs/art/art-bible.md)과 [화면 규격](docs/art/design-system.md)을 따른다. 새 그림은 [제작·선정 절차](.agents/rules/delegation.md#그림)에 따라 적용한다. |
+| 출시 | [로드맵](docs/roadmap/release-plan.md)과 [출시 검사](.agents/skills/release-gate/SKILL.md)를 대조한다. |
+
+## 마무리
+
+- 메인 세션이 [해당 검수](.agents/rules/delegation.md#게이트)와 루트의 `npm run check:scoring`을 실행한다. 위의 클라이언트 검사는 `client/`에서, 서버 검사는 `server/`에서 진행한다.
+- 계산 규칙, 신뢰 경계와 실제 회귀를 중심으로 확인하고 통과·실패·미실행·미측정을 구분해 [기록](.agents/rules/memory-protocol.md)한다.
 
 ## 참고 문서
 

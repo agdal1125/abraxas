@@ -24,6 +24,7 @@ func TestFirestoreEmulatorCreateRetry(t *testing.T) {
 	defer client.Close()
 	s := NewFirestore(client)
 	uid := fmt.Sprintf("%s-%d", t.Name(), time.Now().UnixNano())
+	t.Run("replay", func(t *testing.T) { testReplay(t, s, uid+"-replay") })
 	doc := play.NewDoc(play.NewSnapshot("play", "version"))
 	_, created, err := s.Create(ctx, uid, "key", doc)
 	if err != nil || !created {
@@ -71,6 +72,9 @@ func TestFirestoreEmulatorCreateRetry(t *testing.T) {
 					return ErrConflict
 				}
 				d.Snapshot.Revision++
+				d.Snapshot.Segment = "result"
+				d.Snapshot.Result = &play.EndingResult{Type: "OHVG"}
+				d.FirstResult = d.Snapshot.Result
 				return nil
 			})
 			results <- err
@@ -90,5 +94,31 @@ func TestFirestoreEmulatorCreateRetry(t *testing.T) {
 	}
 	if success != 1 || conflicts != 1 {
 		t.Fatalf("success=%d conflict=%d", success, conflicts)
+	}
+
+	// Two tabs can confirm replay together. Both receipts must point at the one new run.
+	type outcome struct {
+		id      string
+		created bool
+		err     error
+	}
+	starts := make(chan outcome, 2)
+	for _, key := range []string{"tab-a", "tab-b"} {
+		go func() {
+			next, created, err := s.Create(ctx, uid, key, play.NewDoc(play.NewSnapshot(key, "version")))
+			starts <- outcome{next.Snapshot.PlayID, created, err}
+		}()
+	}
+	a, b := <-starts, <-starts
+	current, err := s.Current(ctx, uid)
+	if a.err != nil || b.err != nil || a.created == b.created || a.id != b.id || a.id == "play" ||
+		err != nil || current.Snapshot.PlayID != a.id || !current.Snapshot.Replay || current.FirstResult == nil || current.FirstResult.Type != "OHVG" {
+		t.Fatalf("concurrent replays: %+v %+v current=%s err=%v", a, b, current.Snapshot.PlayID, err)
+	}
+	for _, key := range []string{"tab-a", "tab-b"} {
+		again, created, err := s.Create(ctx, uid, key, doc)
+		if err != nil || created || again.Snapshot.PlayID != a.id {
+			t.Fatalf("lost replay receipt %s: %s %v", key, again.Snapshot.PlayID, err)
+		}
 	}
 }

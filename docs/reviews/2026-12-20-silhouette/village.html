@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>성소를 거닐며 · Abraxas</title>
+<style>
+:root{color-scheme:dark;--sun:#ffda96;--dim:#c4bed5;--line:#514762}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 system-ui,sans-serif;color:#fff5e4;word-break:keep-all;background:radial-gradient(ellipse at 16% 20%,#281f3c,transparent 60%),#141120;min-height:100svh}
+main{width:min(94%,1100px);margin:auto;padding:3vh 0}
+header,nav,.tools{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center;justify-content:space-between}
+header{border-bottom:1px solid var(--line);margin-bottom:1rem;padding-bottom:.85rem}
+h1{font:600 clamp(1.3rem,3vw,1.9rem) Georgia,serif;letter-spacing:-.04em;margin:0}
+strong{font:600 14px Georgia,serif;letter-spacing:.22em;color:var(--sun)}
+a{color:var(--sun);text-decoration:none}a:hover{text-decoration:underline}
+nav{font-size:.91rem}
+.tools{gap:.5rem;margin:1rem 0}
+button,select{background:#29233c;border:1px solid var(--line);color:inherit;font:inherit;min-height:42px;cursor:pointer;padding:.44rem .9rem;border-radius:8px}
+button[aria-pressed=true]{background:var(--sun);color:#271c35;font-weight:600}
+button:hover,select:hover{border-color:var(--sun)}
+:focus-visible{outline:3px solid #bbddff;outline-offset:3px}
+figure{position:relative;aspect-ratio:37/18;margin:0;overflow:hidden;border-radius:12px;--cut:0%}
+img{width:100%;height:auto;position:absolute;inset:0;pointer-events:none}
+#before{clip-path:inset(0 calc(100% - var(--cut)) 0 0)}
+#rule{position:absolute;top:0;bottom:0;left:var(--cut);box-shadow:0 0 8px #17101a;border-left:2px solid #fff4d3}
+#rule::after{content:"↔";position:absolute;top:83%;transform:translate(-52%,-50%);border-radius:50%;padding:.2em .48em;color:#302139;background:#ffefce;font-size:1.25rem}
+input{position:absolute;width:100%;height:100%;margin:0;inset:0;opacity:0;cursor:ew-resize;touch-action:pan-y}
+figure:focus-within{outline:3px solid #bbddff;outline-offset:4px}
+p{margin:.5rem 0;color:var(--dim)}
+small{display:block;color:var(--dim)}
+@media(max-width:710px){
+main{width:94%}nav{font-size:.84rem}button,select{padding:.42rem .58rem;font-size:.875rem}
+.tools{gap:.33rem}select{flex-grow:1}.tools nav{gap:.33rem}p{font-size:.9rem}
+}
+@media(orientation:landscape) and (max-height:560px){
+main{width:96%;display:grid;grid-template-columns:minmax(0,1fr) 177px;column-gap:1rem;padding:2svh 0;align-items:start}
+header{padding-bottom:.35rem;gap:.5rem;margin:0}
+strong{display:none}h1{font-size:1.07rem}h1::before{content:"✦ ";color:var(--sun)}
+nav{font-size:.77rem;gap:.38rem}.tools{margin:.45rem 0;gap:.45rem}.tools nav{width:100%;gap:3px}
+button,select{padding:.25rem .36rem;min-height:35px;font-size:.8rem}button{flex:1;white-space:nowrap}select{width:100%}
+figure{grid-area:1/1/6/2;align-self:center}
+p,small{font-size:.78rem;margin:.13rem 0}
+}
+</style>
+<main>
+<header><div><strong>✦　ABRAXAS</strong><h1>성소를 거닐며</h1></div><nav><a href="index.html">인물 비교</a><a href="star.html">원화</a><a href="teaser.html">30초 영상</a></nav></header>
+<div class="tools">
+<select aria-label="마을 장면"></select>
+<nav aria-label="비교 방법"><button data-cut="100">이전</button><button data-cut="50">비교</button><button data-cut="0">현재</button></nav>
+</div>
+<figure>
+<img id="after" width="1480" height="720" alt="">
+<img id="before" width="1480" height="720" alt="">
+<span id="rule" hidden></span>
+<input type="range" value="0" min="0" max="100" aria-label="왼쪽에 표시할 이전 모습의 비율">
+</figure>
+<p aria-live="polite"></p>
+<small>좌우로 밀어 보세요. 왼쪽이 이전, 오른쪽이 현재 모습입니다.</small>
+<small id="source"></small>
+</main>
+<script>
+const scenes = [["close","별아이와 데미","얼굴과 가슴을 잇는 밤하늘, 데미의 귀 뿌리 · 2.7배 확대"],
+  ["beads","뒷모습","망토와 발 사이, 데미의 목에서 등까지 이어지는 선 · 3.05배 확대"],
+  ["dawn","마을 입구","보통 시야에서 보이는 두 얼굴과 발밑의 그림자입니다."],
+  ["square","솔라의 광장","갈기와 뿔은 겹쳐도 선이 갈라지도록 다듬었습니다."],
+  ["oven","포무의 화덕","양털에 남은 불빛과 별아이의 망토를 살펴보세요."],
+  ["moon","셀렌의 갈림길","점점 가늘어지는 꼬리와 단안경의 빛을 살펴보세요."],
+  ["clock","토르스의 공방","시계탑 왼쪽의 등갑과 망치를 보세요."],
+  ["pool","연못의 다리","다리 양쪽의 나뭇잎과 바위, 풀잎 가장자리의 빛을 보세요."],
+  ["sola","솔라와 대화","뿔 끝과 발굽, 별아이 옆에 앉은 데미가 한눈에 들어옵니다."],
+  ["pomu","포무와 대화","양털 사이로 드러나는 눈과 작은 뿔을 초상화와 비교해 보세요."],
+  ["selen","셀렌과 대화","셀렌이 별에 붙인 이름을 알려 줍니다. 꼬리 끝의 별도 보이세요?"],
+  ["tors","토르스와 대화","토르스가 작은 종에 얽힌 이야기를 들려줍니다."],
+  ["light","서고의 빛","단안경에서 나온 빛이 꿈 기록석에 닿는 순간입니다."],
+  ["type","작은 화면","글자와 누름 영역을 유지하고 화자의 얼굴과 발끝을 드러냈습니다."]];
+const scene = document.querySelector('select'), range = document.querySelector('input');
+const buttons = document.querySelectorAll('button');
+function draw() {
+  const left = range.value;
+  document.querySelector('figure').style.setProperty('--cut', left + '%');
+  document.getElementById('rule').hidden = left === '100' || left === '0';
+  for (const b of buttons) b.setAttribute('aria-pressed', String(left === b.dataset.cut));
+}
+function show() {
+  const [id, name, description] = scenes[scene.selectedIndex];
+  for (const key of ['before', 'after']) {
+    const img = document.getElementById(key);
+    img.src = 'village/' + id + '-' + key + '.webp';
+    img.alt = name + (key === 'after' ? ' 현재 모습' : ' 이전 모습');
+  }
+  document.querySelector('p').textContent = description;
+  document.querySelector('figure').style.aspectRatio = id === 'type' ? '568 / 320' : '740 / 360';
+  document.getElementById('source').textContent = id === 'type' ? '568×320 · 영어 큰 글씨'
+    : ['sola', 'pomu', 'selen', 'tors'].includes(id) ? '740×360 · 심부름을 마친 뒤'
+    : '740×360 · 검수용 고정 구도';
+  history.replaceState(null, '', '#' + id);
+}
+for (const [id, name] of scenes) scene.add(new Option(name, id));
+if (scenes.some(([id]) => location.hash === '#' + id)) scene.value = location.hash.slice(1);
+scene.onchange = show;
+range.oninput = draw;
+for (const b of buttons) b.onclick = () => { range.value = b.dataset.cut; draw(); };
+show();
+draw();
+</script>
+</html>

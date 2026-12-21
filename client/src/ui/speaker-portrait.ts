@@ -1,12 +1,9 @@
 import { assetUrl } from "../asset-url";
 import type { UI } from "../content";
 
-/**
- * One static portrait per speaker. Selen and Tors use dedicated neutral paintings so their
- * expressions stay the same before and after either answer.
- */
-export const PORTRAIT_FILES = ["sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b"] as const;
-export type PortraitFile = typeof PORTRAIT_FILES[number] | "player";
+// Neutral renders of the same models used in the village, one per speaker.
+export const PORTRAIT_FILES = ["player", "sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b"] as const;
+export type PortraitFile = typeof PORTRAIT_FILES[number];
 
 type SpeakerNames = Pick<UI, "npc" | "questNpc" | "names">;
 
@@ -50,7 +47,7 @@ export function portraitElement(file: PortraitFile, fresh: boolean): HTMLElement
   frame.setAttribute("aria-hidden", "true");
   const img = document.createElement("img");
   img.alt = ""; img.decoding = "async"; img.draggable = false;
-  img.src = assetUrl(file === "player" ? "assets/abraxas/sprites/player.webp" : `assets/abraxas/portraits/${file}.webp`);
+  img.src = assetUrl(`assets/abraxas/portraits/${file}.webp`);
   frame.append(img);
   return frame;
 }

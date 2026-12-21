@@ -1,26 +1,64 @@
 import * as THREE from "three";
 
-/** Screen height of a character in CSS px; the head line sits this far above the feet. */
-export const CHARACTER_SCREEN_HEIGHT = 70;
+export const TITLE_PITCH = 21;
+const angle = THREE.MathUtils.degToRad(35);
 const CHOICES_GAP = 8, HEAD_MARGIN = 12;
+const UP = new THREE.Vector3(-Math.sin(angle) / Math.SQRT2, Math.cos(angle), -Math.sin(angle) / Math.SQRT2);
 
-/**
- * Distance in world units along the camera's up axis to move the dialogue focus so the feet midpoint
- * sits CHOICES_GAP px above the choices box, without the head line rising above HEAD_MARGIN px.
- */
-export function choicesFocusShift(viewportHeight: number, halfHeight: number, choicesTop: number): number {
-  const angle = THREE.MathUtils.degToRad(35);
-  // Feet midpoint is this many world units above the screen centre under the base dialogue focus.
-  const feetAbove = halfHeight / 3 - .35 * Math.cos(angle);
-  const baseFeetTop = viewportHeight / 2 - feetAbove * viewportHeight / (2 * halfHeight);
-  const wantedFeetTop = Math.max(choicesTop - CHOICES_GAP, CHARACTER_SCREEN_HEIGHT + HEAD_MARGIN);
-  return (wantedFeetTop - baseFeetTop) * 2 * halfHeight / viewportHeight;
+// Show the face beside the start controls without changing the walk camera or the player position.
+export function titleView(player: THREE.Vector3, aspect: number) {
+  const halfHeight = .736;
+  const shift = .4 * halfHeight * aspect / Math.SQRT2;
+  return { focus: new THREE.Vector3(player.x - shift, player.y + .37, player.z + shift), halfHeight };
 }
 
-export function dialogueFocus(player: THREE.Vector3, speaker: THREE.Vector3, halfHeight: number, choices?: { top: number; viewportHeight: number }): THREE.Vector3 {
-  const angle = THREE.MathUtils.degToRad(35);
-  const up = new THREE.Vector3(-Math.sin(angle) / Math.SQRT2, Math.cos(angle), -Math.sin(angle) / Math.SQRT2);
-  const focus = player.clone().lerp(speaker, .5).add(new THREE.Vector3(0, .35, 0)).addScaledVector(up, -halfHeight / 3);
-  if (choices) focus.addScaledVector(up, choicesFocusShift(choices.viewportHeight, halfHeight, choices.top));
-  return focus;
+// At 35 degrees the court reaches from the front paws (-.92) to the highest ear (+.76).
+export function courtView(center: THREE.Vector3, height: number, base: number, choicesTop?: number, walking = false) {
+  const row = choicesTop !== undefined;
+  const available = choicesTop ?? (walking ? height - 96 : THREE.MathUtils.clamp(height - 128, height * .48, height * .78));
+  const span = row || walking ? .86 : 1;
+  const room = Math.max(1, available - (row ? 2 : 1) * CHOICES_GAP);
+  const halfHeight = THREE.MathUtils.clamp(span * height / room, walking ? base * .77 : base, row ? 4.2 : 3.25);
+  const offset = halfHeight * (available / height - 1) - (row ? .07 : 0);
+  return { focus: center.clone().addScaledVector(UP, offset), halfHeight };
+}
+
+// Demi sits just behind the player. Fit the pair in the strip above the answers, even at large text.
+export function lakesideView(player: THREE.Vector3, demi: THREE.Vector3, height: number, base: number, available: number) {
+  const halfHeight = THREE.MathUtils.clamp(.4 * height / Math.max(1, available - CHOICES_GAP), base, 3.25);
+  const focus = player.clone().lerp(demi, .5).addScaledVector(UP, halfHeight * (available / height - 1) + .23);
+  return { focus, halfHeight };
+}
+
+// The book and the memory gate both need a shot from the highest landmark to the nearest feet.
+export function landmarkView(top: THREE.Vector3, first: THREE.Vector3, second: THREE.Vector3, height: number, base: number, panel: number) {
+  const bottom = first.dot(UP) < second.dot(UP) ? first : second;
+  const available = THREE.MathUtils.clamp(height - panel, height * .46, height * .78);
+  const span = top.dot(UP) - bottom.dot(UP);
+  const halfHeight = Math.max(base, span * height / (2 * Math.max(1, available - 20)));
+  const focus = top.clone().lerp(bottom, .5).addScaledVector(UP, halfHeight * (available / height - 1));
+  return { focus, halfHeight };
+}
+
+export function dialogueView(player: THREE.Vector3, speaker: THREE.Vector3, base: number, choices?: { top: number; viewportHeight: number }) {
+  // A voice across the village should not pull the shot away from the interaction.
+  const partner = player.distanceToSquared(speaker) <= base * base ? speaker : player;
+  const focus = player.clone().lerp(partner, .5);
+  if (!choices) {
+    focus.y += .35;
+    return { focus: focus.addScaledVector(UP, -base / 3), halfHeight: base };
+  }
+
+  // Reserve the projected height of a guardian and the space between both pairs of feet.
+  const { top, viewportHeight } = choices;
+  const spread = Math.abs(player.dot(UP) - partner.dot(UP));
+  // At 35° Sola's antlers reach .80 above the pivot and Selen's feet can project .156 below it.
+  const solo = partner.equals(player);
+  const head = (solo ? .7 : .82) + spread / 2, toes = (solo ? .1 : .16) + spread / 2;
+  const available = Math.max(1, top - HEAD_MARGIN - CHOICES_GAP);
+  const halfHeight = THREE.MathUtils.clamp((head + toes) * viewportHeight / (2 * available), base, 3.25);
+  const pixel = 2 * halfHeight / viewportHeight;
+  // In a very short viewport with large text, protect the faces first.
+  const offset = Math.max(HEAD_MARGIN * pixel + head, (top - CHOICES_GAP) * pixel - toes) - halfHeight;
+  return { focus: focus.addScaledVector(UP, offset), halfHeight };
 }

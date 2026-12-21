@@ -1,7 +1,7 @@
 import { beforeEach, expect, test, vi } from "vitest";
 import { clearPending, loadPending, savePending } from "./pending";
 
-const pending = { key: "3dbd7b9c-9c94-4acb-9e3b-7b37c3d6df81", expectedRevision: 2, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
+const pending = { key: crypto.randomUUID(), expectedRevision: 2, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
 
 beforeEach(() => {
   const data = new Map<string, string>();
@@ -65,6 +65,9 @@ test("saves the ending commands and rejects any missing, extra or unknown confes
   for (const command of [
     { kind: "festival_companion", npcId: "demi" },
     { ...confess, npcId: "demi" },
+    { ...confess, reason: ["both"] },
+    { kind: "open_episode", npcId: "demi" },
+    { kind: ["deliver"], targetId: "bakery" },
     { ...confess, idealAura: "mirror" },
     { ...confess, idealBond: "shelter" },
     { ...confess, reason: "score" },

@@ -1,4 +1,5 @@
 import "./hud.css";
+import { showGameDialog } from "./game-dialog";
 import { translations } from "../content";
 import type { Discoveries } from "../core/discoveries";
 import { measureQuiet } from "./sfx";
@@ -15,20 +16,12 @@ export function showDiscovery(overlay: HTMLElement, text: string): void {
   overlay.prepend(tag);
 }
 
-export function discoveryButton(language: () => string, book: () => Discoveries, pause: (reading: boolean) => void): HTMLButtonElement {
+export function discoveryButton(book: () => Discoveries, pause: (reading: boolean) => void): HTMLButtonElement {
   const open = document.createElement("button");
   open.className = "discovery-button";
   open.setAttribute("aria-haspopup", "dialog");
-  const label = () => {
-    open.lang = language();
-    open.title = translations(open.lang).ui.discoveries.title;
-    open.setAttribute("aria-label", open.title);
-  };
-  label();
-  open.addEventListener("focus", label);
-  open.addEventListener("pointerenter", label);
   open.addEventListener("click", () => {
-    const lang = language(), { discoveries: copy, hud } = translations(lang).ui;
+    const lang = open.lang, { discoveries: copy, hud } = translations(lang).ui;
     const entries = book().list(lang);
     const dialog = document.createElement("dialog");
     dialog.className = "hud-menu-card discovery-book";
@@ -60,21 +53,30 @@ export function discoveryButton(language: () => string, book: () => Discoveries,
       empty.textContent = copy.empty;
       dialog.append(empty);
     }
-    dialog.addEventListener("close", () => { dialog.remove(); pause(false); open.focus(); });
     pause(true);
     open.after(dialog);
-    dialog.showModal();
+    showGameDialog(dialog, open, () => pause(false));
   });
   return open;
+}
+
+// A stand is optional while carrying an item, but becomes the destination after putting it down.
+export function guideTargets(available: string[], carrying = false): string[] {
+  return carrying || available.length > 1 ? available.filter(id => !id.endsWith("-rest")) : available;
 }
 
 // Intersect the bearing from screen centre with the frame below the top HUD.
 export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number) {
   const cx = width / 2, cy = height / 2;
   const top = hudBottom + 24;
-  // A tall, wrapped objective can briefly leave no room above the player on short screens.
-  if (top > cy || cx < 84 || (y < 0 && cy - top < 48)) return null;
+  if (top > cy || cx < 84) return null;
   const scale = Math.min((cx - 84) / Math.max(1, Math.abs(x)), (cy - (y < 0 ? top : 92)) / Math.max(1, Math.abs(y)));
+  // On short screens keep the label to one side of the player and nearby speaker.
+  if (y < 0 && cy - top < 112 && Math.abs(x * scale) < 112) {
+    if (cx < 84 + 112) return null;
+    const dx = x < 0 ? -112 : 112;
+    return { left: cx + dx, top, angle: Math.atan2(y + cy - top, x - dx) };
+  }
   return { left: cx + x * scale, top: cy + y * scale, angle: Math.atan2(y, x) };
 }
 

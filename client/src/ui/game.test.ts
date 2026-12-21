@@ -1,8 +1,10 @@
 import { expect, onTestFinished, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
 import { Game } from "./game";
+import type { MirrorView } from "./result-card";
 import * as shareCard from "./share-card";
 import { configurePlayTransport } from "../net/plays";
+import { clearPending, loadPending, savePending } from "../net/pending";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
 import balanced from "../../../content/scoring/golden/balanced.json";
 import type { PlaySnapshot } from "../core/play";
@@ -25,6 +27,81 @@ test.each(["pending", "failed"])("dialogue continues when font loading is %s", a
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("refits open choices when the player changes text size", () => {
+  let size = "";
+  vi.stubGlobal("localStorage", { setItem: vi.fn() });
+  vi.stubGlobal("document", { documentElement: { style: { setProperty: (_: string, value: string) => { size = value; } } } });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const setChoicesTop = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    village: { setChoicesTop },
+    choicesBox: { isConnected: true, getBoundingClientRect: () => ({ top: size === "20px" ? 44 : 63.5 }) },
+  });
+  game.setTextSize(true);
+  game.setTextSize(false);
+  expect(setChoicesTop.mock.calls).toEqual([[44], [63.5]]);
+});
+
+test("switching languages keeps the card, the walk and the unanswered question in sync", async () => {
+  const source = (lang: string) => new Compiler(readFileSync(new URL(`../../../content/ink/${lang}/prologue.ink`, import.meta.url), "utf8")).Compile().ToJson()!;
+  const ko = source("ko"), en = source("en");
+  vi.stubGlobal("fetch", async (url: string) => new Response(url.includes("/ko/") ? ko : en));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), walkOpening = vi.fn(() => Promise.resolve());
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: "prologue", log: [] }, village: { walkOpening }, token: 0, panel,
+  });
+  const next = () => panel.mock.calls.at(-1)![1][0][1]();
+  const opening = game.narrative("prologue", "demi_follow");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalled());
+  next(); next();
+  game.state.lang = "en";
+  game.reloadDialogue();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(4));
+  expect(panel.mock.calls.at(-1)![0]).toContain("puppy");
+  expect(walkOpening).toHaveBeenCalledTimes(1);
+  next(); next();
+  await opening;
+  panel.mockClear();
+  void game.narrative("prologue", "prologue_01", true);
+  await vi.waitFor(() => expect(panel).toHaveBeenCalled());
+  next();
+  game.state.lang = "ko";
+  game.reloadDialogue();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(3));
+  const [prompt, options] = panel.mock.calls.at(-1)!;
+  expect(prompt).toContain("어디부터");
+  expect(options.map((o: string[]) => o[2])).toEqual(["prologue_01", "prologue_01"]);
+  expect(game.state.log).toHaveLength(0);
+});
+
+test("the egg follows the ending cards and never replays a beat on translation", async () => {
+  vi.stubGlobal("document", { createElement: () => ({ append: vi.fn(), setAttribute: vi.fn() }) });
+  vi.stubGlobal("fetch", async (url: string) => {
+    const source = readFileSync(new URL(`../../../content/ink/${url.includes("/ko/") ? "ko" : "en"}/ending.ink`, import.meta.url), "utf8");
+    return new Response(new Compiler(source).Compile().ToJson()!);
+  });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), prepend = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, token: 0, panel, overlay: { prepend },
+  });
+  const next = () => panel.mock.calls.at(-1)![1][0][1]();
+  await game.playKnot("ending", "ending_shell", vi.fn());
+  next(); next(); next();
+  game.state.lang = "en";
+  await game.reloadDialogue();
+  expect(panel.mock.calls.at(-1)![0]).toContain("crack");
+  next(); next(); next();
+  await game.playKnot("ending", "ending_cards", vi.fn());
+  next(); next();
+  await game.playKnot("ending", "ending_walk", vi.fn());
+  expect(prepend.mock.calls.map(([layer]) => layer.className)).toEqual([
+    "ending-egg rise enter", "ending-egg lit enter", "ending-egg lit", "ending-egg crack enter",
+    "ending-egg crack", "ending-egg open enter", "ending-egg scatter enter", "ending-egg mirrors enter", "ending-egg mirrors",
+  ]);
+});
+
 test.each(["ko", "en"])("measured prompts appear once with their choices, including the split festival opening (%s)", async lang => {
   const source = readFileSync(new URL(`../../../content/ink/${lang}/festival.ink`, import.meta.url), "utf8");
   const story = new Compiler(source).Compile();
@@ -36,8 +113,7 @@ test.each(["ko", "en"])("measured prompts appear once with their choices, includ
     state: { lang, segment: "festival", log: [] }, token: 0,
     panel: (line: string, buttons: [string, () => void][]) => {
       cards.push([line, buttons.length]);
-      if (buttons.length === 1) buttons[0]![1]();
-      else game.openingDone();
+      if (buttons.length === 1 && buttons[0]![0] === game.ui.next) buttons[0]![1]();
     },
   });
   for (const [scene, item] of [["festival_intro", "festival_01"], ["festival_02", "festival_02"]] as const) {
@@ -45,8 +121,8 @@ test.each(["ko", "en"])("measured prompts appear once with their choices, includ
     const lines: string[] = [];
     while (story.canContinue) lines.push(story.Continue()!.trim());
     cards.length = 0;
-    if (scene !== item) await game.narrative("festival", scene);
-    await game.narrative("festival", item, true);
+    if (scene !== item) await game.playKnot("festival", scene, () => {});
+    await game.playKnot("festival", item, () => {}, true);
     expect.soft(cards).toEqual(lines.map((line, i) => [line, i === lines.length - 1 ? 2 : 1]));
   }
 });
@@ -89,24 +165,130 @@ test("resuming the opening restores the first unanswered stop and walks onward b
 
 test("interlude resumes at each unanswered knot with Demi seated", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "interlude_1", log: [{ id: "interlude_1_01", pick: "a" }] }, village: { setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x) }, narrative: async (_file: string, knot: string, choice: boolean) => { events.push(knot); if (choice) game.state.log.push({ id: knot, pick: "a" }); }, finish: () => events.push("finish") });
+  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "interlude_1", log: [{ id: "interlude_1_01", pick: "a" }] }, village: { prepareCrossing: () => events.push("prepare"), setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x) }, narrative: async (_file: string, knot: string, choice: boolean) => { events.push(knot); if (choice) game.state.log.push({ id: knot, pick: "a" }); }, finish: () => events.push("finish") });
   await game.lateScene();
-  expect(events).toEqual(["interlude", "sit", "interlude_1_intro", "interlude_1_02", "interlude_1_outro", "follow", "finish"]);
+  expect(events).toEqual(["interlude", "sit", "prepare", "interlude_1_intro", "interlude_1_02", "interlude_1_outro", "follow", "finish"]);
+});
+
+test("a new panel clears the fragment toast without losing progress or clearing a later warning", () => {
+  vi.useFakeTimers();
+  vi.stubGlobal("window", globalThis);
+  onTestFinished(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", playId: "play" }, fragmentTotal: () => 2, fragmentSeen: { playId: "play", count: 1 },
+    notice: {}, overlay: { replaceChildren: vi.fn() }, village: { setEnabled: vi.fn() },
+    controls: { setActive: vi.fn() }, updateHud: vi.fn(), token: 0,
+  });
+  game.syncFragments(true);
+  expect(game.notice.textContent).toBe(game.fragmentText("fragmentFound", 2));
+  game.panel("", []);
+  expect(game.notice.textContent).toBe("");
+  game.syncFragments(true);
+  expect(game.notice.textContent).toBe("");
+  game.fragmentTotal = () => 3;
+  game.syncFragments(true);
+  game.flashNotice("blocked", 2400);
+  game.panel("", []);
+  vi.advanceTimersByTime(2000);
+  expect(game.notice.textContent).toBe("blocked");
+  vi.advanceTimersByTime(400);
+  expect(game.notice.textContent).toBe("");
+});
+
+test("the fragment reveal belongs to the overlay and cannot advance after returning to the title", async () => {
+  const page = { hidden: true, createElement: () => ({ isConnected: true, closest: () => null, append: vi.fn(), focus: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() }) };
+  const append = vi.fn(), next = vi.fn();
+  let frame: FrameRequestCallback | undefined;
+  vi.stubGlobal("document", page);
+  vi.stubGlobal("requestAnimationFrame", (run: FrameRequestCallback) => { frame = run; return 1; });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), overlay: { append }, fragmentTotal: () => 7,
+  });
+  void game.fragmentsReveal().then(next);
+  const root = append.mock.calls[0]![0];
+  const [label, , count] = root.append.mock.calls[0];
+  expect(label.textContent).toBe(translations("ko").ui.hud.fragmentsGate);
+  game.state.lang = "en"; game.reloadDialogue();
+  expect(count.textContent).toBe(game.fragmentText("fragments", 7));
+  for (let i = 1; i <= 40; i++) frame!(i * 100);
+  expect(root.remove).not.toHaveBeenCalled();
+  page.hidden = false;
+  frame!(4100);
+  root.isConnected = false;
+  const last = frame!; frame = undefined; last(9000);
+  await Promise.resolve();
+  expect(frame).toBeUndefined();
+  expect(next).not.toHaveBeenCalled();
 });
 
 test("gate asks all unanswered questions in order while Demi waits", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "gate", log: [] }, fragmentsReveal: async () => {}, village: { setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x) }, narrative: async (_file: string, knot: string, choice: boolean) => { events.push(knot); if (choice) game.state.log.push({ id: knot, pick: "a" }); }, finish: () => events.push("finish") });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { segment: "gate", log: [] }, fragmentsReveal: async () => {},
+    fragmentTotal: () => game.state.log.length === 4 ? 12 : 11,
+    village: {
+      setStoryScene: (x: string) => events.push(x), setDemiMode: (x: string) => events.push(x),
+      lightGate: (moment: string, count: number) => events.push(moment + count),
+    },
+    narrative: async (_file: string, knot: string, choice: boolean) => {
+      events.push(knot);
+      if (choice) game.state.log.push({ id: knot, pick: "a" });
+    },
+    finish: () => events.push("finish"),
+  });
   await game.lateScene();
-  expect(events).toEqual(["gate", "gate", "gate_intro", "gate_a", "gate_b", "gate_c", "gate_d", "gate_outro", "follow", "finish"]);
+  expect(events).toEqual(["gate", "gate", "gather11", "gate_intro", "hold11", "gate_a", "gate_b", "gate_c", "gate_d", "release12", "gate_outro", "follow", "finish"]);
+});
+
+test.each([0, 1, 2, 3, 4, 5])("festival resume with %i answers keeps the next prompt without replaying finished beats", async answered => {
+  const events: string[] = [], items = data.items.filter(item => item.segment === "festival");
+  const log = items.slice(0, answered).map(item => ({ id: item.id, pick: "a" }));
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { segment: "festival", log }, finish() {},
+    village: {
+      setStoryScene() {}, setDemiMode() {}, setFestivalLights(on: boolean) { events.push(on ? "lit" : "still"); },
+      walkWith(id: string, snap: boolean) { events.push(snap ? "resumed" : id); },
+    },
+    narrative: async (_file: string, knot: string, choice = false, onCard?: (beat: number) => void) => {
+      events.push(knot);
+      onCard?.(1); onCard?.(2);
+      if (choice) log.push({ id: knot, pick: "a" });
+    },
+    companion: async () => "moka",
+  });
+  await game.lateScene();
+  expect(events).toEqual([
+    ...(!answered ? ["festival_intro"] : []),
+    ...items.slice(answered, -1).map(item => item.id),
+    ...(answered < items.length ? ["festival_lights", ...(answered < 4 ? ["lit", "still"] : []), "festival_05"] : []),
+    "festival_companion_intro", "festival_companion_moka", "B", "festival_outro",
+  ]);
 });
 
 test("festival skips a companion command already confirmed by the server", async () => {
   const events: string[] = [];
-  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "festival", log: data.items.filter(x => x.segment === "festival").map(x => ({ id: x.id, pick: "a" })) }, snapshot: { festivalCompanion: "echo" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, narrative: async (_file: string, knot: string) => { events.push(knot); }, companion: vi.fn(), finish: vi.fn() });
+  const game = Object.assign(Object.create(Game.prototype), { state: { segment: "festival", log: data.items.filter(x => x.segment === "festival").map(x => ({ id: x.id, pick: "a" })) }, snapshot: { festivalCompanion: "echo" },
+    village: { setStoryScene: vi.fn(), setDemiMode: vi.fn(), walkWith: vi.fn() },
+    narrative: async (_file: string, knot: string, _choice: boolean, onCard?: (beat: number) => void) => { events.push(knot); onCard?.(2); },
+    companion: vi.fn(), finish: vi.fn(),
+  });
   await game.lateScene();
   expect(game.companion).not.toHaveBeenCalled();
-  expect(events).toContain("festival_companion_echo");
+  expect(game.village.walkWith).toHaveBeenCalledWith("C", true);
+  expect(events).toEqual(["festival_companion_echo", "festival_outro"]);
+});
+
+test("leaving a companion line settles the walk even when the next request fails", async () => {
+  const calls: string[] = [];
+  vi.stubGlobal("fetch", async () => { calls.push("request"); return Response.error(); });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, token: 0, panel: vi.fn(),
+    village: { finishCompanionWalk() { calls.push("stop"); } },
+  });
+  await game.playKnot("festival", "festival_outro", vi.fn());
+  expect(calls).toEqual(["stop", "request"]);
 });
 
 test("a double click sends the festival companion command once", async () => {
@@ -117,20 +299,47 @@ test("a double click sends the festival companion command once", async () => {
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, snapshot: {}, token: 0, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() }, updateHud: vi.fn(), command });
   try {
     const result = game.companion();
-    const button = nodes.find(node => node.dataset.action === "companion-lumi")!;
+    const first = nodes.find(node => node.dataset.action === "companion-lumi")!;
+    game.state.lang = "en"; game.reloadDialogue();
+    first.listeners.click!();
+    expect(command).not.toHaveBeenCalled();
+    const button = nodes.find(node => node.dataset.action === "companion-lumi" && node !== first)!;
+    expect(button.textContent).toBe(translations("en").ui.festival.companion.lumi);
     button.listeners.click!(); button.listeners.click!();
     await expect(result).resolves.toBe("lumi");
+    expect(game.reloadDialogue).toBeNull();
     expect(command).toHaveBeenCalledOnce();
     expect(command.mock.calls[0]![0]).toEqual({ kind: "festival_companion", npcId: "lumi" });
   } finally { vi.unstubAllGlobals(); }
 });
 
-test("a confirmed non-NPC choice shows its thinking reaction", () => {
-  const item = data.items.find(candidate => candidate.id === "prologue_01")!;
-  const panel = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command: (_command: unknown, after: (result: unknown) => void) => after({ receipt: { reaction: null } }) });
-  game.choose(item, "a");
-  expect(panel.mock.calls[0]![0]).toContain(translations("ko").dialogue.reactions.prologue_01!.thinking);
+test.each([
+  ["prologue_01", "a", 0, "성좌의 마당으로 가 볼래", "I'd like to follow the voices"],
+  ["prologue_01", "b", 20, "거울 호숫길을 걸어 볼래", "I'd like to follow the path"],
+  ["prologue_02", "a", 40, "옛 별돌 회랑", "starstone cloister"],
+  ["prologue_02", "b", 60, "빛바람개비 길", "pinwheels"],
+  ["prologue_03", "a", 80, "별빛 장터", "starlit market"],
+  ["prologue_03", "b", 100, "전체 지도", "whole map"],
+])("recalls %s %s only after saving and keeps it on language change", (id, pick, offset, ko, en) => {
+  const item = data.items.find(candidate => candidate.id === id)!;
+  const panel = vi.fn(), command = vi.fn(), after = vi.fn();
+  vi.stubGlobal("document", { createElement: () => ({ style: {}, setAttribute: vi.fn() }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command, portraitFrame: { after } });
+  game.choose(item, pick);
+  expect(panel).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]({ receipt: { reaction: null } });
+  expect(panel.mock.calls[0]![0]).toContain(ko);
+  game.state.lang = "en";
+  game.reloadDialogue();
+  expect(panel.mock.calls[1]![0]).toContain(en);
+  expect(after).toHaveBeenCalledTimes(2);
+  for (const [slate] of after.mock.calls) {
+    expect(slate.style.backgroundPosition).toBe(`${offset}% 0`);
+    expect(slate.style.backgroundImage).toContain("assets/abraxas/ui/first-memory.svg");
+  }
+  expect(command).toHaveBeenCalledOnce();
 });
 
 test("result cards present the Three Mirrors without displaying internal codes or numbers", () => {
@@ -144,22 +353,34 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(panel.mock.calls[0]![0]).toContain(ko.result.archetypes.OHVG);
   expect(panel.mock.calls[0]![0]).toContain(ko.result.first);
   expect(panel.mock.calls[0]![0]).toContain(ko.result.values);
-  expect(panel.mock.calls[1]![0]).toContain(ko.npc.lumi);
-  expect(panel.mock.calls[1]![0]).toContain(`${ko.npc.lumi}의 오늘:`);
+  const second = panel.mock.calls[1]![0] as string;
+  expect(second.split(ko.npc.lumi)).toHaveLength(2);
+  const match = ko.result.resonance.matchNote;
+  expect(second.indexOf(match)).toBeGreaterThan(second.indexOf(ko.result.archetypes.IHVC));
+  expect(second.indexOf(match)).toBeLessThan(second.indexOf(ko.result.resonance.guardianLabel));
+  for (const i of [0, 2]) expect(panel.mock.calls[i]![0]).not.toContain(match);
+  expect(second).toContain(`여정 끝의 ${ko.npc.lumi}`);
+  expect(second.split(ko.npc.lumi)[1]!.trim().split("\n")).toHaveLength(3);
   expect(panel.mock.calls[1]![0]).not.toMatch(/\{name\}|\{from\}|\{to\}/);
   expect(panel.mock.calls[1]![0]).toContain(ko.result.archetypes.IHVC);
   expect(panel.mock.calls[2]![0]).toContain(ko.confession.aura.spark);
   expect(panel.mock.calls[2]![0]).toContain(ko.confession.bond.horizon);
   expect(panel.mock.calls[2]![0]).toContain(ko.npc.echo);
+  const comparison = ko.result.ideal.crossed.replace("{resonant}", ko.npc.lumi).replace("{chosen}", ko.npc.echo);
+  const third = panel.mock.calls[2]![0];
+  expect(third).toContain(comparison);
+  expect(third.indexOf(comparison)).toBeLessThan(third.indexOf(ko.festival.companionMemory.moka));
+  expect(panel.mock.calls[2]![0]).toContain(ko.festival.companionMemory.moka);
+  expect(panel.mock.calls[2]![0]).not.toContain(ko.festival.companion.moka);
   expect(panel.mock.calls[2]![0]).toContain(ko.result.reflection.both);
-  const momentsButton = panel.mock.calls[0]![1].find((button: unknown[]) => button[2] === "result-moments");
-  const pickText = data.items.find(item => item.axis === "A")!.picks.a!.text;
-  const shown = panel.mock.calls.slice(0, 3).map(call => call[0]).join("\n");
-  momentsButton[1]();
-  const moments = panel.mock.calls[3]![0];
-  expect(moments).toContain("‘");
-  expect(moments).not.toMatch(/OHVG|IHVC|ILKC|\d/);
-  expect(shown).not.toContain(pickText);
+  const [first, ...rest] = panel.mock.calls.map(call => (call[4] as MirrorView).moments);
+  expect(rest).toEqual([undefined, undefined]);
+  expect(first?.entries).toHaveLength(4);
+  const shown = panel.mock.calls.map(call => call[0]).join("\n");
+  for (const entry of first!.entries) {
+    expect(entry.quote).not.toMatch(/OHVG|IHVC|ILKC|\d/);
+    expect(shown).not.toContain(entry.quote);
+  }
   expect(shown).not.toContain("‘");
 
   // Backtracking changes the display only, and never brings sharing onto a later mirror.
@@ -198,6 +419,7 @@ test.each(["ko", "en"] as const)("each archetype offers one distinct everyday ex
 test.each(["ko", "en"] as const)("first mirror and share image reflect boundary axes without exposing scores (%s)", lang => {
   const share = vi.spyOn(shareCard, "shareResultCard").mockResolvedValue(undefined);
   vi.stubGlobal("navigator", { share: vi.fn() });
+  vi.stubGlobal("document", new EventTarget());
   onTestFinished(() => { share.mockRestore(); vi.unstubAllGlobals(); });
   const positivePick = (item: (typeof data.items)[number] | (typeof data.tiebreakers)[number]) =>
     (item.picks.a?.w[item.axis] ?? 0) > 0 ? "a" : "b";
@@ -216,6 +438,7 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
         result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
       },
       panel,
+      app: {}, notice: { textContent: ui.result.share.saveFailed },
       overlay: { querySelectorAll: () => [], querySelector: () => null },
     });
     game.result(0);
@@ -223,16 +446,43 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     const send = (actions: [string, () => void, string][]) => actions.find(button => button[2] === "result-share")![1]();
     send(buttons);
     const original = share.mock.calls.at(-1)!;
+    const calls = share.mock.calls.length;
+    send(buttons);
+    expect(share).toHaveBeenCalledTimes(calls);
+    expect(game.notice.textContent).toBe("");
+    const active = original[2]!;
+    expect(active()).toBe(true);
+    game.overlay.inert = true;
+    document.dispatchEvent(new Event("focusin"));
+    game.overlay.inert = false;
+    expect(active()).toBe(false);
     game.discoveries.record("well", 0);
     game.result(0);
     const [after, afterButtons] = panel.mock.calls.at(-1)!;
     expect(after).toBe(text);
     send(afterButtons);
-    expect(share.mock.calls.at(-1)).toEqual(original);
+    expect(share.mock.calls.at(-1)?.slice(0, 2)).toEqual(original.slice(0, 2));
     expect(text).toContain(expectedLines.join("\n"));
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
-    expect(image.mirrorSummary).toBeUndefined();
+    expect(image.valuesLabel).toBe(ui.result.values);
+    expect(image).not.toHaveProperty("mirrorSummary");
+    const entries = (panel.mock.calls[0]![4] as MirrorView).moments!.entries;
+    expect(entries.map(entry => entry.label)).toEqual(image.lines);
+    const choices = answers.map(({ id, pick }) => translations(lang).items[id]?.picks[pick] ??
+      [...data.items, ...data.tiebreakers].find(item => item.id === id)!.picks[pick]!.text);
+    for (const entry of entries) {
+      expect(choices).toContain(entry.quote);
+      expect(entry.boundary).toBe(Object.values(ui.result.poles).some(pole => pole.both === entry.label));
+      expect([message, ...Object.values(image).flat()].join("\n")).not.toContain(entry.quote);
+    }
+    expect(image.first).toContain(ui.result.first);
+    game.snapshot.replay = true;
+    game.result(0);
+    const [replayText, replayButtons] = panel.mock.calls.at(-1)!;
+    expect(replayText).not.toContain(ui.result.first);
+    send(replayButtons);
+    expect(share.mock.calls.at(-1)![0].first).toBe(ui.result.title);
     for (const copy of [text, ...Object.values(image).flat(), message]) {
       expect(copy).not.toContain(ui.result.experiment.ideas.OHVG);
       expect(copy).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|\{gate\}|\{walk\}/);
@@ -255,11 +505,49 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
   expect(boundaryText).not.toContain(ui.result.gateAlignment.shifted.split("{gate}")[0]!);
 });
 
+test("name entry translates in place, including a validation error", async () => {
+  const node = () => ({ append: vi.fn(), setAttribute: vi.fn(), addEventListener: vi.fn(), focus: vi.fn(), dataset: {}, value: "", textContent: "" });
+  const form = node(), input = node(), error = node(), prompt = node(), caption = { data: "" };
+  vi.stubGlobal("document", {
+    createTextNode: () => caption, createElement: (tag: string) => tag === "form" ? form : tag === "input" ? input : tag === "p" ? error : node(),
+  });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), saveDisplay: vi.fn(),
+    overlay: { querySelector: () => ({ append: vi.fn(), querySelector: () => prompt }) },
+  });
+  const completion = game.nameInput();
+  const submit = () => form.addEventListener.mock.calls[0]![1]({ preventDefault: vi.fn() });
+  input.value = "1234567890123"; submit();
+  expect(error.textContent).toBe(translations("ko").ui.nameInput.error);
+  game.state.lang = "en"; game.reloadDialogue();
+  const copy = translations("en").ui.nameInput;
+  expect([prompt.textContent, caption.data, error.textContent]).toEqual([copy.prompt, copy.label, copy.error]);
+  expect(input.value).toBe("1234567890123");
+  input.value = "Star"; submit(); await completion;
+  expect(game.saveDisplay).toHaveBeenCalledWith({ name: "Star" });
+  expect(game.reloadDialogue).toBeNull();
+});
+
 test("resuming before the name was saved asks for it again", async () => {
   const nameInput = vi.fn(async () => { throw new Error("name requested"); });
   const game = Object.assign(Object.create(Game.prototype), { resumed: true, display: () => ({}), loadDisplay: vi.fn(), nameInput });
   await expect(game.opening()).rejects.toThrow("name requested");
   expect(nameInput).toHaveBeenCalledOnce();
+});
+
+test("language changes refresh a pending confession prompt without advancing it", async () => {
+  const panel = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "en" }, panel, overlay: { querySelectorAll: () => [] } });
+  const choice = game.selectEnding(() => game.ui.confession.reasonPrompt, ["drawn", "unsure"], (value: string) => game.ui.confession.reason[value], "confess-reason");
+  expect(panel.mock.calls[0]![0]).toBe(translations("en").ui.confession.reasonPrompt);
+  game.state.lang = "ko"; game.reloadDialogue();
+  const [prompt, buttons] = panel.mock.calls[1]!;
+  expect(prompt).toBe(translations("ko").ui.confession.reasonPrompt);
+  expect(buttons[1][0]).toBe(translations("ko").ui.confession.reason.unsure);
+  buttons[1][1]();
+  await expect(choice).resolves.toBe("unsure");
+  expect(game.reloadDialogue).toBeNull();
 });
 
 test.each(["aligned", "crossed"] as const)("confession sends four ideal reflection fields and follows server outcome %s", async outcome => {
@@ -280,14 +568,6 @@ test("the last walk is skipped once the confession is confirmed", async () => {
   expect(events).toEqual(["confession_echo_crossed"]);
 });
 
-test("a local choice is not confirmed when storage fails", () => {
-  vi.stubGlobal("localStorage", { setItem: () => { throw new Error("storage unavailable"); } });
-  const item = data.items.find(candidate => candidate.id === "prologue_01")!;
-  const panel = vi.fn(), proceed = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: null, panel });
-  try { game.choose(item, "a", proceed); expect(game.state.log).toEqual([]); expect(proceed).not.toHaveBeenCalled(); expect(panel).toHaveBeenCalledOnce(); } finally { vi.unstubAllGlobals(); }
-});
-
 test("an invalid command response shows one error without a retry action", async () => {
   const data = new Map<string, string>();
   vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
@@ -299,7 +579,8 @@ test("an invalid command response shows one error without a retry action", async
   await game.command({ kind: "open_episode", npcId: "echo" }, vi.fn());
   expect(fetcher).toHaveBeenCalledOnce();
   expect(panel).toHaveBeenCalledTimes(2);
-  expect(panel.mock.calls[1]![1]).toEqual([]);
+  expect(panel.mock.calls[1]![1]).toEqual([[translations("ko").ui.hud.restart, expect.any(Function)]]);
+  expect(loadPending()).not.toBeNull();
 });
 
 test("dialogue focuses the actor named by the speaker", () => {
@@ -309,6 +590,8 @@ test("dialogue focuses the actor named by the speaker", () => {
   const focusSpeaker = vi.fn();
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, overlay: element(), controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn(), focusSpeaker }, updateHud: vi.fn(), token: 0 });
   try {
+    game.panel("", []);
+    expect(game.overlay.append).not.toHaveBeenCalled();
     game.panel("포무: 안녕", []);
     game.panel("온기 정령: 안녕", []);
     game.panel("안녕", [], "dialogue", "s1j2");
@@ -328,6 +611,12 @@ test("episode completion displays the neutral resonance chime without hearts", (
   expect(panel).toHaveBeenCalledOnce();
   expect(panel.mock.calls[0]![0]).toBe(translations("ko").ui.hud.resonanceChime);
   expect(panel.mock.calls[0]![0]).not.toMatch(/[♥♡]/);
+  game.state.lang = "en"; game.reloadDialogue();
+  expect(panel.mock.calls[1]![0]).toBe(translations("en").ui.hud.resonanceChime);
+  expect(world).not.toHaveBeenCalled();
+  panel.mock.calls[1]![1][0][1]();
+  expect(world).toHaveBeenCalledOnce();
+  expect(game.reloadDialogue).toBeNull();
 });
 
 test("Demi's displayed name changes only after the reveal", () => {
@@ -341,32 +630,377 @@ test("Demi's displayed name changes only after the reveal", () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("closing settings after the reply arrived focuses the new dialogue when settings disappeared", () => {
+  const overlay = { inert: true, querySelector: vi.fn() };
+  const next = { focus: vi.fn(() => expect(overlay.inert).toBe(false)) };
+  overlay.querySelector.mockReturnValue(next);
+  const settingsButton = { hidden: true, focus: vi.fn() };
+  const game = Object.assign(Object.create(Game.prototype), { overlay, settingsButton, settingsMenu: { hidden: false }, village: {} });
+  game.closeMenu(settingsButton);
+  expect(overlay.querySelector).toHaveBeenCalledWith(".panel.continue");
+  expect(next.focus).toHaveBeenCalledOnce();
+  expect(settingsButton.focus).not.toHaveBeenCalled();
+  settingsButton.hidden = false;
+  game.closeMenu(settingsButton);
+  expect(settingsButton.focus).toHaveBeenCalledOnce();
+  expect(next.focus).toHaveBeenCalledOnce();
+});
+
 test("restart moves keyboard focus to the new title after unlocking the overlay", () => {
   const overlay = { inert: true, querySelector: vi.fn() };
   const start = { focus: vi.fn(() => expect(overlay.inert).toBe(false)) };
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "en", segment: "result" }, overlay, settingsMenu: { hidden: false },
+    state: { lang: "en", segment: "result" }, overlay, settingsMenu: { hidden: false }, village: { cancelStory: vi.fn() },
+    openingActive: true, hubActive: true, openingDone: vi.fn(), reloadDialogue: vi.fn(), story: {},
     clearViews: vi.fn(), title: () => overlay.querySelector.mockReturnValue(start),
   });
   game.restart();
   expect(game.state).toMatchObject({ lang: "en", segment: "title" });
+  expect(game).toMatchObject({ openingActive: false, hubActive: false, openingDone: null, reloadDialogue: null, story: null });
   expect(game.settingsMenu.hidden).toBe(true);
+  expect(game.village.cancelStory).toHaveBeenCalledOnce();
   expect(overlay.querySelector).toHaveBeenCalledWith(".title-controls .is-primary");
   expect(start.focus).toHaveBeenCalledOnce();
 });
 
-test("settings opens credits and returns to settings", () => {
+function pendingStartup(lang: "ko" | "en", playId = "old", status = 404, code = "play_not_found") {
+  const storage = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null, setItem: (key: string, value: string) => storage.set(key, value), removeItem: (key: string) => storage.delete(key) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const current = { ...fixture.initial, playId: "current-id", segment: "prologue" };
+  const pending = { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice" as const, itemId: "prologue_01", pick: "b" as const } };
+  savePending(playId, pending);
+  const fetcher = vi.fn(async (url: string) => url.endsWith("/current") ? Response.json(current) : Response.json({ error: code }, { status }));
+  vi.stubGlobal("fetch", fetcher);
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const panel = vi.fn(), world = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang }, snapshot: current, panel, world, loadDisplay: vi.fn(), applySnapshot: vi.fn(() => true),
+  });
+  const click = (name: string) => panel.mock.calls.at(-1)![1].find(([label]: string[]) => label === name)[1]();
+  return { game, panel, world, click, pending, fetcher };
+}
+
+test.each(["ko", "en"] as const)("a missing previous play can only be cleared after confirmation (%s)", async lang => {
+  const { game, panel, world, click, pending, fetcher } = pendingStartup(lang);
+  const { ui, moka: { status } } = translations(lang);
+  await game.startServer();
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.missingPlay);
+  expect(world).not.toHaveBeenCalled();
+  click(status.useCurrent);
+  click(ui.hud.cancel);
+  expect(loadPending()?.pending).toEqual(pending);
+  click(status.useCurrent);
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.confirmDiscard);
+  click(status.discard);
+  await vi.waitFor(() => expect(world).toHaveBeenCalledOnce());
+  expect(loadPending()).toBeNull();
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["/v1/plays/current", "/v1/plays/old", "/v1/plays/current"]);
+});
+
+test.each([["current-id", 404, "play_not_found"], ["old", 404, "unexpected"], ["old", 503, "play_not_found"]] as const)(
+  "keeps a queued action when the previous play is not confirmed missing (%s, %s, %s)", async (playId, http, code) => {
+    const { game, panel, world, pending } = pendingStartup("ko", playId, http, code);
+    await game.startServer();
+    expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").moka.status.retry);
+    expect(loadPending()?.pending).toEqual(pending);
+    expect(world).not.toHaveBeenCalled();
+  });
+
+test.each(["ko", "en"] as const)("an unreadable queue can only be discarded after confirming the server play (%s)", async lang => {
+  const { game, panel, click, world, fetcher } = pendingStartup(lang);
+  const { ui, moka: { status } } = translations(lang);
+  const key = "abraxas:pending-command";
+  localStorage.setItem(key, "{");
+  await game.startServer();
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.unreadablePending);
+  click(status.useCurrent);
+  click(ui.hud.cancel);
+  expect(localStorage.getItem(key)).toBe("{");
+  click(status.useCurrent);
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.confirmDiscard);
+  click(status.discard);
+  await vi.waitFor(() => expect(world).toHaveBeenCalledOnce());
+  expect(localStorage.getItem(key)).toBeNull();
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual(["/v1/plays/current", "/v1/plays/current"]);
+});
+
+test.each(["ko", "en"] as const)("an unavailable server version keeps pending input and checks the current play on retry (%s)", async lang => {
+  const { game, panel, click, world, pending, fetcher } = pendingStartup(lang, "current-id", 409, "content_version_unavailable");
+  const { status } = translations(lang).moka;
+  game.restart = vi.fn();
+  await game.startServer();
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.versionUnavailable);
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  expect(world).not.toHaveBeenCalled();
+  expect(loadPending()?.pending).toEqual(pending);
+  click(status.tryAgain);
+  await vi.waitFor(() => expect(fetcher).toHaveBeenCalledTimes(4));
+  expect(fetcher.mock.calls.map(([url]) => url)).toEqual([
+    "/v1/plays/current", "/v1/plays/current-id", "/v1/plays/current", "/v1/plays/current-id",
+  ]);
+  click(translations(lang).ui.hud.restart);
+  expect(loadPending()?.pending).toEqual(pending);
+  expect(world).not.toHaveBeenCalled();
+});
+
+test.each(["ko", "en"] as const)("version mismatch keeps the queue and offers a manual reload (%s)", async lang => {
+  const { game, pending, panel, click, world } = pendingStartup(lang, "current-id");
+  const reload = vi.fn();
+  vi.stubGlobal("location", { reload });
+  const status = translations(lang).moka.status;
+  game.saveProblem(new Error("content_version_unavailable"), vi.fn());
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.version);
+  expect(reload).not.toHaveBeenCalled();
+  click(status.reload);
+  expect(reload).toHaveBeenCalledOnce();
+  expect(loadPending()?.pending).toEqual(pending);
+  expect(world).not.toHaveBeenCalled();
+});
+
+test("confirmation for damaged data preserves a replacement in another tab", async () => {
+  const { game, click, world } = pendingStartup("ko");
+  const key = "abraxas:pending-command", { status } = translations("ko").moka;
+  localStorage.setItem(key, "null");
+  await game.startServer();
+  click(status.useCurrent);
+  localStorage.setItem(key, "{}");
+  click(status.discard);
+  expect(localStorage.getItem(key)).toBe("{}");
+  expect(world).not.toHaveBeenCalled();
+});
+
+test.each([[422, "invalid_transition"], [422, "other"], [403, "invalid_transition"], [503, "invalid_transition"]] as const)(
+  "only offers to drop a confirmed rejection after loading the owned play (%i %s)", async (http, code) => {
+    const { game, panel, click, pending, fetcher, world } = pendingStartup("en", "current-id", http, code);
+    const { status } = translations("en").moka;
+    fetcher.mockResolvedValueOnce(Response.json(game.snapshot)).mockResolvedValueOnce(Response.json(game.snapshot));
+    await game.startServer();
+    expect(loadPending()?.pending).toEqual(pending);
+    expect(fetcher.mock.calls.at(-1)![0]).toBe("/v1/plays/current-id/commands");
+    if (http === 422 && code === "invalid_transition") {
+      expect(panel.mock.calls.at(-1)![0]).toBe(status.rejectedPending);
+      click(status.useCurrent);
+      click(status.discard);
+      await vi.waitFor(() => expect(world).toHaveBeenCalledOnce());
+      expect(loadPending()).toBeNull();
+    } else {
+      expect(panel.mock.calls.at(-1)![0]).toBe(status.retry);
+      expect(world).not.toHaveBeenCalled();
+    }
+  });
+
+test("a stale discard confirmation cannot delete another tab's pending action", async () => {
+  const { game, click, pending } = pendingStartup("ko");
+  const { status } = translations("ko").moka;
+  await game.startServer();
+  click(status.useCurrent);
+  clearPending("old", pending.key);
+  const other = { ...pending, key: crypto.randomUUID() };
+  savePending("another", other);
+  click(status.discard);
+  expect(loadPending()).toEqual({ playId: "another", pending: other });
+});
+
+test("a blocked device save offers a storage retry and never sends an unrecorded command", async () => {
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new DOMException("full", "QuotaExceededError"); } });
+  const fetcher = vi.fn();
+  vi.stubGlobal("fetch", fetcher);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), after = vi.fn(), { status } = translations("en").moka;
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, snapshot: { playId: "play", revision: 0 }, panel, token: 0,
+  });
+  await game.command({ kind: "finish_segment" }, after);
+  expect(panel.mock.calls[0]![0]).toBe(status.savingProgress);
+  expect(panel.mock.calls.at(-1)![0]).toBe(status.storage);
+  expect(panel.mock.calls.at(-1)![1][0][0]).toBe(status.tryAgain);
+  expect(fetcher).not.toHaveBeenCalled();
+  expect(after).not.toHaveBeenCalled();
+});
+
+test("startup accepts the server answer when a different tab has already answered", async () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const saved = { ...fixture.initial, playId: "same", segment: "prologue", revision: 1, answers: [{ id: "prologue_01", pick: "a" }] };
+  savePending("same", { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice", itemId: "prologue_01", pick: "b" } });
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json(saved)).mockResolvedValueOnce(Response.json(saved))
+    .mockResolvedValueOnce(Response.json({ error: "choice_locked" }, { status: 409 })).mockResolvedValueOnce(Response.json(saved));
+  vi.stubGlobal("fetch", fetcher);
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), world: vi.fn(), loadDisplay: vi.fn(), applySnapshot: vi.fn(() => true),
+  });
+  await game.startServer();
+  expect(loadPending()).toBeNull();
+  expect(game.applySnapshot).toHaveBeenLastCalledWith(saved);
+  expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("ko").moka.status.otherTab);
+  game.panel.mock.calls.at(-1)[1][0][1]();
+  expect(game.world).toHaveBeenCalledOnce();
+  expect(fetcher).toHaveBeenCalledTimes(4);
+});
+
+test("a live conflict leaves the interrupted opening and resumes the server play", async () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value), removeItem: (key: string) => data.delete(key) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const saved = { ...fixture.initial, contentVersion: __CONTENT_VERSION__, playId: "live", segment: "prologue", revision: 1, answers: [{ id: "prologue_01", pick: "a" }] };
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ error: "choice_locked" }, { status: 409 })).mockResolvedValueOnce(Response.json(saved)));
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: "prologue" }, snapshot: { playId: "live", revision: 0 }, openingActive: true,
+    panel: vi.fn(), applySnapshot: vi.fn(() => true), title: vi.fn(), clearViews: vi.fn(), startServer: vi.fn(),
+    overlay: { querySelector: () => null }, settingsMenu: {}, village: { cancelStory: vi.fn() },
+  });
+  const after = vi.fn();
+  await game.command({ kind: "choice", itemId: "prologue_01", pick: "b" }, after);
+  expect(game.panel.mock.calls[0]).toEqual([translations("ko").moka.status.saving, [], "saving"]);
+  expect(game.panel.mock.calls.at(-1)[0]).toBe(translations("ko").moka.status.otherTab);
+  game.panel.mock.calls.at(-1)[1][0][1]();
+  expect(game.openingActive).toBe(false);
+  expect(game.startServer).toHaveBeenCalledOnce();
+  expect(after).not.toHaveBeenCalled();
+  expect(loadPending()).toBeNull();
+});
+
+test("retrying with a different pending answer resumes its play without applying the wrong callback", async () => {
+  const data = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => data.get(key) ?? null, setItem: (key: string, value: string) => data.set(key, value) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, snapshot: { playId: "same", revision: 0 }, panel: vi.fn(), restart: vi.fn(), startServer: vi.fn(),
+  });
+  const pending = { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice" as const, itemId: "prologue_01", pick: "a" as const } };
+  savePending("same", pending);
+  const after = vi.fn();
+  await game.command({ ...pending.command, pick: "b" }, after, true);
+  expect(game.startServer).toHaveBeenCalledOnce();
+  expect(after).not.toHaveBeenCalled();
+  expect(loadPending()?.pending).toEqual(pending);
+});
+
+test("a late save error cannot replace the title after returning to it", async () => {
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, token: 2, snapshot: { playId: "play", revision: 0 },
+    panel: vi.fn(), reloadDialogue: vi.fn(),
+  });
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("offline"); } });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const pending = game.command({ kind: "choice", itemId: "prologue_01", pick: "a" }, vi.fn());
+  game.token++;
+  await pending;
+  expect(game.panel).toHaveBeenCalledOnce();
+  expect(game.reloadDialogue).toBeNull();
+});
+
+test("only an explicit restart of the current server ending creates a new play", async () => {
+  const ended = { ...fixture.initial, playId: "old", segment: "result" };
+  const fresh = { ...fixture.initial, playId: "new", replay: true, segment: "prologue" };
+  const fetcher = vi.fn().mockResolvedValueOnce(Response.json(ended))
+    .mockResolvedValueOnce(Response.json(ended)).mockResolvedValueOnce(Response.json(fresh))
+    .mockResolvedValueOnce(Response.json(fresh));
+  vi.stubGlobal("localStorage", { getItem: () => null });
+  vi.stubGlobal("fetch", fetcher);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  configurePlayTransport({ auth: { getIdToken: async () => "token" }, baseUrl: "/v1" });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, panel: vi.fn(), world: vi.fn(), loadDisplay: vi.fn(),
+    applySnapshot: vi.fn(() => true),
+  });
+  await game.startServer();
+  expect(game.applySnapshot).toHaveBeenLastCalledWith(ended);
+  await game.startServer("old");
+  expect(game.applySnapshot).toHaveBeenLastCalledWith(fresh);
+  expect(game.resumed).toBe(false);
+  await game.startServer("old");
+  expect(game.resumed).toBe(false);
+  expect(fetcher.mock.calls.map(([url, init]) => [init.method, url])).toEqual([
+    ["GET", "/v1/plays/current"], ["GET", "/v1/plays/current"], ["POST", "/v1/plays"], ["GET", "/v1/plays/current"],
+  ]);
+  expect(game.world).toHaveBeenCalledTimes(3);
+});
+
+test("settings preserves toggle focus and returns from credits to the same control", async () => {
+  const focused = vi.fn();
   const nodes: { tag: string; textContent: string; href: string; target: string; rel: string; listeners: Record<string, () => void> }[] = [];
-  const element = (tag = "div") => { const node = { tag, textContent: "", href: "", target: "", rel: "", listeners: {} as Record<string, () => void>, append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; } }; nodes.push(node); return node; };
+  const element = (tag = "div") => { const node = { tag, textContent: "", href: "", target: "", rel: "", listeners: {} as Record<string, () => void>, focus: () => focused(node.textContent), append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; } }; nodes.push(node); return node; };
   vi.stubGlobal("document", { createElement: element });
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() }, overlay: element(), settingsMenu: element(), settingsButton: element() });
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, autoAdvance: false, controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() }, overlay: element(), settingsMenu: element(), settingsButton: element() });
   try {
-    game.settings(); nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
+    game.settings();
+    const auto = nodes.find(node => node.textContent === "자동 넘김: 꺼짐")!;
+    focused.mockClear();
+    await auto.listeners.click!();
+    expect(auto.textContent).toBe("자동 넘김: 켜짐");
+    expect(focused).not.toHaveBeenCalled();
+    nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
     expect(nodes.some(node => node.textContent.includes("The Day We Smiled (60s Edit)"))).toBe(true);
-    expect(nodes.find(node => node.textContent === "CC BY 3.0")).toMatchObject({ href: "http://creativecommons.org/licenses/by/3.0/", target: "_blank", rel: "noopener noreferrer" });
+    expect(nodes.find(node => node.textContent === "CC BY 3.0")).toMatchObject({ href: "https://creativecommons.org/licenses/by/3.0/", target: "_blank", rel: "noopener noreferrer" });
+    expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "cinematics/prelude-v6-credits.txt", target: "_blank", rel: "noopener noreferrer" });
     nodes.find(node => node.tag === "button" && node.textContent === "뒤로")!.listeners.click!();
-    expect(nodes.filter(node => node.tag === "button" && node.textContent === "만든 자료")).toHaveLength(2);
+    expect(focused).toHaveBeenLastCalledWith("만든 자료");
   } finally { vi.unstubAllGlobals(); }
+});
+
+test("the last confirmed placement unlocks the transition to the next board", () => {
+  const saved: (() => void)[] = [];
+  const confirm = vi.fn(), next = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    activeBoard: { confirm, refresh: vi.fn() },
+    command: (_command: unknown, apply: () => void) => saved.push(apply),
+  });
+  game.sendChain([{ kind: "place" }, { kind: "place" }], next);
+  expect(saved).toHaveLength(1);
+  saved[0]!();
+  expect(saved).toHaveLength(2);
+  expect(confirm).not.toHaveBeenCalled();
+  saved[1]!();
+  expect(confirm).toHaveBeenCalledExactlyOnceWith(next);
+  expect(next).not.toHaveBeenCalled();
+});
+
+test.each(["lumi", "moka"] as const)("the %s confirmation follows an open dialogue's language", async npc => {
+  const ink = new Compiler(`-> END\n=== ${npc}_report ===\nGood night.\n-> END`).Compile().ToJson()!;
+  vi.stubGlobal("fetch", async () => new Response(ink));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = `ep_${npc}`; snapshot[npc].phase = "report";
+  const panel = vi.fn(), command = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, state: { lang: "ko" }, panel, command, token: 0 });
+  if (npc === "moka") game.interactMoka("B"); else game.interactResident("lumi", "A");
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  expect(panel.mock.calls[0]![1][0][0]).toBe(translations("ko").ui.finishErrand);
+  game.state.lang = "en"; game.reloadDialogue();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(2));
+  const [label, finish] = panel.mock.calls[1]![1][0];
+  expect(label).toBe(translations("en").ui.finishErrand);
+  expect(command).not.toHaveBeenCalled();
+  finish();
+  expect(command).toHaveBeenCalledOnce();
+});
+
+test("the lantern hint names the manual action, and only a confirmed link advances the diagram", () => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = "ep_or"; snapshot.or.phase = "lantern_link";
+  const panel = vi.fn(), world = vi.fn(), command = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    snapshot, state: { lang: "ko" }, panel, command, world,
+    residentNarrative: (_npc: string, _knot: string, after: () => void) => after(),
+  });
+  const targetId = "or-lantern-link";
+  game.interactResident("or", targetId);
+  panel.mock.calls[0]![1][1][1]();
+  expect(panel.mock.calls[1]![0]).toContain(panel.mock.calls[1]![1][0][0]);
+  game.state.lang = "en"; game.reloadDialogue();
+  const [hint, actions] = panel.mock.calls[2]!;
+  expect(hint).toContain(actions[0][0]);
+  expect(command).not.toHaveBeenCalled();
+  actions[0][1]();
+  expect(command).toHaveBeenCalledExactlyOnceWith({ kind: "act", targetId }, expect.any(Function));
+  expect(world).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]();
+  expect(world).toHaveBeenCalledOnce();
 });
 
 test("resident interaction uses the confirmed branch and rejects inactive targets", () => {
@@ -381,6 +1015,29 @@ test("resident interaction uses the confirmed branch and rejects inactive target
   expect(command).not.toHaveBeenCalled();
   game.interactResident("lumi", "lumi-neighbor-1");
   expect(command.mock.calls[0]![0]).toEqual({ kind: "talk", targetId: "lumi-neighbor-1" });
+});
+
+test.each([
+  ["table", "lumi_01", "a", "lumi-table-alone"],
+  ["card", "lumi_02", "b", "lumi-card-traditional"],
+  ["welcome", "lumi_05", "a", "lumi-welcome-postcard"],
+] as const)("Sola's %s caption and scenery wait for a confirmed action", (phase, id, pick, targetId) => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = "ep_lumi"; snapshot.lumi.phase = phase; snapshot.answers = [{ id, pick }];
+  const command = vi.fn(), world = vi.fn(), residentNarrative = vi.fn(), release = vi.fn(), holdLumiWork = vi.fn(() => release);
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, command, world, residentNarrative, village: { holdLumiWork } });
+  game.interactResident("lumi", targetId);
+  expect(command.mock.calls[0]![0]).toEqual({ kind: "act", targetId });
+  expect(residentNarrative).not.toHaveBeenCalled();
+  expect(holdLumiWork).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]();
+  expect(holdLumiWork).toHaveBeenCalledExactlyOnceWith(targetId);
+  expect(release).not.toHaveBeenCalled();
+  expect(residentNarrative).toHaveBeenCalledExactlyOnceWith("lumi", `lumi_${phase}_${pick}`, expect.any(Function));
+  expect(world).not.toHaveBeenCalled();
+  residentNarrative.mock.calls[0]![2]();
+  expect(release).toHaveBeenCalledOnce();
+  expect(world).toHaveBeenCalledOnce();
 });
 
 test("snapshot sends completed and locked resident views to the world", () => {
@@ -417,8 +1074,195 @@ test("dialogue parser load failure offers a retry", async () => {
 
 test("title does not request ink content", () => {
   const fetcher = vi.fn(); vi.stubGlobal("fetch", fetcher);
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, localSave: null, village: {}, panel: vi.fn() });
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, village: {}, panel: vi.fn() });
   try { game.title(); expect(fetcher).not.toHaveBeenCalled(); } finally { vi.unstubAllGlobals(); }
+});
+
+function localTitle(saved: string | null) {
+  vi.stubGlobal("navigator", {});
+  const storage = new Map<string, string>();
+  if (saved) storage.set("abraxas-prototype", saved);
+  const setItem = vi.fn((key: string, value: string) => { storage.set(key, value); });
+  vi.stubGlobal("localStorage", { getItem: (key: string) => storage.get(key) ?? null, setItem });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), settings = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: "title" }, token: 0, village: {}, panel, settings, clearViews: vi.fn(),
+  });
+  game.title();
+  const click = (name: string) => panel.mock.calls.at(-1)![1].find(([label]: string[]) => label === name)[1]();
+  return { game, storage, setItem, click, panel, settings };
+}
+
+const savedPlay = { lang: "ko", segment: "prologue", playId: "kept", log: [{ id: "prologue_01", pick: "a" }], completed: [] };
+const laterPlay = JSON.stringify({ ...savedPlay, log: [...savedPlay.log, { id: "prologue_02", pick: "b" }] });
+
+test.each([
+  { display: null, name: undefined, revealed: false },
+  { display: { name: 7, demiRevealed: "false" }, name: undefined, revealed: false },
+  { display: { name: "bad\nname", demiRevealed: true }, name: undefined, revealed: true },
+  { display: { name: "", demiRevealed: false }, name: "", revealed: false },
+  { display: { name: "별", demiRevealed: {} }, name: "별", revealed: false },
+])("resumes an intact play with partial display data ($display)", ({ display, name, revealed }) => {
+  const raw = JSON.stringify(savedPlay);
+  const { game, storage, click, setItem } = localTitle(raw);
+  storage.set("abraxas-display-kept", JSON.stringify(display));
+  click(translations("ko").ui.continueLocal);
+  expect(game.state).toMatchObject(savedPlay);
+  expect(game.display().name).toBe(name);
+  expect(game.playerName).toBe(name ?? "");
+  expect(game.demiRevealed).toBe(revealed);
+  expect(setItem).not.toHaveBeenCalled();
+  expect(storage.get("abraxas-prototype")).toBe(raw);
+});
+
+test.each([["ko", 2], ["en", 4], ["en", "3"], ["ko", 2.5], ["ko", 5]] as const)("resumes Demi's reveal in %s at the displayed card (%s)", async (lang, card) => {
+  const { game, storage, panel } = localTitle(null);
+  const source = readFileSync(new URL(`../../../content/ink/${lang}/confession.ink`, import.meta.url), "utf8");
+  const lines = source.split("=== demi_reveal ===")[1]!.split("-> END")[0]!.trim().split(/\r?\n/);
+  expect(lines).toHaveLength(4);
+  const ink = new Compiler(source).Compile().ToJson()!;
+  vi.stubGlobal("fetch", async () => new Response(ink));
+  storage.set("abraxas-display-kept", JSON.stringify({ name: "별", demiCard: card }));
+  game.state = { lang, playId: "kept", segment: "confession" };
+  game.village = { setDemiMode: vi.fn(), setStoryScene: vi.fn() };
+  game.lastWalk = async () => { throw new Error("stop"); };
+  game.loadDisplay();
+  panel.mockClear();
+  const run = game.ending();
+  await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  for (let i = card === 2 || card === 4 ? card : 1; i <= 4; i++) {
+    const [line, buttons] = panel.mock.calls.at(-1)!;
+    expect(line).toBe(lines[i - 1]);
+    expect(game.demiRevealed).toBe(i > 1);
+    expect(game.display()).toEqual({ name: "별", demiCard: i > 1 ? i : undefined });
+    buttons[0][1]();
+  }
+  await expect(run).rejects.toThrow("stop");
+  expect(game.display()).toEqual({ name: "별", demiRevealed: true });
+});
+
+test.each([0, 1])("local opening resumes only after an answer (%i saved)", count => {
+  const { game, click } = localTitle(JSON.stringify({ ...savedPlay, log: savedPlay.log.slice(0, count) }));
+  click(translations("ko").ui.continueLocal);
+  expect(game.resumed).toBe(count > 0);
+});
+
+test.each([
+  { playId: 3 }, { segment: "ep_missing" }, { segment: "gate" }, { segment: "result" }, { completed: ["lumi"] },
+  { log: [null] }, { log: [{ id: "old_question", pick: "a" }] }, { log: [{ id: "prologue_01", pick: "c" }] },
+  { log: [...savedPlay.log, ...savedPlay.log] }, { festivalCompanion: "echo" }, { confession: {} },
+])("preserves an unreadable local play without offering a broken resume ($0)", fields => {
+  const raw = JSON.stringify({ ...savedPlay, ...fields });
+  const { storage, panel, setItem, settings, click } = localTitle(raw);
+  const ui = translations("ko").ui;
+  expect(panel.mock.calls[0]![1].map(([label]: string[]) => label)).not.toContain(ui.continueLocal);
+  expect(panel.mock.calls[0]![0]).toContain(ui.localUnreadable);
+  click(ui.newLocal);
+  expect(settings).toHaveBeenCalledWith("newLocal");
+  expect(setItem).not.toHaveBeenCalled();
+  expect(storage.get("abraxas-prototype")).toBe(raw);
+});
+
+test("local progress accepts a different guardian order, including the last answer before a segment advances", () => {
+  const choices = (segment: string) => data.items.filter(item => item.segment === segment).map(item => ({ id: item.id, pick: "b" }));
+  const log = [...choices("prologue"), ...choices("ep_or"), ...choices("interlude_1"), ...choices("ep_echo")];
+  const play = { ...savedPlay, completed: ["or"], segment: "ep_echo", log };
+  const { game, click } = localTitle(JSON.stringify(play));
+  click(translations("ko").ui.continueLocal);
+  expect(game.state).toMatchObject(play);
+});
+
+test("switching title language remembers the preference without replacing a local play", () => {
+  const { game, storage, setItem, click } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.title.language);
+  expect(game.state.lang).toBe("en");
+  expect(setItem).toHaveBeenCalledExactlyOnceWith("abraxas-language", "en");
+  expect(storage.get("abraxas-prototype")).toBe(JSON.stringify(savedPlay));
+  setItem.mockImplementation(() => { throw new Error("storage unavailable"); });
+  click(translations("en").ui.title.language);
+  expect(game.state.lang).toBe("ko");
+});
+
+test("starting another local play asks before replacing the previous save", () => {
+  const { settings, click, setItem } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.newLocal);
+  expect(settings).toHaveBeenCalledWith("newLocal");
+  expect(setItem).not.toHaveBeenCalled();
+});
+
+test("continuing reads the latest local answers without writing the title tab's copy", () => {
+  const { game, storage, setItem, click } = localTitle(JSON.stringify(savedPlay));
+  storage.set("abraxas-prototype", laterPlay);
+  click(translations("ko").ui.continueLocal);
+  expect(game.state.log).toEqual(JSON.parse(laterPlay).log);
+  expect(setItem).not.toHaveBeenCalled();
+});
+
+test.each([null, JSON.stringify(savedPlay)])("an old title or overwrite confirmation cannot replace a newer save (%s)", async original => {
+  const { game, storage, setItem, panel } = localTitle(original);
+  storage.set("abraxas-prototype", laterPlay);
+  await game.startLocal();
+  expect(setItem).not.toHaveBeenCalled();
+  expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localChanged);
+});
+
+test.each([laterPlay, JSON.stringify({ ...savedPlay, playId: "other" }), null])("a stale choice never replaces a changed or cleared local play (%s)", async next => {
+  const { game, storage, setItem, click, panel } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  if (next) storage.set("abraxas-prototype", next);
+  else storage.delete("abraxas-prototype");
+  const proceed = vi.fn();
+  await game.choose(data.items.find(item => item.id === "prologue_02"), "a", proceed);
+  expect(setItem).not.toHaveBeenCalled();
+  expect(proceed).not.toHaveBeenCalled();
+  expect(game.state.log).toEqual(savedPlay.log);
+  expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localChanged);
+});
+
+test("a local write checks the version after taking the lock", async () => {
+  const { game, storage, click, setItem } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  const request = vi.fn(async (_key: string, _options: LockOptions, commit: (lock: object) => void) => {
+    storage.set("abraxas-prototype", laterPlay);
+    commit({});
+  });
+  vi.stubGlobal("navigator", { locks: { request } });
+  await game.finish();
+  expect(request).toHaveBeenCalledOnce();
+  expect(setItem).not.toHaveBeenCalled();
+  expect(game.state.segment).toBe("prologue");
+});
+
+test("an already claimed version is protected even while storage reads are stale", async () => {
+  const { game, click, setItem, panel } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  const request = vi.fn(async (_key: string, options: LockOptions, commit: (lock: null) => void) => {
+    expect(options.ifAvailable).toBe(true);
+    commit(null);
+  });
+  vi.stubGlobal("navigator", { locks: { request } });
+  await game.finish();
+  expect(request).toHaveBeenCalledOnce();
+  expect(setItem).not.toHaveBeenCalled();
+  expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localChanged);
+});
+
+test("a failed local choice explains device storage and retries that choice once", async () => {
+  const { game, storage, setItem, click, panel } = localTitle(JSON.stringify(savedPlay));
+  click(translations("ko").ui.continueLocal);
+  setItem.mockImplementationOnce(() => { throw new DOMException("full", "QuotaExceededError"); });
+  const proceed = vi.fn();
+  const saved = game.choose(data.items.find(item => item.id === "prologue_02"), "b", proceed);
+  await vi.waitFor(() => expect(panel.mock.calls.at(-1)![0]).toBe(translations("ko").ui.localSaveFailed));
+  expect(proceed).not.toHaveBeenCalled();
+  expect(game.state.log).toEqual(savedPlay.log);
+  game.toggleLanguage();
+  game.reloadDialogue();
+  click(translations("en").moka.status.tryAgain);
+  await saved;
+  expect(proceed).toHaveBeenCalledOnce();
+  expect(JSON.parse(storage.get("abraxas-prototype")!)).toMatchObject({ ...JSON.parse(laterPlay), lang: "en" });
 });
 
 test("resident dialogue parser failure offers a retry and resumes the selected knot", async () => {
@@ -440,8 +1284,9 @@ test("resident dialogue parser failure offers a retry and resumes the selected k
 
 test("auto-advance fires only for the panel that armed it", () => {
   vi.useFakeTimers(); vi.stubGlobal("window", { setTimeout: (fn: () => void, ms: number) => setTimeout(fn, ms) });
+  vi.stubGlobal("document", { hidden: false });
   try {
-    const game = Object.assign(Object.create(Game.prototype), { token: 1, autoAdvance: true, autoTimer: 0, autoPending: null, settingsMenu: { hidden: true } });
+    const game = Object.assign(Object.create(Game.prototype), { app: { inert: false }, token: 1, autoAdvance: true, autoTimer: 0, autoPending: null, settingsMenu: { hidden: true } });
     expect(game.autoDelay("짧다")).toBe(1200); expect(game.autoDelay("가".repeat(60))).toBe(5000); expect(game.autoDelay("가".repeat(12))).toBe(2000);
     const stale = vi.fn(); game.autoPending = { token: 1, fire: stale, ms: 1200 }; game.resumeAuto(); game.token = 2; vi.advanceTimersByTime(5000);
     expect(stale).not.toHaveBeenCalled();
@@ -449,5 +1294,27 @@ test("auto-advance fires only for the panel that armed it", () => {
     expect(live).not.toHaveBeenCalled();
     game.settingsMenu.hidden = true; game.resumeAuto(); vi.advanceTimersByTime(1199); expect(live).not.toHaveBeenCalled(); vi.advanceTimersByTime(1);
     expect(live).toHaveBeenCalledOnce();
+  } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+});
+
+test("auto-advance waits for landscape, visibility and a closed menu without restarting on scroll", () => {
+  const page = { hidden: false }, app = { inert: false }, settingsMenu = { hidden: true }, fire = vi.fn();
+  vi.useFakeTimers(); vi.stubGlobal("window", { setTimeout }); vi.stubGlobal("document", page);
+  try {
+    const game = Object.assign(Object.create(Game.prototype), {
+      app, settingsMenu, token: 1, autoAdvance: true, autoTimer: 0, autoPending: { token: 1, fire, ms: 1200 },
+    });
+    game.resumeAuto(); vi.advanceTimersByTime(800);
+    app.inert = true; game.resumeAuto(); vi.advanceTimersByTime(6500);
+    expect(fire).not.toHaveBeenCalled();
+    page.hidden = true; game.resumeAuto();
+    app.inert = false; game.resumeAuto(); vi.advanceTimersByTime(6500);
+    expect(fire).not.toHaveBeenCalled();
+    settingsMenu.hidden = false; page.hidden = false; game.resumeAuto(); vi.advanceTimersByTime(6500);
+    expect(fire).not.toHaveBeenCalled();
+    settingsMenu.hidden = true; game.resumeAuto(); vi.advanceTimersByTime(600);
+    game.resumeAuto(); vi.advanceTimersByTime(599);
+    expect(fire).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(1); expect(fire).toHaveBeenCalledOnce();
   } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });

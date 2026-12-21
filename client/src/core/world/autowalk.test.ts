@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { walkable } from "./move";
 import { findPath, findPathVia, followPath } from "./autowalk";
 import type { Bounds, Collider } from "./types";
 
@@ -20,6 +21,31 @@ describe("autowalk", () => {
     expect(path).not.toBeNull();
     expect(path!.some(p => Math.abs(p.z) > 1.5)).toBe(true);
     expect(Math.hypot(path!.at(-1)!.x - 3, path!.at(-1)!.z)).toBeLessThanOrEqual(.85);
+  });
+
+  it("searches towards the nearest edge of a large prop instead of flooding the village", () => {
+    let checks = 0;
+    const edge: Collider = { type: "circle", x: 3, z: 0, get radius() { checks++; return .6; } };
+    const path = findPath({ x: -4, z: 0 }, { x: 4, z: 0, colliders: [edge] }, [], bounds, p => p.x >= 1.5);
+    expect(path?.at(-1)).toEqual({ x: 1.75, z: 0 });
+    // Count distance checks instead of setting a machine-dependent time limit.
+    expect(checks).toBeLessThan(400);
+  });
+
+  it("walks out between the plaza flower and workbench when the player's radius just fits", () => {
+    const obstacles: Collider[] = [
+      { type: "circle", x: 1.15, z: -.85, radius: .22 },
+      { type: "box", x: 2, z: -1, halfX: .27, halfZ: .2, rot: 0 },
+    ];
+    const start = { x: 1.55, z: -.9199 }, target = { x: 3.1, z: -1.3 };
+    const clear = walkable(obstacles, bounds);
+    const path = findPath(start, target, obstacles, bounds, p => clear(p, target));
+    expect(path).not.toBeNull();
+    for (const z of [-1.6, -.4]) {
+      expect(clear(start, { x: start.x, z })).toBe(true);
+      expect(clear(start, { x: start.x + .0001, z })).toBe(false);
+    }
+    expect(clear(start, { x: start.x - .0001, z: -.4 })).toBe(false);
   });
 
   it("returns null when the target is enclosed", () => {

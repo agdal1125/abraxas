@@ -7,8 +7,8 @@ import lumiFixture from "../../../content/quests/fixtures/lumi-errand.json";
 import errandSnapshots from "../../../content/quests/fixtures/errand-snapshots.json";
 import { initialResident } from "../core/residents";
 
-const pending = { key: "3dbd7b9c-9c94-4acb-9e3b-7b37c3d6df81", expectedRevision: 0, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
-const snapshot = { playId: "play", contentVersion: "hash", revision: 1, segment: "ep_moka", completedEpisodes: [], answers: [{ id: "moka_01", pick: "a" }], moka: { phase: "deliver", basket: "player", placements: {}, completedAt: null }, lumi: initialResident("lumi"), echo: initialResident("echo"), or: initialResident("or") };
+const pending = { key: crypto.randomUUID(), expectedRevision: 0, command: { kind: "choice" as const, itemId: "moka_01", pick: "a" as const } };
+const snapshot: PlaySnapshot = { playId: "play", contentVersion: "hash", revision: 1, segment: "ep_moka", completedEpisodes: [], answers: [{ id: "moka_01", pick: "a" }], moka: { phase: "deliver", basket: "player", placements: {}, completedAt: null }, lumi: initialResident("lumi"), echo: initialResident("echo"), or: initialResident("or") };
 const receipt = { key: pending.key, appliedRevision: 1, reaction: "empathy" };
 // Server-produced snapshots along each errand fixture path (server/internal/play/errand_snapshots_test.go).
 const finalState = (npc: keyof typeof errandSnapshots) => structuredClone(errandSnapshots[npc][0]!.at(-1)) as PlaySnapshot;
@@ -51,6 +51,30 @@ test("conflict reloads the owned play and retains the pending command", async ()
   expect(loadPending()).toEqual({ playId: "play", pending });
 });
 
+test.each(["content_version_unavailable", "unknown_response", "idempotency_conflict"])("keeps a queued choice on an unconfirmed conflict (%s)", async error => {
+  savePending("play", pending);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(snapshot)).mockResolvedValueOnce(response({ error }, 409)).mockResolvedValueOnce(response(snapshot)));
+  await expect(recoverPending(snapshot)).rejects.toBeInstanceOf(Error);
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});
+
+test("only a newer revision can supersede the pending command", async () => {
+  const unsaved = { ...snapshot, revision: 0, answers: [] };
+  savePending("play", pending);
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(unsaved)).mockResolvedValueOnce(response({ error: "revision_conflict" }, 409)).mockResolvedValueOnce(response(unsaved)));
+  await expect(recoverPending(unsaved)).rejects.toThrow("revision_conflict");
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});
+
+test("an owned play from another content version is never sent a queued action", async () => {
+  savePending("play", pending);
+  const fetcher = vi.fn().mockResolvedValueOnce(response({ ...snapshot, contentVersion: "other" })).mockResolvedValueOnce(response({ receipt, snapshot }));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(recoverPending(snapshot)).rejects.toThrow("content_version_unavailable");
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(loadPending()).toEqual({ playId: "play", pending });
+});
+
 test("rejects missing fields and unknown phases", async () => {
   const fetcher = vi.fn().mockResolvedValueOnce(response({ ...snapshot, moka: { ...snapshot.moka, phase: "unknown" } })).mockResolvedValueOnce(response({ ...snapshot, answers: undefined })).mockResolvedValueOnce(response({ ...snapshot, segment: "unknown" }));
   vi.stubGlobal("fetch", fetcher);
@@ -61,6 +85,11 @@ test("rejects missing fields and unknown phases", async () => {
 
 const ending = { festivalCompanion: "lumi", confession: { npcId: "moka", idealAura: "shelter", idealBond: "horizon", reason: "both", outcome: "crossed" }, result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "OHVG", moka: "OHKC", echo: "ILVC", or: "ILKG" } } };
 const ended = { ...snapshot, ...ending, segment: "result" };
+
+test("rejects a malformed replay marker", async () => {
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ ...ended, replay: "false" })));
+  await expect(loadCurrentPlay()).rejects.toThrow("invalid_response");
+});
 
 test("accepts both mirror outcomes and hides results during confession", async () => {
   const aligned = { ...ended, confession: { ...ending.confession, npcId: "lumi", outcome: "aligned" } };
@@ -75,6 +104,9 @@ test("rejects every malformed confession or result field", async () => {
   const { resonantType, ...withoutResonantType } = ending.result;
   const invalid = [
     { ...ended, confession: { ...ending.confession, outcome: "accepted" } },
+    { ...ended, confession: { ...ending.confession, reason: ["both"] } },
+    { ...ended, result: { ...ending.result, modifier: ["today"] } },
+    { ...ended, moka: { ...ended.moka, basket: [ended.moka.basket] } },
     { ...ended, confession: { ...ending.confession, outcome: "aligned" } },
     { ...ended, confession: { ...ending.confession, npcId: "lumi" } },
     { ...ended, confession: { ...ending.confession, npcId: "demi" } },
@@ -199,7 +231,7 @@ test("recovers a semantic duplicate using the request key for cleanup", async ()
   savePending("play", retry);
   const original = { ...receipt, key: "original" };
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response({ receipt: original, snapshot: current })));
-  expect(await recoverPending()).toMatchObject({ receipt: original, snapshot: current, pendingCleared: true });
+  expect(await recoverPending(current)).toMatchObject({ receipt: original, snapshot: current, pendingCleared: true });
   expect(loadPending()).toBeNull();
 });
 
@@ -242,7 +274,7 @@ test("recovery loads the server state before resending the saved command", async
   savePending("play", pending);
   const fetcher = vi.fn().mockResolvedValueOnce(response(snapshot)).mockResolvedValueOnce(response({ receipt, snapshot }));
   vi.stubGlobal("fetch", fetcher);
-  expect((await recoverPending())?.snapshot).toEqual(snapshot);
+  expect((await recoverPending(snapshot))?.snapshot).toEqual(snapshot);
   expect(fetcher.mock.calls[0]![0]).toBe("/v1/plays/play");
   expect(fetcher.mock.calls[1]![1].headers["Idempotency-Key"]).toBe(pending.key);
 });
@@ -257,7 +289,7 @@ test("concurrent recovery clears the same pending command for both responses", a
   savePending("play", retry);
   const fetcher = vi.fn().mockImplementation((_url: string, init: RequestInit) => Promise.resolve(response(init.method === "GET" ? current : { receipt: original, snapshot: current })));
   vi.stubGlobal("fetch", fetcher);
-  const results = await Promise.all([recoverPending(), recoverPending()]);
+  const results = await Promise.all([recoverPending(current), recoverPending(current)]);
   expect(results).toEqual([expect.objectContaining({ receipt: original, snapshot: current, pendingCleared: true }), expect.objectContaining({ receipt: original, snapshot: current, pendingCleared: true })]);
   expect(fetcher.mock.calls.filter(([, init]) => init.method === "POST").map(([, init]) => init.headers["Idempotency-Key"])).toEqual([retry.key, retry.key]);
   expect(loadPending()).toBeNull();

@@ -7,9 +7,9 @@
   "buildTerrain": false,
   "summary": {
     "assetCount": 45,
-    "totalTriangles": 44451,
-    "totalBytes": 558916,
-    "totalKiB": 545.82
+    "totalTriangles": 49737,
+    "totalBytes": 533420,
+    "totalKiB": 520.92
   },
   "assets": {
     "entrance-house": {
@@ -24,8 +24,8 @@
           "halfZ": 0.55
         }
       ],
-      "triangles": 2708,
-      "bytes": 30196,
+      "triangles": 3120,
+      "bytes": 31600,
       "maxTriangles": 4000,
       "maxBytes": 184320,
       "bounds": {
@@ -282,8 +282,8 @@
           "halfZ": 0.7
         }
       ],
-      "triangles": 2664,
-      "bytes": 25500,
+      "triangles": 2800,
+      "bytes": 25384,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -555,8 +555,8 @@
           "halfZ": 0.65
         }
       ],
-      "triangles": 2780,
-      "bytes": 36160,
+      "triangles": 3360,
+      "bytes": 39168,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -843,8 +843,8 @@
           "halfZ": 0.7
         }
       ],
-      "triangles": 2780,
-      "bytes": 27204,
+      "triangles": 3248,
+      "bytes": 28920,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -1206,8 +1206,8 @@
           "halfZ": 0.65
         }
       ],
-      "triangles": 2052,
-      "bytes": 18508,
+      "triangles": 3208,
+      "bytes": 33928,
       "maxTriangles": 5000,
       "maxBytes": 184320,
       "bounds": {
@@ -1751,8 +1751,8 @@
           "radius": 0.16
         }
       ],
-      "triangles": 650,
-      "bytes": 13812,
+      "triangles": 1060,
+      "bytes": 9956,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1768,7 +1768,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-round.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -1933,8 +1933,8 @@
           "radius": 0.2
         }
       ],
-      "triangles": 572,
-      "bytes": 12296,
+      "triangles": 1112,
+      "bytes": 9920,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -1950,7 +1950,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-layered.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "wood_dark": {
           "paletteHex": "#5B567D",
@@ -1969,18 +1969,18 @@
         },
         "lavender_leaf_dark": {
           "paletteHex": "#7565B0",
-          "measuredHex": "#7565B0",
+          "measuredHex": "#7666B0",
           "measuredSrgb255": [
-            117.0,
-            101.0,
+            118.0,
+            102.0,
             176.0
           ],
           "measuredLinear": [
-            0.1779,
-            0.1301,
+            0.1812,
+            0.1329,
             0.4342
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 1.0
         },
         "nature_wood": {
           "paletteHex": "#8B84B0",
@@ -2085,8 +2085,8 @@
           "radius": 0.16
         }
       ],
-      "triangles": 564,
-      "bytes": 12388,
+      "triangles": 804,
+      "bytes": 7508,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -2102,7 +2102,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-slender.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "wood_dark": {
           "paletteHex": "#5B567D",
@@ -2237,8 +2237,8 @@
           "radius": 0.12
         }
       ],
-      "triangles": 424,
-      "bytes": 9316,
+      "triangles": 566,
+      "bytes": 5888,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -2254,22 +2254,22 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-young.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "wood_dark": {
           "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
+          "measuredHex": "#575277",
           "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
+            87.0,
+            82.0,
+            119.0
           ],
           "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
+            0.0953,
+            0.0844,
+            0.1845
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 6.0
         },
         "nature_wood": {
           "paletteHex": "#8B84B0",
@@ -2303,18 +2303,18 @@
         },
         "coral_leaf_dark": {
           "paletteHex": "#D9708C",
-          "measuredHex": "#D9708C",
+          "measuredHex": "#D76F8B",
           "measuredSrgb255": [
-            217.0,
-            112.0,
-            140.0
+            215.0,
+            111.0,
+            139.0
           ],
           "measuredLinear": [
-            0.6939,
-            0.162,
-            0.2623
+            0.6795,
+            0.159,
+            0.2582
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 2.0
         },
         "coral": {
           "paletteHex": "#F08CA2",
@@ -2374,8 +2374,8 @@
           "radius": 0.22
         }
       ],
-      "triangles": 328,
-      "bytes": 7608,
+      "triangles": 452,
+      "bytes": 5112,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
@@ -2391,7 +2391,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/bush.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -2754,8 +2754,8 @@
       "path": "assets/abraxas/environment/grass-tuft.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 60,
-      "bytes": 2380,
+      "triangles": 140,
+      "bytes": 2252,
       "maxTriangles": 160,
       "maxBytes": 15360,
       "bounds": {
@@ -2771,7 +2771,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/grass-tuft.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -2803,6 +2803,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "silver_leaf_dark": {
+          "paletteHex": "#5F86AE",
+          "measuredHex": "#5F86AE",
+          "measuredSrgb255": [
+            95.0,
+            134.0,
+            174.0
+          ],
+          "measuredLinear": [
+            0.1144,
+            0.2384,
+            0.4233
+          ],
+          "maxDiff255": 0.0
+        },
         "nature_leaf_light": {
           "paletteHex": "#67B9B4",
           "measuredHex": "#67B9B4",
@@ -2815,6 +2830,21 @@
             0.1356,
             0.4851,
             0.4564
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf_dark": {
+          "paletteHex": "#7565B0",
+          "measuredHex": "#7565B0",
+          "measuredSrgb255": [
+            117.0,
+            101.0,
+            176.0
+          ],
+          "measuredLinear": [
+            0.1779,
+            0.1301,
+            0.4342
           ],
           "maxDiff255": 0.0
         },
@@ -2845,6 +2875,36 @@
             0.3231,
             0.2462,
             0.6584
+          ],
+          "maxDiff255": 0.0
+        },
+        "silver_leaf_light": {
+          "paletteHex": "#A9C4E0",
+          "measuredHex": "#A9C4E0",
+          "measuredSrgb255": [
+            169.0,
+            196.0,
+            224.0
+          ],
+          "measuredLinear": [
+            0.3968,
+            0.552,
+            0.7454
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
           ],
           "maxDiff255": 0.0
         }
@@ -2985,7 +3045,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 124,
-      "bytes": 4096,
+      "bytes": 2152,
       "maxTriangles": 160,
       "maxBytes": 15360,
       "bounds": {
@@ -3001,7 +3061,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/pebbles.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
@@ -3214,8 +3274,8 @@
           "radius": 0.18
         }
       ],
-      "triangles": 120,
-      "bytes": 3904,
+      "triangles": 236,
+      "bytes": 3424,
       "maxTriangles": 300,
       "maxBytes": 20480,
       "bounds": {
@@ -3231,22 +3291,22 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/rock-small.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
-          "measuredHex": "#5E5A82",
+          "measuredHex": "#5D5980",
           "measuredSrgb255": [
-            94.0,
-            90.0,
-            130.0
+            93.0,
+            89.0,
+            128.0
           ],
           "measuredLinear": [
-            0.1119,
-            0.1022,
-            0.2232
+            0.1095,
+            0.0999,
+            0.2159
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 2.0
         },
         "nature_stone": {
           "paletteHex": "#8A86AE",
@@ -3321,8 +3381,8 @@
           "radius": 0.36
         }
       ],
-      "triangles": 238,
-      "bytes": 6296,
+      "triangles": 488,
+      "bytes": 5232,
       "maxTriangles": 600,
       "maxBytes": 35840,
       "bounds": {
@@ -3338,22 +3398,22 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/rock-large.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
-          "measuredHex": "#5E5A82",
+          "measuredHex": "#5D5980",
           "measuredSrgb255": [
-            94.0,
-            90.0,
-            130.0
+            93.0,
+            89.0,
+            128.0
           ],
           "measuredLinear": [
-            0.1119,
-            0.1022,
-            0.2232
+            0.1095,
+            0.0999,
+            0.2159
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 2.0
         },
         "nature_stone": {
           "paletteHex": "#8A86AE",
@@ -5841,7 +5901,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7824,
+      "bytes": 6560,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -5857,6 +5917,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -5940,7 +6001,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7904,
+      "bytes": 6488,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -5956,6 +6017,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6039,7 +6101,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7952,
+      "bytes": 6648,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -6055,6 +6117,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6138,7 +6201,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7940,
+      "bytes": 6536,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -6154,6 +6217,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6237,7 +6301,7 @@
       "scale": 1,
       "collision": [],
       "triangles": 282,
-      "bytes": 7880,
+      "bytes": 6516,
       "maxTriangles": 300,
       "maxBytes": 20000,
       "bounds": {
@@ -6253,6 +6317,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6335,8 +6400,8 @@
       "path": "assets/abraxas/environment/grass-small.glb",
       "scale": 1,
       "collision": [],
-      "triangles": 48,
-      "bytes": 2284,
+      "triangles": 120,
+      "bytes": 3024,
       "maxTriangles": 120,
       "maxBytes": 15360,
       "bounds": {
@@ -6352,6 +6417,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "#2F6F7A": {
           "paletteHex": "#2F6F7A",
@@ -6579,8 +6645,8 @@
           "radius": 0.12
         }
       ],
-      "triangles": 386,
-      "bytes": 8752,
+      "triangles": 532,
+      "bytes": 5492,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -6596,37 +6662,37 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-young-twin.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "wood_dark": {
           "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
+          "measuredHex": "#575378",
           "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
+            87.0,
+            83.0,
+            120.0
           ],
           "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
+            0.0953,
+            0.0865,
+            0.1878
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 5.0
         },
         "lavender_leaf_dark": {
           "paletteHex": "#7565B0",
-          "measuredHex": "#7565B0",
+          "measuredHex": "#7464AE",
           "measuredSrgb255": [
-            117.0,
-            101.0,
-            176.0
+            116.0,
+            100.0,
+            174.0
           ],
           "measuredLinear": [
-            0.1779,
-            0.1301,
-            0.4342
+            0.1746,
+            0.1274,
+            0.4233
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 2.0
         },
         "nature_wood": {
           "paletteHex": "#8B84B0",
@@ -6690,18 +6756,18 @@
         },
         "coral_leaf_dark": {
           "paletteHex": "#D9708C",
-          "measuredHex": "#D9708C",
+          "measuredHex": "#D76F8A",
           "measuredSrgb255": [
-            217.0,
-            112.0,
-            140.0
+            215.0,
+            111.0,
+            138.0
           ],
           "measuredLinear": [
-            0.6939,
-            0.162,
-            0.2623
+            0.6795,
+            0.159,
+            0.2542
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 2.0
         },
         "coral": {
           "paletteHex": "#F08CA2",
@@ -6761,8 +6827,8 @@
           "radius": 0.12
         }
       ],
-      "triangles": 476,
-      "bytes": 10408,
+      "triangles": 674,
+      "bytes": 6844,
       "maxTriangles": 1200,
       "maxBytes": 61440,
       "bounds": {
@@ -6778,22 +6844,22 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/tree-young-lean.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "wood_dark": {
           "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
+          "measuredHex": "#575277",
           "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
+            87.0,
+            82.0,
+            119.0
           ],
           "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
+            0.0953,
+            0.0844,
+            0.1845
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 6.0
         },
         "nature_wood": {
           "paletteHex": "#8B84B0",
@@ -6827,18 +6893,18 @@
         },
         "coral_leaf_dark": {
           "paletteHex": "#D9708C",
-          "measuredHex": "#D9708C",
+          "measuredHex": "#D76F8B",
           "measuredSrgb255": [
-            217.0,
-            112.0,
-            140.0
+            215.0,
+            111.0,
+            139.0
           ],
           "measuredLinear": [
-            0.6939,
-            0.162,
-            0.2623
+            0.6795,
+            0.159,
+            0.2582
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 2.0
         },
         "coral": {
           "paletteHex": "#F08CA2",
@@ -6913,8 +6979,8 @@
           "radius": 0.22
         }
       ],
-      "triangles": 232,
-      "bytes": 5876,
+      "triangles": 324,
+      "bytes": 4220,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
@@ -6930,7 +6996,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/bush-tall.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -7065,8 +7131,8 @@
           "radius": 0.22
         }
       ],
-      "triangles": 224,
-      "bytes": 5648,
+      "triangles": 324,
+      "bytes": 3956,
       "maxTriangles": 500,
       "maxBytes": 30720,
       "bounds": {
@@ -7082,7 +7148,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/bush-spread.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
+      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -7202,8 +7268,8 @@
           "radius": 0.22
         }
       ],
-      "triangles": 782,
-      "bytes": 18780,
+      "triangles": 806,
+      "bytes": 8688,
       "maxTriangles": 900,
       "maxBytes": 40960,
       "bounds": {
@@ -7219,7 +7285,7 @@
       "dracoCompressed": true,
       "concept": "assets/source/concepts/environment/nature-foliage.png",
       "preview": "assets/source/previews/environment/light-flower.png",
-      "revisionAuthor": "Claude (plaza light flower, 2026-12-12)",
+      "revisionAuthor": "Codex (curved petals T039, 2026-12-20) after Claude (plaza light flower, 2026-12-12)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -7368,21 +7434,6 @@
             1.0,
             0.4342,
             0.0144
-          ],
-          "maxDiff255": 0.0
-        },
-        "amber_light": {
-          "paletteHex": "#FFD27A",
-          "measuredHex": "#FFD27A",
-          "measuredSrgb255": [
-            255.0,
-            210.0,
-            122.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.6445,
-            0.1946
           ],
           "maxDiff255": 0.0
         },

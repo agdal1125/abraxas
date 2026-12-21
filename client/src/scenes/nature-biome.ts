@@ -236,6 +236,28 @@ export function paintGround(terrain: THREE.Object3D, map: BiomeMap, pathField?: 
               pathCol = mix(pathCol, mix(uPathEdge * .54, uPathCenter * 1.55, step(.82, fh)), gravel * (.22 + .74 * smoothstep(.2, .82, pathD)));
 
               diffuseColor.rgb = mix(groundRgb, pathCol, pathMask);
+              // The court's twelve seats and brass orbits are fixed stonework. Only Sanctuary lights the earned stars.
+              float court = length(p);
+              if (court < 1.38 && onTop > .5) {
+                float bearing = atan(p.y, p.x + .00001);
+                float sector = bearing * 1.9098593;
+                float offset = abs(fract(sector + .5) - .5);
+                float stone = 1. - smoothstep(1.145, 1.18, court);
+                float band = smoothstep(.882,.907,court) - smoothstep(1.073,1.098,court);
+                float seam = (1. - smoothstep(.001,.017,offset)) * band;
+                float inner = abs(court - .41);
+                float rims = min(abs(court-.9),abs(court-1.089));
+                float etch = min(rims,min(abs(court-1.151),inner));
+                float scroll = abs(court - .99 - .045 * cos(12.*bearing));
+                float petals = abs(court - (.29 + .091*cos(4.*bearing)));
+                float wire = 1. - smoothstep(.002,.016,min(etch,min(scroll,petals)));
+                vec3 rose = mix(vec3(.29,.182,.2),vec3(.42,.307,.29),.51 + .22*wear + .12*grit);
+                rose *= 1. - .32 * band - .22 * seam;
+                float north = .5 + .5*cos(4.*bearing);
+                vec3 metal = mix(vec3(.49,.292,.157), vec3(.927,.692,.401),north);
+                rose = mix(rose,metal,wire * .77);
+                diffuseColor.rgb = mix(diffuseColor.rgb,rose,.82 * stone);
+              }
             }`)
           .replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>
             {

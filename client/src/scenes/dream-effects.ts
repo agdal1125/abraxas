@@ -1,6 +1,8 @@
 import * as THREE from "three";
+import { TO_CAMERA } from "./light-rig";
 import { assetUrl } from "../asset-url";
 
+export type Halo = { x: number; y: number; z: number; tone: string };
 type Spot = { asset: string; x: number; z: number };
 
 // Star-blossom petals and nebula fireflies: two tones each, alternating along the buffer. Both kinds look the same
@@ -9,7 +11,7 @@ const DRIFTERS = [
   { name: "petal", size: 14, opacity: .55, blending: THREE.NormalBlending, tones: ["#F6E2FF", "#FFE8A3"] },
   { name: "firefly", size: 12, opacity: .5, blending: THREE.AdditiveBlending, tones: ["#A8F0E8", "#FFDFA6"] },
 ] as const;
-const MIST_SIZE = 80, GLOW_SIZE = 55;
+const MIST_SIZE = 80, GLOW_SIZE = 70;
 
 export class DreamEffects {
   private particles: THREE.Points[];
@@ -21,7 +23,7 @@ export class DreamEffects {
   private reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   readonly whenReady: Promise<void>;
 
-  constructor(scene: THREE.Scene, props: Spot[], lake?: { x: number; z: number }) {
+  constructor(scene: THREE.Scene, props: Spot[], lake?: { x: number; z: number }, fixtures: Halo[] = []) {
     const loading: Promise<unknown>[] = [];
     const make = (name: string, count: number, size: number, opacity: number, blending: THREE.Blending = THREE.NormalBlending, tinted = false) => {
       const texture = new THREE.Texture();
@@ -52,12 +54,20 @@ export class DreamEffects {
       const mistPositions = this.mist.geometry.getAttribute("position") as THREE.BufferAttribute;
       mistPositions.setXYZ(0, lake.x - 1, .15, lake.z); mistPositions.setXYZ(1, lake.x + 1, .15, lake.z + 1); mistPositions.needsUpdate = true;
     }
-    const spots = props.filter(p => p.asset === "streetlight" || p.asset === "well");
-    if (lake) spots.push({ asset: "lake", ...lake });
-    this.glow = make("glow", spots.length, GLOW_SIZE, .16, THREE.AdditiveBlending);
-    const positions = this.glow.geometry.getAttribute("position") as THREE.BufferAttribute;
-    spots.forEach((spot, i) => positions.setXYZ(i, spot.x, spot.asset === "streetlight" ? 1.4 : .5, spot.z));
-    positions.needsUpdate = true;
+    const spots: Halo[] = props.filter(p => p.asset === "streetlight" || p.asset === "well").map(spot => ({
+      x: spot.x, y: spot.asset === "streetlight" ? .825 : .59, z: spot.z, tone: "#ffd476",
+    }));
+    spots.push(...fixtures);
+    if (lake) spots.push({ ...lake, y: .5, tone: "#94aedc" });
+    this.glow = make("glow", spots.length, GLOW_SIZE, .43, THREE.AdditiveBlending, true);
+    const positions = this.glow.geometry.getAttribute("position");
+    const colors = this.glow.geometry.getAttribute("color");
+    // Advance the glow along the sightline, keeping its centre on the lamp and its depth behind passers-by.
+    spots.forEach(({ x, y, z, tone }, i) => {
+      const color = new THREE.Color(tone);
+      colors.setXYZ(i, color.r, color.g, color.b);
+      positions.setXYZ(i, x + TO_CAMERA.x * .17, y + TO_CAMERA.y * .17, z + TO_CAMERA.z * .17);
+    });
     this.whenReady = Promise.all(loading).then(() => {});
   }
 

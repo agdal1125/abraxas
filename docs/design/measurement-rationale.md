@@ -2,7 +2,7 @@
 
 이 문서는 `content/scoring/items.json` 및 `content/scoring/npcs.json`을 설계하면서 적용한 장면 분할 원칙, 축 간 단서 분리 원칙(T001 1차 검수 반영), NPC 보조축 E 스타팅 값의 근거, 그리고 설계 과정에서 검토했다가 버린 대안을 기록한다.
 
-아래 세로 화면 언급은 당시 문항 설계의 근거다. 현재 화면은 가로 우선이며, 이 방향 변경만으로 측정 문항을 수정하지 않는다.
+> T001 당시의 인물명과 화면 방향, 문구는 설계 이력이다. 현재 기준은 [측정 문항 설계표](measurement-items.md), [게임 설계 정책](../../.agents/rules/game-design-policy.md)과 [가로 화면 규칙](../../.agents/rules/design-policy.md)에서 확인한다.
 
 ---
 

@@ -1,4 +1,4 @@
-// Renders prelude-v5 by default. Use --version 6 for the unshipped film.
+// Renders prelude-v6 by default. Use --version 5 to reproduce the previous film.
 // Both versions use the title wordmark and the sound track from prelude-v4.
 // See assets/source/cinematics/provenance.md.
 //   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6] [--cpu] [--start N] [--end N] [--samples N]
@@ -11,14 +11,14 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'assets/source/cinematics');
 const [command, ...args] = process.argv.slice(2);
-const version = args.includes('--version') ? option(args, '--version') : '5';
+const version = args.includes('--version') ? option(args, '--version') : '6';
 if (!['5', '6'].includes(version)) throw Error('Expected --version 5 or --version 6');
 const film = `prelude-v${version}`;
 const out = join(source, film, 'out');
 const frames = join(out, 'frames');
 const title = join(source, 'prelude-v4/title');
 const audio = join(source, 'prelude-audio-v4.m4a');
-const output = join(version === '6' ? out : join(root, 'client/public/cinematics'), `${film}.mp4`);
+const output = join(out, `${film}.mp4`);
 const DURATION = '24.00';
 const TITLE_AT = '20.40';
 const VIDEO_BITRATE = version === '5' ? '2600k' : '2540k';

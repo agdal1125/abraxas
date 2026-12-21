@@ -1,7 +1,7 @@
 -> gate_intro
 
 === gate_intro ===
-The Gate of Memory stands open at the sanctum's edge, as the Wisp foretold.
+At the sanctum's edge, you see the Gate of Memory the Wisp spoke of.
 Scattered eggshell shards have gathered around it, glimmering.
 The little white puppy stops before the gate and watches quietly.
 You: Wait for me just a moment.

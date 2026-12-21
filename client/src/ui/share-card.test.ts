@@ -7,8 +7,8 @@ import { ARCHETYPE_CODES } from "./emblems";
 type Drawn = { text: string; color: string; size: number; x: number; y: number; align: string };
 
 // Records text draws and measures a glyph as 0.6em, which is enough to exercise wrapping and fitting.
-function draw(card: ShareCard, calls: string[] = []): Drawn[] {
-  const texts: Drawn[] = [], state: Record<string, unknown> = { font: "", fillStyle: "", textAlign: "left" };
+function canvasContext(texts: Drawn[] = [], calls: string[] = []) {
+  const state: Record<string, unknown> = { font: "", fillStyle: "", textAlign: "left" };
   const size = () => Number(/(\d+)px/.exec(String(state.font))?.[1] ?? 0);
   const own: Record<string, unknown> = {
     measureText: (value: string) => ({ width: value.length * size() * .6 }),
@@ -20,7 +20,12 @@ function draw(card: ShareCard, calls: string[] = []): Drawn[] {
     get: (target, key: string) => key in own ? own[key] : key in target ? target[key] : () => { calls.push(key); },
     set: (target, key: string, value) => { target[key] = value; return true; },
   });
-  drawShareCard(ctx as unknown as CanvasRenderingContext2D, card);
+  return ctx as unknown as CanvasRenderingContext2D;
+}
+
+function draw(card: ShareCard, calls: string[] = []): Drawn[] {
+  const texts: Drawn[] = [];
+  drawShareCard(canvasContext(texts, calls), card);
   return texts;
 }
 
@@ -31,7 +36,6 @@ const luminance = (hex: string) => {
 const contrast = (a: string, b: string) => (Math.max(luminance(a), luminance(b)) + .05) / (Math.min(luminance(a), luminance(b)) + .05);
 
 const card: ShareCard = { title: "나의 우주", first: "처음의 나", modifier: "오늘을 사는", lines: ["먼저 다가가 말을 건다", "마음이 움직이는 쪽을 고른다", "새 길을 먼저 걸어 본다", "스스로 정한 일을 해낸다"], valuesLabel: "소중히 여긴 것", values: "조화 · 성취 · 안전", disclaimer: "재미로 보는 심리 게임이며 전문 심리검사가 아닙니다" };
-const mirrorSummary = ["어울리는 상대 · 솔라", "그리는 이상향 · 포개진 궤도"];
 const C = SHARE_COLORS;
 
 describe("share card", () => {
@@ -58,20 +62,20 @@ describe("share card", () => {
     expect(texts.map(drawn => drawn.text).join(" ")).not.toContain("undefined");
   });
 
-  it("adds the mirror summary below the values and above the disclaimer", () => {
-    const texts = draw({ ...card, mirrorSummary }), at = (text: string) => texts.find(drawn => drawn.text === text)!;
-    for (const line of mirrorSummary) {
-      expect(at(line).color).toBe(C.ink);
-      expect(at(line).y).toBeGreaterThan(at(card.values).y);
-      expect(at(line).y).toBeLessThan(at(card.disclaimer).y - 26);
-    }
-    expect(draw({ ...card, mirrorSummary: [] })).toEqual(draw(card));
+  it("keeps a legacy mirror summary out of the shared image", () => {
+    const legacy = { ...card, mirrorSummary: ["어울리는 상대 · 솔라", "그리는 이상향 · 포개진 궤도"] };
+    expect(draw(legacy)).toEqual(draw(card));
+    const calls: string[] = [];
+    draw({ ...legacy, emblem: "ideal:spark-mirror" } as unknown as ShareCard, calls);
+    expect(calls).not.toContain("ellipse");
   });
 
   it("shrinks a long result so nothing runs past the slate or into the disclaimer", () => {
-    const long: ShareCard = { ...card, title: "Time-Tempering Bronze Tortoise",lines: card.lines.map(line => `${line} ${line} ${line}`), values: "Harmony · Achievement · Safety · Tradition · Freedom", mirrorSummary: mirrorSummary.map(line => `${line} ${line} ${line}`) };
-    const texts = draw(long), allowed = [long.title, long.first!, long.modifier, ...long.lines, long.valuesLabel, long.values, ...long.mirrorSummary!, long.disclaimer, "Abraxas"];
-    const noteTop = Math.min(...texts.filter(drawn => long.disclaimer.includes(drawn.text) && drawn.size === 26).map(drawn => drawn.y)) - 26;
+    const long: ShareCard = { ...card, title: "Time-Tempering Bronze Tortoise", lines: card.lines.map(line => `${line} ${line} ${line}`), values: "Harmony · Achievement · Safety · Tradition · Freedom" };
+    const texts = draw(long), allowed = [long.title, long.first!, long.modifier, ...long.lines, long.valuesLabel, long.values, long.disclaimer, "Abraxas"];
+    const note = texts.filter(drawn => drawn.color === C.inkSoft && long.disclaimer.includes(drawn.text));
+    expect(note.length).toBeGreaterThan(0);
+    const noteTop = Math.min(...note.map(drawn => drawn.y - drawn.size));
     for (const drawn of texts) {
       // The card shows nothing it was not handed, so a choice wording can only get in through the caller.
       expect(allowed.some(source => source.includes(drawn.text)), drawn.text).toBe(true);
@@ -80,7 +84,7 @@ describe("share card", () => {
       expect(start + width, drawn.text).toBeLessThanOrEqual(1000);
       if (drawn.color === C.ink) expect(drawn.y, drawn.text).toBeLessThan(noteTop);
     }
-    expect(texts.filter(drawn => drawn.color === C.ink).length).toBeGreaterThan(long.lines.length + long.mirrorSummary!.length + 1);
+    expect(texts.filter(drawn => drawn.color === C.ink).length).toBeGreaterThan(long.lines.length + 1);
   });
 
   it("puts the emblem in the mirror above the text and makes the archetype name the largest words", () => {
@@ -119,6 +123,47 @@ describe("share link", () => {
     expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/" });
     vi.stubGlobal("document", { createElement: () => ({ getContext: () => null }) });
     await expect(saveResultCard(card)).rejects.toThrow();
+  });
+
+  it("shares text if the platform throws while probing file support", async () => {
+    const share = vi.fn();
+    vi.stubGlobal("location", { href: "https://a.example/" });
+    vi.stubGlobal("navigator", { share, canShare: () => { throw new TypeError("unsupported"); } });
+    vi.stubGlobal("document", { createElement: () => ({ getContext: () => canvasContext(), toBlob: (done: BlobCallback) => done(new Blob()) }) });
+    await shareResultCard(card, "hello");
+    expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/" });
+  });
+
+  it("keeps sharing responsive when fonts or image encoding never finish", async () => {
+    vi.useFakeTimers();
+    const share = vi.fn(), toBlob = vi.fn();
+    vi.stubGlobal("location", { href: "https://a.example/" });
+    vi.stubGlobal("navigator", { share, canShare: () => true });
+    vi.stubGlobal("document", { fonts: { load: () => new Promise(() => {}) }, createElement: () => ({ getContext: () => canvasContext(), toBlob }) });
+    try {
+      const pending = shareResultCard(card, "hello");
+      await vi.advanceTimersByTimeAsync(900);
+      expect(toBlob).toHaveBeenCalledOnce();
+      expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/" });
+      await pending;
+      const failed = expect(saveResultCard(card)).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(6000);
+      await failed;
+      expect(vi.getTimerCount()).toBe(0);
+    } finally { vi.useRealTimers(); }
+  });
+
+  it("does not open a share sheet, file or manual prompt after leaving the first mirror", async () => {
+    const share = vi.fn(), prompt = vi.fn(), click = vi.fn();
+    vi.stubGlobal("location", { href: "https://a.example/" });
+    vi.stubGlobal("navigator", { share, canShare: () => true });
+    vi.stubGlobal("document", { createElement: () => ({ click, getContext: () => canvasContext(), toBlob: (done: BlobCallback) => done(new Blob()) }) });
+    vi.stubGlobal("window", { prompt });
+    let active = true;
+    const work = [shareResultCard(card, "hello", () => active), saveResultCard(card, () => active), copyGameLink("manual", undefined, () => false)];
+    active = false;
+    await Promise.all(work);
+    expect(share).not.toHaveBeenCalled(); expect(prompt).not.toHaveBeenCalled(); expect(click).not.toHaveBeenCalled();
   });
 
   it("stays quiet on cancellation but surfaces real share errors", async () => {

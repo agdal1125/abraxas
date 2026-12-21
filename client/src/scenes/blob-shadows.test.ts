@@ -14,6 +14,21 @@ it("anchors the small contact shadow on the current step, even before a render",
   expect(at.determinant()).toBeCloseTo(.64 ** 2);
 });
 
+it("turns the long axis with the paws and keeps the same sRGB texture when growing", () => {
+  const scene = new THREE.Scene(), blobs = new BlobShadows(scene, 1), owner = new THREE.Group();
+  const material = blobs.mesh.material as THREE.MeshBasicMaterial;
+  expect(material.map!.colorSpace).toBe(THREE.SRGBColorSpace);
+  expect(material.toneMapped).toBe(false);
+  owner.rotation.y = Math.PI / 2;
+  blobs.add(owner, .64, .93);
+  blobs.add(new THREE.Group());
+  blobs.update();
+  expect(blobs.mesh.material).toBe(material);
+  const matrix = new THREE.Matrix4(); blobs.mesh.getMatrixAt(0, matrix);
+  expect(Math.abs(matrix.elements[4])).toBeCloseTo(.93);
+  expect(Math.abs(matrix.elements[2])).toBeCloseTo(.64);
+});
+
 it("draws one disc per owner where its own child mesh used to be, and hides it with any hidden ancestor", () => {
   const scene = new THREE.Scene(), blobs = new BlobShadows(scene, 2), owners = [0, 1, 2].map(i => { const g = new THREE.Group(); g.position.set(i, 0, i * 2); g.rotation.y = i; scene.add(g); blobs.add(g); return g; });
   owners[1]!.visible = false; scene.updateMatrixWorld(true); blobs.update();

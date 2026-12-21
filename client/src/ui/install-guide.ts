@@ -25,13 +25,30 @@ export function currentDisplayEnv(): DisplayEnv {
   };
 }
 
-export function openInstallGuide(parent: HTMLElement, copy: { title: string; steps: string[]; close: string }): void {
+export function openInstallGuide(controls: HTMLElement, opener: HTMLButtonElement, copy: { title: string; steps: string[]; close: string }): void {
   const backdrop = document.createElement("div"), card = document.createElement("div");
   const heading = document.createElement("h2"), steps = document.createElement("ol"), close = document.createElement("button");
   backdrop.className = "hud-menu"; card.className = "hud-menu-card install-guide";
   card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true"); card.setAttribute("aria-label", copy.title);
-  heading.textContent = copy.title;
+  heading.textContent = copy.title; steps.tabIndex = 0;
   for (const text of copy.steps) { const step = document.createElement("li"); step.textContent = text; steps.append(step); }
-  close.type = "button"; close.textContent = copy.close; close.addEventListener("click", () => backdrop.remove());
-  card.append(heading, steps, close); backdrop.append(card); parent.append(backdrop); close.focus();
+  const dismiss = () => {
+    document.removeEventListener("keydown", onKey);
+    backdrop.remove(); controls.inert = false; opener.focus();
+  };
+  const onKey = (event: KeyboardEvent) => {
+    if (backdrop.closest("[inert]")) return;
+    if (event.key === "Escape") dismiss();
+    if (event.key === "Tab") {
+      event.preventDefault();
+      if (document.activeElement === close && steps.scrollHeight > steps.clientHeight) steps.focus();
+      else close.focus();
+    }
+  };
+  close.type = "button"; close.textContent = copy.close; close.addEventListener("click", dismiss);
+  controls.inert = true;
+  card.append(heading, steps, close); backdrop.append(card); controls.after(backdrop);
+  document.addEventListener("keydown", onKey);
+  if (steps.scrollHeight > steps.clientHeight) steps.focus();
+  else close.focus();
 }

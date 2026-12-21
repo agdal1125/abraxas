@@ -1,0 +1,281 @@
+import * as THREE from "three";
+import { angleBetween, turnToward } from "./motion";
+import { sculptActor } from "./turn-figures";
+import { turnMaterial, type Sculpt } from "./turn-rig";
+import type { FigureState } from "./sprite-figure";
+
+// The visibility baker and game construct the same indexed vertices in the same order.
+const maps = import.meta.glob<string>("./visibility/*.bin", { eager: true, query: "?url&inline", import: "default" });
+function accessMap(key: string, count: number): Uint8Array {
+  const uri = maps[`./visibility/${key}.bin`];
+  const bytes = uri && atob(uri.slice(uri.indexOf(",") + 1));
+  if (bytes && bytes.length === count) return Uint8Array.from(bytes, char => char.charCodeAt(0));
+  if (import.meta.env.DEV && !import.meta.env.TEST) {
+    // Let artists preview new topology until its contact shadows have been rebaked.
+    console.warn("Run node client/scripts/bake-figure-visibility.mjs " + key.replace("-sit", ""));
+    return new Uint8Array(count).fill(255);
+  }
+  throw new Error("Missing or stale actor visibility: " + key);
+}
+
+const reduced = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+
+// One audible beat per full stride. Keep both paws within the short legs' reach.
+export const PLAYER_STRIDE = .32;
+
+// Off-screen meshes can skip several uploads. Keep each pending limb once, including a full pose reset.
+function markLimb(attribute: THREE.BufferAttribute, start: number, end: number): void {
+  const first = start * 3, count = (end - start) * 3;
+  for (const range of attribute.updateRanges) {
+    if (range.start <= first && range.start + range.count >= first + count) return;
+  }
+  attribute.addUpdateRange(first, count);
+}
+
+export class TurnFigure {
+  readonly object = new THREE.Group();
+  readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  private readonly limbs: Sculpt["limbs"];
+  private readonly rest: Float32Array;
+  private readonly normals: Float32Array;
+  private facing?: number;
+  private state: FigureState | "sit" = "idle";
+  private readonly seated?: THREE.BufferGeometry;
+  private readonly seatAccess?: { up: Uint8Array; down: Uint8Array };
+  private seat = 0;
+  private readonly stepLength: number;
+  private readonly hasTail: boolean;
+  private stride = 0;
+  private time = Math.random() * 10;
+  private blink = 0;
+  private attention = 0;
+  private tiltNow = 0;
+  private wasWalking = false;
+  private previousWag = 0;
+  private previousLean = 0;
+  private cloth = 0;
+  tilt = 0;
+  hop = 0;
+
+  constructor(readonly key: string) {
+    const sculpt = sculptActor(key), geometry = sculpt.finish();
+    if (key === "demi") this.seated = sculptActor(key, true).finish();
+    this.limbs = sculpt.limbs;
+    this.hasTail = this.limbs.some(limb => limb.motion === "wag");
+    // Short walkers take more steps over the same path. Four paws also need clearance between pairs.
+    const leg = this.limbs.find(limb => limb.motion === "stride" && limb.swing === 1);
+    this.stepLength = key === "demi" ? .118 : key === "char-a" ? .171 :
+      key === "player" ? PLAYER_STRIDE / 2 : Math.min(.2, leg?.joint[1] ?? .2);
+    const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
+    const access = accessMap(key, positions.count);
+    geometry.setAttribute("access", new THREE.Uint8BufferAttribute(access, 1, true));
+    if (this.seated) this.seatAccess = { up: access, down: accessMap("demi-sit", positions.count) };
+    positions.setUsage(THREE.DynamicDrawUsage);
+    normals.setUsage(THREE.DynamicDrawUsage);
+    this.rest = new Float32Array(positions.array);
+    // Keep the painted motifs in bind space when a tail or limb moves.
+    geometry.setAttribute("restPoint", new THREE.BufferAttribute(this.rest, 3));
+    this.normals = new Float32Array(normals.array);
+    this.mesh = new THREE.Mesh(geometry, turnMaterial);
+    this.mesh.name = `sculpt-${key}`;
+    // The camera sees the top of the volumes too. Fit the silhouette to the original footprint.
+    this.object.scale.setScalar(key === "demi" ? .84 : .93);
+    this.mesh.castShadow = true;
+    this.mesh.onBeforeRender = () => {
+      const blink = turnMaterial.uniforms.uBlink!;
+      if (blink.value === this.blink) return;
+      blink.value = this.blink;
+      turnMaterial.uniformsNeedUpdate = true;
+    };
+    this.object.add(this.mesh);
+  }
+
+  play(state: FigureState | "sit"): void { this.state = state; }
+  advanceStride(distance: number): void {
+    this.stride = (this.stride + Math.PI * distance / this.stepLength) % (Math.PI * 2);
+  }
+  attend(side: number): void { this.attention = THREE.MathUtils.clamp(side, -1, 1); }
+
+  // A workbench line can set the speaker and open the choices before the next animation frame.
+  holdForChoice(): void {
+    this.facing = undefined;
+    this.update(0, true);
+  }
+
+  update(dt: number, quiet = false): void {
+    const owner = this.object.parent?.rotation.y ?? 0;
+    const still = reduced();
+    if (this.facing === undefined || (still && !quiet)) this.facing = owner;
+    if (!quiet && !still) {
+      // Bound the change of the visible body only. A reversal must never hold up movement.
+      const delta = angleBetween(this.facing, turnToward(this.facing, owner, dt));
+      this.facing += THREE.MathUtils.clamp(delta, -15 * dt, 15 * dt);
+    }
+    this.object.rotation.y = angleBetween(owner, this.facing);
+    if (quiet) { this.blink = 0; return; }
+    const walking = !still && this.state === "walk";
+    if (!still) this.time += dt;
+    const t = this.time, speaking = this.state === "talk";
+    // A quick close and slower reopening. Keep eyes open throughout measured choices.
+    const blinkTime = t % 5.37 - 3.2;
+    this.blink = still ? 0 : 1 - THREE.MathUtils.smoothstep(Math.abs(blinkTime), 0, blinkTime < 0 ? .072 : .128);
+    let breath = walking ? -.017 * Math.cos(2 * this.stride) : Math.sin(t * 2) * .012;
+    let lift = 0, sway = walking ? .026 * Math.sin(this.stride) : 0;
+    if (!walking) {
+      switch (this.key) {
+        case "char-a": breath = .016 * Math.sin(t * 1.45); break;
+        case "char-b": lift = (speaking ? .036 : .012) * Math.max(0, Math.sin(t * 3.7)) ** 2; break;
+        case "char-c": sway = Math.sin(t * 1.8) * (speaking ? .049 : .023); break;
+        case "char-d": breath = .01 * Math.sin(t * 1.2); break;
+        case "resident-postman":
+        case "resident-villager-b": lift = .024 * (1 + Math.sin(t * 2.8)); break;
+      }
+    }
+    this.tiltNow += (this.attention * -.036 - this.tiltNow) * Math.min(1, dt * 6);
+    this.mesh.position.y = still ? 0 : this.hop + lift;
+    this.mesh.scale.y = still ? 1 : 1 + breath + (speaking ? .016 * Math.sin(t * 9) : 0);
+    this.mesh.rotation.z = still ? 0 : this.tilt + this.tiltNow + sway;
+    if (this.seated && (this.state === "sit" || this.seat > 0)) {
+      const target = this.state === "sit" ? 1 : 0;
+      this.setSeat(still || walking ? target : this.seat + THREE.MathUtils.clamp(target - this.seat, -5 * dt, 5 * dt));
+      if (this.seat > 0) return;
+    }
+    const wag = still || !this.hasTail ? 0 : this.key === "demi" ? .49 * Math.sin(t * 14) : .115 * Math.sin(t * 2.3);
+    const drift = walking && this.key === "player" ? .13 + .048 * Math.sin(2 * this.stride - .86) : 0;
+    const cloth = still || (!walking && this.cloth < .001) ? 0 : THREE.MathUtils.lerp(this.cloth, drift, Math.min(1, 12 * dt));
+    this.pose(walking, wag, still ? 0 : this.secondaryMotion(t, walking, speaking), cloth);
+  }
+
+  private secondaryMotion(t: number, walking: boolean, speaking: boolean): number {
+    switch (this.key) {
+      case "player":
+        // Hold a curious tilt for a beat, then settle. During a walk the hood lags the footfall.
+        return walking ? -.06 * Math.sin(this.stride - .5) : .095 * Math.sin(t * 1.1) * Math.max(0, Math.sin(t * .7)) ** 2;
+      case "demi":
+        return walking ? .12 + .13 * Math.cos(2 * this.stride - .9) : .085 * this.blink;
+      case "char-a":
+      case "char-c":
+        return .14 * Math.max(0, Math.sin(2.4 * t)) ** 10 + (speaking ? .045 * Math.sin(6 * t) : 0);
+      case "char-b":
+      case "resident-tasting":
+        return .12 * Math.sin(3.7 * t) + .045 * Math.sin(7.4 * t);
+      case "char-d":
+      case "resident-merchant":
+        return walking ? .17 * Math.sin(this.stride - .67) : .057 * Math.sin(2.8 * t);
+      case "resident-postman":
+        return (speaking ? .24 : .125) * Math.cos(t * 2.8 - .45);
+      case "resident-villager-a":
+        return .083 * Math.sin(t * 1.84);
+      case "resident-villager-b":
+        return .143 * Math.sin(t * 2.8 - .91);
+      default: return 0;
+    }
+  }
+
+  setSeat(next: number): void {
+    if (!this.seated || next === this.seat) return;
+    this.seat = next;
+    // Both poses share a mesh. The front paws stay planted as the haunches fold.
+    const weight = THREE.MathUtils.smoothstep(next, 0, 1);
+    for (const name of ["position", "normal"]) {
+      const out = this.mesh.geometry.getAttribute(name) as THREE.BufferAttribute, seated = this.seated.getAttribute(name).array;
+      const standing = name === "position" ? this.rest : this.normals;
+      for (let i = 0; i < standing.length; i++) out.array[i] = THREE.MathUtils.lerp(standing[i]!, seated[i]!, weight);
+      out.clearUpdateRanges();
+      out.addUpdateRange(0, out.array.length);
+      out.needsUpdate = true;
+    }
+    if (this.seatAccess) {
+      const { up, down } = this.seatAccess;
+      const access = this.mesh.geometry.getAttribute("access") as THREE.BufferAttribute;
+      for (let i = 0; i < up.length; i++) access.array[i] = Math.round(THREE.MathUtils.lerp(up[i]!, down[i]!, weight));
+      access.needsUpdate = true;
+    }
+    this.wasWalking = false; this.previousWag = this.previousLean = 0;
+  }
+
+  // Deform from the bind pose every time, so the feet and the shadow never accumulate drift.
+  private pose(walking: boolean, wag: number, lean: number, cloth: number): void {
+    const tailChanged = wag !== this.previousWag, leanChanged = lean !== this.previousLean;
+    if (!walking && !this.wasWalking && !tailChanged && !leanChanged && this.cloth === cloth) return;
+    const positions = this.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normals = this.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    const p = this.rest, n = this.normals, out = positions.array, lit = normals.array;
+    const puppy = this.key === "demi", quadruped = puppy || this.key === "char-a";
+    const animateFeet = walking || this.wasWalking;
+    for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
+      if (motion === "drape") {
+        if (this.cloth === cloth) continue;
+        // A short run raises the cut hem, leaving the shoulders attached.
+        markLimb(positions, start, end);
+        markLimb(normals, start, end);
+        for (let i = 3 * start; i < 3 * end; i += 3) {
+          const dy = p[i + 1]! - y, dz = p[i + 2]! - z;
+          const slope = THREE.MathUtils.clamp((-dy - .056) / .194, 0, 1);
+          const arc = cloth * slope * slope * (3 - 2 * slope);
+          const curl = cloth * 6 * slope * (1 - slope) / .194;
+          out[i + 1] = p[i + 1]! - arc * dz;
+          out[i + 2] = p[i + 2]! + arc * dy;
+          const ny = (n[i + 1]! - (arc - dy * curl) * n[i + 2]!) / (1 + curl * dz + arc * (arc - dy * curl));
+          lit[i + 1] = ny;
+          lit[i + 2] = n[i + 2]! + arc * ny;
+        }
+        continue;
+      }
+      if (motion !== "stride") {
+        // Tails turn in XZ. Ears, bells and the hood turn in XY, with the same deformation in the shadow pass.
+        const tail = motion === "wag";
+        if (tail ? !tailChanged : !leanChanged) continue;
+        markLimb(positions, start, end);
+        markLimb(normals, start, end);
+        const angle = swing * (tail ? wag : -lean), c = Math.cos(angle), s = Math.sin(angle);
+        const offset = tail ? 2 : 1, pivot = tail ? z : y;
+        for (let i = start * 3; i < end * 3; i += 3) {
+          const j = i + offset, dx = p[i]! - x, dy = p[j]! - pivot;
+          // The fold is rooted in the crown. Only the free end follows a footfall.
+          const free = puppy && !tail ? THREE.MathUtils.smoothstep(-dy, .008, .167)
+            : this.key === "player" ? THREE.MathUtils.smoothstep(dy, -.056, .026) : 1;
+          const cos = 1 + (c - 1) * free, sin = s * free;
+          out[i] = x + cos * dx + sin * dy; out[j] = pivot - sin * dx + cos * dy;
+          lit[i] = cos * n[i]! + sin * n[j]!; lit[j] = cos * n[j]! - sin * n[i]!;
+        }
+        continue;
+      }
+      if (!animateFeet) continue;
+      markLimb(positions, start, end);
+      markLimb(normals, start, end);
+      // The planted half of a stride moves back at constant speed. Only the returning foot lifts.
+      const phase = (this.stride / Math.PI + (swing > 0 ? 0 : 1)) % 2;
+      const reach = walking ? Math.abs(swing) * this.stepLength / (2 * this.object.scale.x) : 0;
+      const step = reach * (phase < 1 ? 1 - 2 * phase : Math.cos(Math.PI * phase));
+      const lift = phase > 1 ? reach * (puppy ? .48 : this.key === "player" ? .23 : .35) * Math.sin(Math.PI * (phase - 1)) : 0;
+      const bend = quadruped ? lift * (z > 0 ? .51 : -.36) : 0;
+      const hip = this.key === "player" && Math.abs(swing) === 1;
+      const sole = y * .25, span = y - sole;
+      for (let i = 3 * start; i < 3 * end; i += 3) {
+        const t = THREE.MathUtils.clamp((y - p[i + 1]!) / span, 0, 1);
+        // Ease across the short inseam where the two hips meet above the paws.
+        const seam = hip ? THREE.MathUtils.clamp((p[i + 1]! - Math.abs(p[i]!) - .006) / .054, 0, 1) : 0;
+        const spread = 1 - seam * seam * (3 - 2 * seam);
+        const weight = t * t * (3 - 2 * t), w = weight * spread;
+        out[i + 1] = p[i + 1]! + w * lift;
+        out[i + 2] = p[i + 2]! + w * step + 4 * w * (1 - w) * bend;
+        // Inverse transpose of the vertical compression and shear above the sole.
+        // Without this the highlight stays on the straight leg as the hock folds.
+        const cross = weight * 6 * seam * (1 - seam) / .054;
+        const slope = -6 * t * (1 - t) * spread / span - cross;
+        const shift = step + 4 * (1 - 2 * w) * bend;
+        const ny = (n[i + 1]! - slope * shift * n[i + 2]!) / (1 + slope * lift);
+        const nx = n[i]! - Math.sign(x) * cross * (ny * lift + shift * n[i + 2]!);
+        const inv = 1 / (Math.sqrt(nx * nx + ny * ny + n[i + 2]! ** 2) || 1);
+        lit[i] = nx * inv; lit[i + 1] = ny * inv; lit[i + 2] = n[i + 2]! * inv;
+      }
+    }
+    positions.needsUpdate = true;
+    normals.needsUpdate = true;
+    this.cloth = cloth;
+    this.wasWalking = walking;
+    this.previousWag = wag; this.previousLean = lean;
+  }
+}

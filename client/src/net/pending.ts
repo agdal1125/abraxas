@@ -1,4 +1,4 @@
-import type { Command, PendingCommand } from "../core/play";
+import { isConfessionChoice, isEndingNPC, type Command, type PendingCommand } from "../core/play";
 import content from "../../../content/quests/moka-errand.json";
 import lumi from "../../../content/quests/lumi-errand.json";
 import echo from "../../../content/quests/echo-errand.json";
@@ -11,13 +11,11 @@ const nonempty = (value: unknown): value is string => typeof value === "string" 
 const exact = (value: Record<string, unknown>, keys: string[]) => Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 
 function validCommand(value: unknown): value is Command {
-  if (!object(value)) return false;
-  if (value.kind === "open_episode") return exact(value, ["kind", "npcId"]) && nonempty(value.npcId);
-  const npcs = ["lumi", "moka", "echo", "or"];
-  if (value.kind === "festival_companion") return exact(value, ["kind", "npcId"]) && npcs.includes(String(value.npcId));
-  if (value.kind === "confess") return exact(value, ["kind", "npcId", "idealAura", "idealBond", "reason"]) && npcs.includes(String(value.npcId)) && ["shelter", "spark"].includes(String(value.idealAura)) && ["mirror", "horizon"].includes(String(value.idealBond)) && ["similar", "drawn", "both", "unsure"].includes(String(value.reason));
+  if (!object(value) || !nonempty(value.kind)) return false;
+  if (value.kind === "open_episode" || value.kind === "festival_companion") return exact(value, ["kind", "npcId"]) && isEndingNPC(value.npcId);
+  if (value.kind === "confess") return exact(value, ["kind", "npcId", "idealAura", "idealBond", "reason"]) && isConfessionChoice(value);
   if (value.kind === "choice") return exact(value, ["kind", "itemId", "pick"]) && nonempty(value.itemId) && (value.pick === "a" || value.pick === "b");
-  if (["pickup", "set_down", "deliver", "act", "talk", "complete"].includes(String(value.kind))) return exact(value, ["kind", "targetId"]) && nonempty(value.targetId);
+  if (["pickup", "set_down", "deliver", "act", "talk", "complete"].includes(value.kind)) return exact(value, ["kind", "targetId"]) && nonempty(value.targetId);
   if (value.kind === "place") return exact(value, ["kind", "breadId", "slotId"]) && nonempty(value.breadId) && Object.hasOwn(content.bread, value.breadId) && nonempty(value.slotId) && Object.hasOwn(content.slots, value.slotId);
   if (value.kind === "place_piece") return exact(value, ["kind", "pieceId", "slotId"]) && nonempty(value.pieceId) && nonempty(value.slotId) && [lumi, echo, or].some((quest) => Object.hasOwn(quest.pieces, value.pieceId as string) && Object.hasOwn(quest.slots, value.slotId as string) && (quest.pieces as Record<string, string>)[value.pieceId as string] === (quest.slots as Record<string, string>)[value.slotId as string]);
   return (value.kind === "auto_arrange" || value.kind === "finish_segment") && exact(value, ["kind"]);
@@ -29,16 +27,30 @@ function validRecord(value: unknown): value is { playId: string; pending: Pendin
   return exact(p, ["key", "expectedRevision", "command"]) && typeof p.key === "string" && uuid.test(p.key) && Number.isSafeInteger(p.expectedRevision) && (p.expectedRevision as number) >= 0 && validCommand(p.command);
 }
 
-export function loadPending(): { playId: string; pending: PendingCommand } | null {
-  try {
-    const raw = localStorage.getItem(storageKey);
-    if (raw === null) return null;
-    const parsed: unknown = JSON.parse(raw);
-    if (!validRecord(parsed)) throw new Error("invalid_pending");
-    return parsed;
-  } catch {
-    throw new Error("pending_unavailable");
+function readRaw(): string | null {
+  try { return localStorage.getItem(storageKey); }
+  catch { throw new Error("pending_unavailable"); }
+}
+
+export class PendingProblem extends Error {
+  readonly #raw: string;
+  constructor(readonly reason: "unreadablePending" | "missingPlay" | "rejectedPending", raw: string) {
+    super("invalid_pending");
+    this.#raw = raw;
   }
+  discard(): void {
+    if (readRaw() !== this.#raw) throw new Error("pending_mismatch");
+    removePending();
+  }
+}
+
+export function loadPending(): { playId: string; pending: PendingCommand } | null {
+  const raw = readRaw();
+  if (raw === null) return null;
+  let parsed: unknown;
+  try { parsed = JSON.parse(raw); } catch { throw new PendingProblem("unreadablePending", raw); }
+  if (!validRecord(parsed)) throw new PendingProblem("unreadablePending", raw);
+  return parsed;
 }
 
 export function savePending(playId: string, pending: PendingCommand): void {
@@ -59,6 +71,10 @@ export function clearPending(playId: string, key: string): void {
   const existing = loadPending();
   if (!existing) return;
   if (existing.playId !== playId || existing.pending.key !== key) throw new Error("pending_mismatch");
+  removePending();
+}
+
+function removePending(): void {
   try {
     localStorage.removeItem(storageKey);
     if (localStorage.getItem(storageKey) !== null) throw new Error("storage_unavailable");

@@ -191,6 +191,6 @@ export function drawEmblem(ctx: CanvasRenderingContext2D, key: EmblemKey, cx: nu
 }
 
 /** Emblem key for an archetype code from a result, or null when the code is not one of the sixteen. */
-export function archetypeEmblem(code: string): EmblemKey | null {
+export function archetypeEmblem(code: string): ArchetypeCode | null {
   return (ARCHETYPE_CODES as readonly string[]).includes(code) ? code as ArchetypeCode : null;
 }

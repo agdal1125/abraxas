@@ -1,10 +1,12 @@
 {
+  "loading": "성소를 불러오는 중이에요",
   "title": {
     "name": "Abraxas",
     "subtitle": "‘나’라는 알에서 깨어나 나의 우주가 지닌 모양을 찾는 여정",
     "start": "시작하기",
     "language": "English"
   },
+  "rotate": "기기를 가로로 돌려 주세요",
   "intent": {
     "text": "오래 잠들어 있던 알에 가느다란 금이 간다.\n이 성소에서는 누구에게 잘 보이려 애쓰지 않아도 된다.\n마음이 기우는 쪽으로 걷다 보면, 나의 우주가 모습을 드러낼 것이다.",
     "prompt": "화면을 눌러 이야기를 이어 가세요"
@@ -13,7 +15,7 @@
     "title": "발견 수첩",
     "found": "수첩에 담았어요 · {name}",
     "count": "발견한 풍경 {n}",
-    "empty": "물건을 살펴보면 여기에 첫인상이 남아요.",
+    "empty": "마을을 걷다가 꽃이나 이정표를 눌러 보세요. 처음 살펴본 모습이 여기 남아요.",
     "ending": {
       "none": "데미와 나란히 걸었던 별모래 길이 마음에 남아요.",
       "few": "‘{first}’ 앞에서 잠시 걸음을 멈췄던 순간이 떠올라요.",
@@ -43,7 +45,7 @@
   "howTo": {
     "moveTouch": "땅을 눌러 걸어 보세요",
     "moveKeys": "방향키나 WASD로 걸어 보세요",
-    "examine": "정령이나 물건을 눌러 살펴보세요",
+    "examine": "신수와 정령, 물건을 눌러 보세요",
     "dog": "곁의 작은 흰 강아지를 누르면 가까이 부를 수 있어요",
     "visit": "신수를 찾아가 부탁을 들어 보세요",
     "choose": "마음 가는 쪽을 고르세요.\n고른 뒤에는 되돌릴 수 없지만, 정답은 없습니다."
@@ -96,6 +98,12 @@
       "moka": "포무와 함께 걷는다",
       "echo": "셀렌과 함께 걷는다",
       "or": "토르스와 함께 걷는다"
+    },
+    "companionMemory": {
+      "lumi": "성좌의 밤에는 솔라와 함께 걸었어요.",
+      "moka": "성좌의 밤에는 포무와 함께 걸었어요.",
+      "echo": "성좌의 밤에는 셀렌과 함께 걸었어요.",
+      "or": "성좌의 밤에는 토르스와 함께 걸었어요."
     }
   },
   "confession": {
@@ -109,7 +117,7 @@
       "mirror": "서로를 비추며 닮아 가는 거울의 궤도",
       "horizon": "서로의 지평을 넓혀 주는 수평선의 궤도"
     },
-    "targetPrompt": "나의 별빛과 나란히 숨 쉬고 싶은 신수를 고르자.",
+    "targetPrompt": "어느 신수와 별빛을 나누고 싶을까?",
     "reasonPrompt": "그 신수에게 이끌린 까닭은 무엇일까?",
     "reason": {
       "similar": "나와 닮아서",
@@ -124,6 +132,19 @@
     "echo": "셀렌",
     "or": "토르스"
   },
+  "idle": "지금은 다른 곳을 살펴보자.",
+  "revisit": {
+    "lumi": "맨 앞줄에 있으면 마당 한가운데서도 네가 보이겠다!",
+    "moka": "오늘 밤엔 꿈씨앗 하나 데워 줄게.",
+    "echo": "저 별만 보면 또 재채기가 나올 것 같아.",
+    "or": "반음 낮게 울리는 종이 내 첫 작품이다."
+  },
+  "farewell": {
+    "lumi": "별등이 아직도 반짝여! 밤이 좀 더 남았나 봐!",
+    "moka": "꿈씨앗도 아직 잠이 안 오나 봐.",
+    "echo": "내가 ‘에취’라 부르는 별도 아직 깨어 있네. 나도 그래.",
+    "or": "마지막 종소리가 아직 남아 있군."
+  },
   "questNpc": { "s1j2": "빛줄 정령", "v1j2": "온기 정령", "t1p2": "서고 정령", "s2j2": "모루 정령" },
   "segment": {
     "interlude": "잠깐, 혼자만의 시간",
@@ -133,9 +154,19 @@
   "next": "계속",
   "pathBlocked": "여기서는 갈 수 없어요",
   "localExperience": "로컬 체험: 서버에 저장되지 않는 체험입니다.",
+  "localUnreadable": "이 기기의 체험 기록을 읽지 못했어요. 기록은 그대로 두었어요.",
+  "localChanged": "이 기기의 로컬 기록이 바뀌었어요. 첫 화면에서 최신 기록을 확인해 주세요.",
+  "localSaveFailed": "이 기기에 저장하지 못했어요. 남은 공간과 브라우저의 저장 권한을 확인하고 다시 시도해 주세요.",
   "continueLocal": "로컬 체험 이어하기",
+  "newLocal": "새 로컬 체험 시작",
+  "confirmNewLocal": "새로 시작하면 이 기기에 저장한 체험이 사라져요. 새로 시작할까요?",
   "carrying": "들고 있는 물건",
-  "finishErrand": "부탁 이야기 마치기",
+  "finishErrand": "심부름 마치기",
+  "linkLantern": "선 잇기",
+  "lumiMaterial": {
+    "a": "창고에 둔 빛리본 말이구나.",
+    "b": "별솔방울이랑 달잎 말이구나."
+  },
   "result": {
     "title": "껍질 너머의 나",
     "cards": {
@@ -162,25 +193,27 @@
       "ILKC": "고요를 지키는 수정스라소니"
     },
     "gateAlignment": {
-      "matched": "문 앞에서 떠올린 나와 오늘 걸어온 발걸음이 같은 궤도를 그렸어요.",
-      "shifted": "문 앞에서 떠올린 나는 ‘{gate}’ 쪽, 발걸음이 향한 나는 ‘{walk}’ 쪽이었어요. 두 빛이 엇갈리며 당신을 넓혀 가요."
+      "matched": "한쪽으로 기운 선택은 문 앞에서 떠올린 모습과 닮았어요.",
+      "shifted": "문 앞에서 떠올린 모습은 ‘{gate}’ 쪽이었어요. 여정에서는 ‘{walk}’ 쪽을 더 자주 골랐어요."
     },
     "resonance": {
-      "guardianLabel": "나와 공명하는 신수",
-      "counterpartLabel": "나의 우주와 어울려 볼 원형",
+      "matchNote": "신수는 원형과 별도로, 처음 만났을 때의 성향과 내 선택을 견줘 찾았어요.",
+      "guardianLabel": "내 선택과 공명한 신수",
+      "atJourneyEnd": "여정 끝의 {name}",
+      "counterpartLabel": "나와 어울릴 수 있는 원형",
       "same": "당신과 같은 원형이 곁에 떠올랐어요. 닮은 별빛도 서로를 비춰요."
     },
     "ideal": {
       "portraitLabel": "내가 그리는 존재",
-      "chosenLabel": "나란히 걷고 싶은 신수",
-      "aligned": "마음이 향한 별 {chosen}, 자연스레 공명하는 별 {resonant}. 두 궤도가 하나로 포개졌어요.",
-      "crossed": "자연스레 공명하는 별은 {resonant}, 마음이 향한 별은 {chosen}. 교차하는 별빛이 당신의 우주를 넓혀요."
+      "chosenLabel": "마음이 향한 신수",
+      "aligned": "두 번째 거울에도 {chosen}의 모습이 비쳤어요.",
+      "crossed": "두 번째 거울에 비친 신수는 {resonant}. 마음이 향한 신수는 {chosen}."
     },
     "reflection": {
       "similar": "우리는 어떤 점에서 닮았을까?",
-      "drawn": "서로 다른 모습에서 무엇을 배웠을까?",
+      "drawn": "어떤 다른 점에 끌렸을까?",
       "both": "닮은 점과 다른 점은 어떻게 어우러졌을까?",
-      "unsure": "이끌림의 끝에는 어떤 마음이 남았을까?"
+      "unsure": "문득 떠오르는 순간이 있을까?"
     },
     "first": "처음 기록된 나의 우주",
     "previous": "이전 거울",
@@ -201,7 +234,7 @@
     "disclaimer": "재미로 보는 심리 게임이며 전문 심리검사가 아닙니다.",
     "restart": "처음부터 다시",
     "share": { "text": "Abraxas에서 나의 우주는 ‘{type}’이었어. 너의 우주는 어떤 모양일까?", "copyLink": "링크 복사", "copied": "링크를 복사했어요", "manual": "아래 주소를 복사해 주세요", "shareFailed": "공유하지 못했어요. 링크를 복사해 보세요.", "saveFailed": "카드를 저장하지 못했어요. 화면을 캡처해 보세요.", "save": "이미지 저장" },
-    "values": "내가 지킨 가치",
+    "values": "선택에 담긴 가치",
     "valueNames": { "자율": "자율", "자극": "자극", "즐거움": "즐거움", "성취": "성취", "영향력": "영향력", "안전": "안전", "조화": "조화", "전통": "전통", "박애": "박애", "보편": "보편" },
     "moments": { "open": "그렇게 본 순간", "title": "내가 고른 순간들", "boundary": "두 모습이 모두 보여, 문 앞의 이 선택으로 정했어요.", "back": "돌아가기" },
     "experiment": {
@@ -227,19 +260,20 @@
       }
     },
     "change": {
-      "deepened": "{name}의 오늘: {from} 마음이 더 깊어졌어요.",
-      "steady": "{name}의 오늘: 여전히 {from} 존재예요.",
-      "wavering": "{name}의 오늘: {from} 존재지만, {to} 마음에도 귀를 기울이게 됐어요.",
-      "turned": "{name}의 오늘: 처음엔 {from} 존재였지만, 지금은 {to} 쪽에 가까워졌어요."
+      "deepened": "{from} 모습이 더 또렷해졌어요.",
+      "steady": "여전히 {from} 편이에요.",
+      "wavering": "{from} 편이지만 {to} 모습도 보여요.",
+      "turned": "처음엔 {from} 편이었는데, 지금은 {to} 쪽에 가까워요."
     }
   },
-  "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
+  "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "go": "목표로 가기", "choose": "만나고 싶은 신수의 이름을 눌러요.", "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
   "hud": {
-    "goal": { "hub": "성좌의 밤 준비를 도울 신수를 찾아보자", "character": "기다리는 신수를 찾아가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
+    "goal": { "hub": "신수 찾기", "character": "기다리는 신수를 찾아가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
     "resonanceChime": "✦ 성좌에 고요한 공명이 맺혔다",
-    "settings": "설정", "close": "닫기", "language": "언어", "largeText": "글자 크게", "sound": "소리", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜기", "off": "끄기", "restart": "처음부터 다시", "confirm": "지금까지의 진행을 지우고 처음부터 다시 시작할까요?", "cancel": "취소", "share": "공유하기",
-    "loadFailed": "성소를 불러오지 못했어요. 새로고침해 주세요.",
-    "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "음악: The Day We Smiled (60s Edit) — HoneyTune, Internet Archive", "creditsSounds": "효과음은 CC0 자료를 사용했습니다.", "creditsList": "효과음 전체 목록", "back": "뒤로",
+    "settings": "설정", "close": "닫기", "language": "언어", "largeText": "글자 크게", "sound": "소리", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요? 저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
+    "loadFailed": "성소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
+    "renderLost": "화면이 돌아오면 이어서 할 수 있어요. 계속 멈춰 있다면 게임을 다시 불러와 주세요.",
+    "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "오프닝에 쓴 〈The Day We Smiled (60s Edit)〉는 HoneyTune의 곡이에요. Internet Archive에서 가져와 짧게 편집했어요.", "creditsSounds": "알이 갈라지는 소리와 종소리는 직접 만들었어요. 원본에는 CC0 녹음도 쓰였어요.", "creditsList": "오프닝 소리 출처", "back": "뒤로",
     "fragments": "기억 조각 {n}/{max}", "fragmentFound": "기억 조각을 찾았다 ({n}/{max})", "fragmentsGate": "여기까지 모은 기억 조각", "fragmentsContinue": "탭해서 계속"
   }
 }

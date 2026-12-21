@@ -14,14 +14,14 @@ Threshold Wisp: What you lost will be waiting for you there.
 -> END
 
 === postman_name ===
-Threshold Wisp: Like a fresh eggshell, nothing is written on you yet.
+Threshold Wisp: Where you wanted to go is part of your story now.
 Threshold Wisp: What shall I call you?
 -> END
 
 === postman_named ===
 Threshold Wisp: Welcome. Here, take this memory fragment.
 Threshold Wisp: The sanctum is busy preparing for the Night of Constellations.
-Threshold Wisp: Until the stars wake, spend the day however you like.
+Threshold Wisp: The paths ahead meet again at the edge of the court.
 -> END
 
 === prologue_01 ===

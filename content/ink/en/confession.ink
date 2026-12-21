@@ -9,7 +9,7 @@ You: Ever since I hatched, you've been beside me.
 
 === confession_intro ===
 The court's starlight dims, and the four guardians stand in their own glow.
-Send your resonance toward the light your heart is drawn to.
+Now picture the bond you hope for. Your earlier results won’t change.
 -> END
 
 === confession_send ===
@@ -43,8 +43,8 @@ Selen: A constellation worth watching for a long time.
 -> END
 
 === confession_echo_crossed ===
-Selen: Where two starlights cross, the brightest point is born.
-Selen: The sky you looked toward, I'll carve it and keep it.
+Selen: The light shines brightest where two beams of starlight cross.
+Selen: I’ll carve the sky you saw into a tablet and keep it with me.
 -> END
 
 === confession_or_aligned ===

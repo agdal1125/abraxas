@@ -22,7 +22,7 @@ export class ResidentProps {
   private group = new THREE.Group();
   private pieces = new Map<string, THREE.Object3D>();
   private carried = new Map<string, THREE.Object3D>();
-  private link?: THREE.Line;
+  private link?: THREE.Mesh;
   readonly objects = new Map<string, THREE.Object3D>();
 
   private constructor(private npc: Npc, scene: THREE.Scene, private player: THREE.Group, placements: Placement[], private models: Map<string, GLTF>) {
@@ -37,6 +37,16 @@ export class ResidentProps {
       const object = this.make(key); object.visible = false; this.carried.set(key, object);
     }
     if (npc === "lumi") {
+      for (const id of ["lumi-table-alone", "lumi-table-together"]) {
+        const thread = this.make("prop-lumi-material");
+        thread.position.set(0, .238, .035); thread.scale.setScalar(1.18);
+        this.objects.get(id)?.add(thread);
+      }
+      // These cards have no collider. Float them above the flowers, facing the camera.
+      for (const id of ["lumi-card-new", "lumi-card-traditional", "lumi-welcome-postcard"]) {
+        const card = this.objects.get(id); if (!card) continue;
+        card.position.y = .46; card.rotation.set(.91, Math.PI / 4, 0, "YXZ"); card.scale.setScalar(1.6);
+      }
       const mailbox = new THREE.Mesh(new THREE.BoxGeometry(.3, .23, .2), new THREE.MeshStandardMaterial({ color: "#9E8FC7" }));
       mailbox.position.y = .625; this.objects.get("lumi-mailbox")?.add(mailbox);
     }
@@ -64,8 +74,12 @@ export class ResidentProps {
     if (npc === "or") {
       const diagram = this.objects.get("or-lantern-link");
       if (!diagram) throw new Error("Missing lantern diagram");
-      const geometry = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(-.18, .1, 0), new THREE.Vector3(0, .1, -.1), new THREE.Vector3(.18, .1, 0)]);
-      this.link = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: "#FFE082" })); this.link.name = "lantern-link"; this.link.visible = false; diagram.add(this.link);
+      // The missing edge runs from the teal trace to the lamp. Single-pixel lines disappear on the pale slate.
+      diagram.scale.setScalar(1.7); diagram.position.y = .02;
+      this.link = new THREE.Mesh(new THREE.BoxGeometry(.25, .017, .052), new THREE.MeshBasicMaterial({ color: "#473456" }));
+      this.link.position.set(-.005, .084, .086); this.link.name = "lantern-link"; this.link.visible = false;
+      const gold = new THREE.Mesh(new THREE.BoxGeometry(.236, .018, .029), new THREE.MeshBasicMaterial({ color: "#FFCA45" }));
+      gold.position.y = .007; this.link.add(gold); diagram.add(this.link);
     }
     this.group.visible = false;
   }
@@ -97,9 +111,13 @@ export class ResidentProps {
     else this.setOr(view as ResidentView<"or">);
   }
 
+  private hold(object: THREE.Object3D): void {
+    this.player.add(object); object.position.set(.18, .18, .14); object.scale.setScalar(.7); object.visible = true;
+  }
+
   private move(key: string, location: string, destination: string): void {
     const object = this.carried.get(key)!;
-    if (location === "player") { this.player.add(object); object.position.set(.24, .35, .34); object.scale.setScalar(.7); object.visible = true; }
+    if (location === "player") this.hold(object);
     else if (location === `${this.npc}-rest` || location === "delivered") {
       const target = this.objects.get(location === "delivered" ? destination : `${this.npc}-rest`);
       if (target) { target.add(object); object.position.set(0, .51, 0); object.scale.setScalar(.8); object.visible = true; target.visible = true; }
@@ -134,7 +152,7 @@ export class ResidentProps {
   private moveEcho(id: string, location: string, destination: string): void {
     const key = `echo:${id}`; const object = this.carried.get(key)!;
     object.visible = false; object.removeFromParent();
-    if (location === "player") { this.player.add(object); object.position.set(.24, .35, .34); object.scale.setScalar(.7); object.visible = true; }
+    if (location === "player") this.hold(object);
     else if (location === "echo-rest" || location === "delivered") {
       const target = this.objects.get(location === "delivered" ? destination : "echo-rest");
       if (target) { target.add(object); object.position.set(0, location === "delivered" && destination === "echo-cooking-shelf" ? .3 : location === "delivered" && destination === "echo-story" ? .45 : .51, 0); object.scale.setScalar(.8); object.visible = true; target.visible = true; }

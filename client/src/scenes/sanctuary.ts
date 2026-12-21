@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Halo } from "./dream-effects";
 import { MAX_FRAGMENTS } from "../core/fragments";
 import { applyReveal } from "./nature-reveal";
 import type { Collider, Vec2 } from "../core/world/types";
@@ -31,9 +32,12 @@ function batch() {
 
 export class Sanctuary {
   readonly colliders: Collider[] = [];
+  readonly halos: Halo[] = [];
   private wheels: THREE.Mesh[] = [];
   private lights: THREE.Mesh;
   private ends = [0];
+  private festivalTime?: number;
+  private tips: { vertex: number; y: number; delay: number }[] = [];
 
   constructor(scene: THREE.Scene, height: (x: number, z: number) => number, props: (Vec2 & { asset: string })[]) {
     const stone = batch(), glass = batch(), stars = batch();
@@ -42,6 +46,9 @@ export class Sanctuary {
     const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
     // Different skylines for the archive spires, the copper vent and the observatory.
     for (const { x, z, asset } of props) {
+      if (asset === "memory-gate") {
+        this.halos.push({ x, y: height(x, z) + .82, z: z + .26, tone: "#dfc0ff" });
+      }
       if (asset !== "entrance-house") continue;
       const y = height(x, z);
       if (x < 0) {
@@ -118,23 +125,44 @@ export class Sanctuary {
       const y = height(x, z);
       stone.add(drum(.14, .2, .15), slate, x, y + .075, z);
       stone.add(drum(.145, .145, .035), brass, x, y + .15, z);
+      stone.add(drum(.113, .143, .052), "#635887", x, y + .193, z);
+      stone.add(drum(.117, .117, .016), "#f8c477", x, y + .222, z);
       if (kind === "moon") {
+        this.halos.push({ x, y: y + .5, z, tone: "#788dfc" });
+        stone.add(new THREE.TorusGeometry(.154, .016, 5, 20, 4.3).rotateZ(2.55), brass, x, y + .465, z, face);
         for (const i of [-1, 0, 1]) {
           stone.add(gem(.105, i ? 1.65 : 3).rotateZ(-i * .4), i ? "#a584ee" : "#55cfff", x + i * .11, y + (i ? .23 : .35), z);
           glass.add(gem(.029, 2), "#bafbff", x + i * .16, y + (i ? .38 : .62), z);
         }
       } else if (kind === "gear") {
+        this.halos.push({ x, y: y + .38, z, tone: "#238b83" });
         const cog = new THREE.TorusGeometry(.17, .042, 5, 16);
         stone.add(cog, brass, x, y + .38, z, face);
         for (let i = 0; i < 8; i++) stone.add(box(.064, .08, .072).translate(0, .21, 0).rotateZ(i * face), brass, x, y + .38, z, face);
+        stone.add(new THREE.TorusGeometry(.105, .011, 4, 16), "#55aeaa", x, y + .38, z, face);
+        for (let i = 0; i < 3; i++) stone.add(box(.017,.26,.019).rotateZ(i*Math.PI/3), slate, x, y + .38, z, face);
         glass.add(gem(.066, 1.5), "#7ffae2", x, y + .38, z);
       } else if (kind === "ember") {
+        this.halos.push({ x, y: y + .43, z, tone: "#ff8732" });
         stone.add(drum(.22, .105, .15), "#c86d52", x, y + .235, z);
-        for (const i of [-1, 0, 1]) glass.add(gem(.076, i ? 1.3 : 2.25).rotateZ(-i * .26), i ? "#ff894b" : "#ffdf80", x + i * .09, y + .37, z);
+        stone.add(drum(.226,.222,.027), brass, x, y + .31, z);
+        stone.add(drum(.197,.198,.015), "#743948", x, y + .329, z);
+        for (let i = 0; i < 6; i++) {
+          const a = i * Math.PI / 3;
+          glass.add(gem(.07,1.42).rotateZ(.28), i%2 ? "#ff9056" : "#ffb649",
+            x + .097*Math.sin(a), y + .39, z + .097*Math.cos(a), a);
+        }
+        glass.add(gem(.083,2.14).rotateZ(-.19), "#fff4a9", x, y + .43, z);
       } else {
+        this.halos.push({ x, y: y + .66, z, tone: "#ffd375" });
         stone.add(drum(.046, .08, .37), brass, x, y + .35, z);
         stone.add(new THREE.TorusGeometry(.2, .019, 5, 16), brass, x, y + .66, z, face);
-        glass.add(gem(.116, 1.35), gold, x, y + .66, z);
+        stone.add(new THREE.TorusGeometry(.157, .01, 4, 20).rotateX(1.22), "#f2bb67", x, y + .66, z, face);
+        for (let i = 0; i < 8; i++) {
+          stone.add(gem(.021, i%2 ? 1.45 : 2.2).translate(0,.219,0).rotateZ(i*face), brass, x, y + .66, z, face);
+        }
+        glass.add(gem(.064, 2.42), gold, x, y + .66, z, face);
+        glass.add(gem(.052, 2.34).rotateZ(Math.PI/2), pearl, x, y + .66, z, face);
       }
     }
     // The final ray closes the twelve-point inlay around Sola.
@@ -159,11 +187,44 @@ export class Sanctuary {
     scene.add(fixtures, glass.mesh(false));
     this.lights = stars.mesh(false);
     this.lights.geometry.setDrawRange(0, 0); scene.add(this.lights);
+    // Only the top vertices rise above the star's rim and the links between stars.
+    const position = this.lights.geometry.getAttribute("position");
+    for (let i = 0; i < MAX_FRAGMENTS; i++) {
+      for (let vertex = this.ends[i]!; vertex < this.ends[i + 1]!; vertex++) {
+        const y = position.getY(vertex);
+        if (y > .06) this.tips.push({ vertex, y, delay: i * .16 });
+      }
+    }
   }
 
-  setFragments(count: number): void { this.lights.geometry.setDrawRange(0, this.ends[count]!); }
+  setFragments(count: number): void {
+    const end = this.ends[count]!;
+    if (this.lights.geometry.drawRange.count === end) return;
+    this.setFestivalLights(false);
+    this.lights.geometry.setDrawRange(0, end);
+  }
+
+  setFestivalLights(on: boolean): void {
+    if (on) this.festivalTime = 0;
+    else if (this.festivalTime !== undefined) this.liftStars(Infinity);
+  }
+
+  private liftStars(time: number): void {
+    const geometry = this.lights.geometry, position = geometry.getAttribute("position");
+    let done = true;
+    for (const { vertex, y, delay } of this.tips) {
+      if (vertex >= geometry.drawRange.count) break;
+      const t = time - delay;
+      const rise = THREE.MathUtils.smoothstep(t, 0, .11) - THREE.MathUtils.smoothstep(t, .11, .46);
+      position.setY(vertex, y + .096 * rise);
+      if (t < .46) done = false;
+    }
+    position.needsUpdate = true;
+    this.festivalTime = done ? undefined : time;
+  }
 
   update(dt: number): void {
+    if (this.festivalTime !== undefined) this.liftStars(this.festivalTime + dt);
     this.wheels.forEach((wheel, i) => { wheel.rotation.z -= dt * (1.2 + i * .35); });
   }
 }

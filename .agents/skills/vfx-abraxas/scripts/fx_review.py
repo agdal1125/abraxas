@@ -78,7 +78,7 @@ def review(frames, idle, fps, kind, box=None, sheet="", pick=None, trace=False, 
 
     if kind == "instant":
         pk = a + int(B[a:b + 1].argmax())
-        life = b - a + 1; attack = pk - a + 1; decay = max(b - pk, 1)
+        life = b - a + 1; attack = pk - a + 1; decay = b - pk
         hy, hx = np.unravel_index(int(fd(pk).argmax()), (H, W))
         out(f"effect {a / fps:.3f}-{(b + 1) / fps:.3f} s ({life / fps * 1000:.0f} ms), hottest at {pk / fps:.3f} s, pixel ({hx}, {hy})")
         if a == 0:
@@ -93,15 +93,18 @@ def review(frames, idle, fps, kind, box=None, sheet="", pick=None, trace=False, 
         after = np.nonzero(B[pk:b + 1] < 0.5 * B[pk])[0]
         r = ((pk + after[0]) - a) / life if len(after) else 1.0
         put("brightness_half", "PASS" if r <= 0.5 else soft, f"{r:.2f}", "lifetime share when the hottest spot is down to half (gameplay limit for one-shot hits: <= 0.5; held and swept effects stay hot longer)")
-        i1, i2 = pk + round(0.25 * decay), pk + round(0.75 * decay)
-        m1, m2 = (diff_s[i] > 0.3 * max(diff_s[i].max(), 1e-6) for i in (i1, i2))
-        iou = (m1 & m2).sum() / max((m1 | m2).sum(), 1)
-        put("shape_change", "PASS" if iou < 0.8 else "WARN", f"{iou:.2f}", "overlap of early and late decay shapes (uniform fade = sticker: want < 0.8; for a held effect review the turn-off alone)")
+        if decay:
+            i1, i2 = pk + round(0.25 * decay), pk + round(0.75 * decay)
+            m1, m2 = (diff_s[i] > 0.3 * max(diff_s[i].max(), 1e-6) for i in (i1, i2))
+            iou = (m1 & m2).sum() / max((m1 | m2).sum(), 1)
+            put("shape_change", "PASS" if iou < 0.8 else "WARN", f"{iou:.2f}", "overlap of early and late decay shapes (uniform fade = sticker: want < 0.8; for a held effect review the turn-off alone)")
+        else:
+            put("shape_change", "WARN", "n/a", "no visible frames after the peak: capture the decay before comparing shapes")
         wmax = int(white.argmax()); dia = 2 * np.sqrt(white[wmax] * W * H / np.pi)
         put("white_peak", "INFO", f"{dia:.0f}px", f"pure-white area at its largest, as a disc diameter (at {wmax / fps:.3f} s)")
         wms = (white > 0.002).sum() * 1000 / fps
         put("white_duration", "PASS" if wms <= 70 else soft, f"{wms:.0f}ms", "time with a pure-white area wider than ~50 px (a white BLOB should be a 1-3 frame flash; thin white cores and lines may last)")
-        body = min(pk + round(0.25 * decay), n - 1)
+        body = pk + round(0.25 * decay)
         s = max(sharp(pk), sharp(body))
         put("crisp_detail", "PASS" if s >= 10 else "WARN", f"{s:.0f}", "sharpest luma step per pixel inside the effect (nothing but soft glow: < 10)")
         sym = symmetry(body)
@@ -178,6 +181,8 @@ def _selftest():
     p = review(plain, idle8, 60, "instant", out=quiet); g = review(good, idle8, 60, "instant", box=(140, 40, 180, 140), out=quiet, goal="game")
     big = review(good, idle8, 60, "instant", box=(140, 40, 180, 140), out=quiet, max_extent=0.5)
     assert big["extent"][0] == "WARN", big
+    held = review([idle8, good[2]], idle8, 60, "instant", out=quiet)
+    assert held["shape_change"] == ("WARN", "n/a") and "crisp_detail" in held, held
     assert p["attack"][0] == "WARN" and p["shape_change"][0] == "WARN" and p["crisp_detail"][0] == "WARN" and p["symmetry"][0] == "WARN", p
     assert all(g[k][0] == "PASS" for k in ("attack", "shape_change", "crisp_detail", "brightness_half", "extent")), g
     loop_static = [u8(idle + 120 * np.exp(-(d / 40) ** 2)[..., None])] * 90

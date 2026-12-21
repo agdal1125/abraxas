@@ -121,7 +121,7 @@ export class Nature {
   resize(mobile: boolean, flora = 1): void { this.mobile = mobile; this.flora = flora; this.meadow?.setDensity((mobile ? .7 : 1) * flora); }
 
   /** `figures`: feet of the characters in view (player first); trees and bushes in front of them turn see-through. */
-  update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera, figures: readonly THREE.Vector3[] = [player]): void {
+  update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera, figures: readonly THREE.Vector3[], exploring: boolean): void {
     updateReveal(figures, player, camera);
     const animate = !this.reduced?.matches;
     if (animate) this.time += dt;
@@ -134,7 +134,7 @@ export class Nature {
     this.mounds?.update(camera);
     this.groves?.update(camera);
     this.lake?.update(dt, animate);
-    this.birds?.update(dt, player, camera, animate);
+    this.birds?.update(dt, player, camera, animate && exploring);
     this.butterflies?.update(dt, animate, camera);
   }
 

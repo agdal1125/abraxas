@@ -70,7 +70,8 @@ function circleHit(p: Vec2, v: Vec2, center: Vec2, radius: number): Hit | null {
   const offset = sub(p, center), a = dot(v, v), b = dot(offset, v), c = dot(offset, offset) - radius * radius;
   if (a < EPS || b >= 0) return null;
   const discriminant = b * b - a * c;
-  if (discriminant < 0) return null;
+  // A tangent can round to a repeated hit at t=0. The squared clearance lost is discriminant / a.
+  if (discriminant <= a * radius * EPS) return null;
   const t = (-b - Math.sqrt(discriminant)) / a;
   if (t < -EPS || t > 1 + EPS) return null;
   const n = add(offset, mul(v, Math.max(0, t))), size = length(n);
@@ -119,21 +120,49 @@ function beyondReach(edge: Segment, p: Vec2, reach: number): boolean {
     || Math.min(edge.a.z, edge.b.z) - reach > p.z || Math.max(edge.a.z, edge.b.z) + reach < p.z;
 }
 
+// Box dimensions bound both axes even after rotation. Keep entire boxes for point-in-polygon tests.
+function nearbyShapes(p: Vec2, reach: number, obstacles: Collider[], bounds: Bounds) {
+  const edges = boundaries(bounds).filter(edge => !beyondReach(edge, p, reach));
+  const colliders = obstacles.filter(c => {
+    const limit = reach + (c.type === 'circle' ? c.radius : c.halfX + c.halfZ);
+    return Math.abs(p.x - c.x) <= limit && Math.abs(p.z - c.z) <= limit;
+  });
+  const boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
+  return { edges, boxes, colliders };
+}
+
 export function walkable(colliders: Collider[], bounds: Bounds, radius = 0.18): (a: Vec2, b: Vec2) => boolean {
-  const edges = boundaries(bounds), boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
-  const circles = colliders.filter((c): c is Extract<Collider, { type: 'circle' }> => c.type === 'circle');
-  const allEdges = [...edges, ...boxes.flat()];
-  const polygons = boxes.map(box => box.map(edge => edge.a));
+  const nearby = (p: Vec2, reach: number) => {
+    const { edges, boxes, colliders: obstacles } = nearbyShapes(p, reach, colliders, bounds);
+    return {
+      edges: edges.concat(boxes.flat()),
+      polygons: boxes.map(box => box.map(edge => edge.a)),
+      circles: obstacles.filter((c): c is Extract<Collider, { type: 'circle' }> => c.type === 'circle'),
+    };
+  };
+  // Each search reuses nearby shapes for short steps. Add half a cell to cover every start in it.
+  const cells = new Map<string, ReturnType<typeof nearby>>();
+  // Apply the same clearance along the segment as at its end. A tangent is not a blocked path.
+  const clearance = Math.max(0, radius - EPS);
   return (a, b) => {
-    if (!allowed(b, bounds) || polygons.some(box => inside(b, box))) return false;
+    if (!allowed(b, bounds)) return false;
     const v = sub(b, a), reach = radius + length(v) * 1.000001 + 1e-6;
-    for (const edge of allEdges) {
+    const x = Math.floor(a.x), z = Math.floor(a.z), key = x + ',' + z;
+    let cell = cells.get(key);
+    if (reach > 1) cell = nearby(a, reach);
+    else if (!cell) {
+      cell = nearby({ x: x + 0.5, z: z + 0.5 }, 1.5);
+      cells.set(key, cell);
+    }
+    const { edges, polygons, circles } = cell;
+    if (polygons.some(box => inside(b, box))) return false;
+    for (const edge of edges) {
       if (beyondReach(edge, a, reach)) continue;
-      if (distanceToSegment(b, edge) < radius - EPS || segmentHit(a, v, edge, radius)) return false;
+      if (distanceToSegment(b, edge) < clearance || segmentHit(a, v, edge, clearance)) return false;
     }
     for (const c of circles) {
       if (Math.abs(a.x - c.x) > reach + c.radius || Math.abs(a.z - c.z) > reach + c.radius) continue;
-      if (length(sub(b, c)) < radius + c.radius - EPS || circleHit(a, v, c, radius + c.radius)) return false;
+      if (length(sub(b, c)) < clearance + c.radius || circleHit(a, v, c, clearance + c.radius)) return false;
     }
     return true;
   };
@@ -172,14 +201,16 @@ function escape(pos: Vec2, displacement: Vec2, edges: Segment[], boxes: Segment[
   return candidate;
 }
 
-export function step(pos: Vec2, input: Vec2, dt: number, colliders: Collider[], bounds: Bounds, opts?: { speed?: number; radius?: number }): Vec2 {
+export function step(pos: Vec2, input: Vec2, dt: number, obstacles: Collider[], bounds: Bounds, opts?: { speed?: number; radius?: number }): Vec2 {
   const radius = opts?.radius ?? 0.18, speed = opts?.speed ?? 1.4;
-  const edges = boundaries(bounds), boxes = colliders.filter((c): c is Extract<Collider, { type: 'box' }> => c.type === 'box').map(boxEdges);
+  const magnitude = length(input), displacement = mul(input, Math.max(0, Math.min(dt, 0.05)) * speed / Math.max(1, magnitude));
+  // Sliding can only shorten a step. Keep every shape within a full step plus the player's radius.
+  const reach = radius + length(displacement) * 1.000001 + 1e-6;
+  const { edges, boxes, colliders } = nearbyShapes(pos, reach, obstacles, bounds);
   const safe = (p: Vec2): boolean => allowed(p, bounds)
     && edges.every(edge => distanceToSegment(p, edge) >= radius - EPS)
     && colliders.every(c => c.type !== 'circle' || length(sub(p, c)) >= radius + c.radius - EPS)
     && boxes.every(box => !inside(p, box.map(edge => edge.a)) && box.every(edge => distanceToSegment(p, edge) >= radius - EPS));
-  const magnitude = length(input), displacement = mul(input, Math.max(0, Math.min(dt, 0.05)) * speed / Math.max(1, magnitude));
   if (!safe(pos)) return escape(pos, displacement, edges, boxes, colliders, bounds, radius);
   const count = Math.max(1, Math.ceil(length(displacement) / 0.04)), delta = mul(displacement, 1 / count);
   let current = pos;

@@ -1,10 +1,9 @@
 // Portrait image of the first result card, drawn on a canvas so it can be shared or saved without a server.
 // It shows only text the result screen already shows, including the disclaimer, under the archetype's emblem.
-// mirrorSummary carries one line each for the second and third mirror. Never pass the wording of a choice the
-// player picked ("the moment we saw it"): a shared choice text would contaminate another player's first run.
-import { drawEmblem, type EmblemKey } from "./emblems";
+// Other mirrors and the player's exact choices stay private.
+import { archetypeEmblem, drawEmblem, type ArchetypeCode } from "./emblems";
 
-export type ShareCard = { emblem?: EmblemKey; title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; mirrorSummary?: string[]; disclaimer: string };
+export type ShareCard = { emblem?: ArchetypeCode; title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; disclaimer: string };
 
 const WIDTH = 1080, HEIGHT = 1350, FONT = "'Pretendard Variable', system-ui, sans-serif";
 /**
@@ -108,14 +107,14 @@ function drawRays(ctx: CanvasRenderingContext2D): void {
 }
 
 /** The mirror: a night glass in a slate and gold bezel with the emblem inside. */
-function drawMedallion(ctx: CanvasRenderingContext2D, emblem: EmblemKey | undefined): void {
+function drawMedallion(ctx: CanvasRenderingContext2D, emblem: ArchetypeCode | undefined): void {
   const { cx, cy, r } = SHARE_MEDALLION;
   const ring =(radius: number, fill: string | CanvasGradient) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
   ring(r + 24, C.slateEdge); ring(r + 20, C.slate); ring(r + 12, C.gold); ring(r + 8, C.slate);
   const glass = ctx.createRadialGradient(cx, cy - r * .3, 0, cx, cy, r);
   glass.addColorStop(0, C.glass[0]); glass.addColorStop(.46, C.glass[1]); glass.addColorStop(1, C.glass[2]);
   ring(r, glass);
-  if (emblem) drawEmblem(ctx, emblem, cx, cy, r * 1.9);
+  if (emblem && archetypeEmblem(emblem)) drawEmblem(ctx, emblem, cx, cy, r * 1.9);
   star(ctx, cx, cy - r - 16, 18, C.slate, 1); star(ctx, cx, cy - r - 16, 13, C.gold);
 }
 
@@ -143,7 +142,6 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
 
   font(24, 500);
   const note = wrapText(card.disclaimer, inner, width), noteBase = y + h - 54;
-  const mirrors = (card.mirrorSummary ?? []).filter(Boolean);
   const top = SHARE_MEDALLION.cy + SHARE_MEDALLION.r + 30;
 
   // The body is laid out once per type scale without painting, so a long result still ends above the disclaimer.
@@ -151,16 +149,6 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
   const body = (scale: number, paint: boolean): number => {
     const u = (px: number) => Math.round(px * scale);
     const divider = (at: number) => { if (!paint) return; ctx.fillStyle = C.slateEdge; ctx.fillRect(left + inner * .22, at - 1, inner * .56, 2); star(ctx, WIDTH / 2, at, u(14), C.slate, 1); star(ctx, WIDTH / 2, at, u(9), C.teal, 1); };
-    /** Centred rows with a mark before the first row; returns the cursor after the last row. */
-    const centred = (line: string, size: number, weight: number, step: number, at: number, mark: (x: number, y: number) => void, gutter: number) => {
-      font(size, weight);
-      const rows = wrapText(line, inner - gutter * 2, width);
-      rows.forEach((row, i) => {
-        if (paint) { if (i === 0) mark(WIDTH / 2 - width(row) / 2 - gutter, at); text(row, size, weight, C.ink, WIDTH / 2, at, "center"); }
-        at += step;
-      });
-      return at;
-    };
     let cursor = top + u(28);
     if (card.first) { if (paint) text(card.first, u(26), 600, C.inkSoft, WIDTH / 2, cursor, "center"); cursor += u(8); }
     for (const row of titleRows) { cursor += Math.round(titleSize * 1.14); if (paint) text(row, titleSize, 800, C.ink, WIDTH / 2, cursor, "center"); }
@@ -173,8 +161,21 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
     }
     cursor += badgeH + u(40); divider(cursor); cursor += u(58);
 
-    const bullet = (x: number, y: number) => { star(ctx, x + u(10), y - u(12), u(15), C.gold); star(ctx, x + u(10), y - u(12), u(9), C.star); };
-    for (const line of card.lines) cursor = centred(line, u(36), 700, u(50), cursor, bullet, u(44)) + u(4);
+    font(u(36), 700);
+    for (const line of card.lines) {
+      const rows = wrapText(line, inner - 2 * u(44), width);
+      rows.forEach((row, i) => {
+        if (paint) {
+          if (i === 0) {
+            const x = WIDTH / 2 - width(row) / 2 - u(44) + u(10), y = cursor - u(12);
+            star(ctx, x, y, u(15), C.gold); star(ctx, x, y, u(9), C.star);
+          }
+          text(row, u(36), 700, C.ink, WIDTH / 2, cursor, "center");
+        }
+        cursor += u(50);
+      });
+      cursor += u(4);
+    }
 
     cursor += u(2); divider(cursor - u(20)); cursor += u(40);
     font(u(26), 600); const labelW = width(card.valuesLabel), gap = u(18);
@@ -190,11 +191,6 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
       for (const row of wrapText(card.values, inner, width)) { if (paint) text(row, u(34), 700, C.ink, WIDTH / 2, cursor, "center"); cursor += u(46); }
     }
 
-    if (mirrors.length) {
-      cursor += u(8);
-      const diamond = (x: number, y: number) => star(ctx, x + u(8), y - u(10), u(10), C.teal, 1);
-      for (const line of mirrors) cursor = centred(line, u(28), 600, u(40), cursor, diamond, u(34)) + u(4);
-    }
     return cursor - u(36);
   };
   const limit = noteBase - (note.length - 1) * 32 - 24 - 20;
@@ -211,32 +207,46 @@ export const gameUrl = (): string => location.href.split(/[?#]/)[0]!;
 /** The words that go out with a share: the player's line, then the game link. */
 export const shareMessage = (text: string, url = gameUrl()): string => `${text}\n${url}`;
 
-async function cardFile(card: ShareCard): Promise<File | null> {
+async function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([work, new Promise<null>(resolve => { timer = setTimeout(resolve, ms, null); })]);
+  } finally { clearTimeout(timer); }
+}
+
+async function cardFile(card: ShareCard, encodeMs: number): Promise<File | null> {
   const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d"); if (!ctx) return null;
   const { emblem: _emblem, ...words } = card;
-  await Promise.all([500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, Object.values(words).flat().join("") + "Abraxas"))).catch(() => {});
+  const sample = Object.values(words).flat().join("") + "Abraxas";
+  const fonts = [500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, sample));
+  await within(Promise.all(fonts), 250).catch(() => {});
   drawShareCard(ctx, card);
-  const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/png"));
+  const blob = await within(new Promise<Blob | null>(done => canvas.toBlob(done, "image/png")), encodeMs);
   return blob && new File([blob], "abraxas.png", { type: "image/png" });
 }
 
 /** Opens the native share sheet with the card image where the device allows files, and with the words and link alone elsewhere. */
-export async function shareResultCard(card: ShareCard, text: string): Promise<void> {
+export async function shareResultCard(card: ShareCard, text: string, current = () => true): Promise<void> {
   const payload: ShareData = { text: shareMessage(text) };
-  if (navigator.canShare) {
-    // Keep the link usable even when this browser cannot render or attach a PNG.
-    const file = await cardFile(card).catch(() => null);
-    if (file && navigator.canShare({ files: [file], text: payload.text })) payload.files = [file];
-  }
+  // A slow encoder must not consume the whole transient user activation window.
+  try {
+    if (navigator.canShare) {
+      const file = await cardFile(card, 550);
+      if (file && current() && navigator.canShare({ files: [file], text: payload.text })) payload.files = [file];
+    }
+  } catch { /* Some browsers throw when probing file support. The words and link still work. */ }
+  if (!current()) return;
   try { await navigator.share(payload); } catch (error) {
     if (!(error instanceof DOMException && error.name === "AbortError")) throw error;
   }
 }
 
 /** Saves the card image as a file. */
-export async function saveResultCard(card: ShareCard): Promise<void> {
-  const file = await cardFile(card); if (!file) throw new Error("Could not create the result image");
+export async function saveResultCard(card: ShareCard, current = () => true): Promise<void> {
+  const file = await cardFile(card, 4500);
+  if (!current()) return;
+  if (!file) throw new Error("Could not create the result image");
   const link = document.createElement("a"), url = URL.createObjectURL(file);
   link.href = url; link.download = file.name; link.click();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
@@ -246,8 +256,8 @@ export async function saveResultCard(card: ShareCard): Promise<void> {
  * Copies the game link. Where the clipboard is missing or refused (in-app browsers), the link is shown in a prompt
  * titled `manualLabel` so the player can copy it by hand. Returns whether the clipboard took it.
  */
-export async function copyGameLink(manualLabel: string, url = gameUrl()): Promise<boolean> {
+export async function copyGameLink(manualLabel: string, url = gameUrl(), current = () => true): Promise<boolean> {
   try { await navigator.clipboard.writeText(url); return true; } catch { /* Fall through to the manual prompt. */ }
-  window.prompt(manualLabel, url);
+  if (current()) window.prompt(manualLabel, url);
   return false;
 }

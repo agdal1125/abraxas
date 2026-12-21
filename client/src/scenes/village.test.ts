@@ -1,10 +1,336 @@
-import { expect, it } from "vitest";
+import { LightRig } from "./light-rig";
+import { expect, it, onTestFinished, vi } from "vitest";
 import * as THREE from "three";
 import { Village } from "./village";
+import { measureQuiet } from "../ui/sfx";
 import { Sanctuary } from "./sanctuary";
-import { Demi } from "./demi";
+import { Demi, flankSpot } from "./demi";
 import { walkable } from "../core/world/move";
+import { findPath } from "../core/world/autowalk";
 import map from "../../../content/world/village.json";
+
+it("rechecks the marked object for keyboard input when two flowers are within reach", () => {
+  const props = new Map(map.props.filter(p => p.id === "prop-181" || p.id === "plaza-light-flower").map(p => [p.id, p]));
+  const opened: string[] = [];
+  const village = Object.assign(Object.create(Village.prototype), {
+    props, actors: new Map(), available: new Set(), colliders: [], colliderOwners: [], player: new THREE.Group(),
+    ready: true, enabled: true, nearby: "plaza-light-flower", interactTarget: (id: string) => opened.push(id),
+  });
+  for (const prop of props.values()) village.addColliders(prop, prop.id);
+  village.player.position.set(1.25, 0, -.19);
+  expect(village.findNearby()).toBe("prop-181");
+  expect(village.findNearby(village.nearby)).toBe("plaza-light-flower");
+  village.interactNearby();
+  props.delete("plaza-light-flower");
+  village.interactNearby();
+  expect(opened).toEqual(["plaza-light-flower", "prop-181"]);
+});
+
+it.each([0.6, 4])("keeps Demi clear of the plaza flower and workbench when the player moves after %s seconds", delay => {
+  const dog = { x: -1.37042, z: -.88496 }, demi = new Demi(dog), player = new THREE.Group();
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, demi, ready: true, enabled: true, demiMode: "follow", colliders: [], colliderOwners: [],
+  });
+  for (const prop of map.props.filter(p => p.id === "plaza-light-flower" || p.id === "lumi-stage-workbench")) {
+    village.addColliders(prop, prop.id);
+  }
+  player.position.set(1.55, 0, -.776);
+  demi.setMode("follow", player.position);
+  village.enterDemiPlay({ kind: "come", thenPet: false });
+  const clear = walkable(village.colliders, map.bounds, .12);
+  for (let frame = 1; frame <= (delay + 2.5) * 20; frame++) {
+    const moving = frame > delay * 20 && player.position.z > -2;
+    if (moving) player.position.z = Math.max(-2, player.position.z - .07);
+    const before = demi.object.position.clone();
+    demi.update(player.position, .05, clear);
+    village.updateDemiPlay(.05, moving);
+    expect(before.distanceTo(demi.object.position)).toBeLessThan(.071);
+    expect(clear(demi.object.position, demi.object.position)).toBe(true);
+  }
+  expect(village.demiPlay.kind).toBe("follow");
+  expect(demi.object.position.distanceTo(player.position)).toBeLessThan(.85);
+});
+
+it("lets players examine lake plants from dry land without blocking the lake objective", () => {
+  const plants = map.props.filter(p => !p.id.startsWith("nature-") && ["water-flower", "water-reed"].includes(p.asset));
+  expect(new Set(plants.map(p => p.asset)).size).toBe(2);
+  const lake = new THREE.Group(), player = new THREE.Group();
+  lake.position.set(map.zones.lake.x, 0, map.zones.lake.z);
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map(), available: new Set(["lake"]), props: new Map(plants.map(p => [p.id, p])), player, colliders: [], colliderOwners: [],
+  });
+  const clear = walkable([], map.bounds);
+  for (const plant of plants) {
+    const path = findPath(lake.position, village.target(plant.id), [], map.bounds);
+    const stop = path?.at(-1);
+    expect(stop, plant.id).toBeDefined();
+    expect(clear(stop!, stop!)).toBe(true);
+    player.position.set(stop!.x, 0, stop!.z);
+    expect(village.findNearby()).toBeTruthy();
+  }
+  expect(village.colliders).toHaveLength(0);
+  player.position.set(-3.45, 0, 9.05);
+  expect(village.findNearby()).toBe("prop-28");
+  village.actors.set("lake", { object: lake });
+  expect(village.findNearby("prop-28")).toBe("lake");
+});
+
+it("keeps the centers of examinable flower clusters outside rocks, trees and furniture", () => {
+  const village = Object.assign(Object.create(Village.prototype), { actors: new Map(), colliders: [], colliderOwners: [] });
+  for (const prop of map.props) if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop, prop.id);
+  village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  const hidden = map.props.filter(p => !p.id.startsWith("nature-") && p.asset.startsWith("flower-cluster-")
+    && !village.visible(p.id, new THREE.Vector3(p.x, 0, p.z), p));
+  expect(hidden.map(prop => prop.id)).toEqual([]);
+});
+
+it("seats Demi on the open side of a conversation and resumes there without a jump", () => {
+  const player = new THREE.Group(), speaker = new THREE.Group();
+  speaker.position.set(.5, 0, -.5);
+  const demi = new Demi({ x: .3, z: .3 });
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, demi, postman: { visible: false }, talking: "A", demiMode: "follow",
+    actors: new Map([["A", { object: speaker }]]), props: new Map(), colliders: [],
+  });
+  village.setDemiMode("sit");
+  const left = flankSpot(player.position, -1);
+  expect(demi.object.position).toMatchObject(left);
+  village.setDemiMode("follow");
+  expect(demi.object.position).toMatchObject(left);
+  village.colliders.push({ type: "circle", ...left, radius: .1 });
+  village.setDemiMode("sit");
+  expect(demi.object.position).toMatchObject(flankSpot(player.position, 1));
+});
+
+it("brings the customer within Pomu's shot only after the delivery and restores the home marker", () => {
+  const actors = new Map(map.actors.map(p => [p.id, { object: new THREE.Group(), marker: new THREE.Sprite() }]));
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors, colliders: [], colliderOwners: [], props: new Map(), player: new THREE.Group(), mokaProps: { setView() {} },
+  });
+  const guide = actors.get("v1j2")!.object, pomu = actors.get("B")!.object;
+  const view = { phase: "deliver", basket: "player", activeTargetIds: [] };
+  village.setMokaView(view);
+  expect(guide.position).toMatchObject(map.zones["moka-guide"]);
+  village.setMokaView({ ...view, phase: "reservation", basket: "delivered" });
+  const distance = guide.position.distanceTo(pomu.position);
+  expect(distance).toBeGreaterThan(.6);
+  expect(distance).toBeLessThan(.85);
+  const path = findPath({ x: 13.8, z: 5.4 }, guide.position, village.colliders, map.bounds)!;
+  const stop = path.at(-1)!;
+  // Even the narrowest camera must frame the guardian who asks the question.
+  expect(Math.hypot(stop.x - pomu.position.x, stop.z - pomu.position.z)).toBeLessThan(1.78);
+  const waiting = guide.position.clone();
+  for (const id of ["moka-ledger", "moka-reservation-bread"]) {
+    village.setMokaView({ phase: "reservation_action", basket: "delivered", activeTargetIds: [id] });
+    expect(guide.position).toEqual(waiting);
+    expect(findPath(stop, map.props.find(p => p.id === id)!, village.colliders, map.bounds), id).not.toBeNull();
+    expect(village.colliderOwners.filter((owner: string) => owner === "v1j2")).toHaveLength(1);
+  }
+  village.setMokaView(null);
+  const home = map.actors.find(p => p.id === "v1j2")!;
+  expect(guide.position).toMatchObject({ x: home.x, z: home.z });
+});
+
+it("turns a nearby speaker toward the player at a workbench without moving a distant actor", () => {
+  const player = new THREE.Group(), actor = new THREE.Group();
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, actors: new Map([["B", { object: actor, character: {} }]]), props: new Map(),
+    talking: "moka-display", setAvailable() {}, available: new Set(),
+  });
+  actor.position.set(-1.7, 0, 0);
+  village.focusSpeaker("B");
+  expect(actor.rotation.y).toBeCloseTo(Math.PI / 2);
+  expect(player.rotation.y).toBeCloseTo(-Math.PI / 2);
+  actor.position.set(4, 0, 0);
+  village.focusSpeaker("B");
+  expect(actor.rotation.y).toBeCloseTo(Math.PI / 2);
+});
+
+it.each(["interlude", "gate"])("keeps Demi beside the player with a clear path at %s", scene => {
+  const player = new THREE.Group(), spot = scene === "interlude" ? map.zones.lake : map.zones.gate;
+  player.position.set(spot.x, 0, spot.z);
+  player.rotation.y = -.7;
+  const demi = new Demi(spot), blocked = flankSpot(spot, 1);
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, postman: new THREE.Group(), demi, actors: new Map(), lights: {}, blobs: { setBounce() {} },
+    colliders: [{ type: "circle", ...blocked, radius: .1 }], colliderOwners: [undefined],
+  });
+  village.setStoryScene(scene);
+  village.setDemiMode(scene === "interlude" ? "sit" : "gate");
+  expect(demi.object.position).toMatchObject(flankSpot(spot, -1));
+  expect(demi.object.rotation.y).toBe(player.rotation.y);
+  expect(player.position).toMatchObject(spot);
+  expect(walkable(village.colliders, map.bounds, .12)(spot, demi.object.position)).toBe(true);
+});
+
+it("frames the court on the first choice frame and holds it through a viewport notification", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: false }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const camera = new THREE.OrthographicCamera(), player = new THREE.Group();
+  const { x, z } = map.zones["ending-player"];
+  player.position.set(x, 0, z);
+  const domElement = { clientHeight: 360, parentElement: { clientWidth: 740, clientHeight: 360 }, getBoundingClientRect: () => ({ top: 0 }) };
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, player, choicesTop: null, gathered: true, demiMode: "sit", demi: new Demi(player.position),
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), qualityStep: 0,
+    postman: { visible: false }, actors: new Map(), lights: new LightRig(new THREE.Scene()),
+    renderer: { shadowMap: {}, domElement, setSize() {}, setPixelRatio() {}, getPixelRatio: () => 1 },
+    motes: { resize() {} }, nature: { resize() {} },
+  });
+  village.resize();
+  const sun = village.lights.sun.shadow.camera, initial = sun.top;
+  village.renderer.shadowMap.needsUpdate = false;
+  village.setChoicesTop(128);
+  village.updateCamera(1 / 60);
+  const frame = camera.position.clone(), scale = camera.top;
+  expect((1 - player.position.clone().project(camera).y) * 180).toBeLessThan(120);
+  expect(sun.top).toBeGreaterThan(initial);
+  expect(village.renderer.shadowMap.needsUpdate).toBe(true);
+  village.renderer.shadowMap.needsUpdate = false;
+  village.updateCamera(1 / 60);
+  expect(village.renderer.shadowMap.needsUpdate).toBe(false);
+  village.resize();
+  expect(camera.position).toEqual(frame);
+  expect(camera.top).toBe(scale);
+  village.setChoicesTop(null);
+  village.updateCamera(1 / 60);
+  expect(sun.top).toBeGreaterThan(initial);
+  for (let i = 0; i < 120; i++) village.updateCamera(1 / 60);
+  expect(sun.top).toBeCloseTo(initial);
+});
+
+it.each([[480, 228, 44], [568, 320, 79], [740, 360, 110]])("holds both figures above the lake choices through saving at %i×%i", (width, height, top) => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const player = new THREE.Group(), camera = new THREE.OrthographicCamera();
+  const demi = new Demi(player.position);
+  demi.restBeside(player.position, 0, () => true);
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, demi, camera, talking: "lake", postman: { visible: false }, actors: new Map(), lights: { update() {} },
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: width / height,
+    renderer: { shadowMap: {}, domElement: { clientHeight: height, getBoundingClientRect: () => ({ top: 0 }) } },
+  });
+  village.setChoicesTop(top);
+  village.updateCamera(0, true);
+  // Include the forward toes and ears of the standing player and seated puppy.
+  for (const figure of [player, demi.object]) {
+    const foot = figure.position.clone().setY(-.08).project(camera);
+    const head = figure.position.clone().setY(figure === player ? .78 : .49).project(camera);
+    expect((1 - head.y) * height / 2).toBeGreaterThan(2);
+    expect((1 - foot.y) * height / 2).toBeLessThan(top - 2);
+  }
+  const position = camera.position.clone(), scale = camera.top;
+  village.setChoicesTop(null, true);
+  village.updateCamera(.1);
+  expect(camera.position).toEqual(position);
+  expect(camera.top).toBe(scale);
+  village.setChoicesTop(null);
+});
+
+it("opens the same solitary title shot on replay and restores the walk camera on exit", () => {
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map(), player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    cameraTarget: new THREE.Vector3(), gathered: true, demiMode: "ending", updateCamera: vi.fn(),
+    lights: {}, blobs: { setBounce() {} },
+  });
+  village.demi.setMode("ending", village.player.position);
+  village.setTitleView(true);
+  expect(village.gathered).toBe(false);
+  expect(village.player.position).toMatchObject(map.spawn);
+  expect(village.demi.object.visible).toBe(false);
+  expect(village.postman.visible).toBe(false);
+  village.cameraTarget.set(0, 0, 0);
+  village.setTitleView(true);
+  village.setTitleView(false);
+  expect(village.cameraTarget).toEqual(village.player.position);
+  expect(village.updateCamera).toHaveBeenCalledTimes(2);
+});
+
+it("gathers four guardians with Demi, keeps the way to the Gate clear and reunites after the cut", () => {
+  const actors = new Map(map.actors.map(({ id }) => [id, { object: new THREE.Group(), marker: new THREE.Sprite(), character: {} }]));
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors, player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), colliders: [], colliderOwners: [],
+    lights: {}, blobs: { setBounce() {} }, renderer: { domElement: { clientHeight: 228 } }, viewHalfHeight: 1.78,
+  });
+  for (const prop of map.props) {
+    if (!/^(moka|lumi|echo|or)-/.test(prop.id) || ["lumi-notice-return", "lumi-stage-workbench", "or-plaza-stand"].includes(prop.id)) village.addColliders(prop);
+  }
+  for (const shape of new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders) {
+    village.colliders.push(shape); village.colliderOwners.push(undefined);
+  }
+  village.setAvailable(["plaza"]);
+  for (const scene of ["festival", "confession"]) {
+    village.setStoryScene(scene);
+    expect(village.available.size).toBe(0);
+    for (const id of ["A", "B", "C", "D"] as const) {
+      const at = actors.get(id)!.object.position;
+      const yaw = Math.atan2(village.player.position.x - at.x, village.player.position.z - at.z);
+      expect(actors.get(id)!.object.rotation.y, id).toBeCloseTo(yaw);
+      expect(at).toMatchObject(map.zones[`ending-${id}`]);
+      const obstacles = village.colliders.filter((_: unknown, i: number) => village.colliderOwners[i] !== id);
+      expect(walkable(obstacles, map.bounds, .27)(at, at), id).toBe(true);
+    }
+    const player = village.player.position, dog = village.demi.object.position;
+    expect(walkable(village.colliders, map.bounds)(player, player)).toBe(true);
+    expect(walkable(village.colliders, map.bounds, .12)(dog, dog)).toBe(true);
+    const camera = new THREE.OrthographicCamera(-4, 4, village.cameraHalfHeight, -village.cameraHalfHeight);
+    camera.position.copy(village.cameraTarget).add(new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10));
+    camera.lookAt(village.cameraTarget); camera.updateMatrixWorld();
+    for (const feet of [player, dog]) expect(feet.clone().project(camera).y).toBeGreaterThan(0);
+    expect(dog.distanceTo(player)).toBeGreaterThan(.4);
+    expect(dog.distanceTo(player)).toBeLessThan(.9);
+    expect(findPath(player, map.zones.gate, village.colliders, map.bounds)).not.toBeNull();
+    village.setStoryScene("gate");
+    expect(actors.get("C")!.object.position).toMatchObject({ x: map.actors.find(a => a.id === "C")!.x });
+    village.demi.reset(map.zones.gate);
+  }
+});
+
+it.each(["A", "B", "C", "D"])("walks with %s and Demi along a clear lane before restoring movement", id => {
+  const actors = new Map(map.actors.map(({ id }) => [id, { object: new THREE.Group(), marker: new THREE.Sprite() }]));
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors, player: new THREE.Group(), postman: new THREE.Group(), demi: new Demi(map.spawn),
+    nature: { heightAt: () => 0 }, colliders: [], colliderOwners: [], gathered: true, available: new Set(),
+    updateCamera() {}, blobs: { setBounce() {} }, lights: {},
+  });
+  for (const prop of map.props) {
+    if (!/^(moka|lumi|echo|or)-/.test(prop.id) || ["lumi-notice-return", "lumi-stage-workbench", "or-plaza-stand"].includes(prop.id)) village.addColliders(prop);
+  }
+  const sanctuary = new Sanctuary(new THREE.Scene(), () => 0, map.props);
+  for (const shape of sanctuary.colliders) { village.colliders.push(shape); village.colliderOwners.push(undefined); }
+  village.positionResidents();
+  const partner = actors.get(id)!.object.position, me = village.player.position, dog = village.demi.object.position;
+  const obstacles = village.colliders.filter((_: unknown, i: number) => village.colliderOwners[i] !== id);
+  const clear = walkable(obstacles, map.bounds, .27), clearDog = walkable(obstacles, map.bounds, .12);
+  village.walkWith(id);
+  const start = me.clone();
+  for (let i = 0; i < 70; i++) {
+    const a = me.clone(), b = partner.clone(), c = dog.clone();
+    village.stepCompanion(1 / 30);
+    expect(clear(a, me) && clear(b, partner) && clearDog(c, dog)).toBe(true);
+    expect(me.distanceTo(partner)).toBeGreaterThan(.5);
+    expect(partner.distanceTo(dog)).toBeGreaterThan(.43);
+    expect(a.distanceTo(me)).toBeCloseTo(b.distanceTo(partner));
+  }
+  expect(start.distanceTo(me)).toBeGreaterThan(1);
+  const end = [me.clone(), partner.clone(), dog.clone()];
+  village.walkWith(id);
+  village.stepCompanion(.15);
+  village.finishCompanionWalk();
+  expect([me, partner, dog]).toEqual(end);
+  village.walkWith(id, true);
+  expect([me, partner, dog]).toEqual(end);
+  village.setDemiMode("follow");
+  expect(dog.distanceTo(me)).toBeGreaterThan(.4);
+  expect(walkable(village.colliders, map.bounds, .12)(dog, me)).toBe(true);
+  expect(walkable(village.colliders, map.bounds)(me, me)).toBe(true);
+  expect(walkable(village.colliders, map.bounds)(partner, partner)).toBe(false);
+  expect(findPath(me, map.zones.gate, village.colliders, map.bounds)).not.toBeNull();
+  village.setStoryScene("gate");
+  expect(village.companionWalk).toBeUndefined();
+  expect(partner).toMatchObject({ x: map.actors.find(a => a.id === id)!.x });
+});
 
 it("leads with Demi, stays clear of village colliders and settles by each opening landmark", async () => {
   const village = Object.assign(Object.create(Village.prototype), {
@@ -15,7 +341,8 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
   for (const prop of [...map.props, ...map.actors]) {
     if (!/^(moka|lumi|echo|or)-/.test(prop.id)) village.addColliders(prop);
   }
-  village.colliders.push(...new Sanctuary(new THREE.Scene(), () => 0, map.props).colliders);
+  village.sanctuary = new Sanctuary(new THREE.Scene(), () => 0, map.props);
+  village.colliders.push(...village.sanctuary.colliders);
   const clear = walkable(village.colliders, map.bounds);
   const clearDog = walkable(village.colliders, map.bounds, .12);
   player.set(map.spawn.x, 0, map.spawn.z);
@@ -44,6 +371,52 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
   expect(village.openingWalk).toBeUndefined();
   await village.walkOpening("slate", true);
   expect(player.distanceTo(end)).toBeLessThan(.001);
+  let resumed = false;
+  void village.walkOpening("wisp").then(() => { resumed = true; });
+  village.stepOpening(.2);
+  village.cancelStory();
+  expect(village.openingWalk).toBeUndefined();
+  await village.walkOpening("wisp", true);
+  expect(resumed).toBe(false);
+});
+
+it("stays neutral while a choice is saving without a choices box", () => {
+  const holdForChoice = vi.fn();
+  const village = Object.assign(Object.create(Village.prototype), { demi: { holdForChoice } });
+  village.setChoicesTop(126);
+  village.setChoicesTop(118);
+  expect(holdForChoice).toHaveBeenCalledOnce();
+  village.setChoicesTop(null, true);
+  expect(village.choiceHeld).toBe(true);
+  expect(measureQuiet(performance.now() + 10_000)).toBe(true);
+  village.setChoicesTop(null);
+  expect(village.choiceHeld).toBe(false);
+  expect(measureQuiet(performance.now() + 10_000)).toBe(false);
+});
+
+it("keeps the player's view when the cart is missing and restores it after a successful retry", async () => {
+  let offline = true, cuts = 0;
+  const village = Object.assign(Object.create(Village.prototype), {
+    scene: new THREE.Scene(), player: new THREE.Group(), cameraTarget: new THREE.Vector3(),
+    updateCamera: () => cuts++, blobs: { add: () => {} }, sanctuary: { setFestivalLights() {} },
+    load: async (key: string) => {
+      if (offline && key === "prop-lumi-decoration-circle") throw new Error("offline");
+      return { scene: new THREE.Group() };
+    },
+  });
+  village.player.position.set(3, 0, 1);
+  await village.prepareCrossing();
+  village.showCrossing(true);
+  expect(cuts).toBe(0);
+  offline = false;
+  await Promise.all([village.prepareCrossing(), village.prepareCrossing()]);
+  expect(village.scene.children).toHaveLength(1);
+  village.showCrossing(true);
+  expect(village.crossing.group.visible).toBe(true);
+  village.cancelStory();
+  expect(village.crossing.group.visible).toBe(false);
+  expect(village.cameraTarget).toEqual(village.player.position);
+  expect(cuts).toBe(2);
 });
 
 it("restores the constellation from a count and clears it for a new play", () => {
@@ -61,6 +434,130 @@ it("restores the constellation from a count and clears it for a new play", () =>
   expect(geometry.drawRange.count).toBe(0);
 });
 
+it("lifts only visible star tips and resets them exactly on skip and completion", () => {
+  const scene = new THREE.Scene(), plaza = new Sanctuary(scene, () => 0, map.props);
+  const lights = scene.children.find(child => child instanceof THREE.Mesh && child.geometry.drawRange.count === 0) as THREE.Mesh;
+  plaza.setFragments(9);
+  const geometry = lights.geometry, count = geometry.drawRange.count;
+  const vertices = geometry.getAttribute("position").array, rest = vertices.slice();
+  plaza.setFestivalLights(true);
+  plaza.update(.16);
+  const changed = Array.from(vertices.keys()).filter(i => vertices[i] !== rest[i]);
+  expect(changed.length).toBeGreaterThan(0);
+  expect(changed.every(i => i % 3 === 1 && i < 3 * count && rest[i]! > .06 && vertices[i]! > rest[i]!)).toBe(true);
+  plaza.setFragments(9);
+  expect(vertices).not.toEqual(rest);
+  plaza.setFestivalLights(false);
+  expect(vertices).toEqual(rest);
+  plaza.setFestivalLights(true);
+  plaza.update(.17);
+  plaza.setFragments(0);
+  expect(vertices).toEqual(rest);
+  plaza.setFragments(9);
+  plaza.setFestivalLights(true);
+  for (let i = 0; i < 120; i++) plaza.update(1 / 60);
+  expect(vertices).toEqual(rest);
+  expect(geometry.drawRange.count).toBe(count);
+});
+
+it("closes in for a nearby farewell and restores the regular view for choices and walking", () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const camera = new THREE.OrthographicCamera(), player = new THREE.Group(), guardian = new THREE.Group();
+  guardian.position.x = .8;
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, player, props: new Map(), postman: { visible: false }, speaker: "A", talking: "A",
+    actors: new Map([["A", { object: guardian, marker: { visible: false } }]]),
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: 740 / 360, choicesTop: null,
+    renderer: { shadowMap: {}, domElement: { clientHeight: 360, getBoundingClientRect: () => ({ top: 0 }) } },
+    lights: { update() {} }, setAvailable() {}, available: new Set(), input: { x: 0, z: 0 },
+  });
+  const frame = () => { village.updateCamera(0, true); return camera.top; };
+  const wide = frame();
+  village.frameFarewell();
+  expect(frame()).toBeLessThan(wide);
+  village.choicesTop = 128;
+  expect(frame()).toBeGreaterThanOrEqual(wide);
+  village.choicesTop = null;
+  guardian.position.x = 5;
+  expect(frame()).toBe(wide);
+  guardian.position.x = .8;
+  expect(frame()).toBeLessThan(wide);
+  village.setEnabled(true);
+  village.updateCamera(1 / 60);
+  expect(camera.top).toBe(wide);
+  village.enabled = false;
+  village.speaker = village.talking = "A";
+  expect(frame()).toBe(wide);
+});
+
+it("shows the monocle light only during the reading and clears it before the next prompt", () => {
+  const selen = new THREE.Group(), book = new THREE.Group(), mesh = new THREE.Mesh();
+  selen.add(mesh);
+  selen.position.set(-11, 0, -1.7);
+  book.position.set(-8, 0, 0);
+  const scene = new THREE.Scene();
+  const village = Object.assign(Object.create(Village.prototype), {
+    scene, colliders: [], colliderOwners: [], actors: new Map([["C", { object: selen, character: { figure: { mesh } } }]]),
+    props: new Map([["echo-story", book.position]]), propObjects: new Map([["echo-story", book]]),
+    available: new Set(), setAvailable() {}, setResidentView() {}, echoView: { phase: "reading" },
+  });
+  village.showReadingLight(true);
+  expect(scene.children).toHaveLength(0);
+  village.focusSpeaker("echo-story");
+  village.showReadingLight(true);
+  const light = scene.children[0] as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  expect(light.visible).toBe(true);
+  const beam = light.material.uniforms;
+  expect(beam.source!.value.distanceTo(selen.position)).toBeLessThan(.62);
+  expect(beam.page!.value.x).toBe(book.position.x);
+  expect(beam.reveal!.value).toBe(0);
+  village.showReadingLight(true, .125);
+  expect(beam.reveal!.value).toBe(.5);
+  village.showReadingLight(true, .2);
+  expect(beam.reveal!.value).toBe(1);
+  village.showReadingLight(false);
+  expect(light.visible).toBe(false);
+  expect(beam.reveal!.value).toBe(0);
+  village.showReadingLight(true);
+  expect(scene.children).toHaveLength(1);
+  village.setEchoView({ phase: "choose_05" });
+  expect(light.visible).toBe(false);
+  expect(selen.rotation.y).toBe(0);
+});
+
+it.each([[568, 320], [740, 360], [844, 390]])("frames Selen, the archivist, reader and book together at %ix%i", (width, height) => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const group = ({ x, z }: { x: number; z: number }) => {
+    const object = new THREE.Group(); object.position.set(x, 0, z); return object;
+  };
+  const selen = group(map.actors.find(a => a.id === "C")!), book = group(map.props.find(p => p.id === "echo-story")!);
+  const guide = group(map.zones["echo-organizer"]), player = group({ x: -9.05, z: -.24 });
+  const camera = new THREE.OrthographicCamera();
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, player, props: new Map([["echo-story", book.position]]), colliders: [], colliderOwners: [], actors: new Map([["C", { object: selen, marker: { visible: false } }], ["t1p2", { object: guide, marker: { visible: false } }]]),
+    propObjects: new Map([["echo-story", book]]), postman: { visible: false }, speaker: "t1p2", talking: "echo-story", echoView: { phase: "reading" },
+    cameraTarget: new THREE.Vector3(), cameraVelocity: new THREE.Vector3(), viewAspect: width / height, choicesTop: null,
+    setAvailable() {}, available: new Set(), setResidentView() {}, renderer: { shadowMap: {}, domElement: { clientHeight: height } }, lights: { update() {} },
+  });
+  village.focusSpeaker("echo-story");
+  village.focusSpeaker("t1p2");
+  expect(selen.rotation.y).toBeCloseTo(Math.atan2(book.position.x - selen.position.x, book.position.z - selen.position.z));
+  village.updateCamera(0, true);
+  for (const figure of [selen, guide, player, book]) {
+    const foot = figure.position.clone().project(camera);
+    const head = figure.position.clone().setY(.86).project(camera);
+    expect(Math.abs(foot.x)).toBeLessThan(.93);
+    expect((1 - head.y) * height / 2).toBeGreaterThan(6);
+    expect((1 - foot.y) * height / 2).toBeLessThan(height - 108);
+  }
+  village.setEchoView({ phase: "choose_05" });
+  expect(selen.rotation.y).toBe(0);
+  village.updateCamera(0, true);
+  expect(camera.top).toBe(village.viewHalfHeight);
+});
+
 it("projects targets into canvas CSS coordinates and detects off-screen targets", () => {
   const village = Object.create(Village.prototype) as any;
   village.camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
@@ -71,6 +568,75 @@ it("projects targets into canvas CSS coordinates and detects off-screen targets"
   expect(village.targetScreenPos("center")).toEqual({ x: 410, y: 220, onScreen: true });
   expect(village.targetScreenPos("outside")).toEqual({ x: 1010, y: 220, onScreen: false });
   expect(village.targetScreenPos("missing")).toBeNull();
+});
+
+it("lets a visible quest marker receive taps over a different scenery prop", () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.z = 5; camera.updateMatrixWorld();
+  const object = new THREE.Group(), marker = new THREE.Sprite();
+  marker.position.y = .8; object.add(marker);
+  const flowers = new THREE.Mesh(new THREE.BoxGeometry(.2, .2, .2));
+  flowers.position.y = .8;
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, ready: true, enabled: true, actors: new Map([["A", { object, marker }]]),
+    props: new Map([["flowers", { x: 0, z: 0 }]]), propObjects: new Map([["flowers", flowers]]), collidersOf: () => [],
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400 }) } },
+  });
+  village.setAvailable(["A"]);
+  expect(village.hitTargetAt(410, 60)).toBe("A");
+  expect(village.hitTargetAt(428, 60)).toBe("A");
+  marker.visible = false;
+  expect(village.hitTargetAt(410, 60)).toBe("flowers");
+  village.setAvailable([]);
+  expect(village.hitTargetAt(410, 60)).toBe("flowers");
+});
+
+it("keeps taps on a delivered book from reaching flowers or the ground behind it", () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.z = 5; camera.updateMatrixWorld();
+  const group = new THREE.Group(), table = new THREE.Group();
+  const book = new THREE.Mesh(new THREE.BoxGeometry(.1, .1, .1));
+  const flowers = new THREE.Mesh(new THREE.BoxGeometry(.08, .08, .08));
+  group.add(table); table.add(book); table.position.z = 1;
+  group.updateMatrixWorld();
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, ready: true, enabled: true, actors: new Map(), available: new Set(), onInteract: vi.fn(),
+    props: new Map([["flowers", { x: 0, z: 0 }]]), collidersOf: () => [],
+    propObjects: new Map<string, THREE.Object3D>([["flowers", flowers], ["echo-reading-desk", table]]),
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400 }) } },
+  });
+  const hit = village.hitTargetAt(410, 220);
+  expect(hit).toBe("echo-reading-desk");
+  village.interactTarget(hit);
+  expect(village.onInteract).not.toHaveBeenCalled();
+  expect(village.auto).toBeUndefined();
+  expect(village.hitTargetAt(430, 220)).toBe("flowers");
+  book.visible = false;
+  expect(village.hitTargetAt(410, 220)).toBe("flowers");
+  book.visible = true; group.visible = false;
+  expect(village.hitTargetAt(410, 220)).toBe("flowers");
+  group.visible = true; flowers.position.z = 2;
+  expect(village.hitTargetAt(410, 220)).toBe("flowers");
+});
+
+it("uses the exact prop marker for directions and taps, never the optional stand", () => {
+  const camera = new THREE.OrthographicCamera(-2, 2, 1, -1, .1, 10);
+  camera.position.z = 5; camera.updateMatrixWorld();
+  const propMarker = new THREE.Sprite();
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, ready: true, enabled: true, actors: new Map(), propMarker,
+    props: new Map([["lumi-board", { x: 0, z: 0 }], ["lumi-rest", { x: 1, z: 0 }]]),
+    propObjects: new Map(), collidersOf: () => [],
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400 }) } },
+  });
+  village.setAvailable(["lumi-board", "lumi-rest"], "lumi-board");
+  propMarker.position.y = .8; propMarker.visible = true;
+  expect(village.targetScreenPos("lumi-board").y).toBeCloseTo(60);
+  expect(village.targetScreenPos("lumi-rest")).toMatchObject({ x: 610, y: 220 });
+  expect(village.hitTargetAt(433, 60)).toBe("lumi-board");
+  village.setAvailable(["lumi-rest"], null);
+  expect(propMarker.visible).toBe(false);
+  expect(village.hitTargetAt(433, 60)).not.toBe("lumi-board");
 });
 
 it("hides the current speaker marker during dialogue and restores available markers afterward", () => {

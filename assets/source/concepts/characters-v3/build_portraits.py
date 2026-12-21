@@ -1,4 +1,4 @@
-"""Builds square dialogue portraits from a portrait source or the front figure of each v3 turnaround sheet.
+"""Reconstruct archived v3 portraits for reference. Use capture-dialogue-portraits.mjs --render for the game.
 
 Uses the green-screen key from `build_cards.py`. Writes `<out_dir>/<sprite>.webp` (RGBA, SIZE px
 square) and a QA sheet `_check/portraits.png` (night-slate tiles at the in-game 64 px and 2x sizes).
@@ -16,14 +16,14 @@ from PIL import Image
 
 from build_cards import FULL_DESPILL, HERE, bleed, despill_all, find_asset, head_centre, key_green_screen, split_figures
 
-DEFAULT_OUT = os.path.normpath(os.path.join(HERE, "../../../../client/public/assets/abraxas/portraits"))
+DEFAULT_OUT = os.path.join(HERE, "_check", "legacy-portraits")
 # Shown at 64 CSS px on phones and 88 px on larger screens; 192 px covers both at the common 2x-3x pixel ratios.
 SIZE = 192
 QUALITY = 86
 # All portraits together; check-abraxas-assets.mjs asserts the same number.
 PORTRAIT_BUDGET_BYTES = 200_000
 
-# Speakers in the dialogue. The player has no portrait: the window shows who you are talking to.
+# The v3 set excludes the legacy player atlas crop.
 SPEAKERS = ("sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b")
 
 # Framing per figure, as fractions of the front figure's height: `side` is the square's side, `top` how far above the

@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import * as THREE from "three";
 import { GroundSampler, Obstacles, blocked } from "./nature-grass";
 import { BiomeMap, type Biome } from "./nature-biome";
-import { clumpLayers } from "./nature-flora";
+import { clumpLayers, Meadow } from "./nature-flora";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -52,4 +52,30 @@ it("layers a clump without ever adding plants: tall plants gather inward, low co
   }
   expect(clumpLayers(.5).heart).toBeGreaterThan(clumpLayers(0).heart * 3);
   expect(clumpLayers(0).rim).toBeGreaterThan(clumpLayers(.5).rim * 1.5);
+});
+
+it("keeps the meadow below faces and tapers the blades towards their tips", () => {
+  const terrain = new THREE.Group();
+  terrain.add(quad(-2, 2, 0, [.2, .36, .14]));
+  const scene = new THREE.Scene();
+  new Meadow(scene, new GroundSampler(terrain), [], new BiomeMap({ lake: { x: 0, z: 0 } }), []);
+  const grass = (scene.getObjectByName("grass-field") as THREE.InstancedMesh).material as THREE.MeshLambertMaterial;
+  const mask = grass.map as THREE.DataTexture;
+  expect(mask.generateMipmaps).toBe(true);
+  const { data, width, height } = mask.image;
+  if (!data) throw new Error("Missing blade mask");
+  const coverage = (row: number) => {
+    let count = 0;
+    for (let x = 0; x < width; x++) if (data[4 * (row * width + x) + 3]! > grass.alphaTest * 255) count++;
+    return count;
+  };
+  expect(coverage(0)).toBeGreaterThan(width / 2);
+  expect(coverage(height - 3)).toBeLessThan(width / 3);
+  for (const [name, scale, budget] of [["ferns", 1.85, 54], ["flower-field", 1.8, 17], ["pebbles", 1.4, 60]] as const) {
+    const geometry = (scene.getObjectByName(name) as THREE.InstancedMesh).geometry;
+    geometry.computeBoundingBox();
+    expect(geometry.boundingBox!.min.y).toBe(0);
+    expect(geometry.boundingBox!.max.y * scale).toBeLessThan(.33);
+    expect(geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(budget);
+  }
 });

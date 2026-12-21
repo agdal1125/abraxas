@@ -20,6 +20,19 @@ it("keeps the first line once per sight and per walk despite corrupt local data"
   expect(new Discoveries("p").list("ko")).toEqual([]);
 });
 
+it.each([
+  ["light-flower", "flower-cluster-pink"],
+  ["flower-cluster-pink", "light-flower"],
+] as const)("keeps %s as the first star flower when both are examined", (first, second) => {
+  const book = new Discoveries(first);
+  expect(book.record(first, 1)).toBe("flowers");
+  expect(book.record(second, 0)).toBeUndefined();
+  for (const lang of ["ko", "en"]) {
+    const { ui, examine } = translations(lang);
+    expect(book.list(lang)).toEqual([{ name: ui.discoveries.names.flowers, text: examine[first]![1] }]);
+  }
+});
+
 it("reaches all ending lines with the sights placed in the village", () => {
   vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => { throw new Error("unavailable"); } });
   onTestFinished(() => { vi.unstubAllGlobals(); });
@@ -68,7 +81,14 @@ it("examining and closing leaves the choice log and progress unchanged", () => {
 
   game.interact("examine:well");
   expect(game.panel).toHaveBeenCalledOnce();
+  const line = translations("ko").examine.well!.indexOf(game.panel.mock.calls[0][0]);
+  expect(line).toBeGreaterThanOrEqual(0);
+  game.state.lang = "en"; game.reloadDialogue();
+  expect(game.panel.mock.calls[1][0]).toBe(translations("en").examine.well![line]);
+  game.state.lang = "ko"; game.reloadDialogue();
+  expect(game.panel.mock.calls[2][0]).toBe(game.panel.mock.calls[0][0]);
   close!();
+  expect(game.reloadDialogue).toBeNull();
   expect(game.state).toEqual(before);
   expect(game.command).not.toHaveBeenCalled();
   expect(game.save).not.toHaveBeenCalled();

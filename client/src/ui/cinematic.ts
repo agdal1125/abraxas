@@ -9,7 +9,7 @@ export function playPrelude(
     const overlay = document.createElement("div");
     overlay.className = "cinematic waiting";
     const video = document.createElement("video");
-    video.poster = `${import.meta.env.BASE_URL}cinematics/prelude-v5.png`;
+    video.poster = `${import.meta.env.BASE_URL}cinematics/prelude-v6.png`;
     video.muted = true;
     video.playsInline = true;
     video.preload = "none";
@@ -27,11 +27,14 @@ export function playPrelude(
 
     let fallback = false;
     let finished = false;
+    let resume = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const finish = () => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
+      document.removeEventListener("visibilitychange", syncVisibility);
+      window.removeEventListener("abraxas:viewport", syncVisibility);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("pause", onPause);
       video.removeEventListener("ended", finish);
@@ -68,10 +71,23 @@ export function playPrelude(
       clearTimeout(timer);
       timer = setTimeout(showFallback, 10_000);
       void video.play().catch(error => {
-        if (finished || fallback) return;
+        if (finished || fallback || error?.name === "AbortError") return;
         if (error?.name === "NotAllowedError") clearTimeout(timer);
         playback.textContent = copy.play;
       });
+    };
+    const syncVisibility = () => {
+      if (finished || fallback) return;
+      if (document.hidden || host.closest("[inert]")) {
+        if (!video.paused) {
+          resume = true;
+          clearTimeout(timer);
+          video.pause();
+        }
+      } else if (resume) {
+        resume = false;
+        start();
+      }
     };
     const togglePlayback = () => {
       if (fallback) finish();
@@ -93,8 +109,10 @@ export function playPrelude(
     if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
       showFallback();
     } else {
-      video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v5.mp4`;
-      start();
+      video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v6.mp4`;
+      document.addEventListener("visibilitychange", syncVisibility);
+      window.addEventListener("abraxas:viewport", syncVisibility);
+      syncVisibility();
     }
   });
 }

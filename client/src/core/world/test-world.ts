@@ -8,8 +8,9 @@ const manifest = manifestFile.assets as unknown as Record<string, { scale: numbe
 /** Same placement arithmetic as Village.addColliders. */
 export function villageColliders(): Collider[] {
   const out: Collider[] = [];
-  for (const placement of [...map.props, ...map.actors] as { asset: string; x: number; z: number; scale?: number; rot?: number }[]) {
-    const asset = manifest[placement.asset];
+  for (const placement of [...map.props, ...map.actors] as { id: string; asset: string; x: number; z: number; scale?: number; rot?: number }[]) {
+    // The basket moves with the player. Its original stand remains solid.
+    const asset = manifest[placement.id === "moka-basket-source" ? "prop-moka-dropoff" : placement.asset];
     if (!asset) continue;
     const scale = asset.scale * (placement.scale ?? 1), rot = placement.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot);
     for (const shape of asset.collision) {

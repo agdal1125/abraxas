@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
 import { BiomeMap, groundPatch, patchNoise, type Biome } from "./nature-biome";
-import { GroundSampler, Obstacles, TINTS, flatIcosahedron, seeded, tuftGeometry } from "./nature-grass";
+import { GroundSampler, Obstacles, TINTS, flatIcosahedron, meadowTexture, seeded, tuftGeometry } from "./nature-grass";
 import { ScatterLayer } from "./nature-layer";
 import { applyWind, liteMaterial } from "./nature-wind";
 import type { PathField } from "./path-field";
@@ -38,11 +38,17 @@ const STEM: V3 = [.13, .27, .28];
 
 /** A five-petal star blossom, ankle high, on a hair-thin stem with one leaf. */
 function flowerGeometry(): THREE.BufferGeometry {
-  const soup = new Soup(), h = .085, r = .042;
-  const rim = (k: number): V3 => [Math.cos(k * Math.PI * .4) * r, h - .012, Math.sin(k * Math.PI * .4) * r];
-  for (let k = 0; k < 5; k++) soup.tri([0, h, 0], rim(k), rim(k + 1), 1, .84, .9);
-  for (let k = 0; k < 3; k++) soup.tri([0, h + .003, 0], [Math.cos(k * 2.09) * .014, h + .001, Math.sin(k * 2.09) * .014], [Math.cos((k + 1) * 2.09) * .014, h + .001, Math.sin((k + 1) * 2.09) * .014], [1, .92, .68]);
-  soup.tri([-.004, 0, 0], [.004, 0, 0], [0, h - .006, 0], STEM, STEM, [.2, .38, .38], false);
+  const soup = new Soup(), h = .085, throat = .017 * Math.tan(Math.PI / 5);
+  const heart: V3 = [0, h + .002, 0], pollen: V3 = [.8, .355, .071];
+  for (let k = 0; k < 5; k++) {
+    const a = k * Math.PI * .4, c = Math.cos(a), s = Math.sin(a);
+    const at = (r: number, offset: number, y: number): V3 => [c * r - s * offset, y, s * r + c * offset];
+    const lip = at(.032, .015, h + .004), tip = at(.047, -.002, h + .01 + .006 * (k % 2));
+    soup.tri(heart, at(.017, throat, h - .006), lip, pollen, .67, 1.17);
+    soup.tri(heart, lip, tip, pollen, 1.17, 1.34);
+    soup.tri(heart, tip, at(.017, -throat, h - .006), pollen, 1.34, .67);
+  }
+  soup.tri([-.004, 0, 0], [.004, 0, 0], heart, STEM, STEM, [.2, .38, .38], false);
   soup.tri([0, .024, 0], [.036, .05, .014], [0, .04, .004], STEM, [.17, .33, .34], STEM, false);
   return soup.build();
 }
@@ -53,9 +59,12 @@ function tallGeometry(): THREE.BufferGeometry {
   for (let blade = 0; blade < 9; blade++) {
     const angle = random() * Math.PI * 2, spread = .09 * Math.sqrt(random()), ox = Math.cos(angle) * spread, oz = Math.sin(angle) * spread;
     const yaw = random() * Math.PI, c = Math.cos(yaw), s = Math.sin(yaw);
-    const h = .2 + random() * .2, w = .026 + random() * .018, lean = (random() - .5) * .2;
+    const h = .19 + random() * .19, w = .022 + random() * .017, lean = (random() - .52) * .29;
     const at = (x: number, y: number, bend: number): V3 => [ox + c * x - s * bend, y, oz + s * x + c * bend];
-    soup.tri(at(-w, 0, 0), at(w, 0, 0), at(0, h, lean), .45, .5, 1.35);
+    const left = at(-w * .57, h * .42, lean * .16), right = at(w * .64, h * .55, lean * .31);
+    soup.tri(at(-w * .32, 0, 0), at(w * .41, 0, 0), left, .25, .4, .66);
+    soup.tri(left, at(w * .41, 0, 0), right, .66, .4, 1.12);
+    soup.tri(left, right, at(-w * .34, h, lean), .66, 1.12, 1.48);
   }
   return soup.build();
 }
@@ -105,18 +114,30 @@ function mushroomGeometry(): THREE.BufferGeometry {
   return soup.build();
 }
 
-/** A fern: six arching fronds, each a tapering strip of three segments, about shin high. Takes the instance tint. */
+/** The edges of a frond roll toward the light as it uncurls, then taper to a drooping tip. */
 function fernGeometry(): THREE.BufferGeometry {
   const random = seeded(71), soup = new Soup();
   for (let frond = 0; frond < 6; frond++) {
-    const yaw = frond / 6 * Math.PI * 2 + random() * .5, c = Math.cos(yaw), s = Math.sin(yaw), reach = .16 + random() * .08, rise = .17 + random() * .07;
-    // A frond climbs, then droops at the tip; width tapers to nothing.
-    const spine = [0, .34, .68, 1].map(t => ({ along: reach * t, y: rise * Math.sin(t * Math.PI * .85), w: .045 * (1 - t) + .004 }));
-    const at = (along: number, across: number, y: number): V3 => [c * along - s * across, y, s * along + c * across];
-    for (let k = 0; k < 3; k++) {
-      const a = spine[k]!, b = spine[k + 1]!, shade = .55 + .3 * k;
-      soup.tri(at(a.along, -a.w, a.y), at(b.along, -b.w, b.y), at(a.along, a.w, a.y), shade, shade + .3, shade, false)
-        .tri(at(a.along, a.w, a.y), at(b.along, -b.w, b.y), at(b.along, b.w, b.y), shade, shade + .3, shade + .3, false);
+    const yaw = frond / 6 * Math.PI * 2 + random() * .5, c = Math.cos(yaw), s = Math.sin(yaw);
+    const reach = .145 + random() * .067, rise = .11 + random() * .065, start = soup.position.length;
+    const spine = [0, .22, .44, .65, .83, 1].map(t => {
+      const arc = Math.sin(t * Math.PI * .84), tilt = t * .68 * (frond % 2 ? 1 : -1);
+      const w = .03 * Math.sin(t * Math.PI) + .004 * (1 - t);
+      const edge = (x: number): V3 => [c * reach * t - s * x, rise * arc + x * tilt, s * reach * t + c * x];
+      const shade = .31 + .48 * arc + .23 * t;
+      return { left: edge(-w), right: edge(w), dark: shade - w * 3, light: shade + w * 4 };
+    });
+    for (let k = 1; k < spine.length; k++) {
+      const a = spine[k - 1]!, b = spine[k]!;
+      soup.tri(a.left, b.left, a.right, a.dark, b.dark, a.light);
+      if (k < spine.length - 1) soup.tri(a.right, b.left, b.right, a.light, b.dark, b.light);
+    }
+    // Derive a continuous normal from the arch, so a shaded frond still shows its curve.
+    const normal = new THREE.Vector3();
+    for (let i = start; i < soup.position.length; i += 3) {
+      const t = (soup.position[i]! * c + soup.position[i + 2]! * s) / reach;
+      const slope = Math.cos(t * Math.PI * .84) * rise * 1.32 / reach;
+      normal.set(-c * slope, 1, -s * slope).normalize().toArray(soup.normal, i);
     }
   }
   return soup.build();
@@ -125,15 +146,22 @@ function fernGeometry(): THREE.BufferGeometry {
 /** Two or three flat pebbles lying in the grass: the small stones along a path verge or at a wall's foot. */
 function pebbleGeometry(): THREE.BufferGeometry {
   const random = seeded(89), soup = new Soup();
+  const p = flatIcosahedron().getAttribute("position"), normal = new THREE.Vector3();
   for (const [ox, oz, size] of [[0, 0, .055], [.075, .035, .036], [-.04, .06, .028]] as const) {
-    const ico = flatIcosahedron(), p = ico.getAttribute("position"), sx = size * (1 + random() * .4), sy = size * .5, yaw = random() * Math.PI;
+    const sx = size * (1 + random() * .4), sy = size * .5, yaw = random() * Math.PI;
     const vertex = (i: number): V3 => {
       const x = p.getX(i) * sx, z = p.getZ(i) * size;
       return [ox + Math.cos(yaw) * x - Math.sin(yaw) * z, Math.max(0, p.getY(i) * sy + sy * .4), oz + Math.sin(yaw) * x + Math.cos(yaw) * z];
     };
     for (let i = 0; i < p.count; i += 3) {
-      const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2), top = (a[1] + b[1] + c[1]) / 3 / sy;
-      soup.tri(a, b, c, .7 + .45 * top, .7 + .45 * top, .7 + .45 * top, false);
+      const a = vertex(i), b = vertex(i + 1), c = vertex(i + 2);
+      const start = soup.normal.length;
+      soup.tri(a, b, c, .51 + .6 * a[1] / sy, .51 + .6 * b[1] / sy, .51 + .6 * c[1] / sy);
+      // Smooth only the rolled edges while keeping the low, cleaved stone silhouette.
+      for (let j = start; j < soup.position.length; j += 3) {
+        normal.fromArray(soup.position, j);
+        normal.set(normal.x - ox, size * .36 + normal.y, normal.z - oz).normalize().toArray(soup.normal, j);
+      }
     }
   }
   return soup.build();
@@ -252,7 +280,7 @@ export function clutterFactor(x: number, z: number, pathEdgeDist: number, object
 
 /**
  * The whole ground cover: grass, wildflowers, clover and leaf litter, low bushes, mushrooms, and tall grass in the
- * corners. Everything is scattered once, from the position alone, and drawn as six instanced meshes.
+ * corners. Everything is scattered once, from the position alone, and drawn as instanced meshes.
  */
 export class Meadow {
   readonly grass: ScatterLayer;
@@ -265,15 +293,18 @@ export class Meadow {
   readonly pebbles: ScatterLayer;
 
   constructor(scene: THREE.Scene, ground: GroundSampler, colliders: Collider[], biomes: BiomeMap, keepClear: Vec2[], bridges: Vec2[][] = [], pathField?: PathField, clearObjects: Vec2[] = []) {
-    const grassMaterial = liteMaterial(); grassMaterial.vertexColors = true; applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
+    const grassMaterial = liteMaterial();
+    grassMaterial.map = meadowTexture();
+    grassMaterial.alphaTest = .44;
+    applyWind(grassMaterial, { amp: .026, height: .1, grass: true });
     this.grass = new ScatterLayer(scene, "grass-field", tuftGeometry(), grassMaterial, GRASS_CAPACITY);
     this.flowers = new ScatterLayer(scene, "flower-field", flowerGeometry(), floraMaterial("nature-flower", { amp: .02, height: .1 }), 7000, .12);
     this.cover = new ScatterLayer(scene, "clover-field", coverGeometry(), floraMaterial("nature-cover"), 5000, .02);
     this.tall = new ScatterLayer(scene, "tall-grass", tallGeometry(), floraMaterial("nature-tall", { amp: .07, height: .4 }), 2400, .3);
     this.shrubs = new ScatterLayer(scene, "low-bushes", shrubGeometry(), floraMaterial("nature-shrub", undefined, true), 240, .12);
     this.mushrooms = new ScatterLayer(scene, "mushrooms", mushroomGeometry(), floraMaterial("nature-mushroom", undefined, true), 120, .08);
-    this.ferns = new ScatterLayer(scene, "ferns", fernGeometry(), floraMaterial("nature-fern", { amp: .04, height: .22 }, true), 900, .2);
-    this.pebbles = new ScatterLayer(scene, "pebbles", pebbleGeometry(), floraMaterial("nature-pebble", undefined, true), 900, .04);
+    this.ferns = new ScatterLayer(scene, "ferns", fernGeometry(), floraMaterial("nature-fern", { amp: .031, height: .17 }), 900, .2);
+    this.pebbles = new ScatterLayer(scene, "pebbles", pebbleGeometry(), floraMaterial("nature-pebble"), 900, .04);
     this.scatter(ground, colliders, biomes, keepClear, bridges.map(points => ({ minX: Math.min(...points.map(p => p.x)) - .5, maxX: Math.max(...points.map(p => p.x)) + .5, minZ: Math.min(...points.map(p => p.z)) - .5, maxZ: Math.max(...points.map(p => p.z)) + .5 })), pathField, clearObjects.length ? new ObjectClearance(clearObjects) : undefined);
     for (const layer of this.layers) layer.seal();
   }
@@ -347,7 +378,7 @@ export class Meadow {
       if ((verge || foot) && r[4] < rate(3.6) && r[6] > .28) this.pebbles.add(px, y, pz, yaw, .8 + r[0] * .6, rank, color.copy(PEBBLES[Math.floor(r[2] * PEBBLES.length)]!));
       // Ferns in the shady, damp zones, gathered at clump hearts and wall feet.
       if (biome.fern > 0 && clutter > 0 && r[6] < rate(biome.fern * 3.5) * Math.min(1, clutter) * clump.heart * (foot || near(.9) ? 1.6 : .7) && ground.pathDistance(px, pz) > .45 && clearOf(px, pz, 1.2)) {
-        this.ferns.add(px, y, pz, yaw, 1.15 + r[3] * .7, rank, color.copy(FROND).lerp(accent, .28 + r[4] * .16).multiplyScalar(1.2));
+        this.ferns.add(px, y, pz, yaw, 1.15 + r[3] * .7, rank, color.copy(FROND).lerp(accent, .16 + r[4] * .12).multiplyScalar(.96 + r[0] * .22));
       }
       if (clutter > 0 && r[1] < rate(biome.shrub * 3.2) * Math.min(1, clutter) * clump.heart && (r[2] < .35 || near(.9)) && ground.pathDistance(px, pz) > .9 && clearOf(px, pz, 1.4)) this.shrubs.add(px, y, pz, yaw, .55 + r[7] * .45, rank, color.copy(SHRUBS[Math.floor(r[6] * SHRUBS.length)]!));
       if (clutter > 0 && r[7] < rate(biome.mushrooms * 1.5) * clutter && (near(.7) || ground.waterDistance(px, pz) < 1.2) && ground.pathDistance(px, pz) > .5 && clearOf(px, pz, 1)) this.mushrooms.add(px, y, pz, yaw, .9 + r[0] * .6, rank, color.copy(CAPS[Math.floor(r[6] * CAPS.length)]!));

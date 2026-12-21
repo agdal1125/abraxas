@@ -4,6 +4,25 @@ import { readFileSync } from "node:fs";
 import * as harness from "./e2e-play.mjs";
 import { demoEnv, e2eSucceeded, outputDirectory, responseClassifier, consoleClassifier, stderrClassifier, canInteract, parseArgs, choiceIndex, boardPair, finalErrors } from "./e2e-play.mjs";
 
+test("only a successful Lumi completion response is lost, once, after the server commits", async () => {
+  const committed = { snapshot: { revision: 42 }, receipt: { key: "report" } };
+  const response = { url: "http://127.0.0.1:5173/v1/plays/test/commands", ok: true, json: async () => committed };
+  const fetch = async () => response;
+  const page = { fetch };
+  harness.dropReportResponse(page);
+  const send = (targetId, kind = "complete") => page.fetch(response.url, { method: "POST", body: JSON.stringify({ command: { kind, targetId } }) });
+  assert.equal(await send("A", "choice"), response);
+  assert.equal(await send("B"), response);
+  response.ok = false;
+  assert.equal(await send("A"), response);
+  assert.equal(page.__e2eLostReport, undefined);
+  response.ok = true;
+  await assert.rejects(send("A"), /lost after commit/);
+  assert.equal(page.__e2eLostReport, committed);
+  assert.equal(page.fetch, fetch);
+  assert.equal(await send("A"), response);
+});
+
 test("board viewport measurements reject clipped boards, overflow, small buttons and unreachable close", () => {
   const measured = { viewport: { width: 740, height: 360 }, fontSize: 15, board: { left: 10, top: 10, right: 730, bottom: 350 }, horizontalOverflow: 0, buttonHeights: [48, 52], closeVisible: true };
   assert.deepEqual(harness.viewportFailures(measured, 740, 360, 15), []);
@@ -57,6 +76,14 @@ test("final snapshot requires all answers and completed residents", () => {
   assert.ok(finalErrors({ ...snapshot, or: { phase: "report" } }).length);
 });
 
+test("Java startup preserves the Windows Path spelling after filtering the environment", () => {
+  const source = demoEnv({ JAVA_HOME: "jdk", Path: "other-tools" });
+  const env = { ...source, ...harness.javaEnv(source) };
+  assert.equal(Object.keys(env).filter(key => key.toUpperCase() === "PATH").length, 1);
+  assert.match(env.Path, /^jdk[\\/]bin[;:]other-tools$/);
+  assert.match(harness.javaEnv({ JAVA_HOME: "jdk", PATH: "tools" }).PATH, /^jdk[\\/]bin[;:]tools$/);
+});
+
 test("demo child environment drops inherited Firebase and credential configuration", () => {
   const env = demoEnv({ PATH: "path", GOOGLE_APPLICATION_CREDENTIALS: "private", GOOGLE_CLOUD_PROJECT: "real", VITE_FIREBASE_APP_CHECK_SITE_KEY: "real", FIREBASE_APPCHECK_DEBUG_TOKEN: "real", ABRAXAS_STORE: "firestore", CLOUDSDK_CONFIG: "private" });
   assert.equal(env.PATH, "path");
@@ -93,7 +120,7 @@ test("missing cinematic assets fail the run", () => {
   const classify = responseClassifier();
   assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v6.mp4", 404), "abnormal");
   assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/other.mp4", 404), "abnormal");
-  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v5.mp4", 404), "abnormal");
+  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v6.mp4", 404), "abnormal");
 });
 
 test("only the known Three.js software renderer warning is nonfatal", () => {

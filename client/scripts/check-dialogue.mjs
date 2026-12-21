@@ -9,7 +9,7 @@ const read = path => readFile(join(root, path), "utf8");
 const sequence = (prefix, count) => Array.from({ length: count }, (_, i) => `${prefix}${String(i + 1).padStart(2, "0")}`);
 const residents = ["lumi", "moka", "echo", "or"];
 const required = {
-  prologue: ["demi_follow", "postman_intro", "postman_named", ...sequence("prologue_", 3), "prologue_outro"],
+  prologue: ["demi_follow", "postman_intro", "postman_name", "postman_named", ...sequence("prologue_", 3), "prologue_outro"],
   hub: ["hub_intro", "hub_return"],
   interlude_1: ["interlude_1_intro", ...sequence("interlude_1_", 2), "interlude_1_outro"],
   interlude_2: ["interlude_2_intro", ...sequence("interlude_2_", 2), "interlude_2_outro_a", "interlude_2_outro_b"],
@@ -45,6 +45,7 @@ const scoring = JSON.parse(await read('content/scoring/items.json'));
 const items = [...scoring.items, ...scoring.tiebreakers];
 const english = JSON.parse(await read('content/i18n/en/items.json'));
 const failures = [];
+const lineCounts = new Map();
 for (const lang of ['ko', 'en']) {
   const allChoices = [];
   for (const [file, knots] of Object.entries(required)) {
@@ -73,7 +74,13 @@ for (const lang of ['ko', 'en']) {
       const compiler = new Compiler(source); const compiled = compiler.Compile().ToJson();
       if (compiler.errors.length) throw new Error(compiler.errors.join('; '));
       for (const knot of found) {
-        const story = new Story(compiled); story.ChoosePathString(knot); while (story.canContinue) story.Continue();
+        const story = new Story(compiled); story.ChoosePathString(knot);
+        let lines = 0;
+        while (story.canContinue) if (story.Continue()?.trim()) lines++;
+        // Reloading the current card in the other language relies on the same positions.
+        const key = file + '/' + knot;
+        if (lang === 'ko') lineCounts.set(key, lines);
+        else if (lineCounts.get(key) !== lines) failures.push(key + ': unequal line counts between languages');
         const id = choiceKnots[knot];
         const expected = id ? [`item:${id}`, 'pick:a', `item:${id}`, 'pick:b'] : [];
         if (JSON.stringify(story.currentChoices.flatMap(c => c.tags || [])) !== JSON.stringify(expected)) failures.push(`${lang}/${file}: ${knot} runtime choice tags`);
@@ -93,8 +100,11 @@ for (const lang of ['ko', 'en']) {
     const dialogue = JSON.parse(await read(`content/i18n/${lang}/dialogue.json`));
     for (const item of items) {
       const reaction = dialogue.reactions?.[item.id];
-      if (!reaction || !['player', ...residents].includes(reaction.speaker) || !['empathy', 'thinking'].every(k => typeof reaction[k] === 'string' && reaction[k].trim())) { failures.push(`${lang}: ${item.id} missing reaction`); continue; }
-      for (const key of ['empathy', 'thinking']) if (forbidden(reaction[key]) || length(reaction[key]) > (lang === 'ko' ? 44 : 80)) failures.push(`${lang}: ${item.id}.${key} forbidden or too long`);
+      const thoughts = item.id.startsWith('prologue_') ? [reaction?.thinking?.a, reaction?.thinking?.b] : [reaction?.thinking];
+      const lines = [reaction?.empathy, ...thoughts];
+      if (!reaction || !['player', ...residents].includes(reaction.speaker) || !lines.every(text => typeof text === 'string' && text.trim())) { failures.push(`${lang}: ${item.id} missing reaction`); continue; }
+      if (thoughts.length === 2 && (reaction.speaker !== 'player' || length(thoughts[0]) !== length(thoughts[1]))) failures.push(`${lang}: ${item.id} unbalanced opening memories`);
+      for (const text of lines) if (forbidden(text) || length(text) > (lang === 'ko' ? 44 : 80)) failures.push(`${lang}: ${item.id} reaction forbidden or too long`);
     }
   } catch (error) { if (error.code !== 'ENOENT') throw error; failures.push(`${lang}: missing dialogue.json`); }
 }

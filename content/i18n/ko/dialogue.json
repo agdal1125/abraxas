@@ -3,17 +3,26 @@
     "prologue_01": {
       "speaker": "player",
       "empathy": "어느 쪽이든 둘러볼 수 있어.",
-      "thinking": "이 성소에선 어떤 하루가 기다릴까?"
+      "thinking": {
+        "a": "성좌의 마당으로 가 볼래.",
+        "b": "거울 호숫길을 걸어 볼래."
+      }
     },
     "prologue_02": {
       "speaker": "player",
       "empathy": "발길 닿는 길도 괜찮아.",
-      "thinking": "이 길 끝에선 뭘 만나게 될까?"
+      "thinking": {
+        "a": "옛 별돌 회랑을 따라가 볼래.",
+        "b": "빛바람개비 길을 따라가 볼래."
+      }
     },
     "prologue_03": {
       "speaker": "player",
       "empathy": "마음 가는 대로 살펴보자.",
-      "thinking": "오늘 풍경은 어떻게 펼쳐질까?"
+      "thinking": {
+        "a": "별빛 장터부터 살펴볼래.",
+        "b": "전체 지도부터 살펴볼래."
+      }
     },
     "lumi_01": {
       "speaker": "lumi",
@@ -32,8 +41,8 @@
     },
     "lumi_04": {
       "speaker": "lumi",
-      "empathy": "좋아! 그걸로 꾸며 보자!",
-      "thinking": "와, 어떤 장식이 나올까!"
+      "empathy": "이걸로 별꽃줄을 엮어 보자!",
+      "thinking": "엮으면 어떤 모양이 나올까?"
     },
     "lumi_05": {
       "speaker": "lumi",
@@ -82,7 +91,7 @@
     },
     "moka_06": {
       "speaker": "moka",
-      "empathy": "응, 다음 판도 그렇게 빚어 볼게.",
+      "empathy": "응, 다음 판을 빚을 때 네 말을 떠올릴게.",
       "thinking": "아, 너한텐 그렇게 보이는구나."
     },
     "interlude_2_01": {
@@ -93,7 +102,7 @@
     "interlude_2_02": {
       "speaker": "player",
       "empathy": "이렇게 해도 괜찮아.",
-      "thinking": "이 상자, 생각보다 재미있네."
+      "thinking": "벤치 밑에 이런 상자가 있었다니."
     },
     "echo_01": {
       "speaker": "echo",
@@ -117,8 +126,8 @@
     },
     "echo_05": {
       "speaker": "echo",
-      "empathy": "응, 그 대목 좋지.",
-      "thinking": "그 장면을 한 번 더 읽어 보고 싶네."
+      "empathy": "응, 나도 그 대목에 눈길이 갔어.",
+      "thinking": "그 대목이 다시 떠오르네."
     },
     "echo_06": {
       "speaker": "echo",
@@ -137,32 +146,32 @@
     },
     "or_01": {
       "speaker": "or",
-      "empathy": "좋다. 해 보자.",
+      "empathy": "불을 맞춰 보자.",
       "thinking": "불이 어떻게 달라질지 보자."
     },
     "or_02": {
       "speaker": "or",
-      "empathy": "좋다. 다녀와.",
+      "empathy": "모루에 있겠다.",
       "thinking": "뭘 만나고 올지 궁금하군."
     },
     "or_03": {
       "speaker": "or",
-      "empathy": "좋다. 달아 보자.",
+      "empathy": "그 추로 해 보자.",
       "thinking": "종이 어떻게 울릴까."
     },
     "or_04": {
       "speaker": "or",
-      "empathy": "좋다. 살펴보자.",
+      "empathy": "먼저 봐. 기다리겠다.",
       "thinking": "그 방법이면 뭐가 보일까."
     },
     "or_05": {
       "speaker": "or",
-      "empathy": "좋다. 손봐 보자.",
+      "empathy": "걸이를 손봐 보자.",
       "thinking": "걸이가 어떻게 달라질까."
     },
     "or_06": {
       "speaker": "or",
-      "empathy": "좋다. 그러자.",
+      "empathy": "마무린 맡기마.",
       "thinking": "그 시간엔 어떤 소리가 날까."
     },
     "festival_01": {
@@ -173,7 +182,7 @@
     "festival_02": {
       "speaker": "echo",
       "empathy": "응, 그 방식도 의미 있어.",
-      "thinking": "그 무대에서 어떤 이야기가 이어질까."
+      "thinking": "어떤 선율이 마당에 울릴지 궁금하군."
     },
     "festival_03": {
       "speaker": "moka",

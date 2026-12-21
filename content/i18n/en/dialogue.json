@@ -3,17 +3,26 @@
     "prologue_01": {
       "speaker": "player",
       "empathy": "Either way gives me a look around.",
-      "thinking": "What kind of day waits for me in this sanctum?"
+      "thinking": {
+        "a": "I'd like to follow the voices to the court.",
+        "b": "I'd like to follow the path by Mirror Lake."
+      }
     },
     "prologue_02": {
       "speaker": "player",
       "empathy": "Any path I wander onto is fine.",
-      "thinking": "What will I find down this path?"
+      "thinking": {
+        "a": "I'll go through the starstone cloister.",
+        "b": "I'll take the trail past the pinwheels."
+      }
     },
     "prologue_03": {
       "speaker": "player",
       "empathy": "I'll follow whatever catches my eye.",
-      "thinking": "How will today unfold?"
+      "thinking": {
+        "a": "I'll start with the starlit market.",
+        "b": "I'll look over the whole map first."
+      }
     },
     "lumi_01": {
       "speaker": "lumi",
@@ -32,8 +41,8 @@
     },
     "lumi_04": {
       "speaker": "lumi",
-      "empathy": "Great! Let's decorate with that!",
-      "thinking": "Wow, what kind of garland will come together!"
+      "empathy": "Let’s weave them together!",
+      "thinking": "How will the garland look?"
     },
     "lumi_05": {
       "speaker": "lumi",
@@ -58,7 +67,7 @@
     "moka_01": {
       "speaker": "moka",
       "empathy": "Yes, let's take that path.",
-      "thinking": "I wonder what breeze is on that path right now."
+      "thinking": "I wonder what the breeze is like on that path."
     },
     "moka_02": {
       "speaker": "moka",
@@ -78,11 +87,11 @@
     "moka_05": {
       "speaker": "moka",
       "empathy": "Yes, let's shape that many.",
-      "thinking": "Ah, what aroma will fill the hearth today."
+      "thinking": "I wonder what the hearth will smell like today."
     },
     "moka_06": {
       "speaker": "moka",
-      "empathy": "Okay, I'll keep that in mind for the next batch.",
+      "empathy": "I'll remember that when I make the next batch.",
       "thinking": "Ah, so that's how they look to you."
     },
     "interlude_2_01": {
@@ -93,7 +102,7 @@
     "interlude_2_02": {
       "speaker": "player",
       "empathy": "Handling it like this works too.",
-      "thinking": "This box is more fun than I thought."
+      "thinking": "I didn't expect a box under the bench."
     },
     "echo_01": {
       "speaker": "echo",
@@ -117,8 +126,8 @@
     },
     "echo_05": {
       "speaker": "echo",
-      "empathy": "Yes, that part is a good one.",
-      "thinking": "I would like to read that scene once more."
+      "empathy": "Mm, that part caught my eye too.",
+      "thinking": "I’m picturing that part again."
     },
     "echo_06": {
       "speaker": "echo",
@@ -137,32 +146,32 @@
     },
     "or_01": {
       "speaker": "or",
-      "empathy": "Good. Let's try it.",
+      "empathy": "Let's set the heat.",
       "thinking": "Let's see how the fire turns out."
     },
     "or_02": {
       "speaker": "or",
-      "empathy": "Good. Go ahead.",
+      "empathy": "I'll wait here.",
       "thinking": "Curious what you will find out there."
     },
     "or_03": {
       "speaker": "or",
-      "empathy": "Good. Let's hang it.",
+      "empathy": "Let's hang this one.",
       "thinking": "Let's see how the bell rings."
     },
     "or_04": {
       "speaker": "or",
-      "empathy": "Good. Let's look it over.",
+      "empathy": "Go ahead. I'll wait.",
       "thinking": "Let's see what that way reveals."
     },
     "or_05": {
       "speaker": "or",
-      "empathy": "Good. Let's work on it.",
+      "empathy": "Let's shape the hanger.",
       "thinking": "Let's see how the hanger turns out."
     },
     "or_06": {
       "speaker": "or",
-      "empathy": "Good. Let's do that.",
+      "empathy": "I leave that to you.",
       "thinking": "Let's see what sounds fill that hour."
     },
     "festival_01": {
@@ -173,7 +182,7 @@
     "festival_02": {
       "speaker": "echo",
       "empathy": "Yes, that way carries meaning too.",
-      "thinking": "I wonder what story will follow on that stage."
+      "thinking": "I wonder what melody will fill the court."
     },
     "festival_03": {
       "speaker": "moka",

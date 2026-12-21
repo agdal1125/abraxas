@@ -3,10 +3,10 @@ import * as THREE from "three";
 /** How many characters and tappable props can look through foliage at once: the player, Demi, and the nearest others. */
 export const REVEAL_SLOTS = 12;
 // Height of a character's middle above its feet, and the half-size of the see-through window around it (world units;
-// the camera is orthographic, so view units are world units). A character card is about .65 tall.
+// the camera is orthographic, so view units are world units). The player is about .65 tall.
 const MIDDLE = .33;
-const HALF_WIDTH = .5;
-const HALF_HEIGHT = .62;
+const HALF_WIDTH = .44;
+const HALF_HEIGHT = .54;
 // At most this share of the foliage fragments in front of a character is dropped, so a crown still reads as a crown.
 const OPACITY_CUT = .72;
 
@@ -17,8 +17,7 @@ const PARS = /* glsl */`
 uniform vec4 uReveal[${REVEAL_SLOTS}];
 `;
 
-// Screen-door transparency: no sorting, no blending, no extra pass. Interleaved gradient noise spreads the dropped
-// fragments evenly, so at phone pixel density the crown reads as see-through, not as holes.
+// Keep depth writes and the common shadow pass. Without MSAA the same window uses screen-door dithering.
 const BODY = /* glsl */`
 {
   vec3 vp = -vViewPosition;
@@ -30,8 +29,14 @@ const BODY = /* glsl */`
     // Only what stands between the character and the camera opens up; foliage behind it stays solid.
     see = max(see, (1. - smoothstep(.6, 1., length(d))) * smoothstep(.1, .4, vp.z - c.z));
   }
+  float cut = see * ${OPACITY_CUT.toFixed(2)};
   float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-  if (see * ${OPACITY_CUT.toFixed(2)} > dither) discard;
+  #ifdef REVEAL_COVERAGE
+    // Break the four-sample steps along the fade without speckling the player's face.
+    diffuseColor.a *= 1. - cut - (dither - .5) * see * (1. - see);
+  #else
+    if (cut > dither) discard;
+  #endif
 }
 `;
 
@@ -41,10 +46,12 @@ const BODY = /* glsl */`
  */
 export function applyReveal(material: THREE.Material): void {
   const base = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey.bind(material);
+  material.alphaToCoverage = true;
   material.customProgramCacheKey = () => `${key()}-reveal`;
   material.onBeforeCompile = (shader, renderer) => {
     base(shader, renderer);
     shader.uniforms.uReveal = reveal.uReveal;
+    if (renderer.getContext().getContextAttributes()?.antialias) shader.defines = { ...shader.defines, REVEAL_COVERAGE: 1 };
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${PARS}`)
       .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n${BODY}`);

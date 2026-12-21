@@ -12,7 +12,7 @@ import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
 import { Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
-import { dialogueFocus } from "./feedback";
+import { courtView, dialogueView, lakesideView, landmarkView, TITLE_PITCH, titleView } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
 import { MokaProps } from "./moka-props";
 import { ResidentProps } from "./resident-props";
@@ -26,16 +26,18 @@ import { assetUrl } from "../asset-url";
 import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createDestinationRing, createTapRing, destinationFade, setDestinationFade, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
-import { loadSpriteTexture, screenSide, SpriteFigure, SPRITES } from "./sprite-figure";
+import { screenSide, SPRITES } from "./sprite-figure";
+import { TurnFigure, PLAYER_STRIDE } from "./turn-figure";
+import { GateLight, type GateMoment } from "./gate-light";
+import { LakeCrossing } from "./lake-crossing";
 import { FIGURE_LIGHT } from "./figure-light";
 import type { PathSpec } from "./path-field";
 import { LightFlower } from "./light-flower";
+import { ReadingLight } from "./reading-light";
 import { GROUND_COVER, GroundCover } from "./ground-cover";
 
 // Characters nearer the camera than this many others are posed every frame.
 const FULL_RATE = 12;
-// Two foot contacts per cycle, at 11 radians per second and 1.4 world units per second.
-const STRIDE = Math.PI * 1.4 / 11;
 // All three marks lie on the same entrance path. No answer changes the walk or the dog's gaze.
 const OPENING_STOPS = {
   wisp: { x: 4.75, z: 8.23 },
@@ -43,11 +45,6 @@ const OPENING_STOPS = {
   slate: { x: 1.45, z: 2.51 },
 };
 type OpeningStop = keyof typeof OPENING_STOPS;
-/** The language the game saved, else the browser's; used where no game state exists yet, such as a failed load. */
-function savedLang(): "ko" | "en" {
-  try { const saved = JSON.parse(localStorage.getItem("abraxas-prototype") || "null") as { lang?: string } | null; if (saved?.lang === "ko" || saved?.lang === "en") return saved.lang; } catch { /* Storage may be unavailable. */ }
-  return typeof navigator !== "undefined" && navigator.language?.startsWith("en") ? "en" : "ko";
-}
 const reducedMotion = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
 type Placement = Vec2 & { asset: string; rot?: number; scale?: number; zone?: string };
@@ -62,16 +59,27 @@ const DEMI_RUN = 2;
 const DEMI_SIDESTEP = .4;
 // Decoration only: the dog must never point at something an errand or a choice depends on.
 const DEMI_SNIFF_ASSETS = new Set(["bench", "barrel", "log", "bush", "tree-young", "tree-layered", "tree-round", "tree-slender", "rock-large", "rock-small", "well"]);
-// Where the camera sits relative to the point it looks at: down at 35 degrees along (-1, -, -1).
-const CAMERA_OFFSET = new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(35)) * Math.SQRT2, 10);
+const COURT = new THREE.Vector3(-.22, 0, .22);
+const arch = map.props.find(prop => prop.asset === "memory-gate")!;
+const GATE_CROWN = new THREE.Vector3(arch.x, 1.9, arch.z);
+// Only the title looks closer to eye level. Walking and dialogue keep the village pitch.
+const cameraOffset = (pitch: number) => new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(pitch)) * Math.SQRT2, 10);
+const CAMERA_OFFSET = cameraOffset(35);
+const TITLE_OFFSET = cameraOffset(TITLE_PITCH);
 const NEARBY_RANGE = .85;
+const ERRAND_PROPS = new Set(map.props.filter(p => /^(moka|lumi|echo|or)-/.test(p.id)).map(p => p.id));
 const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-borrower", "or-fisher", "or-merchant"]);
+
+function shown(object: THREE.Object3D): boolean {
+  for (let node: THREE.Object3D | null = object; node; node = node.parent) if (!node.visible) return false;
+  return true;
+}
 
 // Errand walk-ons stand on zones, not in the map's actor list, so their models are named here.
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
 
-// Every character is a painted card; the manifest entry only supplies its collision radius.
-type Character = { object: THREE.Object3D; figure: SpriteFigure; current?: string; far?: boolean; pending?: number };
+// Collision radii stay with the manifest, independent of the rotating silhouette.
+type Character = { object: THREE.Object3D; figure: TurnFigure; current?: string; far?: boolean; pending?: number };
 
 export class Village {
   private scene = new THREE.Scene();
@@ -112,13 +120,18 @@ export class Village {
   private colliderOwners: (string | undefined)[] = [];
   private nearby: string | null = null;
   private talking?: string;
+  private reading?: { selen: THREE.Object3D; book: THREE.Vector3; yaw: number };
+  private readingLight?: ReadingLight;
   private speaker: string | null = null;
+  private titleVisible = false;
   private briefing = false;
+  private farewell = false;
+  private crossing?: LakeCrossing;
+  private gateLight?: GateLight;
   /** Top edge of the choices box in viewport CSS px; null while no choices are shown. */
-  private choicesTopValue: number | null = null;
-  private get choicesTop(): number | null { return this.choicesTopValue; }
-  /** Open choices put the sound in measurement quiet (see sfx.ts), whatever closes them. */
-  private set choicesTop(value: number | null) { this.choicesTopValue = value; setMeasureQuiet(value !== null); }
+  private choicesTop: number | null = null;
+  // A save or a resize may remove the box before the player gets a response.
+  private choiceHeld = false;
   private available = new Set<string>();
   private mokaView: MokaView | null = null;
   private mokaProps?: MokaProps;
@@ -134,8 +147,11 @@ export class Village {
   private nearbyMarker = this.ring("#9CE8F2", .44);
   private tapMarker = createTapRing();
   private destinationMarker = createDestinationRing();
+  private propTarget: string | null = null;
+  private propMarker?: THREE.Sprite;
   private tapAge = Infinity;
-  private portrait = false;
+  private paused = false;
+  menuOpen = false;
   onNearbyChange: (target: { id: string; available: boolean; examine?: boolean } | null) => void = () => {};
   private lastTime = 0;
   private frameCount = 0;
@@ -174,10 +190,10 @@ export class Village {
     const tm = typeof location === "undefined" ? null : new URLSearchParams(location.search).get("tm");
     this.renderer.toneMapping = tm === "none" ? THREE.NoToneMapping : tm === "neutral" ? THREE.NeutralToneMapping : THREE.AgXToneMapping;
     this.renderer.toneMappingExposure = tm === "none" ? 1 : 1.12;
-    this.renderer.domElement.style.background = "linear-gradient(to bottom, #1E1B38 0%, #4B3F72 40%, #8B6FA8 74%, #4A7C89 100%)";
+    this.renderer.domElement.classList.add("sanctum-sky");
     app.append(this.renderer.domElement);
-    this.effects = new DreamEffects(this.scene, map.props, map.zones.lake);
     this.sanctuary = new Sanctuary(this.scene, (x, z) => this.nature.heightAt(x, z), map.props);
+    this.effects = new DreamEffects(this.scene, map.props, map.zones.lake, this.sanctuary.halos);
     for (const shape of this.sanctuary.colliders) { this.colliders.push(shape); this.colliderOwners.push(undefined); }
     const loading: Promise<unknown>[] = [this.ground()];
     this.scene.add(this.nearbyMarker, this.tapMarker, this.destinationMarker);
@@ -185,13 +201,12 @@ export class Village {
     this.postman.visible = false;
     this.postman.position.set(4.04, 0, 8.36);
     this.postman.rotation.y = 1.75;
-    loading.push(this.character("resident-postman", this.postman));
-    loading.push(this.demi.ready);
-    this.blobs.add(this.demi.object, .64);
-    loading.push(this.character("player", this.player).then(character => { this.playerCharacter = character; }));
+    this.character("resident-postman", this.postman);
+    this.blobs.add(this.demi.object, .64, .93);
+    this.playerCharacter = this.character("player", this.player);
     const scenery: typeof map.props = [];
     for (const prop of map.props) {
-      if (/^(moka|lumi|echo|or)-/.test(prop.id)) continue;
+      if (ERRAND_PROPS.has(prop.id)) continue;
       if (prop.id.startsWith("nature-")) { this.addColliders(prop, prop.id); scenery.push(prop); continue; }
       const register = () => { this.addColliders(prop, prop.id); if (translations("ko").examine[prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset]) this.props.set(prop.id, prop); };
       if (prop.asset === "signboard") loading.push(this.place(prop).then(object => { this.propObjects.set(prop.id, object); register(); }).catch(error => console.warn(`Village prop failed to load: ${prop.id}`, error)));
@@ -202,8 +217,7 @@ export class Village {
       this.addColliders(actor, actor.id);
       const object = new THREE.Group(); object.position.set(actor.x, 0, actor.z); object.userData.id = actor.id;
       const marker = this.label(); object.add(marker); this.scene.add(object);
-      const entry = { object, marker, character: undefined as Character | undefined }; this.actors.set(actor.id, entry);
-      loading.push(this.character(actor.asset, object).then(character => { entry.character = character; }));
+      this.actors.set(actor.id, { object, marker, character: this.character(actor.asset, object) });
     }
     for (const id of ["lake", "plaza", "gate"]) {
       const position = map.zones[id]; if (!position) continue;
@@ -232,30 +246,64 @@ export class Village {
       this.ready = true;
       performance.mark("village:ready");
       performance.measure("village:prepare", "village:start", "village:ready");
-    }).catch(error => {
-      console.error("Village assets failed to load", error); this.enabled = false;
-      const message = document.createElement("div"); message.textContent = translations(savedLang()).ui.hud.loadFailed; message.setAttribute("role", "alert"); Object.assign(message.style, { position: "fixed", inset: "0", display: "grid", placeItems: "center", background: "#1e1b38", color: "#f4f0fa", zIndex: "1000" }); app.append(message);
-      throw error;
     });
-    window.addEventListener("abraxas:viewport", (event: Event) => { this.portrait = !!(event as CustomEvent<{ portrait: boolean }>).detail?.portrait; if (this.portrait) { this.input = { x: 0, z: 0 }; this.auto = undefined; } this.resize(); });
+    window.addEventListener("abraxas:viewport", () => {
+      this.resize();
+      if (this.paused) { this.input = { x: 0, z: 0 }; this.auto = undefined; }
+    });
     document.addEventListener("visibilitychange", () => {
       cancelAnimationFrame(this.frame);
       if (!document.hidden) { this.lastTime = 0; this.governor.resetWindow(); this.frame = requestAnimationFrame(() => this.tick()); }
     });
     if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
   }
-  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.choicesTop = null; this.talking = undefined; this.speaker = null; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
+  setTitleView(visible: boolean): void {
+    if (visible === this.titleVisible) return;
+    this.titleVisible = visible;
+    if (visible) {
+      // A replay can open here while the cast is still gathered for the ending.
+      this.setStoryScene("entrance");
+      this.postman.visible = false;
+      this.setDemiMode("hidden");
+      this.player.rotation.y = Math.PI / 4 - .276;
+    } else this.cameraTarget.copy(this.player.position);
+    this.updateCamera(0, true);
+  }
+
+  setEnabled(value: boolean): void { this.enabled = value; if (!value) this.stopDemiPlay(); if (value) { this.setChoicesTop(null); this.talking = undefined; this.speaker = null; this.farewell = false; } else { this.auto = undefined; this.input = { x: 0, z: 0 }; this.nearby = null; this.onNearbyChange(null); } this.setAvailable([...this.available]); }
   setDemiMode(mode: DemiMode): void {
     if (mode === "sit" && this.openingWalk) this.stepOpening(Infinity);
     if (mode === this.demiMode) return;
     this.stopDemiPlay();
-    if (mode === "follow" && !this.postman.visible) this.demi.reset(this.player.position);
+    const aside = this.talking !== "lake" && !this.gathered && !this.postman.visible ? this.talking : undefined;
+    if (mode === "sit" && this.demiMode === "follow" && aside) {
+      this.demi.restBeside(this.player.position, this.player.rotation.y, walkable(this.colliders, map.bounds, .12), this.target(aside));
+    }
+    if (mode === "follow") {
+      const keepSeat = this.talking === "lake" || (this.demiMode === "sit" && aside);
+      if (this.companionWalk) this.positionResidents();
+      else if (!this.postman.visible && !keepSeat) this.demi.reset(this.player.position);
+    }
+    if (mode !== "gate" && this.gateLight) this.gateLight.group.visible = false;
     this.demiMode = mode; this.demi.setMode(mode, this.player.position); this.demiPath = undefined;
     if (mode === "ending") {
       const target = { x: this.player.position.x - 1.5, z: this.player.position.z - 1.5 };
       const path = findPath(this.demi.object.position, target, this.colliders, map.bounds);
-      if (path?.length) this.demiPath = { path, target, best: Infinity, stalled: 0 };
+      if (path?.length && !reducedMotion?.matches) this.demiPath = { path, target, best: Infinity, stalled: 0 };
+      else {
+        if (path?.length) this.demi.reset(path.at(-1)!);
+        this.demi.face(this.player.position);
+      }
     }
+  }
+  cancelStory(): void {
+    // Completing this walk would resume the abandoned opening over the title.
+    this.openingWalk = undefined;
+    this.companionWalk = undefined;
+    this.readingLight?.hide();
+    this.farewell = false;
+    this.showCrossing(false);
+    this.setFestivalLights(false);
   }
   walkOpening(stop: OpeningStop, snap = false): Promise<void> {
     const to = OPENING_STOPS[stop];
@@ -294,10 +342,57 @@ export class Village {
     }
     return distance;
   }
+  private companionWalk?: { id: string; progress: number };
+
+  walkWith(id: string, snap = false): void {
+    this.setDemiMode("lead");
+    this.companionWalk = { id, progress: 0 };
+    this.stepCompanion(snap || reducedMotion?.matches ? Infinity : 0);
+    this.updateCamera(0, true);
+  }
+
+  private stepCompanion(dt: number): number {
+    const walk = this.companionWalk!;
+    if (walk.progress === 1) return 0;
+    const friend = this.actors.get(walk.id)!, partner = friend.object, player = this.player;
+    const before = THREE.MathUtils.smoothstep(walk.progress, 0, 1);
+    walk.progress = Math.min(1, walk.progress + dt / 1.45);
+    const t = THREE.MathUtils.smoothstep(walk.progress, 0, 1);
+    const x = 1.06, z = -.12, dx = x * t, dz = z * t;
+    player.position.set(-.12 + dx, 0, 1.13 + dz);
+    partner.position.set(.34 + dx, 0, .72 + dz);
+    partner.position.y = this.nature.heightAt(partner.position.x, partner.position.z);
+    const dog = { x: -.61 + dx, z: 1.36 + dz };
+    if (!dt || dt === Infinity) this.demi.reset(dog);
+    else this.demi.walkTo(dog);
+    player.rotation.y = partner.rotation.y = Math.atan2(x, z);
+    if (t === 1) {
+      player.rotation.y = Math.atan2(partner.position.x - player.position.x, partner.position.z - player.position.z);
+      partner.rotation.y = player.rotation.y + Math.PI;
+      this.demi.face(player.position);
+    }
+    const distance = dt === Infinity ? 0 : (t - before) * Math.hypot(x, z);
+    friend.character?.figure.advanceStride(distance);
+    return distance;
+  }
+
+  finishCompanionWalk(): void { if (this.companionWalk) this.stepCompanion(Infinity); }
+  lightGate(moment: GateMoment, count: number): void {
+    if (!this.gateLight) {
+      this.gateLight = new GateLight(new THREE.Vector3(arch.x, this.nature.heightAt(arch.x, arch.z), arch.z));
+      this.scene.add(this.gateLight.group);
+    }
+    this.gateLight.show(moment, count, this.player.position, !!reducedMotion?.matches);
+  }
+  lookAtGate(): void { this.demi.face(map.zones.gate!); }
+
   setFragments(count: number): void { this.sanctuary.setFragments(count); }
+  setFestivalLights(on: boolean): void { this.sanctuary.setFestivalLights(on && !reducedMotion?.matches); }
   setStoryScene(scene: "entrance" | "hub" | "interlude" | "festival" | "gate" | "confession" | "ending"): void {
+    this.companionWalk = undefined;
     const wasGathered = this.gathered;
-    this.gathered = scene === "confession" || scene === "ending";
+    this.gathered = scene === "festival" || scene === "confession" || scene === "ending";
+    this.setAvailable([]);
     this.postman.visible = scene === "entrance";
     if (this.postman.visible) {
       this.player.position.set(map.spawn.x, 0, map.spawn.z);
@@ -308,18 +403,77 @@ export class Village {
     this.lights.setMood?.(scene === "entrance" ? "waking" : scene === "festival" ? "festival" : scene === "gate" || scene === "confession" || scene === "ending" ? "gate" : "sanctum");
     this.blobs.setBounce(FIGURE_LIGHT.bounce.value);
     this.positionResidents();
-    const spot = map.zones["ending-player"];
-    if (this.gathered && !wasGathered && spot) { this.player.position.set(spot.x, 0, spot.z); this.cameraTarget.copy(this.player.position); }
+    if (scene === "interlude" || scene === "gate") this.demi.restBeside(this.player.position, this.player.rotation.y, walkable(this.colliders, map.bounds, .12));
+    if (this.gathered && !wasGathered) {
+      const spot = map.zones["ending-player"]!;
+      this.player.position.set(spot.x, 0, spot.z);
+      this.player.rotation.y = Math.atan2(COURT.x - spot.x, COURT.z - spot.z);
+      this.demi.reset(map.zones["ending-demi"]!);
+      this.demi.face(this.player.position);
+      for (const id of ["A", "B", "C", "D"]) this.noticeApproach(id);
+      const frame = courtView(COURT, Math.max(1, this.renderer.domElement.clientHeight), this.viewHalfHeight);
+      this.cameraTarget.copy(frame.focus);
+      this.cameraHalfHeight = frame.halfHeight;
+      this.cameraVelocity.set(0, 0, 0);
+    }
   }
-  setChoicesTop(top: number | null): void { this.choicesTop = top; }
+  setChoicesTop(top: number | null, saving = false): void {
+    if (top !== null && !this.choiceHeld) {
+      if (this.demiMode === "follow" && this.talking) this.setDemiMode("sit");
+      this.demi.holdForChoice();
+      this.playerCharacter?.figure.holdForChoice();
+      if (this.speaker) this.actors.get(this.speaker)?.character?.figure.holdForChoice();
+    }
+    if (!saving) this.choicesTop = top;
+    this.choiceHeld = saving || top !== null;
+    setMeasureQuiet(this.choiceHeld);
+  }
+  async prepareCrossing(): Promise<void> {
+    if (this.crossing) return;
+    try {
+      const [dish, wheel] = await Promise.all([this.load("bread-crate"), this.load("prop-lumi-decoration-circle")]);
+      if (this.crossing) return;
+      this.crossing = new LakeCrossing(dish.scene, wheel.scene);
+      this.scene.add(this.crossing.group);
+      for (const guest of this.crossing.group.children) this.blobs.add(guest, .71);
+    } catch { /* The lake and the narration still work if a prop is unavailable. */ }
+  }
+  showCrossing(show: boolean): void {
+    if (!this.crossing || show === this.crossing.group.visible) return;
+    if (show) this.crossing.start(!!reducedMotion?.matches);
+    else { this.crossing.group.visible = false; this.cameraTarget.copy(this.player.position); }
+    this.updateCamera(0, true);
+  }
+  frameFarewell(): void { this.farewell = true; }
+  showReadingLight(on: boolean, dt = 0): void {
+    const lens = this.actors.get("C")?.character?.figure.mesh;
+    if (!on || !this.reading || !lens || this.enabled || this.choiceHeld) {
+      this.readingLight?.hide();
+      return;
+    }
+    if (!this.readingLight) {
+      this.readingLight = new ReadingLight();
+      this.scene.add(this.readingLight.mesh);
+    }
+    this.readingLight.update(lens, this.reading.book, dt, !!reducedMotion?.matches);
+  }
   focusSpeaker(id: string | null, briefing = false): void {
-    if (!id) this.choicesTop = null;
+    if (!id) this.setChoicesTop(null);
     this.speaker = id && this.target(id) ? id : null;
     this.briefing = briefing;
+    if (id === "echo-story" && this.echoView?.phase === "reading" && !this.reading) {
+      const selen = this.actors.get("C")!.object, book = this.propObjects.get(id)!.position;
+      this.reading = { selen, book, yaw: selen.rotation.y };
+      selen.rotation.y = Math.atan2(book.x - selen.position.x, book.z - selen.position.z);
+    }
+    // At a workbench a nearby guardian can speak without being the tapped target.
+    if (this.speaker && this.talking && this.speaker !== this.talking && !briefing && !this.reading && !this.gathered) {
+      this.noticeApproach(this.speaker, true);
+    }
     // Cut to each distant guardian instead of crossing the whole village between lines.
     if (briefing) {
       const at = (id && this.actors.get(id)?.object.position) || this.player.position;
-      this.cameraTarget.copy(dialogueFocus(at, at, this.viewHalfHeight));
+      this.cameraTarget.copy(dialogueView(at, at, this.viewHalfHeight).focus);
       this.cameraVelocity.set(0, 0, 0);
     }
     this.setAvailable([...this.available]);
@@ -335,7 +489,9 @@ export class Village {
   }
   private demiRouteToPlayer(): boolean {
     const target = { x: this.player.position.x, z: this.player.position.z };
-    return this.demiRouteTo(target, findPath(this.demi.object.position, target, this.colliders, map.bounds));
+    // Rejoining the trail requires a clear last step even when the player is already nearby.
+    const clear = walkable(this.colliders, map.bounds, .12);
+    return this.demiRouteTo(target, findPath(this.demi.object.position, target, this.colliders, map.bounds, p => clear(p, target)));
   }
   private enterDemiPlay(next: DemiPlay): void {
     this.demiPlay = next; this.demiRoute = undefined;
@@ -378,6 +534,11 @@ export class Village {
       this.demi.walkTo(result.position);
       if (result.status === "blocked") { if (running) this.demi.reset(player); this.enterDemiPlay(DEMI_RESTED); return; }
       arrived = result.status === "arrived";
+      // A moving player may be around a corner by the time the dog reaches the old target.
+      if (arrived && running && !walkable(this.colliders, map.bounds, .12)(dog, player)) {
+        this.enterDemiPlay(this.demiPlay);
+        return;
+      }
       this.demiRoute = arrived ? undefined : { ...this.demiRoute, path: result.path, best: result.best, stalled: result.stalled };
     }
     const next = stepDemiPlay(this.demiPlay, { dt, playerMoving, distance: Math.hypot(dog.x - player.x, dog.z - player.z), arrived, roll: Math.random() });
@@ -385,7 +546,8 @@ export class Village {
   }
   targetScreenPos(id: string): { x: number; y: number; onScreen: boolean } | null {
     const target = this.target(id); if (!target) return null;
-    const point = new THREE.Vector3(target.x, 0, target.z).project(this.camera);
+    const marker = this.visibleMarker(id);
+    const point = (marker?.getWorldPosition(new THREE.Vector3()) ?? new THREE.Vector3(target.x, 0, target.z)).project(this.camera);
     const rect = this.renderer.domElement.getBoundingClientRect();
     return { x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2, onScreen: Math.abs(point.x) <= 1 && Math.abs(point.y) <= 1 && Math.abs(point.z) <= 1 };
   }
@@ -393,21 +555,22 @@ export class Village {
     const { x, z } = this.player.position;
     return { player: { x, z }, targets: ids.flatMap(id => { const target = this.target(id); return target ? [{ x: target.x, z: target.z }] : []; }) };
   }
-  setAvailable(ids: string[]): void { this.available = new Set(ids); for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (this.enabled || id !== this.speaker); }
+  setAvailable(ids: string[], goal = this.propTarget): void {
+    this.available = new Set(ids);
+    this.propTarget = goal && this.available.has(goal) && !this.actors.has(goal) ? goal : null;
+    if (this.propMarker) this.propMarker.visible = false;
+    for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (this.enabled || id !== this.speaker);
+  }
+  private visibleMarker(id: string): THREE.Sprite | undefined {
+    const actor = this.actors.get(id);
+    const marker = actor?.object.visible ? actor.marker : id === this.propTarget ? this.propMarker : undefined;
+    return marker?.visible ? marker : undefined;
+  }
   setMokaView(view: MokaView | null): void {
     this.mokaView = view;
     this.feelCarry();
     this.auto = undefined;
     this.positionResidents();
-    const guide = this.actors.get("v1j2");
-    const originalGuide = map.actors.find(actor => actor.id === "v1j2");
-    if (guide && originalGuide) {
-      const point = view && view.phase !== "locked" && view.phase !== "completed" ? map.zones["moka-guide"]! : originalGuide;
-      guide.object.position.set(point.x, 0, point.z);
-      this.colliders = this.colliders.filter((_, index) => this.colliderOwners[index] !== "v1j2");
-      this.colliderOwners = this.colliderOwners.filter(owner => owner !== "v1j2");
-      this.addColliders({ ...originalGuide, ...point }, "v1j2");
-    }
     for (const prop of map.props) if (prop.id.startsWith("moka-")) this.props.delete(prop.id);
     this.mokaProps?.setView(view);
     if (!view || view.phase === "locked") {
@@ -422,10 +585,10 @@ export class Village {
     }
     if (!this.mokaLoading) {
       const placements = map.props.filter(prop => prop.id.startsWith("moka-"));
-      this.mokaLoading = MokaProps.load(this.scene, this.player, placements.filter(prop => !SPRITES[prop.asset]), key => this.load(key)).then(async props => {
+      this.mokaLoading = MokaProps.load(this.scene, this.playerCharacter?.figure.object ?? this.player, placements.filter(prop => !SPRITES[prop.asset]), key => this.load(key)).then(props => {
         for (const prop of placements) if (SPRITES[prop.asset]) {
           const group = new THREE.Group(); group.position.set(prop.x, 0, prop.z); group.rotation.y = prop.rot ?? 0;
-          await this.character(prop.asset, group); props.adopt(prop.id, group);
+          this.character(prop.asset, group); props.adopt(prop.id, group);
         }
         this.mokaProps = props;
         for (const [id, object] of props.objects) this.propObjects.set(id, object);
@@ -436,8 +599,34 @@ export class Village {
       }).finally(() => { this.mokaLoading = undefined; });
     }
   }
+  // Stage only the scenery while input is paused. The action stays retired.
+  holdLumiWork(id: string): (() => void) | undefined {
+    const prop = this.residentProps.lumi?.objects.get(id);
+    if (!prop) return;
+    prop.visible = true;
+    const restore: (() => void)[] = [];
+    if (id.startsWith("lumi-welcome-")) {
+      const { x, z } = prop.position;
+      for (const [guest, offset] of [["lumi-neighbor-1", -.29], ["lumi-neighbor-2", .29]] as const) {
+        const actor = this.actors.get(guest)?.object;
+        if (!actor) continue;
+        const home = actor.position.clone(), facing = actor.rotation.y;
+        actor.position.set(x - .72 + offset, 0, z - .72 - offset);
+        this.noticeApproach(guest);
+        restore.push(() => { actor.position.copy(home); actor.rotation.y = facing; });
+      }
+    }
+    return () => { prop.visible = false; for (const reset of restore) reset(); };
+  }
   setLumiView(view: ResidentView<"lumi"> | null): void { this.lumiView = view; this.setResidentView("lumi"); }
-  setEchoView(view: ResidentView<"echo"> | null): void { this.echoView = view; this.setResidentView("echo"); }
+  setEchoView(view: ResidentView<"echo"> | null): void {
+    if (this.reading && view?.phase !== "reading") {
+      this.readingLight?.hide();
+      this.reading.selen.rotation.y = this.reading.yaw;
+      this.reading = undefined;
+    }
+    this.echoView = view; this.setResidentView("echo");
+  }
   setOrView(view: ResidentView<"or"> | null): void { this.orView = view; this.setResidentView("or"); }
   private activeTargets(id: string): boolean {
     return !!(this.mokaView?.activeTargetIds.includes(id) || this.lumiView?.activeTargetIds.includes(id) || this.echoView?.activeTargetIds.includes(id) || this.orView?.activeTargetIds.includes(id));
@@ -455,7 +644,7 @@ export class Village {
     const move = (id: string, zone?: string) => {
       const actor = this.actors.get(id), original = map.actors.find(entry => entry.id === id);
       if (!actor || !original) return;
-      const point = zone ? map.zones[zone] : original;
+      const point = this.companionWalk?.id === id ? actor.object.position : zone ? map.zones[zone] : original;
       if (!point) throw new Error(`Missing actor zone: ${zone}`);
       actor.object.position.set(point.x, 0, point.z);
       this.colliders = this.colliders.filter((_, index) => this.colliderOwners[index] !== id);
@@ -463,6 +652,9 @@ export class Village {
       this.addColliders({ ...original, ...point }, id);
     };
     move("s1j2", active(this.lumiView) ? "lumi-stagekeeper" : undefined);
+    // Wait at the oven once the basket has arrived. The customer and Pomu share the shot.
+    const hearth = this.mokaView?.basket === "delivered" ? "moka-customer" : "moka-guide";
+    move("v1j2", active(this.mokaView) ? hearth : undefined);
     move("t1p2", active(this.echoView) ? "echo-organizer" : undefined);
     move("s2j2", active(this.orView) ? "or-assistant" : undefined);
     const elsewhere = active(this.lumiView) || active(this.echoView) || active(this.mokaView);
@@ -506,8 +698,7 @@ export class Village {
     if (residentProps) {
       for (const prop of map.props) if (prop.id.startsWith(`${npc}-`)) {
         const object = residentProps.objects.get(prop.id);
-        let visible = !!object;
-        for (let node = object; node; node = node.parent ?? undefined) visible &&= node.visible;
+        const visible = object && shown(object);
         if (view.activeTargetIds.includes(prop.id)) {
           if (!visible) throw new Error(`Active resident prop is not visible: ${prop.id}`);
           this.props.set(prop.id, prop);
@@ -518,14 +709,12 @@ export class Village {
     }
     if (!this.residentLoading[npc]) {
       const ids = npc === "lumi" ? ["lumi-neighbor-1", "lumi-neighbor-2"] : npc === "echo" ? ["echo-borrower"] : ["or-fisher", "or-merchant"];
-      const loading = Promise.all([
-        ResidentProps.load(npc, this.scene, this.player, map.props.filter(prop => prop.id.startsWith(`${npc}-`)), key => this.load(key)),
-        ...ids.map(async id => {
+      const loading = ResidentProps.load(npc, this.scene, this.playerCharacter?.figure.object ?? this.player, map.props.filter(prop => prop.id.startsWith(`${npc}-`)), key => this.load(key)).then(props => {
+        for (const id of ids) {
           let actor = this.actors.get(id);
           if (!actor) { const object = new THREE.Group(), marker = this.label(); object.userData.id = id; object.visible = false; object.add(marker); this.scene.add(object); actor = { object, marker }; this.actors.set(id, actor); }
-          if (!actor.character) actor.character = await this.character(WALK_ON_ASSET[id]!, actor.object);
-        }),
-      ]).then(([props]) => {
+          actor.character ??= this.character(WALK_ON_ASSET[id]!, actor.object);
+        }
         this.residentProps[npc] = props;
         for (const [id, object] of props.objects) this.propObjects.set(id, object);
         this.setResidentView(npc); this.setAvailable([...this.available]);
@@ -575,7 +764,7 @@ export class Village {
     this.cameraTarget.copy(this.player.position);
     return true;
   }
-  setMoveInput(x: number, y: number): void { if (x || y) this.auto = undefined; this.input = !this.ready || !this.enabled || this.portrait ? { x: 0, z: 0 } : { x: (x - y) / Math.SQRT2, z: (-x - y) / Math.SQRT2 }; }
+  setMoveInput(x: number, y: number): void { if (x || y) this.auto = undefined; this.input = !this.ready || !this.enabled || this.paused ? { x: 0, z: 0 } : { x: (x - y) / Math.SQRT2, z: (-x - y) / Math.SQRT2 }; }
   private addColliders(placement: Placement, owner?: string): void {
     const asset = manifest[placement.asset]; if (!asset) throw new Error(`Missing asset: ${placement.asset}`);
     const scale = asset.scale * (placement.scale ?? 1), rot = placement.rot ?? 0, c = Math.cos(rot), s = Math.sin(rot);
@@ -614,6 +803,10 @@ export class Village {
     if (!index || index.colliders !== this.colliders || index.owners !== this.colliderOwners || index.size !== this.colliders.length) {
       const byOwner = new Map<string, Collider[]>();
       this.colliders.forEach((shape, i) => { const owner = this.colliderOwners[i]; if (owner !== undefined) { const list = byOwner.get(owner); if (list) list.push(shape); else byOwner.set(owner, [shape]); } });
+      // An interaction edge lets walkers see the lake plants from shore without changing physical collisions.
+      for (const { id, asset, x, z } of this.props.values()) {
+        if (asset === "water-flower" || asset === "water-reed") byOwner.set(id, [{ type: "circle", x, z, radius: .75 }]);
+      }
       index = this.ownerIndex = { colliders: this.colliders, owners: this.colliderOwners, size: this.colliders.length, byOwner };
     }
     return index.byOwner.get(id) ?? [];
@@ -645,9 +838,9 @@ export class Village {
     return nearest(pos, propTargets(prop => !this.activeTargets(prop.id) || this.available.has(prop.id)), NEARBY_RANGE, previous);
   }
   interactNearby(): void {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return;
+    if (!this.enabled || !this.ready || this.paused || this.talking) return;
     this.retryResidentLoading();
-    const id = this.findNearby(); if (!id) return;
+    const id = this.findNearby(this.nearby); if (!id) return;
     this.interactTarget(id);
   }
   private target(id: string): (Vec2 & { colliders?: Collider[] }) | undefined {
@@ -657,11 +850,14 @@ export class Village {
     if (prop) return { x: prop.x, z: prop.z, colliders: this.collidersOf(id) };
     return undefined;
   }
-  walkToGround(x: number, y: number): void {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return;
-    const rect = this.renderer.domElement.getBoundingClientRect();
+  private tapRay(x: number, y: number, rect: DOMRect): THREE.Raycaster {
     const ray = new THREE.Raycaster();
     ray.setFromCamera(new THREE.Vector2(2 * (x - rect.left) / rect.width - 1, 1 - 2 * (y - rect.top) / rect.height), this.camera);
+    return ray;
+  }
+  walkToGround(x: number, y: number): void {
+    if (!this.enabled || !this.ready || this.paused || this.talking) return;
+    const ray = this.tapRay(x, y, this.renderer.domElement.getBoundingClientRect());
     const point = ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0)), new THREE.Vector3());
     if (!point) return;
     const canMove = walkable(this.colliders, map.bounds);
@@ -675,7 +871,7 @@ export class Village {
     this.tapMarker.position.set(point.x, .05, point.z); this.tapMarker.scale.setScalar(1); this.tapAge = 0;
   }
   interactTarget(id: string): void {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return;
+    if (!this.enabled || !this.ready || this.paused || this.talking) return;
     if (id === DEMI_ID) { this.tapDemi(); return; }
     const target = this.target(id); if (!target) return;
     if ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id)) return;
@@ -703,10 +899,31 @@ export class Village {
     this.onInteract(examining ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
   }
   hitTargetAt(clientX: number, clientY: number): string | null {
-    if (!this.enabled || !this.ready || this.portrait || this.talking) return null;
+    if (!this.enabled || !this.ready || this.paused || this.talking) return null;
     this.retryResidentLoading();
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (!rect.width || !rect.height || clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
+    // Markers float above their owners' hit boxes and can overlap scenery.
+    let marked: string | null = null, closest = MARKER_SIZE_PX;
+    for (const id of this.available) {
+      const marker = this.visibleMarker(id);
+      if (!marker) continue;
+      const p = marker.getWorldPosition(new THREE.Vector3()).project(this.camera);
+      if (Math.abs(p.z) > 1) continue;
+      const distance = Math.hypot(clientX - rect.left - (p.x + 1) * rect.width / 2, clientY - rect.top - (1 - p.y) * rect.height / 2);
+      if (distance < closest) { marked = id; closest = distance; }
+    }
+    if (marked) return marked;
+    // A delivered prop stays in the scene. Hit its visible surface, never its padding or the ground behind it.
+    const ray = this.tapRay(clientX, clientY, rect);
+    const depth = (object: THREE.Object3D) => ray.intersectObject(object).find(hit => shown(hit.object))?.distance ?? Infinity;
+    let surface: string | null = null, limit = Infinity;
+    for (const id of ERRAND_PROPS) {
+      const object = this.propObjects.get(id);
+      if (!object || this.props.has(id) || !shown(object)) continue;
+      const distance = depth(object);
+      if (distance < limit) { surface = id; limit = distance; }
+    }
     const candidates: { id: string; distance: number; available: boolean }[] = [];
     for (const id of [...this.actors.keys(), ...this.props.keys(), DEMI_ID]) {
       const target = this.target(id); if (!target || ((this.activeTargets(id) || this.residentActor(id)) && !this.available.has(id))) continue;
@@ -720,10 +937,12 @@ export class Village {
         left = Math.min(left, sx); right = Math.max(right, sx); top = Math.min(top, sy); bottom = Math.max(bottom, sy);
       }
       const cx = (left + right) / 2, cy = (top + bottom) / 2;
-      if (Math.abs(clientX - cx) <= Math.max(24, (right - left) / 2) && Math.abs(clientY - cy) <= Math.max(24, (bottom - top) / 2)) candidates.push({ id, distance: Math.hypot(clientX - cx, clientY - cy), available: this.available.has(id) });
+      if (Math.abs(clientX - cx) > Math.max(24, (right - left) / 2) || Math.abs(clientY - cy) > Math.max(24, (bottom - top) / 2)) continue;
+      if (surface && (!object || depth(object) >= limit)) continue;
+      candidates.push({ id, distance: Math.hypot(clientX - cx, clientY - cy), available: this.available.has(id) });
     }
     candidates.sort((a, b) => Number(b.available) - Number(a.available) || a.distance - b.distance || a.id.localeCompare(b.id));
-    return candidates[0]?.id ?? null;
+    return candidates[0]?.id ?? surface;
   }
   private async ground(): Promise<void> {
     const asset = manifest[map.terrain.asset];
@@ -769,26 +988,30 @@ export class Village {
     if (cover) this.groundCover.add(object);
     return object;
   }
-  private async character(key: string, parent: THREE.Group): Promise<Character> {
-    if (!SPRITES[key]) throw new Error(`No sprite card for actor: ${key}`);
-    const figure = new SpriteFigure(key, await loadSpriteTexture(key)); parent.add(figure.object); this.blobs.add(parent);
+  private character(key: string, parent: THREE.Group): Character {
+    const figure = new TurnFigure(key);
+    parent.add(figure.object);
+    if (key === "char-a") this.blobs.add(figure.object, .91, 1.54);
+    else this.blobs.add(parent);
     const character: Character = { object: figure.object, figure }; this.characters.push(character); this.animate(character, "idle"); return character;
   }
   /**
-   * While a line is being spoken, the player and the speaking card lean slightly toward each other. It follows the
-   * conversation partner only, and stops while choices are on screen so no card is singled out during a choice.
+   * While a line is being spoken, the player and the speaker lean slightly toward each other. It follows the
+   * conversation partner only, and stops while choices are on screen so no actor is singled out during a choice.
    */
-  private attendSpeaker(): void {
-    const speaking = this.talking && !this.enabled && this.choicesTop === null ? this.actors.get(this.talking) : undefined;
+  private attendSpeaker(id: string | null | undefined): void {
+    const speaking = id && !this.enabled && !this.choiceHeld ? this.actors.get(id) : undefined;
     const side = speaking ? screenSide(speaking.object.position.x - this.player.position.x, speaking.object.position.z - this.player.position.z) : 0;
     this.playerCharacter?.figure.attend(side);
     for (const actor of this.actors.values()) actor.character?.figure.attend(actor === speaking ? -side : 0);
   }
   /** The resident being walked to turns toward the player as they come close, instead of facing the wrong way until the greeting. */
-  private noticeApproach(id: string): void {
+  private noticeApproach(id: string, mutual = false): void {
     const actor = this.actors.get(id); if (!actor?.character) return;
     const dx = actor.object.position.x - this.player.position.x, dz = actor.object.position.z - this.player.position.z;
-    if (Math.hypot(dx, dz) < 2.4) actor.object.rotation.y = Math.atan2(-dx, -dz);
+    if (!this.gathered && Math.hypot(dx, dz) >= 2.4) return;
+    actor.object.rotation.y = Math.atan2(-dx, -dz);
+    if (mutual) this.player.rotation.y = Math.atan2(dx, dz);
   }
   private animate(character: Character | undefined, name: string): void {
     if (!character || character.current === name) return;
@@ -812,9 +1035,10 @@ export class Village {
     return Math.max(1, Math.hypot(size.x, size.z) / .6);
   }
   private resize(keepCamera = false): void {
-    const w = this.renderer.domElement.parentElement!.clientWidth, h = this.renderer.domElement.parentElement!.clientHeight;
+    const parent = this.renderer.domElement.parentElement!;
+    const w = parent.clientWidth, h = parent.clientHeight;
     if (!w || !h) return;
-    this.viewAspect = w / h; this.portrait = h > w; if (!keepCamera) this.choicesTop = null;
+    this.viewAspect = w / h; this.paused = h > w || parent.inert;
     const mobile = navigator.maxTouchPoints > 0 || Math.min(w, h) < 600;
     const ratio = Math.min(window.devicePixelRatio || 1, mobile ? 1.5 : 2, QUALITY_STEPS[this.qualityStep]!.pixelRatio);
     const shadowSize = Math.min(mobile ? 1024 : 2048, Math.max(512, 2 ** Math.ceil(Math.log2(Math.max(w, h) * ratio))));
@@ -823,39 +1047,83 @@ export class Village {
     this.camera.near = .1; this.camera.far = 100; this.renderer.setSize(w, h);
     if (!keepCamera) this.updateCamera(0, true);
     // After updateCamera, which measures the view height for the new size.
-    this.lights.resize(this.viewHalfHeight, this.viewAspect, shadowSize);
+    this.lights.resize(Math.max(this.viewHalfHeight, this.cameraHalfHeight), this.viewAspect, shadowSize);
   }
   private updateCamera(dt: number, snap = false): void {
+    const height = this.renderer.domElement.clientHeight;
+    if (!height) return;
     const speaker = this.speaker ? this.target(this.speaker) : undefined;
-    // With choices on screen the pair, or the player alone when nobody else speaks, is framed above the choices box.
-    const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight: this.renderer.domElement.clientHeight };
-    const focus = this.briefing ? this.cameraTarget
-      : this.postman.visible ? dialogueFocus(this.player.position, this.openingWalk ? this.demi.object.position : this.player.position, this.viewHalfHeight, choices)
-      : !this.enabled && (speaker || choices) ? dialogueFocus(this.player.position, speaker ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position, this.viewHalfHeight, choices)
+    const choices = this.choicesTop === null ? undefined : { top: this.choicesTop - this.renderer.domElement.getBoundingClientRect().top, viewportHeight: height };
+    const crossing = this.crossing?.group.visible ? this.crossing : null;
+    // Keep the original framing independent of the rotating silhouette.
+    if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * height / 148, 1.78, 3.25);
+    const lakeside = this.talking === "lake" && choices;
+    const gate = this.demiMode === "gate" && !this.enabled;
+    let group: { focus: THREE.Vector3; halfHeight: number } | undefined;
+    if (this.titleVisible) {
+      group = titleView(this.player.position, this.viewAspect);
+    } else if (lakeside) {
+      group = lakesideView(this.player.position, this.demi.object.position, height, this.viewHalfHeight, lakeside.top);
+    } else if (gate && !choices && this.gateLight?.moment !== "hold") {
+      group = landmarkView(GATE_CROWN, this.player.position, this.demi.object.position, height, this.viewHalfHeight, 98);
+    } else if (this.reading && !this.enabled && !choices) {
+      group = landmarkView(this.reading.selen.position.clone().setY(.95), this.reading.book, this.player.position, height, this.viewHalfHeight, 128);
+    } else if (this.gathered && !this.enabled && this.demiMode !== "follow") {
+      group = courtView(COURT, height, this.viewHalfHeight, choices?.top, !!this.companionWalk);
+    } else if (this.postman.visible || (!this.enabled && (speaker || choices))) {
+      const partner = gate || (this.postman.visible && this.openingWalk) ? this.demi.object.position
+        : speaker && !this.postman.visible ? new THREE.Vector3(speaker.x, 0, speaker.z) : this.player.position;
+      // Only the four completed errands share this closer shot, independent of answers.
+      const farewellHeight = 1.08;
+      const close = this.farewell && !choices && speaker && this.speaker === this.talking
+        && this.player.position.distanceToSquared(partner) <= farewellHeight ** 2;
+      group = close
+        ? dialogueView(this.player.position, partner, farewellHeight, { top: height * .62, viewportHeight: height })
+        : dialogueView(this.player.position, partner, this.viewHalfHeight, choices);
+    }
+    const desired = crossing ? 1.28 : group?.halfHeight ?? this.viewHalfHeight;
+    // A choice is a still frame from the first render, including its save and any viewport changes.
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if ((group && choices) || (still && (group || this.cameraHalfHeight !== desired))) snap = true;
+    const focus = crossing ? crossing.focus : this.briefing ? this.cameraTarget
+      : group ? group.focus
       : this.enabled ? this.player.position.clone().add(new THREE.Vector3(this.input.x, 0, this.input.z).multiplyScalar(.25)).add(new THREE.Vector3(1, -Math.sqrt(2) / Math.tan(THREE.MathUtils.degToRad(35)), 1).normalize().multiplyScalar(this.viewHalfHeight * -.12)) : this.cameraTarget;
-    if (snap) { this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0); }
-    else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
+    if (snap) {
+      // Even on alternate-frame shadows a camera cut needs the new shadow map immediately.
+      if (this.camera.top !== desired || !this.cameraTarget.equals(focus)) this.renderer.shadowMap.needsUpdate = true;
+      this.cameraTarget.copy(focus); this.cameraVelocity.set(0, 0, 0);
+    } else for (const axis of ["x", "y", "z"] as const) [this.cameraTarget[axis], this.cameraVelocity[axis]] = smoothDamp(this.cameraTarget[axis], focus[axis], this.cameraVelocity[axis], .2, dt);
     const target = this.cameraTarget.clone();
-    this.camera.position.copy(target).add(CAMERA_OFFSET); this.camera.lookAt(target); this.camera.updateMatrixWorld();
-    // Frame from the card, not the rotating world-space box (which also includes the shadow).
-    if (snap) this.viewHalfHeight = THREE.MathUtils.clamp(SPRITES.player!.height * this.renderer.domElement.clientHeight / 148, 1.78, 3.25);
-    const desired = this.viewHalfHeight;
+    const offset = this.titleVisible ? TITLE_OFFSET : CAMERA_OFFSET;
+    this.camera.position.copy(target).add(offset); this.camera.lookAt(target); this.camera.updateMatrixWorld();
     this.cameraHalfHeight = snap ? desired : this.cameraHalfHeight + (desired - this.cameraHalfHeight) * (1 - Math.exp(-5 * dt));
     this.camera.left = -this.cameraHalfHeight * this.viewAspect; this.camera.right = -this.camera.left; this.camera.top = this.cameraHalfHeight; this.camera.bottom = -this.cameraHalfHeight; this.camera.updateProjectionMatrix();
-    const pixel = 2 * this.cameraHalfHeight / this.renderer.domElement.clientHeight;
+    const pixel = 2 * this.cameraHalfHeight / height;
     const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion);
     // Every marker floats on the same slow beat (design system: progress marker drifts up and down); still under reduced motion.
-    const bob = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
+    const bob = still ? 0 : 3 * Math.sin(performance.now() / 1000 * Math.PI * 2 / 2.4);
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
       const box = actor.character ? new THREE.Box3().setFromObject(actor.character.object) : new THREE.Box3().setFromCenterAndSize(actor.object.position.clone().add(new THREE.Vector3(0, .3, 0)), new THREE.Vector3(0, .6, 0));
-      const size = box.getSize(new THREE.Vector3());
-      const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
-      actor.marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
-      actor.marker.position.copy(actor.object.worldToLocal(box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + bob + MARKER_SIZE_PX / 2) * pixel)));
+      this.placeMarker(actor.marker, box, up, pixel, bob);
     }
+    // Reuse one marker for the confirmed destination, even while a stand is also tappable.
+    const prop = this.enabled && this.propTarget ? this.propObjects.get(this.propTarget) : undefined;
+    if (prop?.visible) {
+      if (!this.propMarker) { this.propMarker = this.label(); this.scene.add(this.propMarker); }
+      const box = new THREE.Box3().setFromObject(prop);
+      this.propMarker.visible = !box.isEmpty();
+      if (this.propMarker.visible) this.placeMarker(this.propMarker, box, up, pixel, bob);
+    } else if (this.propMarker) this.propMarker.visible = false;
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
-    this.lights.update(dt, target.addScaledVector(CAMERA_OFFSET, -target.y / CAMERA_OFFSET.y));
+    this.lights.update(dt, target.addScaledVector(offset, -target.y / offset.y), Math.max(this.viewHalfHeight, desired), this.cameraHalfHeight);
+  }
+  private placeMarker(marker: THREE.Sprite, box: THREE.Box3, up: THREE.Vector3, pixel: number, bob: number): void {
+    const size = box.getSize(new THREE.Vector3());
+    const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
+    marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
+    const point = box.getCenter(new THREE.Vector3()).addScaledVector(up, top + (8 + bob + MARKER_SIZE_PX / 2) * pixel);
+    marker.position.copy(marker.parent!.worldToLocal(point));
   }
   /** Moves to a lower quality step chosen by the frame-time governor. */
   private applyQuality(step: number): void {
@@ -871,10 +1139,15 @@ export class Village {
     const now = performance.now() / 1000, elapsed = this.lastTime ? now - this.lastTime : 0, dt = Math.min(elapsed, .05); this.lastTime = now;
     if (this.ready) { const next = this.governor.sample(elapsed); if (next !== null) this.applyQuality(next); }
     let moving = false, distance = 0;
-    if (this.openingWalk && this.ready && !this.portrait) {
+    const storyPaused = this.paused || this.menuOpen;
+    const together = this.companionWalk && this.demiMode === "lead" ? this.companionWalk : undefined;
+    if (together && !storyPaused) {
+      distance = this.stepCompanion(reducedMotion?.matches ? Infinity : dt);
+      moving = distance > 1e-6;
+    } else if (this.openingWalk && this.ready && !storyPaused) {
       distance = this.stepOpening(elapsed);
       moving = distance > 1e-6;
-    } else if (this.enabled && this.ready && !this.portrait && this.auto) {
+    } else if (this.enabled && this.ready && !this.paused && this.auto) {
       const target = this.auto.id ? this.target(this.auto.id) : this.auto.path.at(-1);
       if (!target) this.auto = undefined;
       else {
@@ -888,7 +1161,7 @@ export class Village {
         this.auto.path = result.path; this.auto.best = result.best; this.auto.stalled = result.stalled;
         if (result.status !== "walking") { const id = this.auto.id; this.auto = undefined; if (result.status === "blocked") this.onPathBlocked(); else if (id) this.interactTarget(id); }
       }
-    } else if (this.enabled && this.ready && !this.portrait && (this.input.x || this.input.z || (this.glide && this.pace > .02))) {
+    } else if (this.enabled && this.ready && !this.paused && (this.input.x || this.input.z || (this.glide && this.pace > .02))) {
       // Held input walks at full pace; after a release the walk carries on in the same direction while the pace runs out.
       const held = !!(this.input.x || this.input.z);
       if (held) this.glide = { ...this.input };
@@ -901,31 +1174,33 @@ export class Village {
     this.player.position.y = this.nature.heightAt(this.player.position.x, this.player.position.z);
     this.animate(this.playerCharacter, moving ? "walk" : "idle");
     // Footsteps follow the distance actually covered, so they stop with the player at walls and in dialogue.
-    if (moving) {
+    if (moving) this.playerCharacter?.figure.advanceStride(distance);
+    if (moving && !together) {
       this.stride += distance;
-      if (this.stride >= STRIDE) {
-        this.stride %= STRIDE;
+      if (this.stride >= PLAYER_STRIDE) {
+        this.stride %= PLAYER_STRIDE;
         sfx.step(surfaceAt(this.player.position.x, this.player.position.z, this.footing()), this.answerRoute());
       }
     } else this.stride = 0;
     setAmbience(true);
     // Demi is smaller than the player, so its flank step checks a narrower clearance.
-    this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b));
-    this.updateDemiPlay(dt, moving);
-    if (this.demiPath && Math.hypot(this.player.position.x - this.demi.object.position.x, this.player.position.z - this.demi.object.position.z) < 1.5) {
+    if (!this.choiceHeld) this.demi.update(this.player.position, dt, (a, b) => walkable(this.colliders, map.bounds, .12)(a, b));
+    if (!this.choiceHeld) this.updateDemiPlay(dt, moving);
+    if (!storyPaused && !this.choiceHeld && this.demiPath) {
       const result = followPath({ position: this.demi.object.position, ...this.demiPath, status: "walking" }, this.demiPath.target, this.colliders, map.bounds, dt);
-      const dx = result.position.x - this.demi.object.position.x, dz = result.position.z - this.demi.object.position.z;
-      this.demi.object.position.set(result.position.x, 0, result.position.z);
-      if (dx || dz) this.demi.object.rotation.y = Math.atan2(dx, dz);
+      this.demi.walkTo(result.position);
       this.demiPath = result.status === "walking" ? { ...this.demiPath, path: result.path, best: result.best, stalled: result.stalled } : undefined;
-      if (!this.demiPath) this.demi.object.rotation.y = Math.atan2(this.player.position.x - result.position.x, this.player.position.z - result.position.z);
+      if (!this.demiPath) this.demi.face(this.player.position);
     }
     this.demi.object.position.y = this.nature.heightAt(this.demi.object.position.x, this.demi.object.position.z);
-    if (moving && this.playerCharacter) { this.playerCharacter.figure.setPace(distance / (1.4 * dt)); }
-    const talking = this.briefing ? this.speaker : this.talking;
-    for (const [id, actor] of this.actors) this.animate(actor.character, !this.enabled && talking === id && this.choicesTop === null ? "talk" : "idle");
-    this.attendSpeaker();
-    const nearby = this.enabled && this.ready && !this.portrait && !this.talking ? this.findNearby(this.nearby) : null;
+    // A workbench or a customer can start a conversation that a guardian answers.
+    const talking = this.speaker ?? (this.briefing ? null : this.talking);
+    for (const [id, actor] of this.actors) {
+      const speaking = !this.enabled && talking === id && !this.choiceHeld;
+      this.animate(actor.character, moving && together?.id === id ? "walk" : speaking ? "talk" : "idle");
+    }
+    this.attendSpeaker(talking);
+    const nearby = this.enabled && this.ready && !this.paused && !this.talking ? this.findNearby(this.nearby) : null;
     if (nearby !== this.nearby) { this.nearby = nearby; if (nearby) this.nearbyMarker.scale.setScalar(this.targetRingScale(nearby)); this.onNearbyChange(nearby ? { id: nearby, available: true, examine: this.props.has(nearby) && !this.activeTargets(nearby) } : null); }
     this.nearbyMarker.visible = !!nearby;
     if (nearby) { const target = this.target(nearby)!; this.nearbyMarker.position.set(target.x, .04, target.z); }
@@ -951,22 +1226,28 @@ export class Village {
     near.forEach(({ character }, rank) => {
       if (rank >= FULL_RATE && (rank + this.frameCount) % 2) return;
       const elapsed = character.pending!; character.pending = 0;
-      character.figure.update(elapsed);
+      character.figure.update(elapsed, this.choiceHeld);
     });
+    if (!storyPaused) {
+      this.crossing?.update(dt, !!reducedMotion?.matches);
+      this.gateLight?.update(dt, !!reducedMotion?.matches);
+      if (this.readingLight?.mesh.visible) this.showReadingLight(true, dt);
+    }
     this.blobs.update();
     this.updateCamera(this.postman.visible ? elapsed : dt);
     this.effects?.update(dt, this.player.position, this.camera);
     this.lightFlower?.update(dt, this.camera, measureQuiet());
-    if (!reducedMotion?.matches) this.sanctuary.update(dt);
+    if (reducedMotion?.matches) this.sanctuary.setFestivalLights(false);
+    else if (!storyPaused) this.sanctuary.update(dt);
     // Trees and bushes in front of a character, or of an errand prop that can be tapped now, turn see-through around it.
     const figures = [this.player.position];
     if (this.demi.object.visible) figures.push(this.demi.object.position);
     for (const actor of this.actors.values()) if (actor.character && !actor.character.far && actor.object.visible) figures.push(actor.object.position);
     for (const id of this.available) { const object = this.propObjects.get(id); if (object?.visible && object.position.distanceToSquared(this.player.position) < 64) figures.push(object.position); }
-    this.nature.update(dt, this.player.position, this.camera, figures);
+    this.nature.update(dt, this.player.position, this.camera, figures, this.enabled && !storyPaused);
     this.groundCover.update(this.camera);
     const every = QUALITY_STEPS[this.qualityStep]!.shadowEvery;
-    if (every > 1) this.renderer.shadowMap.needsUpdate = this.frameCount % every === 0;
+    if (every > 1 && this.frameCount % every === 0) this.renderer.shadowMap.needsUpdate = true;
     this.frameCount++;
     if (this.ready) this.renderer.render(this.scene, this.camera); this.frame = requestAnimationFrame(() => this.tick());
   }
