@@ -1,49 +1,126 @@
-# Abraxas — 에이전트 작업 지침
+# Abraxas
 
-이 파일은 Antigravity, Claude Code, 기타 AGENTS.md를 읽는 모든 에이전트가 매 작업마다 읽는다. 짧게 유지한다. 세부 규칙은 `.agents/rules/`에 있고 필요할 때 읽힌다.
+기억을 잃은 주인공이 마을 주민들과 교류하며 자신의 성격을
+발견하는 30분 분량의 모바일 웹 연애 어드벤처.
 
-## 프로젝트
+Three.js + TypeScript / Go / Firebase / Cloud Run.
 
-- 기억을 잃은 주인공이 30분 동안 마을 NPC들과 지내며 선택으로 16유형 중 자신의 성격을 찾는 모바일 웹 심리 테스트형 연애 어드벤처.
-- 기획서: `docs/gdd/README.md` (원본은 Claude 문서 "Abraxas 기획서 v2.0").
-- 기술 스택: `docs/adr/0001-tech-stack.md`, 렌더링은 `docs/adr/0005-threejs-rendering.md`. Three.js + TypeScript / Go API on Cloud Run / Firebase Hosting·Anonymous Auth·Firestore.
-- 출시 계획: `docs/roadmap/release-plan.md`.
+## 기본 원칙
 
-## 언제나 지킬 것
+- 대화, 문서, 커밋 본문은 한국어. 코드 식별자와 주석은 영어.
+- 기존 구현과 프로젝트 관례를 먼저 확인한다.
+- 요청 범위 안에서 자율적으로 구현하고 검증한다.
+- 큰 구조 변경이나 기획 변경은 구현 전에 계획을 보여주고 확인받는다.
+- 사용자의 기존 변경을 덮어쓰거나 되돌리지 않는다.
 
-1. 사용자와의 대화, 커밋 메시지 본문, 문서는 한국어로 쓴다. 코드 식별자와 주석은 영어.
-2. 측정 무결성 규칙(`.agents/rules/game-design-policy.md`)은 기획서보다 먼저 확인한다. 성향 수치·문항 수를 바꾸는 변경은 사람의 승인 없이 하지 않는다.
-3. 플레이어에게 보이는 텍스트에 내부 축 이름(A~E, O/I 등 코드), 성향 수치, 호감도 숫자, 'MBTI'라는 단어를 넣지 않는다.
-4. 결과 저장은 서버만 판정한다(초대권 경제는 2026-12-07 폐기). 클라이언트 값은 신뢰하지 않는다.
-5. 비밀값(API 키, 서비스 계정)을 코드·문서·로그에 쓰지 않는다. Secret Manager와 `.env.local`(git 제외)만 쓴다.
-6. 새 외부 의존성(npm, Go 모듈)을 추가할 때는 이유를 PR 설명에 적는다. Go는 표준 라이브러리를 먼저 검토한다.
-7. macOS·Windows를 오가며 작업한다. 저장소 스크립트는 Node(`scripts/*.mjs`)로 쓰고 셸 전용 문법을 쓰지 않는다 (`.agents/rules/cross-platform.md`).
-8. 작업이 끝나면 `docs/memory/`와 `docs/devlog/`를 갱신한다 (`.agents/rules/memory-protocol.md`).
+## 절대 제약
 
-## 작업 방식
+- 게임 기획·채점·시나리오 작업 전 `.agents/rules/game-design-policy.md`를 읽는다.
+- 성향 수치와 문항 수는 사람의 승인 없이 변경하지 않는다.
+- 플레이어에게 내부 축 코드, 성향 수치, 호감도 숫자,
+  'MBTI'라는 단어를 노출하지 않는다.
+- 결과 판정과 저장은 서버가 담당한다. 클라이언트 값을 신뢰하지 않는다.
+- 비밀값은 Secret Manager 또는 git에서 제외된 `.env.local`에만 둔다.
+- 외부 의존성 추가 시 필요성을 설명한다.
+- 저장소 자동화 스크립트는 크로스플랫폼 Node.js로 작성한다.
+- Phaser 관련 전역 스킬은 사용하지 않는다.
 
-- 역할: 계획·디자인, 코드, 아트, 검수, 병합을 모두 Claude가 한다(2026-11-06 사람 지시). 그림 생성·편집에만 agy(`gemini-4-neon-high`)와 Google Flow를 쓴다(2026-12-05 사람 지시). 2026-12-12 T034에 한해 사람이 켠 agy 세션이 코드로 애셋을 다듬었다(검수·병합은 Claude, 그림 생성은 Nano Banana 3). 2026-12-13부터 three.js와 애셋 작업(렌더·씬·모델·영상·스프라이트·초상화)은 Orca에 열린 Codex 세션(Astra 6.3)에 일임하고, 검증·PR·병합은 Claude가 한다. 절차는 `.agents/rules/delegation.md`.
-- 역할별 subagent(`.claude/agents/`): graphic-designer, game-engineer, game-designer, psychologist, critic-reviewer, qa-engineer, ux-designer. 메인 세션이 지휘와 병합을 맡는다.
-- 작업마다 브랜치·worktree를 나눠 병렬로 진행하고 각각 PR로 올린다.
-- 테스트는 핵심만(계산 규칙, 신뢰 경계, 실제 회귀). 요청 범위 밖 추상화를 만들지 않는다.
+## Three.js 및 아트
 
-- 큰 변경은 구현 전에 계획을 먼저 보여주고 확인받는다.
-- 하나의 PR에는 하나의 목적만 담는다.
-- 끝났다고 말하기 전에: 클라이언트 `npm run typecheck && npm test`, 서버 `go vet ./... && go test ./... && govulncheck ./...`.
-- 모르는 API는 추측하지 않는다. Three.js는 설치된 타입 정의와 공식 문서를 확인한다. 전역에 설치된 Phaser 스킬은 이 프로젝트에 쓰지 않는다.
+- 렌더링, 씬, 모델, 영상, 스프라이트, 초상화 작업은 Codex가 담당한다.
+- 작업에 해당하는 `.agents/skills/`와 `docs/art/` 기준을 확인한다.
+- 불확실한 API는 설치된 타입 정의와 공식 문서로 검증한다.
+- 시각적 변경은 실제 렌더링 결과를 확인하고 수정한다.
+- 모바일 화면에서의 가독성과 성능을 함께 확인한다.
 
-## 문서 지도
+## 작업 및 검증
 
-| 무엇을 | 어디에 |
-| --- | --- |
-| 확정된 결정과 그 이유 | `docs/memory/decisions.md`, `docs/adr/` |
-| 현재 진행 상황, 다음 할 일 | `docs/memory/status.md` |
-| 겪어본 함정, 우회법 | `docs/memory/lessons.md` |
-| 날짜별 작업 기록 | `docs/devlog/YYYY-MM-DD.md` |
-| 아트 기준 | `docs/art/art-bible.md`, `docs/art/design-system.md`, `docs/art/immersion-policy.md` (보관 `docs/art/archive/`) |
-| 출시 순서, 사람 결정 | `docs/roadmap/release-plan.md` |
-| 벤치마크 리서치 | `docs/research/` |
-| 심리 자문 기록 | `docs/psych/` |
-| 작업 지시서 · 검수 보고서 | `docs/tasks/`, `docs/reviews/` |
-| 기능 QA 보고서 · 플레이테스트 양식 · 출시 점검표 | `docs/qa/` |
-| 콘텐츠 구조(흐름·NPC·퀘스트) | `docs/gdd/content-structure.md` |
+- 독립적인 개발 작업은 브랜치와 worktree로 분리한다.
+- PR 하나에는 하나의 목적만 담는다.
+- 클라이언트 변경 시 `npm run typecheck`와 `npm test`.
+- 서버 변경 시 `go vet ./...`, `go test ./...`, `govulncheck ./...`.
+- 작업 완료 시 `.agents/rules/memory-protocol.md`에 따라
+  `docs/memory/`와 `docs/devlog/`를 갱신한다.
+- 검증하지 못한 항목과 남은 위험을 명시한다.
+- 최종 검수, PR 및 병합은 Claude가 담당한다.
+
+## 참고 문서
+
+필요한 문서만 읽는다.
+
+- 현재 상태와 결정: `docs/memory/`
+- 기획: `docs/gdd/README.md`
+- 기술 구조: `docs/adr/`
+- 아트 기준: `docs/art/`
+- 출시 계획: `docs/roadmap/release-plan.md`
+- 세부 작업 규칙: `.agents/rules/`
+
+## 3. Ponytail은 full에서 lite로
+
+개인적으로는 현재 Abraxas 작업에는 Ponytail full을 상시 적용하지 않는 걸 추천해.
+
+지금 Codex에 맡기는 작업이 주로 Three.js와 아트잖아. 그런데 Ponytail full은 다음 방향으로 강하게 유도해.
+
+- 최소 코드
+- 가장 작은 변경
+- 기존 구현 재사용
+- 추가 기능 억제
+- 구현 복잡도 최소화
+
+일반적인 백엔드 개발에는 잘 맞지만, 시각적 완성도가 중요한 작업에서는 필요한 디테일까지 생략할 가능성이 있어.
+
+| 작업 | 추천 설정 |
+|---|---|
+| 버그 수정 | full |
+| Go API 개발 | full |
+| 리팩터링 | full |
+| Three.js 씬 제작 | lite |
+| 캐릭터 모델링 | off |
+| 시네마틱 제작 | off |
+| 조명·셰이더·VFX | off |
+| UI 디테일 개선 | lite |
+
+상시 설정을 하나만 고른다면 /ponytail lite가 적절해 보여.
+
+## 4. 오히려 추가하면 좋은 지침
+
+현재 프롬프트에서 가장 아쉬운 부분은 시각적 완성도에 대한 종료 조건이야.
+
+아트 작업용 스킬에 아래 지침을 넣는 걸 추천해.
+
+## 시각적 작업 완료 기준
+
+- 구현 전에 목표 장면의 구도, 색감, 조명, 시선을 정의한다.
+- 기존 아트 디렉션과 캐릭터 정체성을 유지한다.
+- 구현 후 실제 화면을 캡처하여 직접 확인한다.
+- 목표 이미지와 결과물의 차이를 구체적으로 평가한다.
+- 어색한 실루엣, 비율, 관통, 부유, 그림자,
+  카메라 구도, 애니메이션을 점검한다.
+- 발견한 문제는 요청 범위 안에서 스스로 수정하고 다시 확인한다.
+- 시각적 완성도에 필요한 구현을 코드 절약 때문에 생략하지 않는다.
+- 실행 성공과 시각적 완성도를 각각 검증한다.
+
+이게 지금 프로젝트에서는 코드 작성 원칙을 더 추가하는 것보다 효과적일 가능성이 높아.
+
+## 5. 실제 작업을 지시하는 프롬프트도 짧게
+
+상시 규칙을 정리했다면 개별 작업은 이 정도면 충분해.
+
+## 목표
+마을 광장의 저녁 장면을 개선해.
+
+## 의도
+해가 지는 시간의 따뜻함과 조금 쓸쓸한 분위기.
+플레이어가 잠시 멈춰서 바라보고 싶은 장면.
+
+## 유지
+기존 건물 배치, 캐릭터 디자인, 이동 및 충돌 로직.
+
+## 완료 기준
+모바일 실제 플레이 화면에서 구도와 조명이 자연스럽고,
+캐릭터가 배경에 묻히지 않아야 해.
+
+직접 렌더링하고 결과를 확인하면서 완성도를 높여.
+구현 방식은 네가 판단해.
+
+세부 구현 방법을 미리 결정해 주는 대신, 원하는 결과와 유지해야 할 조건을 정확하게 전달하는 방식이야.
