@@ -6,7 +6,7 @@
 
 ## 다음에 할 일
 
-1. [T036 주인공과 NPC의 연속 회전](../tasks/T036-smooth-character-turns.md) · [열린 이슈 #217](https://github.com/agdal1125/abraxas/issues/217). 8방향 그림을 바꿀 때 몸이 튄다. 15체 모두 8초에 한 바퀴를 돌 때 한 그림이 최장 1초간 유지된다. 주인공·데미·셀렌부터 같은 경로의 전후 영상을 비교한다. 구현 방식은 미정이다.
+1. [T036 주인공과 NPC의 연속 회전](../tasks/T036-smooth-character-turns.md) · [열린 이슈 #217](https://github.com/agdal1125/abraxas/issues/217). 8방향 그림을 바꿀 때 몸이 튄다. 15체 모두 8초에 한 바퀴를 돌 때 한 그림이 최장 1초간 유지된다. 주인공·데미·셀렌부터 같은 경로의 전후 영상을 비교한다. [Tripo 3D 외주 지침](../tasks/tripo-characters.md)을 준비했다. Windows 로컬 3D 작업본과 납품 규격 대조가 남았다.
 2. M1 · [플레이테스트 양식](../qa/playtest-template.md)으로 iPhone Safari·Chrome, 중급 Android Chrome, 카카오톡 인앱의 영상·소리·공유, 60초×3회 FPS·p95, 30분 뒤 발열·메모리를 기록한다. 첫 60초와 첫 선택, 중단 원인, 세 거울 이해도와 공유 의향을 보고 처음 해 보는 사람 5명의 완주 시간을 잰다.
 3. T035 · [v6 스틸 비교](../reviews/2026-12-13-prelude-v6/README.md) 후 데미의 눈과 접지를 확인하고, [제작 절차](../../assets/source/cinematics/provenance.md)대로 576프레임 렌더·인코딩, 음향과 실기기 재생 검수를 마친 뒤 재생 파일 교체를 판단한다. 현재는 v5다.
 4. M2 · [친구 비교 제안](../design/mirror-comparison-proposal.md)의 노출 범위와 철회 한계를 검토한다. 승인 전까지 비교 기능은 추가하지 않는다. 16원형 이름과 그림, 결과 카드의 문장과 시각적 강약, 제2거울 이해도, 공유 미리보기 그림은 사람 인상 확인이 남았다.
