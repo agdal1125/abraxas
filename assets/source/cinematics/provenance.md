@@ -1,6 +1,27 @@
-# 오프닝 영상 출처 (`prelude-v6`)
+# 오프닝 영상 출처 (`prelude-v7`)
 
-2026-12-23 T042 오프닝은 [v6 영상](../../../client/public/cinematics/prelude-v6.mp4)과 [대기 화면](../../../client/public/cinematics/prelude-v6.png), [소리 출처](../../../client/public/cinematics/prelude-v6-credits.txt)를 함께 쓴다. MP4는 캐시가 1년인 파일이므로 이름을 바꿨다. [v6 재현 절차](#오프닝-v6-제작과-재현)와 [여섯 장면 비교](../../../docs/reviews/2026-12-13-prelude-v6/README.md)를 참고한다.
+2026-12-23 · [24초 오프닝](../../../client/public/cinematics/prelude-v7.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v7.png) · [첫인사](../../../client/public/cinematics/prelude-v7-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v7-credits.txt) · [두 판 나란히 보기](../../../docs/reviews/2026-12-22-assets/film/index.html#meeting) · [검사 기록](../../../docs/qa/2026-12-23-opening.md)
+
+## 게임 안의 인물로 다시 찍은 v7
+
+- 이전에는 거울 바다에서만 쓰는 별아이와 데미가 따로 있었다. 이제 [게임 인물](../../../client/src/scenes/turn-figures.ts)을 [촬영 준비 단계](prelude-v7/bake.mjs)에서 불러온다. 데미의 선 자세와 앉은 자세는 삼각형 순서까지 일치해야 한다. 마을에서 보는 인물의 정점을 움직이고, 초상화를 그리는 셰이더에서 색과 무늬를 받는다.
+- [펼친 표면](prelude-v7/unwrap.py)에 [무늬를 입힌다](prelude-v7/paint.js). 2048×2048 이미지에 별아이 표정 일곱 가지와 발광 영역, 데미의 털을 따로 기록한다. 중립광에서 무늬를 꺼낸 뒤 실제 장면에서 빛과 접합부의 그늘을 다시 계산한다. 렌더 결과는 장소의 빛, 재질, 카메라와 동작에 따라 달라진다.
+- 껍질은 조각 크기를 유지한 채 기울어져 잠긴다. 거울 바다에 비친 면과 수면 위에 남은 가장자리만 보인다. 껍질이 잠긴 자리에 금빛 물결이 퍼지고 별아이의 발 아래에 하늘빛 물결이 생긴다.
+- [촬영](prelude-v7/build_film.py)은 v6의 거울 바다와 성소를 이어 쓴다. 별아이가 잠에서 깨고 걸음마다 얕은 물결이 돈다. 데미가 뒷다리를 접으면 별아이의 고개와 시선이 내려간다. 30초 소개 영상의 데미는 앉을 때 꼬리를 낮게 늘어뜨리고 여기서는 끝의 말린 모양을 남긴다. 둘이 별길을 따라 걸을 때는 옆에서 찍는다. v4의 제목과 T042의 [〈고요한 물결〉](../marketing/first-light/score.mjs)은 유지한다.
+
+### 다시 만드는 법
+
+루트와 `client`의 패키지를 설치한 저장소에서 실행한다. Blender 5.2.3 LTS, WebGL 2가 되는 Chromium, FFmpeg가 필요하다. 위치가 다르면 `ABRAXAS_BLENDER`, `ABRAXAS_BROWSER`, `ABRAXAS_FFMPEG`를 지정한다. 인물의 중간 파일은 게임에 싣지 않는다.
+
+```sh
+node scripts/render-prelude.mjs frames --draft --cpu --samples 2 --t 10.79,13.92,15.625,16.21,17.5,19.21,22.21
+node scripts/render-prelude.mjs frames
+node scripts/render-prelude.mjs encode
+```
+
+- 전체 촬영은 기존 중간 프레임 폴더를 새로 만들고 1280×720, 초당 24장, 48샘플로 시작한다. 중간부터 이어 찍을 때는 `--start`에 첫 프레임 번호를 준다. `--end`는 포함하지 않는다. 같은 모델과 재질, Blender 버전으로 이어 찍는다.
+- `prelude-v7/out/frames/0000.png`부터 `0575.png`까지 있어야 한다. 20.4초부터 제목을 합성하고 H.264 두 패스와 48kHz AAC 스테레오를 묶는다. 대기 화면은 59번을 800×450으로 줄인 트루컬러 PNG다. 대체 화면은 388번을 1280×720 WebP 품질 94로 저장한다.
+- 촬영 뒤 `prelude-v7/out/`에서 MP4와 PNG, WebP를 확인한다. 세 파일과 소리 출처를 `client/public/cinematics`에 함께 둔다. 교체 시 네 파일의 판 번호와 `client/src/ui/intro-hints.ts`의 경로를 함께 바꾼다. 오프닝을 캐시한 사용자도 새 파일을 받게 한다. 이전 [v6 여섯 장면](../../../docs/reviews/2026-12-13-prelude-v6/README.md)과 [제작 절차](#오프닝-v6-제작과-재현)는 아래에 보존했다.
 
 ## v5 제작 기록
 
@@ -61,7 +82,7 @@ node scripts/render-prelude.mjs encode --version 6
 - 첫 명령은 구도 확인용 448×252 CPU 스틸이다. 전체 렌더는 macOS에서 Metal, 그 외에는 OptiX를 기본으로 선택한다. Blender와 FFmpeg 실행 파일은 `ABRAXAS_BLENDER`, `ABRAXAS_FFMPEG`로 지정할 수 있다.
 - 나눠 렌더할 때는 `--start 0 --end 120`처럼 시작 번호를 포함하고 끝 번호를 제외한다. 이어 할 때는 첫 누락 번호를 `--start`로 지정한다. 시작 번호 없이 전체 렌더를 요청하면 기존 작업 프레임을 지운다.
 - 0000~0575 중 한 장이라도 없으면 인코딩 전에 중단한다. 결과는 `prelude-v6/out/` 안의 MP4와 PNG다. 포스터는 53번 프레임에서 만든다. 작업 폴더는 Git과 게임 배포에서 제외된다.
-- 기본 판은 v6다. v5와 v6 모두 각 판의 `out/`에 인코딩한다. 검수한 MP4와 PNG를 `client/public/cinematics/`에 복사하고 같은 판의 출처 파일을 둔다.
+- v5와 v6은 버전을 명시한다. 두 판 모두 각 판의 `out/`에 인코딩한다. 검수한 MP4와 PNG를 `client/public/cinematics/`에 복사하고 같은 판의 출처 파일을 둔다.
 - 꽃잎이 잠길 때 안쪽이 검게 비던 부분을 줄이려고 잠기기 직전부터 접었다. 데미가 코를 대는 장면에서 눈과 볼은 머리의 움직임을 따르고 작은 섬광은 두 인물의 접점에 놓았다.
 - T035 첫 완성본은 1280×720, 24fps, 576프레임, 24초, H.264 High yuv420p, AAC LC, faststart다. 영상은 8,131,602바이트, 포스터는 800×450에 128,772바이트다. 영상과 소리의 길이가 같고 v4 음원과 당시 v6의 AAC 스트림 해시가 일치한다.
 - T042의 24초 v6 영상은 8,221,501바이트다. T041의 영상 스트림은 같고 AAC는 새 악보로 재현했다. [세 파일 검증](../../../docs/qa/2026-12-23-sound.md)에서 확인한다.

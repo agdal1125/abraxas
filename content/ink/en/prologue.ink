@@ -1,7 +1,7 @@
 -> demi_follow
 
 === demi_follow ===
-You wake beside a cracked eggshell.
+Your first memory is the moment the eggshell cracked.
 You: ...Where am I? I can't even remember my name.
 A small white puppy wags their tail and trots ahead.
 You: You want me to follow? Alright, let's go.

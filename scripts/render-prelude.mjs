@@ -1,8 +1,7 @@
-// Renders prelude-v6 by default. Use --version 5 to reproduce the previous film.
-// Both films use the v4 titles. Only v5 still uses the earlier music.
+// V7 bakes the game cast before rendering. All three editions use the v4 titles.
 // See assets/source/cinematics/provenance.md.
-//   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6] [--cpu] [--start N] [--end N] [--samples N]
-//   node scripts/render-prelude.mjs encode [--version 5|6]
+//   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6|7] [--cpu] [--start N] [--end N] [--samples N]
+//   node scripts/render-prelude.mjs encode [--version 5|6|7]
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -11,21 +10,21 @@ import { fileURLToPath } from 'node:url';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const source = join(root, 'assets/source/cinematics');
 const [command, ...args] = process.argv.slice(2);
-const version = args.includes('--version') ? option(args, '--version') : '6';
-if (!['5', '6'].includes(version)) throw Error('Expected --version 5 or --version 6');
+const version = args.includes('--version') ? option(args, '--version') : '7';
+if (!['5', '6', '7'].includes(version)) throw Error('Expected --version 5, 6 or 7');
 const film = `prelude-v${version}`;
 const out = join(source, film, 'out');
 const frames = join(out, 'frames');
 const title = join(source, 'prelude-v4/title');
-const audio = version === '6' ? join(out, 'still-water.wav') : join(source, 'prelude-audio-v4.m4a');
+const audio = version !== '5' ? join(out, 'still-water.wav') : join(source, 'prelude-audio-v4.m4a');
 const output = join(out, `${film}.mp4`);
 const DURATION = '24.00';
 const TITLE_AT = '20.40';
 const VIDEO_BITRATE = version === '5' ? '2600k' : '2540k';
-const SAMPLES = version === '5' ? '64' : '32';
+const SAMPLES = {5: '64', 6: '32', 7: '48'}[version];
 
 const defaultBlender = {
-  win32: 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe',
+  win32: `C:/Program Files/Blender Foundation/Blender ${version === '7' ? '5.2' : '5.3'}/blender.exe`,
   darwin: '/Applications/Blender.app/Contents/MacOS/Blender',
 }[process.platform] ?? 'blender';
 const blender = process.env.ABRAXAS_BLENDER || defaultBlender;
@@ -47,13 +46,14 @@ function renderFrames(args) {
   const start = option(args, '--start');
   const end = option(args, '--end');
   const samples = option(args, '--samples') ?? SAMPLES;
+  if (version === '7') run(process.execPath, [join(source, film, 'bake.mjs'), blender]);
   const script = ['-b', '--factory-startup', '--python-exit-code', '1', '-P', join(source, film, 'build_film.py'), '--'];
   if (args.includes('--cpu')) {
-    if (version !== '6') throw Error('--cpu requires --version 6');
+    if (version === '5') throw Error('--cpu requires --version 6 or 7');
     script.push('--cpu');
   }
   if (stills) {
-    run(blender, [...script, '--t', stills, '--out', join(out, 'stills'), '--samples', samples, ...(draft ? ['--width', version === '6' ? '448' : '640'] : [])]);
+    run(blender, [...script, '--t', stills, '--out', join(out, 'stills'), '--samples', samples, ...(draft ? ['--width', version !== '5' ? '448' : '640'] : [])]);
   } else if (draft) {
     run(blender, [...script, '--out', join(out, 'draft'), '--width', '640', '--samples', '16', '--fps', '12']);
   } else {
@@ -72,7 +72,7 @@ function encode() {
   if (!existsSync(join(title, '000000.png'))) {
     run(process.execPath, [join(source, 'prelude-v4/render_title.mjs')]);
   }
-  if (version === '6') {
+  if (version !== '5') {
     run(process.execPath, [join(source, '../marketing/first-light/score.mjs'), audio, 'prelude']);
   } else if (!existsSync(audio)) {
     run(process.execPath, [join(source, 'prelude-v4/build_audio.mjs')]);
@@ -87,16 +87,24 @@ function encode() {
   ];
   const log = join(out, 'x264-pass');
   run(ffmpeg, [...input, '-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', join(out, 'pass1.mp4')]);
-  const soundtrack = version === '6' ? ['-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-af', 'volume=-2.5dB'] : ['-c:a', 'copy'];
+  const soundtrack = version !== '5' ? ['-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-af', 'volume=-2.5dB'] : ['-c:a', 'copy'];
   run(ffmpeg, [...input, '-pass', '2', '-passlogfile', log, '-map', '2:a', ...soundtrack, '-movflags', '+faststart', output]);
   rmSync(join(out, 'pass1.mp4'), { force: true });
-  if (version === '6') {
-    run(ffmpeg, ['-y', '-i', join(frames, '0053.png'), '-vf',
-      'scale=800:450:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=sierra2_4a',
+  if (version !== '5') {
+    // A true-colour PNG preserves the subtle sky gradient around the egg.
+    const poster = version === '7'
+      ? ['-vf', 'scale=800:450:flags=lanczos,format=rgb24', '-pred', 'mixed']
+      : ['-vf', 'scale=800:450:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=sierra2_4a'];
+    run(ffmpeg, ['-y', '-i', join(frames, version === '7' ? '0059.png' : '0053.png'), ...poster,
       '-compression_level', '9', '-frames:v', '1', '-update', '1', join(dirname(output), film + '.png')]);
+    if (version === '7') {
+      // First eye contact, also used by the still version of the opening.
+      run(ffmpeg, ['-y', '-i', join(frames, '0388.png'), '-frames:v', '1', '-c:v', 'libwebp',
+        '-quality', '94', '-compression_level', '6', join(out, film + '-meeting.webp')]);
+    }
   }
 }
 
 if (command === 'frames') renderFrames(args);
 else if (command === 'encode') encode();
-else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6] [--cpu] [--start N] [--end N] [--samples N] | encode');
+else throw Error('Usage: node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6|7] [--cpu] [--start N] [--end N] [--samples N] | encode');

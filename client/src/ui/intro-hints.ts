@@ -1,3 +1,7 @@
+// Version the film, poster and credits together so the cached MP4 cannot outlive its artwork.
+export const PRELUDE = `${import.meta.env.BASE_URL}cinematics/prelude-v7`;
+export const FIRST_MEETING = `${PRELUDE}-meeting.webp`;
+export const stillPrelude = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MOVE_HINT_SEEN = "abraxas-move-hint-seen";
 
 /** Picks the movement hint key by input type: touch taps the path, keyboards use arrows/WASD. */
@@ -6,7 +10,7 @@ export function moveHintKey(): "moveTouch" | "moveKeys" {
 }
 
 export function showIntent(parent: HTMLElement, copy: { text: string; prompt: string }): Promise<void> {
-  if (typeof Image !== "undefined") new Image().src = `${import.meta.env.BASE_URL}cinematics/prelude-v6.png`;
+  if (typeof Image !== "undefined") new Image().src = stillPrelude() ? FIRST_MEETING : `${PRELUDE}.png`;
   return new Promise(resolve => {
     const card = document.createElement("button"), text = document.createElement("p"), prompt = document.createElement("small");
     card.type = "button"; card.className = "intent-card"; card.dataset.action = "next";

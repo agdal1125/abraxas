@@ -1,4 +1,5 @@
 import "./cinematic.css";
+import { FIRST_MEETING, PRELUDE, stillPrelude } from "./intro-hints";
 
 export function playPrelude(
   host: HTMLElement,
@@ -9,7 +10,6 @@ export function playPrelude(
     const overlay = document.createElement("div");
     overlay.className = "cinematic waiting";
     const video = document.createElement("video");
-    video.poster = `${import.meta.env.BASE_URL}cinematics/prelude-v6.png`;
     video.muted = true;
     video.playsInline = true;
     video.preload = "none";
@@ -18,6 +18,10 @@ export function playPrelude(
     const sound = document.createElement("button");
     const skip = document.createElement("button");
     playback.type = sound.type = skip.type = "button";
+    playback.dataset.action = "play";
+    playback.className = "is-primary";
+    sound.dataset.action = "mute";
+    skip.dataset.action = "skip";
     playback.textContent = copy.play;
     sound.hidden = true;
     sound.textContent = copy.unmute;
@@ -51,11 +55,17 @@ export function playPrelude(
       if (finished || fallback) return;
       fallback = true;
       overlay.className = "cinematic fallback";
+      // CSS resolves relative URLs from the stylesheet in assets/, not the page.
+      const still = new URL(FIRST_MEETING, document.baseURI);
+      overlay.style.setProperty("--prelude-poster", `url("${still.href}")`);
       clearTimeout(timer);
       video.pause();
       video.removeAttribute("src");
       video.hidden = true;
       sound.hidden = true;
+      skip.hidden = true;
+      playback.dataset.action = "continue";
+      playback.className = "is-primary";
       message.textContent = copy.fallback;
       playback.textContent = lang === "ko" ? "계속" : "Continue";
     };
@@ -64,9 +74,14 @@ export function playPrelude(
       clearTimeout(timer);
       overlay.className = "cinematic";
       sound.hidden = false;
+      playback.className = "";
       playback.textContent = copy.pause;
     };
-    const onPause = () => { if (!fallback) playback.textContent = copy.play; };
+    const onPause = () => {
+      if (fallback) return;
+      playback.className = "is-primary";
+      playback.textContent = copy.play;
+    };
     const start = () => {
       clearTimeout(timer);
       timer = setTimeout(showFallback, 10_000);
@@ -106,11 +121,12 @@ export function playPrelude(
     sound.addEventListener("click", toggleSound);
     skip.addEventListener("click", finish);
     overlay.lang = lang;
-    if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    if (stillPrelude()) {
       showFallback();
     } else {
-      // The film is cached for a year. Give the new score its own URL.
-      video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v6.mp4?mix=still-water`;
+      video.poster = `${PRELUDE}.png`;
+      overlay.style.setProperty("--prelude-poster", `url("${video.poster}")`);
+      video.src = `${PRELUDE}.mp4`;
       document.addEventListener("visibilitychange", syncVisibility);
       window.addEventListener("abraxas:viewport", syncVisibility);
       syncVisibility();

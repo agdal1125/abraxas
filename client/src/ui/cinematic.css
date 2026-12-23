@@ -5,8 +5,8 @@
   z-index: 100;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: repeat(3, auto);
-  grid-template-rows: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
   justify-content: center;
   justify-items: center;
   align-items: center;
@@ -20,9 +20,9 @@
 }
 
 .cinematic video {
-  position: absolute;
-  inset: 0;
-  grid-row: 1;
+  grid-column: 1;
+  grid-row: 1 / -1;
+  min-width: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -31,26 +31,77 @@
 }
 
 .cinematic.waiting, .cinematic.fallback {
-  background: linear-gradient(#17142b22, #17142b77), url("/cinematics/prelude-v6.png") center / cover, var(--night);
+  /* Keep the egg (43% across the poster) beside the controls, including on wide phones. */
+  --poster-width: min(123vw, 270vh);
+  background-image:
+    linear-gradient(90deg, transparent 46%, #17142b30 56%, #17142bc7 66%, var(--night) 72%),
+    linear-gradient(var(--night), transparent 13% 87%, var(--night)),
+    var(--prelude-poster);
+  background-position: calc(44% - 22vw) 71%;
+  /* Overlap the still by two pixels so subpixel rounding cannot expose a seam. */
+  --fade: var(--poster-width) calc(var(--poster-width) * 9 / 16);
+  background-size: var(--fade), var(--fade), calc(var(--poster-width) - 4px) auto;
+  background-repeat: no-repeat;
+  grid-template-columns: repeat(2, minmax(0, 192px));
+  grid-template-rows: minmax(0, auto) auto;
+  align-content: center;
+  padding-left: clamp(calc(12px + env(safe-area-inset-left, 0px)), 40%, calc(100% - 240px - env(safe-area-inset-right, 0px)));
 }
-.cinematic.waiting video { opacity: 0; }
-.cinematic.waiting button:first-of-type {
-  grid-area: 1 / 1 / -1 / -1;
-  background: var(--grain-star), var(--star);
-  color: var(--star-text);
-  box-shadow: inset 0 -4px 0 var(--star-edge);
+.cinematic.waiting video { position: absolute; inset: 0; opacity: 0; }
+.cinematic:not(.fallback) button.is-primary::before { content: "▶︎"; margin-right: 8px; }
+.cinematic.fallback {
+  --picture-space: min(50vw, calc(100vw - 234px - env(safe-area-inset-right, 0px)));
+  --poster-width: min(calc(1.43 * var(--picture-space)), 170vh);
+  background-image:
+    linear-gradient(90deg, var(--night), transparent 15% 76%, var(--night) 96%),
+    linear-gradient(var(--night), transparent 10% 88%, var(--night)),
+    var(--prelude-poster);
+  background-position: calc(47% - 47vw + var(--picture-space) / 2) center;
+  padding-left: var(--picture-space);
 }
-.cinematic.waiting button:first-of-type::before { content: "▶︎"; margin-right: 8px; }
-.cinematic.waiting button:last-of-type {
-  position: absolute;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-  right: calc(12px + env(safe-area-inset-right, 0px));
+.cinematic.fallback button { grid-column: 1 / -1; max-width: 192px; }
+.cinematic.fallback p {
+  box-sizing: border-box;
+  width: 100%;
+  max-height: 100%;
+  overflow: auto;
+  padding: 12px 16px;
+  line-height: 1.4;
+  white-space: pre-line;
+  word-break: keep-all;
+  text-wrap: balance;
+  background: var(--facets), var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
+  box-shadow: inset 0 1.5px var(--hi), inset 0 0 0 1.5px var(--lo);
 }
-.cinematic.fallback { grid-template-columns: repeat(2, auto); grid-template-rows: auto auto; align-content: center; }
-.cinematic.fallback p { padding: 12px; background: var(--astral); }
-.cinematic:not(.waiting, .fallback) button { grid-row: 2; }
+@media (max-width: 389px) {
+  .cinematic.waiting { --poster-width: 80vw; background-position: calc(44% - 31vw) 62%; }
+  /* Frame their eyes when two full figures would be too small to read. */
+  .cinematic.fallback {
+    --poster-width: calc(var(--picture-space) * 2.65);
+    background-image:
+      linear-gradient(90deg, transparent 55%, var(--night) 66%),
+      linear-gradient(var(--night), transparent 17% 71%, var(--night)),
+      var(--prelude-poster);
+  }
+}
+@media (max-height: 250px) {
+  .cinematic.fallback p { padding: 5px 8px; line-height: 1.25; }
+}
+.cinematic:not(.waiting, .fallback) button { grid-column: 2; }
+.cinematic:not(.waiting, .fallback) button:first-of-type { align-self: end; }
+.cinematic:not(.waiting, .fallback) button:last-of-type { align-self: start; }
 .cinematic video[hidden], .cinematic button[hidden] { display: none; }
 .cinematic p { grid-column: 1 / -1; margin: 0; text-align: center; }
 .cinematic p:empty { display: none; }
-.cinematic button { min-width: 104px; min-height: 48px; padding: 0.5rem 1.25rem; font-size: 16px; cursor: pointer; }
+.cinematic button { width: 100%; min-width: 104px; min-height: 48px; padding: .5rem .6rem; font-size: max(16px, calc(var(--body-size) - 2px)); cursor: pointer; }
+/* Keep secondary controls quiet during playback. Restore the bevel on pause or focus. */
+.cinematic:not(:has(.is-primary)) button:not(:focus-visible, :active) {
+  --edge: #746EA6;
+  --hi: var(--edge);
+  --astral-glow: #241E3F;
+  --astral: #211C38;
+  --grain-night: none;
+  color: #D9D4EB;
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
 .cinematic button:focus-visible { outline: 3px solid var(--focus, #FFE082); outline-offset: -6px; }

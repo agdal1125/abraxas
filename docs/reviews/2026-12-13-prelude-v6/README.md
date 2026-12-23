@@ -18,4 +18,4 @@
 - FFprobe로 1280×720, 24fps, 576프레임, 24.000초, H.264 High yuv420p, AAC LC를 확인했다. `moov`가 `mdat` 앞에 있고 FFmpeg로 끝까지 오류 없이 디코딩했다. AAC 스트림은 v4와 해시가 같다. 영상 8,131,602바이트, 포스터 128,772바이트로 각각 8.5MB와 300KB 이내다.
 - Windows Chrome 터치 모의 화면에서 첫 화면에 MP4 요청이 없었다. 740×360에서 재생·일시정지·재개·소리 전환·자연 종료를 확인했다. 844×390에서 건너뛰기와 영상 요청 실패 뒤 영어 안내로 진행했다. 동작 줄이기는 포스터만 받았다. 세로 전환 때 가려진 영상이 1.56초 진행한 문제는 별도 수정 대상으로 분리했다.
 - 클라이언트 타입 검사, 테스트 326개, 빌드, 용량 검사와 렌더·완주 스크립트 테스트 14개를 통과했다. 이 브랜치의 본체는 7.66MiB, 영상 묶음은 7.88MiB다. 모바일 실기기의 재생과 소리 균형은 아직 확인하지 못했다.
-- [재현 명령과 출처](../../../assets/source/cinematics/provenance.md) · [완성본](../../../client/public/cinematics/prelude-v6.mp4) · [포스터](../../../client/public/cinematics/prelude-v6.png)
+- [재현 명령과 출처](../../../assets/source/cinematics/provenance.md) · 기존 영상과 포스터는 `76f72b0`에 보존했다. [최신 영상](../../../client/public/cinematics/prelude-v7.mp4)과 [대기 화면](../../../client/public/cinematics/prelude-v7.png)은 현재 게임에서 사용한다.

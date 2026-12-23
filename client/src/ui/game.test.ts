@@ -974,7 +974,7 @@ test("settings preserves toggle focus and returns from credits to the same contr
     nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
     expect(nodes.some(node => node.textContent.includes("〈고요한 물결〉"))).toBe(true);
     expect(nodes.some(node => node.textContent === "CC BY 3.0")).toBe(false);
-    expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "cinematics/prelude-v6-credits.txt", target: "_blank", rel: "noopener noreferrer" });
+    expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "/cinematics/prelude-v7-credits.txt", target: "_blank", rel: "noopener noreferrer" });
     nodes.find(node => node.tag === "button" && node.textContent === "뒤로")!.listeners.click!();
     expect(focused).toHaveBeenLastCalledWith("만든 자료");
   } finally { vi.unstubAllGlobals(); }

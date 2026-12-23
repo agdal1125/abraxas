@@ -24,6 +24,35 @@ const framing = {
   "little-b": [0.539, 0.375, 16],
 };
 
+// A scaled drawImage from WebGL can sample just the middle texel of each block.
+// Resolve premultiplied coverage before converting the bottom-up buffer to straight RGBA.
+const samples = 5;
+function resolvePortrait(gl, source, image, file) {
+  const side = image.width, stride = side * samples, pixels = image.data;
+  gl.readPixels(0, 0, stride, stride, gl.RGBA, gl.UNSIGNED_BYTE, source);
+  const coverage = new Set();
+  for (let y = 0; y < side; y++) {
+    for (let x = 0; x < side; x++) {
+      let r = 0, g = 0, b = 0, a = 0;
+      const start = ((side - 1 - y) * stride + x) * samples;
+      for (let v = 0; v < samples; v++) {
+        for (let u = 0; u < samples; u++) {
+          const i = (start + v * stride + u) * 4;
+          r += source[i]; g += source[i + 1]; b += source[i + 2]; a += source[i + 3];
+        }
+      }
+      const dst = (y * side + x) * 4;
+      const scale = a ? 255 / a : 0;
+      pixels[dst] = r * scale;
+      pixels[dst + 1] = g * scale;
+      pixels[dst + 2] = b * scale;
+      pixels[dst + 3] = a / (samples * samples);
+      coverage.add(pixels[dst + 3]);
+    }
+  }
+  if (!coverage.has(0) || !coverage.has(255) || coverage.size < 18) throw new Error(`Missing portrait or edge coverage: ${file}`);
+}
+
 export function renderPortraits() {
   const scene = new Scene(), camera = new OrthographicCamera(-1, 1, 1, -1, .01, 20);
   // Initialise the shared village light without the cloud plane in the transparent frame.
@@ -31,9 +60,11 @@ export function renderPortraits() {
   const renderer = new WebGLRenderer({ alpha: true, antialias: true });
   const canvas = document.createElement("canvas"), size = 192;
   canvas.width = canvas.height = size;
-  renderer.setSize(size * 5, size * 5);
-  const ctx = canvas.getContext("2d", { willReadFrequently: true });
-  ctx.imageSmoothingQuality = "high";
+  renderer.setSize(size * samples, size * samples);
+  const gl = renderer.getContext();
+  const source = new Uint8Array(gl.drawingBufferWidth * gl.drawingBufferHeight * 4);
+  const ctx = canvas.getContext("2d");
+  const image = ctx.createImageData(size, size);
   const images = {};
   try {
     for (const file of PORTRAIT_FILES) {
@@ -55,10 +86,8 @@ export function renderPortraits() {
       camera.bottom = centre * scale - camera.right;
       camera.updateProjectionMatrix();
       renderer.render(scene, camera);
-      ctx.clearRect(0, 0, size, size);
-      ctx.drawImage(renderer.domElement, 0, 0, size, size);
-      const pixels = ctx.getImageData(0, 0, size, size).data;
-      if (!pixels.some((v, i) => i % 4 === 3 && v === 255)) throw new Error(`Empty portrait: ${file}`);
+      resolvePortrait(gl, source, image, file);
+      ctx.putImageData(image, 0, 0);
       images[file] = canvas.toDataURL("image/webp", .956);
       scene.remove(figure.object);
       figure.mesh.geometry.dispose();

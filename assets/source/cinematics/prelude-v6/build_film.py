@@ -1664,7 +1664,7 @@ def shot_reveal(t):
 SHOTS = [(SHOT_INNER, shot_twilight), (BURST, shot_cracks), (SHOT_DEMI, shot_awakening), (SHOT_REVEAL, shot_encounter), (DURATION + 1.0, shot_reveal)]
 
 
-def build_camera():
+def build_camera(shots=SHOTS):
     camera = link(bpy.data.objects.new("Camera", bpy.data.cameras.new("Camera")))
     bpy.context.scene.camera = camera
     camera.rotation_mode = "QUATERNION"
@@ -1673,7 +1673,7 @@ def build_camera():
     camera.data.sensor_width = 36.0
 
     def update(t):
-        shot = next(fn for end, fn in SHOTS if t < end)(t)
+        shot = next(fn for end, fn in shots if t < end)(t)
         camera.location = shot["eye"]
         camera.rotation_quaternion = (shot["look"] - shot["eye"]).to_track_quat("-Z", "Y")
         camera.data.lens = lens_from_fov(shot["fov"])
@@ -1735,22 +1735,7 @@ def setup_render(args):
     scene.view_settings.exposure = 0.35
 
 
-def main():
-    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
-    parser = argparse.ArgumentParser()
-    parser.add_argument("--cpu", action="store_true")
-    parser.add_argument("--t", default="")
-    parser.add_argument("--out", required=True)
-    parser.add_argument("--width", type=int, default=1280)
-    parser.add_argument("--samples", type=int, default=32)
-    parser.add_argument("--fps", type=int, default=FPS)
-    parser.add_argument("--start", type=int, default=0)
-    parser.add_argument("--end", type=int, default=None)
-    args = parser.parse_args(argv)
-
-    clear_scene()
-    rng = np.random.default_rng(42)
-    setup_render(args)
+def build_stage(rng):
     sky = Sky()
     lights = PortraitLights()
     build_mirror_sea()
@@ -1768,8 +1753,27 @@ def main():
     camera, update_camera = build_camera()
     veil = Veil(camera)
 
-    updaters = [sky.update, lights.update, stars.update, mist.update, path.update, sanctum.update, egg.update, light.update, ripples.update,
+    return [sky.update, lights.update, stars.update, mist.update, path.update, sanctum.update, egg.update, light.update, ripples.update,
                 hero.update, demi.update, update_camera, lambda t: greeting.update(t, camera), veil.update]
+
+
+def main(stage=build_stage):
+    argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--cpu", action="store_true")
+    parser.add_argument("--t", default="")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--width", type=int, default=1280)
+    parser.add_argument("--samples", type=int, default=32)
+    parser.add_argument("--fps", type=int, default=FPS)
+    parser.add_argument("--start", type=int, default=0)
+    parser.add_argument("--end", type=int, default=None)
+    args = parser.parse_args(argv)
+
+    clear_scene()
+    rng = np.random.default_rng(42)
+    setup_render(args)
+    updaters = stage(rng)
 
     scene = bpy.context.scene
     args.out = os.path.abspath(args.out)

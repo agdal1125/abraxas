@@ -42,11 +42,11 @@ header .sub{gap:4px}
 figure{min-width:0}
 figure a{display:block}
 figure video{aspect-ratio:740/360;background:var(--night)}
-#film figure{max-width:960px;max-width:min(960px,calc((100svh - 60px) * 16 / 9));margin:auto}
-#film video{aspect-ratio:16/9}
-#film p{max-width:75ch;margin:12px auto 0}
-#film .film-links{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:center}
-#film .film-links a{display:inline-flex;min-height:48px;align-items:center}
+.feature figure{max-width:960px;max-width:min(960px,calc((100svh - 60px) * 16 / 9));margin:auto}
+.feature video{aspect-ratio:16/9}
+.feature p{max-width:75ch;margin:12px auto 0}
+.feature .film-links{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:center}
+.feature .film-links a{display:inline-flex;min-height:48px;align-items:center}
 figure video,figure img{width:100%;display:block;object-fit:contain;border-radius:7px}
 a img:hover{box-shadow:0 0 0 2px var(--rim)}
 figcaption{font-size:14px;margin:6px 0}
@@ -55,9 +55,25 @@ figcaption b{color:var(--star)}
 #cast-list{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
 #cast-list button{padding:4px 2px 6px;font-size:13px;line-height:1.35;min-width:0}
 #cast-list i{display:block;width:min(100%,84px);margin:auto;aspect-ratio:1;background-size:contain;background-position:center}
-#model-card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:center}
-#model-card.solo{display:block;max-width:940px;margin:auto}
+#likeness{display:grid;grid-template-columns:clamp(130px,21%,192px) minmax(0,940px);gap:20px;align-items:start}
+#likeness.solo{display:block;max-width:940px;margin:auto}
+#stills{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
+#stills figure{flex:1 1 228px;max-width:600px}
+#stills img{aspect-ratio:16/9}
+#stills:not(:empty){margin-top:16px}
+#angles{min-width:0}
+#face figcaption{gap:0 6px}
+@media(min-width:541px) and (max-width:960px){
+  #likeness{gap:12px}
+  #model-note{font-size:14px;line-height:1.5}
+}
+@media(max-width:540px){
+  #likeness{grid-template-columns:1fr;gap:8px}
+  #likeness>div:first-child{display:flex;align-items:center;gap:16px}
+  #face:not(:empty){flex:0 0 31%}
+}
 #model-card img,#closing.faces img{background:#30294e}
+#face img,#closing.faces img{background:linear-gradient(180deg,#695da1,#382e66 58%,#2c2352)}
 #closing.faces{max-width:520px;margin:auto}
 #closing.faces img{width:min(100%,192px);margin:auto}
 details{margin-top:24px}
@@ -70,7 +86,7 @@ summary{cursor:pointer;color:var(--star);padding:12px 0;min-height:48px}
 footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
 @media(max-width:800px){
   #cast-list{grid-template-columns:repeat(4,minmax(0,1fr))}
-  .pair,#model-card{grid-template-columns:1fr}
+  .pair{grid-template-columns:1fr}
   nav,nav .sub{gap:5px}
   nav a:not(:first-child){padding-inline:2px}
   nav img{width:112px}
@@ -96,7 +112,7 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
 <main id="top">
 <nav aria-label="검수 화면">
   <a href="#top"><img src="../../../client/src/ui/wordmark.svg" alt="Abraxas"></a>
-  <div class="sub"><a href="#film">영상</a><a href="film/index.html">장면 비교</a><a href="sound/index.html">소리 듣기</a><a href="#cast">인물</a><a href="#cargo">소품</a><a href="#errands">심부름</a><a href="#walk">걸음</a><a href="#play">조작과 결과</a><a href="#map">지도와 설정</a><a href="#review">검수</a></div>
+  <div class="sub"><a href="#film">소개 영상</a><a href="#opening">오프닝</a><a href="film/index.html">장면 비교</a><a href="sound/index.html">소리 듣기</a><a href="#cast">인물</a><a href="#cargo">소품</a><a href="#errands">심부름</a><a href="#walk">걸음</a><a href="#play">조작과 결과</a><a href="#map">지도와 설정</a><a href="#review">검수</a></div>
 </nav>
 <header>
   <div><p>성소 미술 기록　·　2026. 12. 22 – 23</p><h1>별아이와 성소의 이웃들</h1></div>
@@ -113,23 +129,39 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
   <div class="pair" id="scene"></div>
   <p id="scene-note" aria-live="polite"></p>
   <small>같은 대화와 조작 상태를 불러와 촬영했습니다. 그림을 누르면 원본이 열립니다.</small>
-  <details id="film">
+  <details class="feature" id="film">
     <summary>별아이의 첫걸음 · 30초 소개 영상</summary>
     <figure>
       <video aria-label="알에서 깨어난 별아이가 데미와 성소를 찾아가는 이야기" controls playsinline preload="none" poster="first-light.webp" src="abraxas-30s.mp4"></video>
       <figcaption>한국어 자막 · 〈고요한 물결〉 · 1920 × 1080<a href="abraxas-30s.mp4" download>영상 내려받기 ↓</a></figcaption>
     </figure>
     <div class="film-links"><a href="film/index.html#player">4.63초 별아이 비교</a><a href="film/index.html#demi">8.23초 데미 비교</a><a href="sound/index.html">발소리와 음악 비교</a></div>
-    <p>“…여긴 어디지? 이름도 떠오르지 않아.” 거울 바다 위에서 알이 열립니다. 강아지 한 마리가 다가옵니다. “따라오라는 거야?”</p>
+    <p>“…여긴 어디지? 이름도 떠오르지 않아.” 거울 바다 위에서 알이 열립니다. 강아지 한 마리가 다가오자 별아이가 묻습니다. “따라오라는 거야?”</p>
     <p>별아이와 데미가 경계의 성소에 닿습니다. 솔라가 고개를 돌리고 포무가 꿈씨앗을 품에 안습니다. 셀렌의 외알안경과 토르스의 등껍질에 빛이 흐릅니다.</p>
     <p>“네 마음이 향한 곳도 기억의 한 조각이란다.” 문지기령의 말에 이어 광장의 불이 켜집니다. “나의 우주는 어떤 모양일까?” 별아이가 데미 곁에서 미소 짓습니다.</p>
+  </details>
+  <details class="feature" id="opening">
+    <summary>거울 바다에서 깨어나다 · 24초 게임 오프닝</summary>
+    <figure>
+      <video aria-label="진주알에서 깨어난 별아이가 데미를 만나 별길을 걷는 장면" controls playsinline preload="none" poster="../../../client/public/cinematics/prelude-v7.png" src="../../../client/public/cinematics/prelude-v7.mp4"></video>
+      <figcaption>게임 오프닝 · 〈고요한 물결〉 · 1280 × 720<a href="../../../client/public/cinematics/prelude-v7.mp4" download>영상 내려받기 ↓</a></figcaption>
+    </figure>
+    <div class="film-links"><a href="film/index.html#born">10.79초 별아이</a><a href="film/index.html#meeting">16.21초 첫인사</a><a href="film/index.html#bridge">19.21초 별길</a><a href="sound/index.html">소리 비교</a></div>
+    <p>마을과 초상화에 쓰는 두 인물을 거울 바다에 세웠습니다. 데미가 앉아 올려다보자 별아이가 고개를 숙입니다. 둘 사이에 별 하나가 맺힙니다.</p>
   </details>
 </section>
 <section id="cast">
   <div class="row"><h2>초상화 속 얼굴을 마을에서 만날 때</h2><a href="portraits.png">화자 14명 모아 보기 ↗</a></div>
-  <p>초상화는 대화할 때 쓰는 모델로 찍었습니다. 윗줄은 13°, 아랫줄은 마을에서 내려다보는 35°입니다.</p>
+  <p>인물을 누르면 게임 모델과 대화 초상화를 나란히 볼 수 있습니다. 위는 13°, 아래는 마을의 35° 시점입니다. 세 번째 칸은 위에서 옆모습을, 아래에서 비스듬한 뒷모습을 보여 줍니다. 사진을 누르면 크게 열립니다.</p>
+  <p><a href="portraits-edge.png">별아이·데미·솔라의 초상화 윤곽 비교 ↗</a>　밝은 바탕과 어두운 바탕에서 귀 끝과 뿔, 후드의 금빛 선을 비교해 보세요.</p>
   <div id="cast-list" class="strip"></div>
-  <div id="model-card"></div><p id="model-note" aria-live="polite"></p>
+  <div id="model-card">
+    <div id="likeness">
+      <div><div id="face"></div><p id="model-note" aria-live="polite"></p></div>
+      <div id="angles"></div>
+    </div>
+    <div id="stills"></div>
+  </div>
   <details><summary>주민과 나누는 대화와 소품 연출</summary>
     <div id="voice-list" class="strip"></div><div id="voice" class="lone"></div>
   </details>
@@ -234,22 +266,22 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
 </main>
 <script>
 const cast = [
-  ["별아이","player","player","별빛이 눈 한가운데에 오고, 코 아래에는 짧은 입이 보입니다. 작은 귀 뒤로 별자리가 이어집니다."],
-  ["데미","demi","demi","정수리에서 뺨으로 흐르는 귀와 턱에서 목으로 꺾이는 선을 보세요. 앞발목과 뒷무릎의 방향이 다릅니다."],
-  ["데미 앉기","sit","demi","앞발과 엉덩이가 바닥에 닿고 꼬리는 몸 옆으로 내려옵니다. 초상화도 이 자세에서 촬영했습니다."],
+  ["별아이","player","player","별 모양 눈과 짧은 입을 남겼습니다. 망토는 처음의 크림색에 마을의 연보랏빛을 더하고 끝에 금실을 둘렀습니다."],
+  ["데미","demi","demi","머리에서 뺨으로 흐르는 귀와 턱에서 목으로 꺾이는 선을 보세요. 게임 화면과 소개 영상에서는 앉아 있습니다."],
+  ["데미 앉기","sit","demi","앞발과 엉덩이가 바닥에 닿고 꼬리는 몸 옆으로 내려옵니다. 오프닝에서는 꼬리 끝을 말아 올렸습니다."],
   ["솔라","char-a","sola","사슴뿔과 귀가 서로 다른 방향으로 뻗습니다. 턱 아래에서 갈기가 불꽃처럼 퍼집니다."],
-  ["포무","char-b","pomu","뿔의 안쪽에서 털과 금빛 표면이 갈라집니다. 양손은 가슴 앞 작은 불씨를 받칩니다."],
+  ["포무","char-b","pomu","뿔이 양털 사이에서 바깥쪽으로 휘어 나옵니다. 두 손으로 꿈씨앗을 받치고 있습니다."],
   ["셀렌","char-c","selen","한쪽 눈에 걸린 금테와 이마의 초승달이 얼굴을 따라 회전합니다."],
-  ["토르스","char-d","tors","청록 등갑과 황동 테 사이에 그늘을 두었습니다. 등 뒤의 시계와 망치 손잡이를 보세요."],
-  ["문지기령","resident-postman","wisp","두 날개가 등불을 감쌉니다. 부리와 황동 테 너머로 불빛이 비칩니다."],
-  ["빛줄 정령","resident-stage","garland","겹쳐진 잎과 굵기가 다른 줄기에서 귀가 갈라집니다. 얇은 별줄이 앞가슴을 가로지릅니다."],
+  ["토르스","char-d","tors","청록색 등갑 양옆의 둥근 시계와 황동 테, 손에 쥔 망치를 보세요."],
+  ["문지기령","resident-postman","wisp","두 날개를 펼친 문지기령의 가슴에 등불이 켜져 있습니다. 등에는 별자리가 이어집니다."],
+  ["빛줄 정령","resident-stage","garland","넓은 잎사귀가 귀를 이룹니다. 등에는 사다리를 메고 가슴에는 금빛 줄을 둘렀습니다."],
   ["온기 정령","resident-tasting","hearth","솜털의 결이 뺨과 날개에서 다르게 흐릅니다. 날개 두 끝이 접시를 받칩니다."],
-  ["서고 정령","resident-books","archive","얇은 날개와 그 사이로 보이는 별자리 기록석, 볼에서 이어지는 수염을 보세요."],
+  ["서고 정령","resident-books","archive","수염과 갈라진 뿔이 얼굴을 둘러쌉니다. 두 손에 든 기록석과 등 위의 별자리를 보세요."],
   ["모루 정령","resident-workshop","anvil","얼굴 주위의 털에서 각진 숯빛 광석으로 이어집니다. 손가락이 집게를 감쌉니다."],
   ["물가 정령","resident-fisher","shore","연잎 앞을 들어 눈이 보이도록 했습니다. 손에 쥔 낚싯대와 잎 가장자리의 두께를 보세요."],
-  ["유랑 정령","resident-merchant","","말없이 떠도는 정령입니다. 단독 대사가 없어 별도 초상화가 없습니다."],
+  ["유랑 정령","resident-merchant","","나선형 껍질 양옆에 등불을 달고 다닙니다. 단독 대사가 없어 별도 초상화가 없습니다."],
   ["작은 정령 · 씨앗","resident-villager-a","little-a","새싹이 두 귀 사이로 올라옵니다. 입 옆 수염이 둥근 볼의 실루엣을 가릅니다."],
-  ["작은 정령 · 물방울","resident-villager-b","little-b","투명한 푸른빛 아래 짧은 물결이 펼쳐집니다. 뺨과 이마에는 별이 비칩니다."]
+  ["작은 정령 · 물방울","resident-villager-b","little-b","별빛이 맺힌 뺨과 머리 위의 짧은 지느러미, 몸 아래로 떨어지는 작은 물방울을 보세요."]
 ]
 const places = [
   ["토르스","talk-or","데미가 두 화자 사이를 비우고, 토르스의 망치와 등갑이 드러납니다."],
@@ -283,12 +315,14 @@ const boards = [
 ]
 const more = [
   ["문지기령","folk16/postman"],
-  ["작은 정령","folk16/lumi-neighbor-2"],
+  ["작은 정령 · 씨앗","folk16/lumi-neighbor-1"],
+  ["작은 정령 · 물방울","folk16/lumi-neighbor-2"],
   ["빛줄 정령","folk16/s1j2"],
   ["온기 정령","folk16/v1j2"],
   ["서고 정령","folk16/t1p2"],
   ["모루 정령","final-ko-a/anvil-talk"],
   ["물가 정령","folk16/or-fisher"],
+  ["유랑 정령","final-ko-a/lantern-link"],
   ["낡은 종","final-ko-a/bronze-bell"],
   ["데미의 이름","final-ko-a/demi-halo"]
 ]
@@ -443,12 +477,30 @@ choices('gate-list', gateviews, ([name, key]) => {
 choices('halt-list', halting, ([name,key]) => {
   get('halt-compare').replaceChildren(photo('halt/'+key+'-a.webp', '작업 중', name), photo('halt/'+key+'-b.webp', '보완 후', name))
 })
+const trailer = {player:'02', demi:'03', sola:'05', pomu:'06', selen:'07', tors:'08', wisp:'09'}
+const opening = {player:'01', demi:'03', sit:'00'}
+const inTown = {
+  player:'town/first-thought.webp', demi:'town/demi-halo.png', sit:'after/740x360-ko-talk-echo.webp',
+  'char-a':'after/740x360-ko-talk-lumi.webp', 'char-b':'after/740x360-ko-talk-moka.webp',
+  'char-c':'after/740x360-ko-talk-echo.webp', 'char-d':'after/740x360-ko-talk-or.webp',
+  'resident-postman':'town/postman.webp', 'resident-stage':'town/s1j2.webp',
+  'resident-tasting':'town/v1j2.webp', 'resident-books':'town/t1p2.webp',
+  'resident-workshop':'town/anvil-talk.png', 'resident-fisher':'town/or-fisher.webp',
+  'resident-merchant':'town/lantern-link.png', 'resident-villager-a':'town/lumi-neighbor-1.webp',
+  'resident-villager-b':'town/lumi-neighbor-2.webp'
+}
 const castButtons = choices('cast-list', cast, ([name,key,file,note]) => {
-  const stage = get('model-card')
-  stage.classList.toggle('solo', key !== 'player')
-  stage.replaceChildren(photo('model/'+key+'.webp', name, '게임 모델'))
-  if(key === 'player') stage.append(photo('../2026-12-20-silhouette/star/original.jpg', '별아이', '최초 기획 시트'))
+  const stage = get('likeness'), stills = get('stills'), face = get('face')
+  stage.classList.toggle('solo', !file)
+  face.replaceChildren()
+  if(file) face.append(photo('faces/'+file+'.webp', file === 'demi' ? '데미' : name, '대화 초상화'))
   get('model-note').textContent = note
+  get('angles').replaceChildren(photo('model/'+key+'.webp', name, '게임 모델'))
+  stills.replaceChildren()
+  if(key === 'player') stills.append(photo('../2026-12-20-silhouette/star/original.jpg', '별아이', '최초 기획 시트'))
+  if(opening[key]) stills.append(photo('film/opening-b'+opening[key]+'.webp', name, '게임 오프닝'))
+  stills.append(photo(inTown[key], name, key === 'player' ? '게임 대화창' : '게임 화면'))
+  if(trailer[file]) stills.append(photo('film/b'+trailer[file]+'.webp', name, '30초 소개 영상'))
 })
 castButtons.forEach((b,i)=>{
   const [,key,file] = cast[i]
@@ -517,6 +569,14 @@ function openSection() {
     section.open = true
     section.scrollIntoView()
   }
+}
+const films = document.querySelectorAll('.feature video')
+for (const video of films) {
+  const panel = video.closest('details')
+  panel.addEventListener('toggle', () => { if (!panel.open) video.pause() })
+  video.addEventListener('play', () => {
+    for (const other of films) if (other !== video) other.pause()
+  })
 }
 window.addEventListener('load', openSection)
 window.addEventListener('hashchange', openSection)

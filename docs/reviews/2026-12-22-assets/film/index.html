@@ -4,47 +4,214 @@
 header,.line,figcaption,.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 small,figcaption,footer{color:#c7bfdc}small{font:600 13px/1.4 sans-serif;letter-spacing:.09em;color:#fcd693}h1{font-size:clamp(24px,3vw,37px);letter-spacing:-.06em;margin:0 0 6px}p{margin:4px 0;color:#ece5f4;max-width:86ch}em{font-style:normal;color:#ffdaa0}figcaption{padding:4px 0 10px;font-size:14px}figcaption strong{font-size:17px;color:#fff}figcaption .current{color:#ffdb93}
 button{font:inherit;font-weight:600;border-radius:13px;border:1px solid #5e5279;color:#f5f0ff;background:#2a2441;min-height:48px;cursor:pointer;padding:0 15px}button:hover{background:#463962}button[aria-pressed=true]{color:#281b26;background:#ffde9c;border-color:#ffefc8}button:focus-visible{outline:3px solid #f4edff;outline-offset:3px}.nav{gap:8px;justify-content:flex-start;margin:22px 0 8px}.nav button{flex:1 0 auto;font-size:15px}
-.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}figure{margin:0;min-width:0}figure div{position:relative;overflow:hidden;border-radius:12px;border:1px solid #534368;background:#16112b}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}#second{display:none}.solo .pair{grid-template-columns:minmax(0,1fr);max-width:min(1240px,142vh);margin:auto}.solo #second{display:block;position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,50%))}.solo figure+figure{display:none}.solo figure div:after{content:"";position:absolute;inset:0 auto 0 var(--cut,50%);width:2px;background:#fff6d7}.solo figcaption strong:last-child{display:inline}figcaption strong:last-child{display:none}
-#rail{display:none}.solo #rail{display:flex;justify-content:center;align-items:center;gap:10px;color:#ffdfa2;font-size:14px}input{height:46px;flex:0 1 64%;accent-color:#ffe2a5;min-width:0}.line{margin-top:13px;align-items:baseline}.line b{color:#ffd997;font-size:17px;line-height:1.5;font-variant-numeric:tabular-nums}footer{margin-top:24px;border-top:1px solid #493e62;padding-top:13px;font-size:13px;overflow-wrap:anywhere}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}figure{margin:0;min-width:0}figure div{position:relative;overflow:hidden;border-radius:12px;border:1px solid #534368;background:#16112b}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}.over{display:none}.solo .pair{grid-template-columns:minmax(0,1fr);max-width:min(1240px,142vh);margin:auto}.solo .over{display:block;position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,50%))}.solo figure+figure{display:none}.solo figure div:after{content:"";position:absolute;inset:0 auto 0 var(--cut,50%);width:2px;background:#fff6d7}.solo figcaption strong:last-child{display:inline}figcaption strong:last-child{display:none}
+#rail{display:none}.solo #rail{display:flex;justify-content:center;align-items:center;gap:10px;color:#ffdfa2;font-size:14px}.solo #rail span{white-space:nowrap;font-variant-numeric:tabular-nums;min-width:6.5em}.solo #rail span:first-child{text-align:right}@media(max-width:540px){.solo #rail{font-size:12px;gap:4px}}input{height:48px;flex:0 1 64%;accent-color:#ffe2a5;min-width:0}.line{margin-top:13px;align-items:baseline}.line b{color:#ffd997;font-size:17px;line-height:1.5;font-variant-numeric:tabular-nums}footer{margin-top:24px;border-top:1px solid #493e62;padding-top:13px;font-size:13px;overflow-wrap:anywhere}
 @media(max-height:540px){main{padding-top:6px}h1{font-size:22px;margin:0}header small{display:none}.nav{margin:4px 0;flex-wrap:nowrap;overflow:auto;padding-bottom:10px}.nav button{font-size:14px}.line{margin-top:5px}figcaption{padding:1px 0 4px}}@media(max-width:760px) and (orientation:portrait){.pair{grid-template-columns:1fr;gap:5px}.nav{flex-wrap:nowrap;overflow:auto;margin-top:12px;padding-bottom:10px}header{gap:3px}figcaption{padding:4px 0}button{font-size:14px}.line{margin-top:8px}.solo figcaption{font-size:13px}}
 a{display:inline-flex;align-items:center;margin-right:21px;min-height:48px;color:#ffdf9e;font-size:16px;text-underline-offset:4px}
 a:focus-visible{outline:3px solid white;outline-offset:3px}
+header .tools{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tools a{margin:0;padding:0 12px;display:inline-flex;gap:8px;text-decoration:underline;text-underline-offset:5px;font-weight:600}
+.tools a::after{content:"↗"}
+@media(max-width:640px){header{gap:5px}header .tools{width:100%;justify-content:space-between;gap:4px}.tools a{padding:0;font-size:15px}}
+@media(max-height:540px){.tools a{font-size:15px;padding:0 5px}header .tools{gap:6px}header small{display:block;font-size:12px}header h1{line-height:1.25}}
+.solo figure:first-child div{touch-action:pan-y;cursor:ew-resize;user-select:none}
+.solo figure:first-child div:before{content:"";position:absolute;z-index:1;left:var(--cut,50%);transform:translateX(-50%);bottom:0;border:10px solid transparent;border-bottom-color:#fff6d7;pointer-events:none}
+.solo figure:first-child img{pointer-events:none}
+@media(orientation:landscape) and (max-height:540px){
+  .line b::before{content:attr(data-film) "　·　"}
+  .nav{scrollbar-width:thin;padding-bottom:5px}
+  }
+@media(orientation:landscape) and (max-height:540px) and (min-width:516px){
+  main{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;column-gap:12px}
+  header{grid-area:1/2}
+  header>div:first-child{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+  header .tools{width:auto;flex-wrap:nowrap}
+  .tools a{font-size:14px;gap:4px}
+  .nav{grid-area:1/1;margin:0;padding:0 0 6px;gap:6px}
+  .nav button{padding:0 10px}
+  main>:not(header,.nav){grid-column:1/-1}
+  .pair{width:100%}
+  figcaption{padding:0 0 2px;line-height:1.4}
+  figcaption strong{font-size:15px}
+  .line{margin-top:6px}
+  .line b{font-size:15px}
+  p{font-size:15px;line-height:1.4;margin:1px 0 0;max-width:none}
+}
+figure div{isolation:isolate}
+figure div::after{pointer-events:none}
+.zoom figure img{transform:scale(var(--power));transform-origin:var(--centre)}
+.switch{display:inline-flex;border-radius:13px;background:#2a2441;padding:0}
+.switch button{border-radius:13px 0 0 13px;padding:0 11px;min-width:48px;font-size:15px}
+.switch button+button{border-radius:0 13px 13px 0}
+.switch button:focus-visible{position:relative;z-index:1;outline-offset:-4px}
+.switch button[aria-pressed=true]:focus-visible{outline-color:#37214b}
+.solo figure .muted,.solo #rail .muted{opacity:.74}
+@media(max-width:760px) and (orientation:portrait){
+  header .tools{width:100%;justify-content:space-between;gap:4px}
+  .tools a{padding:0;font-size:14px}
+  .tools a::after{display:none}
+  .switch button{font-size:14px;padding-inline:8px}
+}
+@media(max-width:380px){
+  header{position:relative}
+  header small{display:block;max-width:51%;font-size:11px;line-height:48px;letter-spacing:0;white-space:nowrap}
+  .tools a{position:absolute;right:0;top:0}
+}
+@media(orientation:landscape) and (max-height:540px) and (min-width:516px){
+  header>div:first-child{white-space:nowrap}
+  .switch button{font-size:14px;padding-inline:7px}
+  .nav{scroll-snap-type:x proximity;scrollbar-color:#756c8c transparent;padding-bottom:8px}
+  .nav button{scroll-snap-align:center}
+}
+@media(orientation:landscape) and (min-width:516px) and (min-height:541px){
+  .nav{flex-wrap:nowrap;overflow:auto;padding-bottom:8px;scrollbar-width:thin}
+  .solo{--gap:470px}
+}
+@media(orientation:landscape) and (min-width:516px){
+  .solo .view{display:grid;grid-template-columns:minmax(0,min(65%,calc(177.77svh - var(--gap,172px)))) 1fr;grid-template-rows:auto auto;align-items:center;align-content:center;column-gap:16px}
+  .solo .pair{grid-row:1/3;width:100%;max-width:none}
+  .solo .note{grid-area:1/2;align-self:end}
+  .solo .line{margin-top:0}
+  .solo .line b{word-break:keep-all}
+  .solo .line b::before{display:block;content:attr(data-film)}
+  .solo #rail{align-self:start;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 48px;gap:0;margin-top:10px}
+  .solo #rail input{width:100%;grid-column:1/-1;grid-row:2;margin:0}
+  .solo #rail span{min-width:0;text-align:left}
+  .solo #rail span:last-child{text-align:right}
+}
+@media(orientation:landscape) and (max-width:639px){
+  .tools a::after{display:none}
+  .tools a{padding:0}
+  .solo .view{column-gap:10px;grid-template-columns:62% 1fr}
+  .solo .line b,.solo .note p,.solo #rail{font-size:14px}
+}
 </style>
-<main><header><div><small>ABRAXAS　/　30초 소개 영상</small><h1>같은 순간, 두 번의 촬영</h1></div><button id="mode" type="button" aria-pressed="false">겹쳐서 비교</button></header>
+<main><header><div><small>ABRAXAS　/　30초 소개 영상</small><h1>같은 순간, 두 번의 촬영</h1></div><div class="tools"><a id="other" href="#meeting">24초 오프닝</a><div class="switch" role="group" aria-label="두 장면의 크기"><button id="full" type="button" aria-pressed="true">전체</button><button id="detail" type="button" aria-pressed="false">확대</button></div><div class="switch" role="group" aria-label="비교 방식"><button id="side" type="button" aria-pressed="true">나란히</button><button id="mode" type="button" aria-pressed="false">겹치기</button></div></div></header>
 <nav class="nav" aria-label="같은 시점 고르기"></nav>
-<div class="pair"><figure><figcaption><strong>12월 21일</strong><span>이전</span><strong class="current">23일</strong></figcaption><div><img alt="이전 장면" id="old"><img alt="수정한 장면" id="second"></div></figure><figure><figcaption><strong class="current">12월 23일</strong><span>수정 후</span></figcaption><div><img alt="수정한 장면" id="recent"></div></figure></div>
-<label id="rail">21일<input type="range" min="0" max="100" step="0.2" value="50" aria-label="이전과 현재의 경계">23일</label>
-<div aria-live="polite"><div class="line"><b></b></div><p></p></div>
-<footer>21일과 23일에 각각 촬영한 고화질 영상에서 같은 번호의 프레임을 1920 × 1080으로 꺼냈습니다. 첫 장은 0번입니다. 두 장면의 색이나 위치를 따로 보정하지 않았습니다. 23일에 음악을 교체한 뒤에도 그림은 같습니다. 게임에서 재생되는 24초 오프닝은 별도 영상입니다.<br>
-<a href="../index.html#film">30초 영상</a><a href="../index.html#cast">인물의 여덟 방향</a><a href="../sound/index.html">소리 전후 비교</a>
+<div class="view"><div class="pair"><figure><figcaption><strong>12월 21일</strong><span>이전</span><strong class="current">12월 23일</strong></figcaption><div><img alt="이전 장면" id="old"><span class="over"><img alt="수정한 장면" id="second"></span></div></figure><figure><figcaption><strong class="current">12월 23일</strong><span>수정 후</span></figcaption><div><img alt="수정한 장면" id="recent"></div></figure></div>
+<label id="rail"><span>이전 50%</span><input type="range" min="0" max="100" step="0.2" value="50" aria-label="이전과 현재의 경계"><span>수정 후 50%</span></label>
+<div class="note" aria-live="polite"><div class="line"><b></b></div><p></p></div></div>
+<footer><span id="source">21일과 23일에 각각 촬영한 고화질 영상에서 같은 번호의 프레임을 1920 × 1080으로 꺼냈습니다. 첫 장은 0번입니다. 두 장면의 색이나 위치를 따로 보정하지 않았습니다. 23일에 음악을 교체한 뒤에도 그림은 같습니다. 게임에서 재생되는 24초 오프닝은 별도 영상입니다.</span><br>
+<a href="../index.html#film">30초 소개 영상</a><a href="../index.html#opening">24초 게임 오프닝</a><a href="../index.html#cast">인물의 여덟 방향</a><a href="../sound/index.html">소리 전후 비교</a>
 </footer></main>
-<script>const frames=[
-  [3,247,"데미가 앉을 때","왼쪽의 데미를 보세요. 네 발로 선 채로 꼬리를 말고 있던 자세에서, 뒷다리를 접고 꼬리를 바닥으로 내리는 자세로 바뀝니다. 별아이의 옆모습은 망토 끝의 금실과 작은 별이 달라졌습니다.","demi"],
-  [2,139,"별아이 정면","후드 윤곽과 눈의 크기, 몸 비율은 유지했습니다. 볼에 옅은 자줏빛이 들어오고 입선이 보입니다. 어깨에서 내려오는 망토 주름과 금색 끝단, 팔의 형태를 다듬었습니다.","player"],
-  [10,866,"마지막 인사","별아이의 입꼬리와 볼, 허리의 빛을 비교하세요. 데미는 발을 모아 앉고 오른쪽으로 꼬리를 내립니다. 별아이의 바깥 윤곽은 거의 같습니다.","farewell"],
-  [8,597,"토르스","얼굴과 망치 자세는 비슷합니다. 왼쪽으로 드러난 등갑에서 갈색 덩어리 위에 청록 판이 층을 이루고, 금속과 가죽의 경계가 잘 보입니다.","tors"],
-  [6,465,"포무","꿈씨앗이 손과 턱에 비추는 주황빛이 커졌습니다. 눈꺼풀 움직임과 씨앗을 꺼냈다 넣는 동작은 이 한 장으로 비교하기 어렵습니다.","pomu"],
-  [5,398,"솔라","목 갈기와 얼굴의 비례는 비슷합니다. 목과 앞발 근처의 명암, 바닥에 떠 있는 먼지의 끝을 비교하세요.","sola"],
-  [7,531,"셀렌","이 프레임의 얼굴·외곽선은 거의 같습니다. 눈을 감을 때 속눈썹과 눈꺼풀이 함께 움직이도록 고쳤습니다.","selen"],
-  [0,78,"알 아래의 발","기존 영상에는 알이 열리기 전에 별아이의 발과 머리 위 일부가 나옵니다. 새 영상에서는 껍질이 벌어질 때까지 몸을 가립니다.","shell"],
-  [1,96,"눈 뜨기","껍질에 안쪽 면과 두께가 생겼습니다. 앞쪽 파편이 몸 앞을 지나가고, 별아이는 눈을 감았다가 서서히 뜹니다.","waking"],
-  [4,323,"성소로 가는 길","뒷모습의 보라색 망토 음영과 가장자리를 보세요. 나무와 길의 배치, 인물이 차지하는 크기는 비슷합니다.","walk"],
-  [9,693,"문지기령","문지기령의 등불과 별아이 망토의 모서리를 보세요. 왼쪽의 해시계가 비켜 있고 데미는 옆에 앉아 있습니다.","wisp"]
-],one=q=>document.querySelector(q)
-const show=(n)=>{const [index,frame,title,note]=frames[n]
-const id=String(index).padStart(2,"0")
-one('#old').src='a'+id+'.webp'
-one('#second').src=one('#recent').src='b'+id+'.webp'
-one('.line b').textContent=(frame/30).toFixed(2)+'초　/　'+frame+'번　·　'+title;one('p').textContent=note
+<script>const promo=[
+  [3,247,"데미가 앉을 때","두 영상 모두 데미는 앉습니다. 23일판에서 뒷다리가 더 분명하게 접히고 꼬리는 낮아졌습니다. “따라오라는 거야?”는 별아이의 말입니다.","demi"],
+  [2,139,"별아이 정면","후드와 눈의 크기, 몸 비율은 같습니다. 볼의 자줏빛과 입선, 어깨부터 이어지는 망토 주름과 금색 끝단을 다듬었습니다.","player"],
+  [10,866,"마지막 인사","별아이의 입꼬리와 볼, 허리의 빛을 비교하세요. 23일판에서 데미의 꼬리가 옆으로 더 낮게 드리워집니다. 별아이의 바깥 윤곽은 거의 같습니다.","farewell"],
+  [8,597,"토르스","처졌던 입꼬리가 펴졌습니다. 등껍질 안쪽을 따라 어깨 뒤까지 청록색 띠가 드러납니다.","tors"],
+  [6,465,"포무","얼굴을 감싸는 양털의 윤곽이 달라지고 화면 오른쪽 뿔은 더 높이 들렸습니다. 꿈씨앗의 주황빛도 더 밝습니다.","pomu"],
+  [5,398,"솔라","눈과 갈기의 비례는 비슷합니다. 전체 보기에서 이름 뒤에 겹치던 해시계가 왼쪽 위로 옮겨진 것을 볼 수 있습니다.","sola"],
+  [7,531,"셀렌","얼굴과 윤곽은 거의 같습니다. 눈을 감을 때 속눈썹이 눈꺼풀을 따라가도록 고쳤습니다. 이 장면에는 두 눈이 모두 열려 있습니다.","selen"],
+  [0,78,"알 아래의 발","이전에는 알 아래로 두 발이 보였습니다. 이제는 금빛 고리만 보이고 껍질의 갈라진 틈도 밝아졌습니다.","shell"],
+  [1,96,"눈 뜨기","껍질 안쪽에 분홍빛이 돌고 입선이 선명해졌습니다. 눈을 뜨는 속도는 정지 화면 한 장으로는 비교하기 어렵습니다.","waking"],
+  [4,323,"성소로 가는 길","망토에 보랏빛이 감돌고 금색 가장자리가 또렷해졌습니다. 두 친구 뒤 길에 보이던 어두운 세모가 사라졌습니다.","walk"],
+  [9,693,"문지기령","23일판에서 문지기령이 등불을 안고 조금 더 높이 떠 있습니다. 별아이의 망토 끝에는 금빛 별이 보이고 데미의 꼬리는 더 낮습니다.","wisp"]
+]
+const opening=[
+  [0,389,"첫인사","새 오프닝에서 데미의 귀가 볼을 따라 내려옵니다. 두 얼굴이 조금 떨어지고 그 사이에 작은 별이 빛납니다.","meeting"],
+  [7,237,"껍질이 열릴 때","앞쪽 껍질이 수면을 향해 젖혀집니다. 물에 비친 껍질 사이로 별아이의 얼굴과 가슴이 드러납니다.","bloom"],
+  [8,246,"첫 물결","금빛 물결이 퍼지고 두 발 곁에 하늘빛 물결이 생깁니다. 껍질은 조각의 모양을 유지한 채 물에 잠깁니다.","water"],
+  [1,259,"깨어난 별아이","마을에서 보는 별아이와 같은 얼굴입니다. 껍질이 먼저 잠겨 두 귀와 두 발, 짧은 망토가 보입니다.","born"],
+  [2,334,"첫걸음","가슴의 성운과 망토 아래의 팔, 발밑에서 번지는 잔물결을 살펴보세요.","puddle"],
+  [3,375,"데미의 옆모습","눈에서 코까지 이어지는 윤곽과 귀 아래의 그림자, 몸을 밀어내는 뒷다리를 비교하세요.","ears"],
+  [4,420,"몸을 돌릴 때","데미가 몸을 돌리는 동안 양쪽 귀가 드러납니다. 발밑에는 별 모양을 새긴 돌이 먼저 올라옵니다.","turn"],
+  [5,461,"별길 위의 두 친구","데미가 별아이 뒤로 가려지던 시각입니다. 카메라가 옆에서 따라가고, 수면에 크게 비치던 조명을 걷어냈습니다.","bridge"],
+  [6,533,"성소가 보일 때","데미와 별아이가 별길 아래쪽에 보입니다. 카메라가 둘에게서 물러나 성소 위로 올라갑니다.","arrival"]
+]
+const one=q=>document.querySelector(q), promoSource=one("#source").textContent
+let frames
+
+// Both sides always share the same scale and pivot, including while dragging.
+const focus={
+  demi:[2,18,66],player:[1.72,100,26],farewell:[1.65,100,52],tors:[1.7,7,48],
+  pomu:[1.6,1,49],sola:[1.66,95,49],selen:[1.62,100,24],shell:[1.58,50,100],
+  waking:[1.68,54,29],walk:[3,50,53],wisp:[1.34,49,72],
+  meeting:[1.8,41,30],bloom:[1.55,50,46],water:[1.65,50,54],born:[1.5,50,39],
+  puddle:[1.25,51,46],ears:[1.68,39,58],turn:[1.68,23,75],bridge:[1.5,66,68],arrival:[1.69,98,100]
+}
+function switchView(off,on,name){
+  function select(active){
+    document.body.classList.toggle(name,active)
+    off.setAttribute('aria-pressed',!active)
+    on.setAttribute('aria-pressed',active)
+    if(name==='solo')one('figure span').textContent=active?'↔':'이전'
+  }
+  off.onclick=()=>select(false)
+  on.onclick=()=>select(true)
+}
+const detail=one('#detail')
+switchView(one('#full'),detail,'zoom')
+switchView(one('#side'),one('#mode'),'solo')
+const show=(n)=>{const [index,frame,title,note,key]=frames[n]
+const [power,x,y]=focus[key]
+one('.pair').style.setProperty('--power',power)
+one('.pair').style.setProperty('--centre',x+'% '+y+'%')
+detail.title='같은 위치 '+power+'배 확대'
+const intro=frames===opening, prefix=intro?"opening-":"", id=String(index).padStart(2,"0")
+one('#old').src=prefix+'a'+id+'.webp'
+one('#second').src=one('#recent').src=prefix+'b'+id+'.webp'
+one('#old').alt=title+' · '+(intro?"이전 오프닝":"12월 21일")
+one('#recent').alt=one('#second').alt=title+' · '+(intro?"새 오프닝":"12월 23일")
+const time=(frame/(intro?24:30)).toFixed(2)+'초'
+one('.line b').dataset.film=intro?'24초 오프닝':'30초 소개 영상'
+one('.line b').textContent=time+'　/　'+frame+'번　·　'+title
+one('p').textContent=note
 for(const el of one('nav').children)el.setAttribute('aria-pressed',el.dataset.shot==n)
 }
-frames.forEach(([,f,title],i)=>{const el=document.createElement('button');el.type='button';el.dataset.shot=i;el.textContent=title;el.onclick=()=>show(i);one('nav').append(el)})
-one('#mode').onclick=()=>{const solo=document.body.classList.toggle('solo');one('#mode').setAttribute('aria-pressed',solo);one('#mode').textContent=solo?'나란히 보기':'겹쳐서 비교';one('figure span').textContent=solo?'↔':'이전'}
-one('input').oninput=e=>document.body.style.setProperty('--cut',e.target.value+'%')
+const pane=one('figure div'), rail=one('input')
+function slide(value){
+  rail.value=Math.max(0,Math.min(100,value))
+  document.body.style.setProperty('--cut',rail.value+'%')
+  const previous=Math.round(Number(rail.value))
+  one('#rail span').textContent='이전 '+previous+'%'
+  one('#rail span:last-child').textContent='수정 후 '+(100-previous)+'%'
+  for(const label of [one("figure strong"),one("#rail span")])label.classList.toggle("muted",previous===0)
+  for(const label of [one("figure .current"),one("#rail span:last-child")])label.classList.toggle("muted",previous===100)
+  rail.setAttribute('aria-valuetext','이전 '+previous+'%, 수정 후 '+(100-previous)+'%')
+}
+rail.oninput=()=>slide(rail.value)
+function drag(e){
+  if(!pane.hasPointerCapture(e.pointerId))return
+  const rect=pane.getBoundingClientRect()
+  slide(100*(e.clientX-rect.left)/rect.width)
+}
+pane.onpointerdown=e=>{
+  if(!document.body.classList.contains('solo')||!e.isPrimary||e.button!==0)return
+  pane.setPointerCapture(e.pointerId)
+  drag(e)
+}
+pane.onpointermove=drag
+document.addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return
+  if(document.body.classList.contains('zoom'))one('#full').click()
+  else if(document.body.classList.contains('solo'))one('#side').click()
+})
 function focusFrame(){
-  const n=frames.findIndex(entry=>location.hash==='#'+entry[4])
+  const key=location.hash.slice(1)
+  const intro=opening.some(entry=>key===entry[4])
+  const list=intro?opening:promo
+  if(frames!==list){
+    frames=list
+    one('header small').textContent='ABRAXAS　/　'+(intro?'24초 게임 오프닝':'30초 소개 영상')
+    one('#other').textContent=intro?'30초 소개 영상':'24초 오프닝'
+    one('#other').href=intro?'#demi':'#meeting'
+    one('#source').textContent=intro?'같은 번호의 프레임을 1280 × 720으로 꺼냈습니다. 첫 장은 0번입니다. 이전 오프닝은 별개의 조형으로 제작했습니다. 이번에는 마을과 초상화에 쓰는 인물의 모양과 무늬를 가져와 장면에 맞게 다시 움직이고 조명도 바꿨습니다.':promoSource
+    one('figure strong').textContent=intro?'이전 오프닝':'12월 21일'
+    one('figure+figure strong').textContent=intro?'새 오프닝':'12월 23일'
+    one('figure .current').textContent=intro?'새 오프닝':'12월 23일'
+    slide(rail.value)
+    one('nav').replaceChildren()
+    frames.forEach(([,f,title,,id],i)=>{
+      const b=document.createElement('button')
+      b.type='button';b.dataset.shot=i;b.textContent=title
+      b.onclick=()=>{show(i);history.replaceState(null,'','#'+id);b.scrollIntoView({block:'nearest',inline:'center'})}
+      one('nav').append(b)
+    })
+  }
+  const n=frames.findIndex(entry=>key===entry[4])
   show(Math.max(0,n))
-  if(n>0)one('[data-shot="'+n+'"]').scrollIntoView({inline:"center",block:"nearest"})
+  const selected=one('button[aria-pressed=true][data-shot]')
+  if(selected)selected.scrollIntoView({inline:"center",block:"nearest"})
 }
 window.addEventListener("hashchange",focusFrame)
 focusFrame()

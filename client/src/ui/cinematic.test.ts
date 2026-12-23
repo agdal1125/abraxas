@@ -2,8 +2,10 @@ import { afterEach, expect, it, vi } from "vitest";
 import { playPrelude } from "./cinematic";
 
 class Element extends EventTarget {
+  style = { setProperty: vi.fn() };
   children: Element[] = [];
   className = "";
+  dataset: Record<string, string> = {};
   textContent = "";
   type = "";
   src = "";
@@ -26,7 +28,7 @@ class Element extends EventTarget {
 
 const copy = { play: "Play", pause: "Pause", skip: "Skip", mute: "Mute", unmute: "Unmute", fallback: "Awake" };
 function mockDocument(video = new Element()) {
-  const page = Object.assign(new EventTarget(), { hidden: false, createElement: (name: string) => name === "video" ? video : new Element() });
+  const page = Object.assign(new EventTarget(), { hidden: false, baseURI: "https://game.example/", createElement: (name: string) => name === "video" ? video : new Element() });
   vi.stubGlobal("document", page);
   vi.stubGlobal("window", new EventTarget());
   return page;
@@ -40,7 +42,11 @@ it("offers a fallback after a missing video and cleans up on continue", async ()
   const done = playPrelude(host as unknown as HTMLElement, "en", copy);
   const overlay = host.children[0]!;
   const video = overlay.children[0]!;
+  const visible = () => overlay.children.slice(2).filter(b => !b.hidden).map(b => b.dataset.action);
+  expect(visible()).toEqual(["play", "skip"]);
   video.dispatchEvent(new Event("error"));
+  expect(visible()).toEqual(["continue"]);
+  expect(overlay.style.setProperty).toHaveBeenLastCalledWith("--prelude-poster", 'url("https://game.example/cinematics/prelude-v7-meeting.webp")');
   expect(overlay.children.some(child => child.textContent === "Awake")).toBe(true);
   overlay.children.find(child => child.textContent === "Continue")!.click();
   await done;
@@ -60,8 +66,9 @@ it("keeps the poster until manual playback and hides sound until the film starts
   await vi.advanceTimersByTimeAsync(12_000);
   const overlay = host.children[0]!;
   const sound = overlay.children.find(child => child.textContent === "Unmute")!;
-  expect(video.poster).toContain("cinematics/prelude-v6.png");
-  expect(video.src).toContain("cinematics/prelude-v6.mp4?mix=still-water");
+  expect(video.poster).toContain("cinematics/prelude-v7.png");
+  expect(overlay.style.setProperty).toHaveBeenCalledWith("--prelude-poster", `url("${video.poster}")`);
+  expect(video.src).toContain("cinematics/prelude-v7.mp4");
   expect(overlay.className).toContain("waiting");
   expect(sound.hidden).toBe(true);
   overlay.children.find(child => child.textContent === "Play")!.click();
@@ -85,7 +92,7 @@ it("offers replay after autoplay rejection and falls back after ten seconds", as
   expect(video.play).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(10_000);
   expect(overlay.children.some(child => child.textContent === "Awake")).toBe(true);
-  overlay.children.find(child => child.textContent === "Skip")!.click();
+  overlay.children.find(child => child.textContent === "Continue")!.click();
   await done;
 });
 
@@ -109,14 +116,29 @@ it("keeps a manually paused film when resuming is still buffering", async () => 
   await done;
 });
 
-it("allows skipping while waiting and reduced motion avoids loading video", async () => {
+it("allows skipping while the video is waiting to play", async () => {
+  mockDocument();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const host = new Element();
+  const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
+  const overlay = host.children[0]!;
+  overlay.children.find(child => child.textContent === "Skip" && !child.hidden)!.click();
+  await done;
+  expect(overlay.removed).toBe(true);
+});
+
+it("offers one way to continue without loading video in reduced motion", async () => {
   mockDocument();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const host = new Element();
   const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
   const overlay = host.children[0]!;
   expect(overlay.children.some(child => child.src !== "")).toBe(false);
-  overlay.children.find(child => child.textContent === "Skip")!.click();
+  expect(overlay.children[0]!.poster).toBe("");
+  expect(overlay.style.setProperty).toHaveBeenCalledWith("--prelude-poster", 'url("https://game.example/cinematics/prelude-v7-meeting.webp")');
+  const buttons = overlay.children.slice(2).filter(button => !button.hidden);
+  expect(buttons.map(b => b.textContent)).toEqual(["계속"]);
+  buttons[0]!.click();
   await done;
   expect(overlay.removed).toBe(true);
 });

@@ -1,5 +1,5 @@
 import { assetUrl } from "../asset-url";
-import { moveHintKey, showIntent, showMoveHint } from "./intro-hints";
+import { PRELUDE, moveHintKey, showIntent, showMoveHint } from "./intro-hints";
 import { mapLegend, renderVillageMap } from "./village-map";
 import { currentDisplayEnv, installGuideFor, openInstallGuide } from "./install-guide";
 import { fullscreenSupported, isFullscreen, setFullscreen } from "../fullscreen";
@@ -32,6 +32,7 @@ import { clearPending, loadPending, PendingProblem } from "../net/pending";
 import { confirmedCommand } from "./moka-errand";
 import quest from "../../../content/quests/moka-errand.json";
 import { openingSequence, validName } from "./opening";
+import { playPrelude } from "./cinematic";
 import { trackSegment } from "../net/events";
 
 declare const __CONTENT_VERSION__: string;
@@ -307,7 +308,7 @@ export class Game {
       } else {
         const music = document.createElement("p"); music.textContent = hud.creditsMusic; body.append(music);
         const sounds = document.createElement("p"); sounds.textContent = hud.creditsSounds; body.append(sounds);
-        const list = document.createElement("a"); list.href = "cinematics/prelude-v6-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = hud.creditsList; body.append(list);
+        const list = document.createElement("a"); list.href = `${PRELUDE}-credits.txt`; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = hud.creditsList; body.append(list);
       }
       card.append(body); focus = body;
       back = () => this.settings("settings", hud[page]);
@@ -993,7 +994,12 @@ export class Game {
     await openingSequence({
       intent: async () => { if (this.display().introSeen) return; this.panel("", []); await showIntent(this.overlay, this.ui.intent); },
       howToChoose: () => new Promise<void>(resolve => this.continuePanel(() => this.ui.howTo.choose, resolve)),
-      prelude: async () => { if (!this.display().introSeen) { this.panel("", []); const { playPrelude } = await import("./cinematic"); const playback = playPrelude(this.overlay, this.state.lang, this.ui.cinematic); this.overlay.querySelectorAll(".cinematic button").forEach((button, index) => { (button as HTMLButtonElement).dataset.action = ["play", "mute", "skip"][index]!; }); await playback; this.saveDisplay({ introSeen: true }); } },
+      prelude: async () => {
+        if (this.display().introSeen) return;
+        this.panel("", []);
+        await playPrelude(this.overlay, this.state.lang, this.ui.cinematic);
+        this.saveDisplay({ introSeen: true });
+      },
       scene: scene => this.village.setStoryScene(scene), mode: mode => this.village.setDemiMode(mode),
       knot: knot => this.narrative("prologue", knot), name: () => this.nameInput(),
       question: id => ask(id),

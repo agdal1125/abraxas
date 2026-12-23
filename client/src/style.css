@@ -32,7 +32,6 @@
   --heading-size: 18px;
   --body-size: 17px;
   --hud-size: min(16px, calc(var(--body-size) - 3px));
-  --label-size: calc(var(--hud-size) - 2px);
   --caption-size: 12px;
   --night: #17142B;
   --sky: url("./scenes/sky.svg");
@@ -64,7 +63,7 @@ canvas { display: block; touch-action: none; }
 #app { position: fixed; display: block; max-width: 100dvw; max-height: 100dvh; }
 
 /* The astral-slate look: every surface is a cut stone tablet with faceted corners and a deeper lower edge. */
-button, .panel, .speaker, .speaker-portrait, .modifier, .world-notice, .hud-goal, .hud-menu-card, .move-hint, .hud-fragments {
+button, .panel, .speaker, .speaker-portrait, .modifier, .world-notice, .hud-goal, .hud-menu-card, .move-hint, .hud-fragments, .cinematic.fallback p {
   --cut: 8px;
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
   /* The inset rim follows the box, not the cut, so each cut corner gets its own 1.5px facet line:
@@ -108,8 +107,8 @@ button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge)
 /* The corner cut clips anything outside the box, so focus rings sit inside it. */
 button:focus-visible, .hud-menu-card button.is-back:focus, .continue:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
 .continue:focus-visible { outline-color: var(--focus-ink); }
-.title-controls .is-primary:focus-visible, .result button:focus-visible, button[data-action="result-review"]:focus-visible { outline-color: var(--focus-ink); }
-.title-controls .is-primary, .result button, button[data-action="result-review"] {
+.title-controls .is-primary:focus-visible, .cinematic button.is-primary:focus-visible, .result button:focus-visible, button[data-action="result-review"]:focus-visible { outline-color: var(--focus-ink); }
+.title-controls .is-primary, .cinematic button.is-primary, .result button, button[data-action="result-review"] {
   --edge: var(--star-edge);
   --hi: #FFF6D6;
   background: var(--facets), var(--grain-star), linear-gradient(180deg, #FFE89E, var(--star));
@@ -159,7 +158,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 .panel p { margin: 0; white-space: pre-wrap; }
 
-.dialogue .panel { position: relative; display: flex; flex-direction: column; flex-shrink: 0; width: 100%; max-width: 420px; max-height: 38%; min-height: 48px; }
+.dialogue .panel { --speech-leading: 1.55; line-height: var(--speech-leading); position: relative; display: flex; flex-direction: column; flex-shrink: 0; width: 100%; max-width: 420px; max-height: 38%; min-height: 48px; }
 .dialogue .panel p { min-height: 0; overflow-y: auto; }
 /* Lines nobody speaks read as a caption over the scene, not as the hero talking. */
 .dialogue .panel.narration { --hi: rgb(132 119 194 / .55); --lo: var(--hi); background: var(--facets), var(--grain-night), rgb(23 20 43 / .86); box-shadow: inset 0 0 0 1px var(--hi); color: var(--astral-text); text-align: center; }
@@ -170,7 +169,9 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   margin-bottom: 6px;
   padding: 2px 10px;
   color: var(--ink);
-  font-size: var(--label-size);
+  /* Keep the 12/14px label's line box so larger names never move the choices. */
+  font-size: var(--hud-size);
+  line-height: calc((1em - 2px) * var(--speech-leading));
   font-weight: 700;
 }
 .continue { padding-right: 36px; cursor: pointer; }
@@ -191,7 +192,8 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 .speaker-portrait {
   left: calc(var(--panel-width) / -2 - 8px - var(--size) / 2);
-  background: var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
+  background: var(--grain-night), linear-gradient(180deg, rgb(132 119 194 / .64), transparent 58%),
+    linear-gradient(180deg, var(--astral-glow), var(--astral));
 }
 .dialogue:not(.has-choices):has(> .speaker-portrait) { container: speech / inline-size; }
 /* Centre the face and its dialogue together unless a visible memory slate balances them. */
@@ -229,10 +231,10 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 .dialogue .panel.narration p { text-wrap: balance; }
 .dialogue.has-choices .choices { grid-row: 2; max-height: calc(60dvh - 32px); grid-auto-rows: 1fr; overflow-y: auto; }
 @media (max-height: 420px) {
-  .dialogue .panel.continue { max-height: 46dvh; padding-block: 8px 12px; line-height: 1.35; }
+  .dialogue .panel.continue { max-height: 46dvh; padding-block: 8px 12px; --speech-leading: 1.35; }
   /* Leave room on either side for the settings button when the choices move up. */
   .dialogue.has-choices:not([data-scene]) { --choice-width: min(calc(var(--body-size) * 29), calc(100% - 104px)); }
-  .dialogue.has-choices:not([data-scene]) .panel { max-height: 40dvh; padding: 6px 12px 10px; line-height: 1.35; }
+  .dialogue.has-choices:not([data-scene]) .panel { max-height: 40dvh; padding: 6px 12px 10px; --speech-leading: 1.35; }
   .dialogue.has-choices:not([data-scene]) .choices button { padding: 4px 12px; }
   /* Keep all four companion and confession options on screen in reading order. */
   .dialogue.has-choices:not([data-scene]) .choices.four { grid-template-columns: repeat(2, minmax(0, 1fr)); max-height: calc(100dvh - 92px); }
@@ -247,7 +249,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   .dialogue.has-choices:not([data-scene]) { gap: 6px; padding-block: calc(8px + env(safe-area-inset-top, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)); }
   .dialogue.has-choices:not([data-scene]) .choices { gap: 4px; max-height: calc(100dvh - 120px); }
   .dialogue.has-choices:not([data-scene]) .choices button { line-height: 1.25; padding-block: 3px; }
-  .dialogue.has-choices:not([data-scene]) .panel { padding-block: 4px 8px; line-height: 1.25; }
+  .dialogue.has-choices:not([data-scene]) .panel { padding-block: 4px 8px; --speech-leading: 1.25; }
   .dialogue.has-choices .speaker { margin-bottom: 2px; }
 }
 @media (max-height: 319px) and (max-width: 567px) {
