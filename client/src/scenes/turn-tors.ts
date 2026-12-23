@@ -100,7 +100,11 @@ function carapace(s: Sculpt): void {
     return new Vector3(x * scale, .36 + h, .25 * h - depth);
   });
   // The lining carries a sliver of enamel between the stones and the shoulders.
-  s.skin(weave([section(.83, .027), section(.6, .018)]), ["#8a5a3e", 13.25]);
+  // It then rolls forward into a stiff neck guard, whose inner edge ends inside the nape and closes the shell.
+  // The outer row ends inside the hollow stones, past the sunken joints, so no background shows between them.
+  const lining = weave([section(.96, .035),section(.64, .02), section(.56, -.016), section(.44, .004)]);
+  const leather = ["#8a5a3e", "#8a5a3e", "#ab7850", "#7a4f39"].map(c => new Color(c));
+  dye(s.skin(lining, ["#8a5a3e", 13.25]), leather.flatMap(c => outline.map(() => c)));
 
   // Sixteen hewn stones. Neighbours meet at the same sunken joint, so there is no gap to fill.
   const stones = new Surface();
@@ -378,12 +382,33 @@ function plastron(s: Sculpt): void {
   dye(s.skin(sheet, ["#ddb47c", 17.25]), tints);
 }
 
+// The columns gather on the flanks, since the plastron and the shell hide the front and the back.
+// Rows sit on the visible skin between hip, arm and lining, so buried corners cannot darken it.
+function torso(s: Sculpt): void {
+  // Degrees from the front, then the share of the flank's swell.
+  const half = [[0, 0], [50, 0], [66, 0], [80, .55], [92, 1], [104, 1], [116, .8], [140, .2], [180, 0]] as const;
+  const columns = [...half.map(([a, k]) => [a, k, 1] as const),
+    ...half.slice(1, -1).reverse().map(([a, k]) => [a, k, -1] as const)];
+  // Height, half width, depth in front and behind, centre, then the swell over the ribs and shoulder blades.
+  const rows = [
+    [.14, .118, .104, .104, .02, 0], [.205, .1705, .132, .132, .02, .004],
+    [.232, .173, .1305, .1305, .019, .008], [.258, .1753, .1294, .1294, .018, .01],
+    [.286, .1778, .128, .128, .017, .013], [.318, .178, .1265, .1265, .0174, .018],
+    [.352, .1706, .1244, .1244, .0234, .022], [.388, .1625, .122, .122, .0297, .022],
+    [.425, .12, .101, .11, .0615, .022], [.472, .104, .1, .108, .105, .004],
+  ] as const;
+  s.skin(weave([[new Vector3(0, .118, .02)], ...rows.map(([y, width, front, back, centre, swollen]) =>
+    columns.map(([degrees, share, side]) => {
+      const a = degrees * Math.PI / 180, c = Math.cos(a);
+      // Shallow skin folds climb towards the back between the hip and the armpit.
+      const fold = y > .21 && y < .36 ? .004 * Math.cos(110 * (y - .286) + 2 * (a - 1.71)) : 0;
+      return new Vector3(side * (width + share * (swollen + fold)) * Math.sin(a), y, centre + c * (c > 0 ? front : back));
+    }))]), hide);
+}
+
 export function tors(s: Sculpt): void {
   carapace(s);
-  s.loft([
-    [.118, 0, 0, .02], [.14, .118, .104, .02], [.2, .17, .132, .02], [.31, .18, .127, .016],
-    [.39, .162, .122, .03], [.43, .112, .098, .066], [.472, .104, .1, .105],
-  ], hide, 20);
+  torso(s);
   s.loft([
     [.073, 0, 0, -.172], [.102, .024, .026, -.163], [.143, .046, .047, -.135], [.185, .044, .046, -.112],
   ], hide, 10);
@@ -419,8 +444,10 @@ export function tors(s: Sculpt): void {
           [.18, 0, 0, .15, .14], [.188, .03, .03, .153, .142], [.208, .042, .042, .156, .147],
           [.234, .045, .045, .154, .153], [.264, .045, .049, .138, .167],
         ]) as [number, number, number, number, number][],
-        [.298, .053, .06, .108, .182], [.328, .059, .065, .088, .184], [.36, .062, .068, .077, .174],
-        [.392, .058, .066, .068, .158], [.414, .045, .058, .067, .141], [.43, 0, 0, .064, .118],
+        // The deltoid closes as a dome that leans under the plastron. Each loop turns further than the last,
+        // so neither the hanging nor the lifted arm shows a flat cap. The offer pivot stays inside the skin.
+        [.298, .053, .06, .108, .182], [.335, .0615, .068, .084, .181], [.372, .06, .068, .073, .1675],
+        [.404, .0485, .059, .066, .15], [.427, .035, .04, .061, .136], [.441, 0, 0, .056, .124],
       ], hide, 16, undefined, d);
       if (d < 0) return;
       for (let i = -1; i <= 1; i++) {
