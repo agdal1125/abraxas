@@ -1,13 +1,14 @@
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { loadErrandProps, type MakeProp } from "./errand-prop";
 import type { ResidentView } from "../core/residents";
+import { lumiDisplay } from "./lumi-craft";
 
 type Npc = "lumi" | "echo" | "or";
 type Placement = { id: string; asset: string; x: number; z: number; rot?: number; scale?: number };
 type View = ResidentView<"lumi"> | ResidentView<"echo"> | ResidentView<"or">;
 const extraKeys: Record<Npc, string[]> = {
-  lumi: ["prop-lumi-horn", "prop-lumi-notice", "prop-lumi-material", "prop-lumi-score", ...["circle", "triangle", "square"].map(s => `prop-lumi-decoration-${s}`)],
+  lumi: ["prop-lumi-horn", "prop-lumi-notice", "prop-lumi-material", "prop-lumi-field", "prop-lumi-score", "prop-moka-dropoff", ...["circle", "triangle", "square"].map(s => `prop-lumi-decoration-${s}`)],
   echo: ["prop-echo-book"],
   or: ["prop-or-bucket-empty", "prop-or-bucket-sand", "prop-or-bell", ...["circle", "triangle", "square"].map(s => `prop-or-gear-${s}`)]
 };
@@ -25,34 +26,27 @@ export class ResidentProps {
   private link?: THREE.Mesh;
   readonly objects = new Map<string, THREE.Object3D>();
 
-  private constructor(private npc: Npc, scene: THREE.Scene, private player: THREE.Group, placements: Placement[], private models: Map<string, GLTF>) {
+  private constructor(private npc: Npc, scene: THREE.Scene, private player: THREE.Object3D, placements: Placement[], make: MakeProp) {
     scene.add(this.group);
     for (const p of placements) {
-      const object = this.make(p.asset);
+      const object = lumiDisplay(p.id, make) ?? make(p.asset);
       object.position.set(p.x, 0, p.z); object.rotation.y = p.rot ?? 0; object.scale.setScalar(p.scale ?? 1);
+      // Keep the return plinth below the puppy's paws at the festival.
+      if (p.id === "lumi-notice-return") object.scale.y *= .46;
       this.group.add(object); this.objects.set(p.id, object);
     }
-    const carriedKeys = npc === "lumi" ? extraKeys.lumi.slice(0, 4) : npc === "or" ? extraKeys.or.slice(0, 3) : [];
+    const carriedKeys = npc === "lumi" ? extraKeys.lumi.slice(0, 5) : npc === "or" ? extraKeys.or.slice(0, 3) : [];
     for (const key of carriedKeys) {
-      const object = this.make(key); object.visible = false; this.carried.set(key, object);
+      const object = make(key);
+      object.visible = false; this.carried.set(key, object);
     }
     if (npc === "lumi") {
-      for (const id of ["lumi-table-alone", "lumi-table-together"]) {
-        const thread = this.make("prop-lumi-material");
-        thread.position.set(0, .238, .035); thread.scale.setScalar(1.18);
-        this.objects.get(id)?.add(thread);
-      }
-      // These cards have no collider. Float them above the flowers, facing the camera.
-      for (const id of ["lumi-card-new", "lumi-card-traditional", "lumi-welcome-postcard"]) {
-        const card = this.objects.get(id); if (!card) continue;
-        card.position.y = .46; card.rotation.set(.91, Math.PI / 4, 0, "YXZ"); card.scale.setScalar(1.6);
-      }
       const mailbox = new THREE.Mesh(new THREE.BoxGeometry(.3, .23, .2), new THREE.MeshStandardMaterial({ color: "#9E8FC7" }));
       mailbox.position.y = .625; this.objects.get("lumi-mailbox")?.add(mailbox);
     }
     if (npc === "echo") {
       for (const id of ["book", "record", "notebook", "legend"]) {
-        const object = this.make("prop-echo-book"); object.visible = false; this.carried.set(`echo:${id}`, object);
+        const object = make("prop-echo-book"); object.visible = false; this.carried.set(`echo:${id}`, object);
       }
       const door = this.objects.get("echo-attic-door");
       door?.traverse(child => { if (child instanceof THREE.Mesh) child.visible = false; });
@@ -66,12 +60,20 @@ export class ResidentProps {
     slots[npc].forEach((slot, i) => {
       const shape = npc === "lumi" ? slot.split("-")[0] : slot.slice(5);
       const key = npc === "lumi" ? `prop-lumi-decoration-${shape}` : npc === "echo" ? "prop-echo-book" : `prop-or-gear-${shape}`;
-      const piece = this.make(key); piece.name = `piece:${slot}`; piece.visible = false;
+      const piece = make(key); piece.name = `piece:${slot}`; piece.visible = false;
       if (npc === "or") { piece.scale.setScalar(.55); piece.position.set((i - 1) * .2, .085, 0); }
       else { piece.scale.setScalar(npc === "echo" ? .5 : .85); piece.position.set((i % 3 - 1) * .2, .095, i < 3 ? -.1 : .1); }
       board.add(piece); this.pieces.set(slot, piece);
     });
     if (npc === "or") {
+      const wire = new THREE.CatmullRomCurve3([
+        [.174, .235], [.188, .206], [.225, .205], [.239, .233], [.212, .258],
+        [.066, .27], [.023, .305], [.046, .355], [.094, .356], [.116, .325]
+      ].map(([x, z]) => new THREE.Vector3(x, .017, z)));
+      const hook = new THREE.Mesh(new THREE.TubeGeometry(wire, 32, .015, 8), new THREE.MeshStandardMaterial({ color: "#EEA24A", roughness: .37, metalness: .3 }));
+      hook.castShadow = true; hook.name = "lantern-hook";
+      this.objects.get("or-review-together")!.add(hook);
+      this.objects.get("or-review-alone")!.add(hook.clone());
       const diagram = this.objects.get("or-lantern-link");
       if (!diagram) throw new Error("Missing lantern diagram");
       // The missing edge runs from the teal trace to the lamp. Single-pixel lines disappear on the pale slate.
@@ -84,18 +86,10 @@ export class ResidentProps {
     this.group.visible = false;
   }
 
-  static async load(npc: Npc, scene: THREE.Scene, player: THREE.Group, placements: Placement[], load: (key: string) => Promise<GLTF>): Promise<ResidentProps> {
+  static async load(npc: Npc, scene: THREE.Scene, player: THREE.Object3D, placements: Placement[], load: (key: string) => Promise<GLTF>): Promise<ResidentProps> {
     const residentPlacements = placements.filter(p => p.id.startsWith(`${npc}-`));
     const keys = new Set([...residentPlacements.map(p => p.asset), ...extraKeys[npc]]);
-    const models = new Map(await Promise.all([...keys].map(async key => [key, await load(key)] as const)));
-    return new ResidentProps(npc, scene, player, residentPlacements, models);
-  }
-
-  private make(key: string): THREE.Object3D {
-    const model = this.models.get(key); if (!model) throw new Error(`Missing resident model: ${key}`);
-    const object = clone(model.scene);
-    object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
-    return object;
+    return new ResidentProps(npc, scene, player, residentPlacements, await loadErrandProps(keys, load));
   }
 
   setView(view: View | null): void {
@@ -111,26 +105,52 @@ export class ResidentProps {
     else this.setOr(view as ResidentView<"or">);
   }
 
-  private hold(object: THREE.Object3D): void {
-    this.player.add(object); object.position.set(.18, .18, .14); object.scale.setScalar(.7); object.visible = true;
+  private hold(object: THREE.Object3D, key: string): void {
+    this.player.add(object);
+    object.scale.setScalar(.76);
+    object.position.set(0, .196, .267);
+    if (key === "prop-lumi-horn") {
+      object.position.set(.024, .188, .291);
+      object.scale.setScalar(1.03);
+      object.rotation.set(-.14, .28, -.315);
+    } else if (key === "prop-or-bell") {
+      object.position.set(0, .232, .242);
+      object.scale.setScalar(.69);
+    } else if (key.startsWith("prop-or-bucket-")) {
+      object.position.set(0, .185, .267);
+      object.scale.setScalar(.656);
+    } else if (key === "prop-lumi-notice" || key === "prop-lumi-score") {
+      object.position.set(0, .255, .253);
+      object.rotation.set(key === "prop-lumi-score" ? .81 : .59, 0, 0);
+      object.scale.setScalar(.82);
+    } else if (this.npc === "echo") {
+      object.position.set(0, .255, .236);
+      object.rotation.set(.69, -.32, 0);
+    }
+    object.visible = true;
   }
 
   private move(key: string, location: string, destination: string): void {
     const object = this.carried.get(key)!;
-    if (location === "player") this.hold(object);
+    if (location === "player") this.hold(object, key);
     else if (location === `${this.npc}-rest` || location === "delivered") {
       const target = this.objects.get(location === "delivered" ? destination : `${this.npc}-rest`);
-      if (target) { target.add(object); object.position.set(0, .51, 0); object.scale.setScalar(.8); object.visible = true; target.visible = true; }
+      if (target) {
+        target.add(object); object.rotation.set(0, 0, 0); object.position.set(0, .51, 0);
+        object.scale.set(.8, .8 * target.scale.x / target.scale.y, .8);
+        object.visible = true; target.visible = true;
+      }
     }
   }
 
   private setLumi(view: ResidentView<"lumi">): void {
     const notice = view.choices[2] === "a" ? "prop-lumi-horn" : "prop-lumi-notice";
+    const material = view.choices[3] === "b" ? "prop-lumi-field" : "prop-lumi-material";
     for (const [id, sources] of Object.entries({ notice: ["lumi-horn", "lumi-notices"], material: ["lumi-ribbon-source", "lumi-field-source"], score: ["lumi-score-new", "lumi-score-old"] })) {
       if (view.objects[id as keyof typeof view.objects] !== "source") for (const source of sources) this.objects.get(source)!.visible = false;
     }
     for (const [id, object] of Object.entries(view.objects)) {
-      const key = id === "notice" ? notice : `prop-lumi-${id}`;
+      const key = id === "notice" ? notice : id === "material" ? material : "prop-lumi-score";
       const destination = id === "notice" ? "lumi-notice-return" : id === "material" ? "lumi-stage-workbench" : "lumi-musician-stand";
       this.move(key, object, destination);
     }
@@ -152,10 +172,10 @@ export class ResidentProps {
   private moveEcho(id: string, location: string, destination: string): void {
     const key = `echo:${id}`; const object = this.carried.get(key)!;
     object.visible = false; object.removeFromParent();
-    if (location === "player") this.hold(object);
+    if (location === "player") this.hold(object, key);
     else if (location === "echo-rest" || location === "delivered") {
       const target = this.objects.get(location === "delivered" ? destination : "echo-rest");
-      if (target) { target.add(object); object.position.set(0, location === "delivered" && destination === "echo-cooking-shelf" ? .3 : location === "delivered" && destination === "echo-story" ? .45 : .51, 0); object.scale.setScalar(.8); object.visible = true; target.visible = true; }
+      if (target) { target.add(object); object.rotation.set(0, 0, 0); object.position.set(0, location === "delivered" && destination === "echo-cooking-shelf" ? .3 : location === "delivered" && destination === "echo-story" ? .45 : .51, 0); object.scale.setScalar(.8); object.visible = true; target.visible = true; }
     }
   }
 

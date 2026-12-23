@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { FIGURE_LIGHT } from "./figure-light";
+import { SURFACE_GRAIN } from "./surface-grain";
 
-type Motion = "stride" | "wag" | "lean" | "drape";
+type Motion = "stride" | "wag" | "lean" | "drape" | "offer" | "arm";
 type XYZ = [number, number, number];
 // Sections run from the sole to the crown. Offsets allow a bend without a separate joint.
 type Section = [height: number, halfWidth: number, halfDepth: number, forward?: number, right?: number];
@@ -63,6 +64,7 @@ export class Surface {
 export class Sculpt {
   private parts: THREE.BufferGeometry[] = [];
   private count = 0;
+  toolStart = Infinity;
   readonly limbs: { start: number; end: number; joint: XYZ; swing: number; motion: Motion }[] = [];
 
   private add(geometry: THREE.BufferGeometry, at: XYZ, paint: Paint, rotate: XYZ): void {
@@ -121,7 +123,7 @@ export class Sculpt {
     return mesh;
   }
 
-  eye(at: XYZ, radii: XYZ, iris: keyof typeof irises, slant = 0): void {
+  eye(at: XYZ, radii: XYZ, iris: keyof typeof irises, slant = 0): (p: THREE.Vector3) => number {
     const lens = radii[0] <= .02 ? new THREE.SphereGeometry(1, 12, 8) : new THREE.SphereGeometry(1, 16, 10);
     const pos = lens.getAttribute("position");
     const local = new Float32Array(4 * pos.count);
@@ -137,6 +139,13 @@ export class Sculpt {
     }
     lens.setAttribute("pigment", new THREE.BufferAttribute(local, 4));
     this.add(lens.scale(...radii), at, "#ffffff", [-.4, .37 * side, 0]);
+    // Project the upper lash onto the same tilted closure arc as the lens.
+    return p => {
+      const dx = p.x - at[0], dy = p.y - at[1], dz = p.z - at[2];
+      const u = (.932 * dx - .362 * side * dz) / radii[0];
+      const rise = -.141 * side * dx + .921 * dy - .363 * dz;
+      return Math.max(0, rise - radii[1] * (slant * side * u + .15 * u * u));
+    };
   }
 
   // A four-point inlay. The raised centre also catches light in profile.
@@ -172,7 +181,7 @@ export class Sculpt {
     this.add(new THREE.TorusGeometry(radius, wire, 5, radius < .04 ? 14 : 22, arc).rotateZ(rotate[2]), at, paint, [rotate[0], rotate[1], 0]);
   }
 
-  curl(points: [number, number, number, number][], paint: Paint, sides = 10): void {
+  curl(points: [number, number, number, number][], paint: Paint, sides = 10, lash?: (p: THREE.Vector3) => number): void {
     const path = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const steps = (points.length - 1) * 3;
     const geometry = new THREE.TubeGeometry(path, steps, 1, sides);
@@ -198,13 +207,36 @@ export class Sculpt {
       normal.setXYZ(last, x, y, z);
     }
     geometry.normalizeNormals();
+    const uv = geometry.getAttribute("uv");
     this.add(geometry, origin, paint, origin);
+    if (lash) {
+      // Keep each ring of the lash round as it follows the eyelid. Matte pigment codes below .5 are free.
+      const tint = geometry.getAttribute("pigment");
+      for (let row = 0; row <= steps; row++) {
+        const drop = lash(path.getPointAt(row / steps));
+        for (let j = 0; j <= sides; j++) tint.setW(row * (sides + 1) + j, .25 + drop);
+      }
+    }
+    if (paint[1] === 19.3) {
+      // Two periodic coordinates carry the groom around the curl without a seam at the back.
+      const hair = geometry.getAttribute("pigment");
+      for (let i = 0; i < uv.count; i++) {
+        const angle = uv.getY(i) * 2 * Math.PI;
+        hair.setXYZ(i, .5 + .5 * Math.cos(angle), .5 + .5 * Math.sin(angle), uv.getX(i));
+      }
+    }
   }
 
   limb(joint: XYZ, swing: number, draw: () => void, motion: Motion = "stride"): void {
     const start = this.count;
     draw();
     this.limbs.push({ start, end: this.count, joint, swing, motion });
+  }
+
+  // Append a held tool last, so a cut can put it away without a material or a second draw.
+  tool(draw: () => void): void {
+    this.toolStart = this.parts.reduce((n, part) => n + part.index!.count, 0);
+    draw();
   }
 
   finish(): THREE.BufferGeometry {
@@ -214,7 +246,7 @@ export class Sculpt {
 
 // A soft upper-left key and cool bounce keep pale shells distinct from white fur.
 export const turnMaterial = new THREE.ShaderMaterial({
-  uniforms: { uBlink: { value: 0 }, uTint: FIGURE_LIGHT.tint, uRim: FIGURE_LIGHT.rim, uRimStrength: FIGURE_LIGHT.rimStrength, uBounce: FIGURE_LIGHT.bounce },
+  uniforms: { uBlink: { value: 0 }, uStoryLight: { value: 0 }, uTint: FIGURE_LIGHT.tint, uRim: FIGURE_LIGHT.rim, uRimStrength: FIGURE_LIGHT.rimStrength, uBounce: FIGURE_LIGHT.bounce },
   toneMapped: false,
   vertexShader: `
     uniform float uBlink;
@@ -230,31 +262,23 @@ export const turnMaterial = new THREE.ShaderMaterial({
       vPaint = pigment;
       vAccess = access;
       vec3 point = position;
+      float dy = 0.;
       if (pigment.a > 19.5 && pigment.a < 25.5) {
         float x = pigment.r * 2. - 1.;
-        float dy = (pigment.g * 2. - 1.) * (1. - .18 * x * x) * pigment.b;
-        point -= uBlink * dy * vec3(-.141 * sign(position.x), .921, -.363);
+        dy = (pigment.g * 2. - 1.) * (1. - .18 * x * x) * pigment.b;
+      } else if (pigment.a >= .25 && pigment.a < .375) {
+        dy = pigment.a - .25;
       }
+      point -= uBlink * dy * vec3(-.141 * sign(position.x), .921, -.363);
       gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.);
     }`,
   fragmentShader: `
     uniform vec3 uTint, uRim, uBounce;
-    uniform float uRimStrength, uBlink;
+    uniform float uRimStrength, uBlink, uStoryLight;
     varying float vAccess;
     varying vec3 vNormal, vPoint;
     varying vec4 vPaint;
-    float dust(vec3 p) {
-      p = fract(p * .1031);
-      p += dot(p, p.yzx + 33.33);
-      return fract((p.x + p.y) * p.z);
-    }
-    float fibres(vec2 p) {
-      vec2 grid = floor(p), f = fract(p);
-      f = f * f * (3. - 2. * f);
-      float a = mix(dust(vec3(grid, 1.)), dust(vec3(grid + vec2(1., 0.), 1.)), f.x);
-      float b = mix(dust(vec3(grid + vec2(0., 1.), 1.)), dust(vec3(grid + 1., 1.)), f.x);
-      return mix(a, b, f.y) - .5;
-    }
+    ${SURFACE_GRAIN}
     float locks(vec2 uv) {
       uv.x += .0023 * sin(42. * uv.y + 71. * uv.x) + .00087 * sin(83. * uv.y - 18. * uv.x);
       float width = fwidth(uv.x);
@@ -273,8 +297,9 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float blend = .78 * smoothstep(.006, .081, q.x);
       float region = vPaint.a - 19.;
       if (region > .25) {
-        front = vec2(q.x + .23 * p.z - .31 * p.y, p.z);
-        side = vec2(length(p.zy - vec2(-.175, .22)) + .16 * q.x, p.y - p.z);
+        front = vec2(.089 * vPaint.r, .42 * vPaint.b);
+        side = vec2(.089 * vPaint.g, .42 * vPaint.b);
+        blend = abs(vPaint.r - .5) * 2.;
       } else if (region > .15) {
         front = vec2(p.x * (1. + .92 * q.y) - .24 * q.z, q.y - q.z);
         side = vec2(q.y + .36 * q.x + 1.86 * q.x * q.x, q.x);
@@ -283,10 +308,15 @@ export const turnMaterial = new THREE.ShaderMaterial({
         front = vec2(q.x + .24 * q.y, q.y);
         side = vec2(q.z - .19 * q.y + .004 * cos(44. * q.y), q.y);
         blend = .9;
+      } else {
+        // Short fur follows the leg over the paw.
+        float paw = 1. - smoothstep(.038, .087, p.y);
+        front = mix(front, vec2(p.x + .19 * p.z, p.y - p.z), paw);
+        blend *= 1. - .78 * paw;
       }
       float lay = mix(locks(front), locks(side), blend);
       float velvet = edge * edge;
-      shade *= vec3(1.024, 1.017, .968) * (1. + 1.14 * lay);
+      shade *= vec3(1.024, 1.017, .968) * (1. + (.75 + .36 * smoothstep(.04, .19, p.y)) * lay);
       shade += vec3(.085, .09, .087) * pow(gloss, 5.) * (.57 + lay) + vec3(.14, .15, .159) * velvet;
       // Short creases above the toe pads, fading before the wrist.
       float forward = step(0., p.z);
@@ -317,10 +347,13 @@ export const turnMaterial = new THREE.ShaderMaterial({
       return vec3(.044, .012, .135) * glow * glow * (1. + 4. * core)
         + vec3(.42, .185, .94) * core * (.57 + .7 * glow) + vec3(.95, .77, .51) * pin;
     }
-    float constellation(vec2 p, vec2 a, vec2 b) {
+    float thread(vec2 p, vec2 a, vec2 b) {
       vec2 d = b - a;
+      return length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.));
+    }
+    float constellation(vec2 p, vec2 a, vec2 b) {
       vec2 k = abs(p - a);
-      float dist = length(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0., 1.));
+      float dist = thread(p, a, b);
       return max(.78 * (1. - smoothstep(.0008, .0028, dist)),
         1. - smoothstep(.009, .015, max(k.x, k.y) + 2.4 * min(k.x, k.y)));
     }
@@ -336,15 +369,21 @@ export const turnMaterial = new THREE.ShaderMaterial({
       p = abs(p);
       return 1. - smoothstep(.75, 1.12, p.x + p.y + 4. * p.x * p.y);
     }
-    // A warm corona keeps the same four knots visible as the hero walks away.
-    vec3 starlight(vec3 base, vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
-      float line = max(constellation(p, a, b), max(constellation(p, b, c), constellation(p, c, d)));
-      vec2 star = p - b;
-      float glint = max(sparkle(star / .023), sparkle((p - d) / .016));
-      float halo = max(1. - smoothstep(.0, .045, length(star)), 1. - smoothstep(.0, .029, length(p - d)));
-      base = mix(base, vec3(1., .462, .051), max(line, glint) * .94);
-      base += vec3(.91, .282, .018) * halo;
-      return base + vec3(1., .625, .378) * (1. - smoothstep(.002, .008, length(star)));
+    // A burnished edge keeps pale inlays legible against porcelain at village scale.
+    float starEdge(vec2 p, float radius) {
+      p = abs(p);
+      return p.x + p.y + 3. * p.x * p.y / radius - radius;
+    }
+    vec3 starlight(vec3 base, vec2 p, vec2 a, vec2 b, vec2 c, vec2 d, bool split) {
+      float line = min(thread(p, a, b), thread(p, c, d));
+      if (!split) line = min(line, thread(p, b, c));
+      float aa = clamp(.46 * length(fwidth(p)), .0007, .007);
+      float knot = min(min(starEdge(p - a, .017 + aa), starEdge(p - b, .031 + aa)),
+        min(starEdge(p - c, .016 + aa), starEdge(p - d, .022 + aa)));
+      float edge = min(line - .0018 - .54 * aa, knot - .0025);
+      base = mix(base, vec3(.432, .15, .023), 1. - smoothstep(-aa, 1.4 * aa, edge));
+      base = mix(base, vec3(1., .54, .066), 1. - smoothstep(-.0036 - aa, -.0012 - .46 * aa, edge));
+      return mix(base, vec3(1., .965, .683), 1. - smoothstep(-.008 - aa, -.003 + aa, knot));
     }
     // The iris is convex, with the same sky reflected in both eyes.
     vec3 irisGlass(vec3 n, float kind) {
@@ -420,6 +459,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float kind = vPaint.a;
       vec3 base = vPaint.rgb;
       if (abs(kind - 6.) < .1) base.r = 1.;
+      if (abs(kind - 19.3) < .01) base = vec3(1., .956, .913);
       if (abs(kind - 26.03125) < .005) base.r = .133;
       vec3 color = base * mix(vec3(.17, .113, .275), vec3(1.08, .99, .92), diffuse);
       color *= .96 - .16 * edge * edge;
@@ -546,8 +586,9 @@ export const turnMaterial = new THREE.ShaderMaterial({
       } else if (kind > 26.15) {
         vec2 p = vec2(dot(vPoint.xy, vec2(.881, .473)), dot(vPoint.xy, vec2(-.473, .881)));
         float grain = fibres(p * vec2(17., 441.) + 59. * vPoint.z);
-        color *= .89 + .53 * grain;
-        color += vec3(.191, .047, .015) * pow(gloss, 8.);
+        float jaw = smoothstep(.225, .275, p.x);
+        color = mix(color * (.98 + .42 * grain), gild(base, n, diffuse, gloss, edge), .18 + .47 * jaw);
+        color += vec3(.285, .147, .045) * pow(gloss, 8.);
       } else if (kind > 26.08) {
         vec3 p = vec3(abs(vPoint.x), vPoint.yz);
         vec2 uv = vec2(p.x - p.y * .39 + .269 * p.z, p.y + .332 * p.z);
@@ -594,14 +635,17 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color = irisGlass(n, kind);
       } else if (kind > 18.5) {
         color = dogCoat(vPoint, color, edge, gloss);
+        color += vec3(.94, .538, .19) * uStoryLight * (.10 + 1.45 * edge * edge + .11 * (1. - smoothstep(.0, .17, vPoint.y)));
       } else if (kind > 17.5) {
         float flame = smoothstep(.716, .94, vPoint.y);
         color = mix(vec3(.89, .32, .027), vec3(.94, .076, .022), flame) * (.41 + .65 * diffuse);
         color += vec3(.87, .43, .109) * (pow(gloss, 14.) + .28 * edge);
         color += vec3(.61, .32, .043) * (1. - smoothstep(.0, .13, abs(vPoint.y - .785)));
         vec2 q = vPoint.xy;
-        float ember = dust(floor(vec3(q * 125., 4.)));
-        color += vec3(.32, .23, .09) * smoothstep(.91, .99, ember) * (1. - smoothstep(.003, .012, fwidth(q.x)));
+        vec2 grain = q * 125.;
+        float ember = dust(vec3(floor(grain), 4.));
+        float mote = 1. - smoothstep(.09, .49, length(fract(grain) - .5));
+        color += vec3(.32, .23, .09) * mote * smoothstep(.91, .99, ember) * (1. - smoothstep(.003, .012, fwidth(q.x)));
         if (q.y < .4) {
           float vein = abs(abs(q.x) - (q.y - .197) * .75);
           float core = 1. - smoothstep(.001, .019, min(abs(q.x), vein));
@@ -609,6 +653,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color = vec3(1., .267, .016) * (.53 + .48 * diffuse + .23 * n.z)
             + vec3(1., .46, .047) * core * core + vec3(.95, .895, .32) * heart
             + vec3(.46, .281, .045) * edge;
+          color += vec3(1.12, .59, .13) * uStoryLight * (.19 + core + .4 * heart);
         }
       } else if (kind > 17.3) {
         vec2 rock = vec2(vPoint.y - .64 * vPoint.x, vPoint.z + .32 * vPoint.y);
@@ -644,7 +689,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
           float pad = smoothstep(.173, .279, vPoint.z) * (1. - smoothstep(.533, .584, jaw.y));
           color = mix(color, vec3(.735, .488, .308) * (.36 + .74 * diffuse), pad * .82);
           float nostril = length((jaw - vec2(.018, .546)) * vec2(.93, 1.41));
-          float lip = abs(jaw.y - .519 + .48 * (length(vec2(jaw.x, .016)) - .016));
+          float lip = abs(jaw.y - .514 + .074 * (length(vec2(jaw.x, .016)) - .016));
           float ink = min(nostril, max(lip * 1.56, jaw.x - .057));
           color = mix(color, vec3(.065, .026, .026), (1. - smoothstep(.003, .007, ink)) * smoothstep(.249, .282, vPoint.z));
         }
@@ -725,7 +770,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
             color += vec3(1., .689, .118) * face * sparkle(vec2(q.x, q.y - .506) * 91.);
           }
         } else {
-          vec2 p = vec2(vPoint.x / .285, (vPoint.z + .019) / .225);
+          vec2 p = vec2(vPoint.x / .245, (vPoint.z + .019) / .212);
           float a = atan(p.y, p.x + 1.e-6), r = length(p);
           float radial = sin(6. * a + .56 * r + .38 * sin(3. * a));
           float ray = abs(radial) * r;
@@ -783,7 +828,16 @@ export const turnMaterial = new THREE.ShaderMaterial({
         // Hammered bronze catches alternating warm and cool facets.
         float fleck = fibres(vec2(vPoint.z + .29 * vPoint.x, vPoint.y - vPoint.x) * 125.);
         color = color * (.91 + .31 * fleck) + vec3(.27, .16, .12) * pow(gloss, 14.);
-        if (kind > 13.2) {
+        if (kind > 13.3) {
+          // Tarnish collects inside the rolled lip, leaving the outer edge bright.
+          vec2 q = vec2(vPoint.z + vPoint.x * .38, vPoint.y + .24 * vPoint.x);
+          float stain = fibres(q * 27.) + .38 * fleck;
+          float lip = smoothstep(.075, .091, length(vPoint.xz - vec2(0., .01)));
+          float scratch = smoothstep(.935, 1., cos(184. * q.y - 61. * q.x + 1.7 * fleck));
+          color = mix(color * .85, gild(base, n, diffuse, gloss, edge), .14 + .31 * lip);
+          color = mix(color, vec3(.046, .169, .157), .82 * smoothstep(-.047, .26, stain) * (1. - .66 * lip));
+          color += vec3(.24, .16, .075) * scratch * smoothstep(-.14, .14, stain);
+        } else if (kind > 13.2) {
           vec2 q = vec2(abs(vPoint.x) / .27, (vPoint.y - .36) / .242);
           float a = atan(q.y, q.x + 1.e-6);
           float groove = abs(sin(8. * a + .12));
@@ -792,7 +846,11 @@ export const turnMaterial = new THREE.ShaderMaterial({
           copper *= .64 + .48 * smoothstep(.013, .08, groove);
           copper += vec3(.154, .089, .043) * smoothstep(.049, .082, groove) * (1. - smoothstep(.08, .21, groove));
           copper += vec3(.7, .42, .12) * sparkle((q - vec2(.862, .402)) * 16.);
-          color = mix(color, copper, plate);
+          // Carry the enamel through the inner rim so the shell also reads from the front.
+          float band = smoothstep(.72, .77, length(q)) * (1. - smoothstep(.877, .91, length(q)));
+          vec3 enamel = vec3(.029, .35, .37) * (.69 + .46 * diffuse + .57 * fleck);
+          enamel += vec3(.11, .46, .41) * pow(gloss, 9.);
+          color = mix(mix(color, copper, plate), enamel, band * smoothstep(.03, .074, groove));
         } else if (kind > 13.08) {
           float crest = sparkle((vPoint.xy - vec2(-.102, .309)) / vec2(.018, .023));
           color += crest * vec3(.925, .556, .148) * smoothstep(.23, .248, vPoint.z);
@@ -832,7 +890,14 @@ export const turnMaterial = new THREE.ShaderMaterial({
           vec2 side = q.zy + .003 * sin(132. * q.yz);
           float fleece = fibres(side * 139.) + fibres(side * 310. + fold * 1.35);
           knit = mix(knit, fleece, .81 * smoothstep(.075, .195, q.x));
-          color *= 1. + .156 * fold + .26 * knit + .213 * fluff;
+          // Warm occlusion and a soft highlight follow the same rows of curls as the sculpt.
+          float az = atan(q.x, q.z + .00001);
+          float row = (q.y - .083 + .009 * cos(4. * az)) / .135;
+          vec2 cell = vec2(az * 1.2732395 + .5 * floor(row + .5), row);
+          vec2 fibre = fract(cell + .5 + .035 * fold) - .5;
+          float tuft = smoothstep(.09, .273, dot(fibre, fibre));
+          float back = (1. - smoothstep(.046, .175, q.z)) * smoothstep(.08, .16, length(q.xz));
+          color *= (1. + .087 * fold + .23 * knit + .185 * fluff) * (1. + back * (.078 - .236 * tuft));
           color += vec3(.252, .165, .131) * pow(edge, 1.4) + vec3(.047, .018, .003);
           color *= mix(vec3(.98, .672, .467), vec3(1.), smoothstep(.011, .471, q.y));
           if (vPoint.z < -.102) color = embroider(color, vec2(vPoint.x * .78, .503 - vPoint.y));
@@ -840,7 +905,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
           stitch = max(stitch, sparkle((q.xy - vec2(.098, .165)) * 83.));
           color = mix(color, vec3(1., .518, .09), stitch);
         }
-        color += (kind > 12.31 ? vec3(.371, .091, .037) : vec3(1.27, .584, .077)) * heat * heat;
+        color += (kind > 12.31 ? vec3(.371, .091, .037) : vec3(1.27, .584, .077)) * heat * heat * (1. + uStoryLight);
       } else if (kind > 10.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 11.32) {
@@ -994,9 +1059,13 @@ export const turnMaterial = new THREE.ShaderMaterial({
         } else {
           color += vec3(.059, .049, .037) * pow(gloss, 12.) + vec3(.161, .144, .192) * edge * edge;
           color *= 1. + .044 * fibres(vec2(q.x + .51 * vPoint.z, q.y) * 317.);
-          if (vPoint.z < -.115) {
-            color *= .901 + .099 * smoothstep(.21, .283, q.y);
-            color = starlight(color, q, vec2(-.119, .257), vec2(-.066, .273), vec2(.037, .228), vec2(.112, .211));
+          float back = 1. - smoothstep(-.126, .112, vPoint.z);
+          float collar = smoothstep(.218, .345, q.y - .055 * abs(q.x));
+          color *= mix(vec3(1.), vec3(.565, .541, .939), back);
+          color *= mix(vec3(1.), vec3(.182, .122, .326), collar * (.76 + .24 * back));
+          if (vPoint.z < .02) {
+            vec2 cloth = vec2(.175 * atan(q.x, -vPoint.z), q.y);
+            color = starlight(color, cloth, vec2(-.213, .211), vec2(-.097, .266), vec2(.037, .221), vec2(.206, .23), false);
           }
         }
       } else if (kind > 6.5) {
@@ -1048,15 +1117,19 @@ export const turnMaterial = new THREE.ShaderMaterial({
         float aa = .00069 + .43 * fwidth(rim);
         color = mix(color, glaze(color, n, gloss, edge), .67);
         color += vec3(.124, .076, .026) * (.74 + .31 * diffuse);
-        if (q.z < -.061 && q.y > .371) {
-          color = starlight(color, vPoint.xy, vec2(-.032, .62), vec2(-.01, .585), vec2(.04, .55), vec2(.076, .556));
+        color *= 1. + .067 * fibres(uv * 418.) * (1. - smoothstep(.001, .006, fwidth(uv.x)));
+        float throat = (1. - smoothstep(-.11, .078, q.z)) * (1. - smoothstep(.0, .071, abs(q.y - .371)));
+        color *= mix(vec3(1.), vec3(.407, .284, .55), throat);
+        if (q.z < -.002 && q.y > .431) {
+          vec2 enamel = vec2(.159 * atan(vPoint.x, -q.z), q.y);
+          color = starlight(color, enamel, vec2(-.184, .481), vec2(-.116, .536), vec2(.028, .626), vec2(.122, .59), true);
         }
         float toe = abs(abs(q.x - .077) - .019);
         float cleft = (1. - smoothstep(.001, .004, toe)) * smoothstep(.051, .072, q.z) * (1. - smoothstep(.017, .046, q.y));
         color *= 1. - .34 * cleft;
         float fleck = smoothstep(.1, .43, fibres(uv * 74.));
         vec3 gold = vec3(1., .552, .109) * (.72 + .61 * diffuse + .85 * fleck);
-        color = mix(color, gold, smoothstep(-.004 - aa, -.003 + aa, rim));
+        color = mix(color, gold, smoothstep(-.007 - aa, -.005 + aa, rim));
         color += vec3(.3, .137, .019) * (1. - smoothstep(.002, .013, abs(rim))) * (.35 + .78 * fleck);
         // The dark inner shell is continuous at the throat. The eye line tips towards the camera.
         vec2 p = vec2(q.x, q.y - .285 * (q.z - .164));
@@ -1076,12 +1149,16 @@ export const turnMaterial = new THREE.ShaderMaterial({
         night += vec3(.842, .622, .323) * max(sparkle((core - vec2(-.067, .031)) / .011),
           sparkle((core - vec2(.038, .053)) / .007));
         night += vec3(.119, .067, .274) * exp(-dot(core, core) * 133.) * max(0., .62 + haze);
-        vec2 blush = (p - vec2(.108, .438)) / vec2(.045, .024);
-        night += vec3(.199, .028, .078) * exp(-dot(blush, blush));
-        vec2 nose = (p - vec2(.0, .447)) / vec2(.013, .008);
-        night = mix(night, vec3(.164, .057, .102), 1. - smoothstep(.29, 1.18, length(vec2(nose.x * (1. - .46 * nose.y), nose.y))));
-        float lipLine = min(max(q.x, abs(p.y - .44) - .005), max(abs(p.y - .435 + .245 * q.x), q.x - .016));
-        night = mix(night, vec3(.001, .0, .007), 1. - smoothstep(.0005, .0023, lipLine));
+        // A band of violet light behind the muzzle keeps its features legible at 64 px.
+        vec2 muzzle = (p - vec2(0., .442)) / vec2(.117, .041);
+        night += vec3(.078, .042, .154) * exp(-dot(muzzle, muzzle));
+        vec2 blush = (p - vec2(.108, .437)) / vec2(.047, .025);
+        night += vec3(.288, .02, .069) * exp(-dot(blush, blush));
+        vec2 nose = (p - vec2(.0, .448)) / vec2(.015, .009);
+        vec3 plum = mix(vec3(.006, .001, .017), vec3(.174, .056, .094), smoothstep(.01, .83, nose.y));
+        night = mix(night, plum, 1. - smoothstep(.61, 1.09, length(vec2(nose.x * (1. - .46 * nose.y), nose.y))));
+        float lipLine = min(max(q.x, abs(p.y - .439) - .006), max(abs(p.y - .433 + mix(.245 * q.x, -15. * q.x * q.x, uStoryLight)), q.x - .019));
+        night = mix(night, vec3(.001, .0, .007), 1. - smoothstep(.0015, .0042, lipLine));
 
         vec2 eye = (p - vec2(.085, .476)) / vec2(.041, .046);
         eye.y = (eye.y - uBlink * .062 * eye.x * eye.x) / (1. - .897 * uBlink);
@@ -1109,9 +1186,9 @@ export const turnMaterial = new THREE.ShaderMaterial({
         float foil = (1. - smoothstep(.0, .011, abs(rim))) * smoothstep(.29, .477, fibres(uv * 66.));
         color += vec3(1., .644, .137) * (amber * smoothstep(.0, .064, q.z) + foil);
         if (vPoint.x < -.118 && rim < 0. && q.y > .436) {
-          vec2 vein = vec2(q.z, q.y) * 2.;
-          float crack = max(constellation(vein, vec2(.123, .481) * 2., vec2(.076, .508) * 2.),
-            constellation(vein, vec2(.076, .508) * 2., vec2(.032, .49) * 2.));
+          vec2 vein = vec2(q.z, q.y);
+          float crack = max(constellation(vein, vec2(.123, .481), vec2(.076, .508)),
+            constellation(vein, vec2(.076, .508), vec2(.032, .49)));
           color = mix(color, vec3(1., .482, .059), crack * .76);
         }
       } else if (kind > 4.5) {

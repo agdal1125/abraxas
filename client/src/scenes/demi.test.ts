@@ -106,9 +106,94 @@ it("uses follow hysteresis (0.50 start / 0.36 stop) without flickering walk/idle
   expect(demi.object.rotation.y).toBe(headingBefore);
 });
 
+it.each([20, 30, 60])("brakes before the puppy reaches the player's heels at %i Hz", hz => {
+  const player = { x: 0, z: 0 }, demi = new Demi(player);
+  demi.setMode("follow", player);
+  // Follow a trail with no open side until the player stops.
+  for (let i = 0; i < hz; i++) {
+    player.x += 1.4 / hz;
+    demi.update(player, 1 / hz);
+  }
+  for (let i = 0; i < hz; i++) {
+    demi.update(player, 1 / hz, () => false);
+    expect(player.x - demi.object.position.x).toBeGreaterThanOrEqual(.349);
+  }
+  expect(player.x - demi.object.position.x).toBeLessThanOrEqual(.36);
+});
+
 // Camera depth: larger means nearer the camera on the +x+z diagonal.
 const depth = (p: { x: number; z: number }) => (p.x + p.z) * Math.SQRT1_2;
 const across = (p: { x: number; z: number }) => (p.x - p.z) * Math.SQRT1_2;
+
+it.each([20, 30, 60])("keeps the puppy clear on a reversal at %i Hz and settles without stepping in place", hz => {
+  const demi = new Demi({ x: 0, z: 0 });
+  const dt = 1 / hz, clear = () => true;
+  for (let k = 0; k < 8; k++) {
+    const a = k * Math.PI / 4, player = { x: 0, z: 0 };
+    demi.reset(flankSpot(player, -1));
+    demi.setMode("sit", player); demi.setMode("follow", player);
+    for (let i = 0; i < 2 * hz; i++) {
+      const before = demi.object.position.clone(), step = dt * 1.4 * (i < hz ? 1 : -1);
+      player.x += Math.sin(a) * step; player.z += Math.cos(a) * step;
+      demi.update(player, dt, clear);
+      expect(before.distanceTo(demi.object.position)).toBeLessThanOrEqual(1.4 * dt + 1e-6);
+      expect(Math.abs(across(demi.object.position) - across(player))).toBeGreaterThan(.30);
+    }
+    for (let i = 0; i < 2 * hz; i++) demi.update(player, dt, clear);
+    const rest = demi.object.position.clone();
+    demi.update(player, dt, clear);
+    expect(demi.object.position).toEqual(rest);
+  }
+});
+
+it("leaves a return trail for an open flank before reaching the basket", () => {
+  const player = { x: 0, z: 0 }, demi = new Demi(player);
+  demi.playerCarrying = true;
+  demi.setMode("follow", player);
+  for (let i = 0; i < 20; i++) {
+    player.x += .07;
+    demi.update(player, .05);
+  }
+  for (let i = 0; i < 30; i++) {
+    demi.update(player, .05, () => true);
+    const { x, z } = demi.object.position;
+    expect(Math.hypot(x - player.x, z - player.z)).toBeGreaterThan(.5);
+  }
+  expect(Math.abs(across(demi.object.position) - across(player))).toBeCloseTo(.76);
+});
+
+it("makes room for a carried basket on both headings, but stays inside a narrow aisle", () => {
+  const player = { x: 0, z: 0 }, demi = new Demi(flankSpot(player, -1));
+  demi.playerCarrying = true;
+  demi.setMode("follow", player);
+  demi.reset(player, () => true);
+  for (let i = 0; i < 90; i++) {
+    const step = i < 30 ? -.032 : i < 60 ? .032 : 0;
+    player.x += step; player.z -= step;
+    demi.update(player, 1 / 30, () => true);
+    expect(across(player) - across(demi.object.position)).toBeGreaterThan(.64);
+  }
+  demi.reset(player, (_, p) => Math.abs(across(p)) < .5);
+  expect(Math.abs(across(demi.object.position))).toBeCloseTo(.42);
+});
+
+it("waits by the stall when the basket has room, then catches up as the aisle opens", () => {
+  const player = { x: 0, z: 0 }, demi = new Demi(flankSpot(player, -1));
+  demi.playerCarrying = true;
+  demi.setMode("follow", player);
+  demi.reset(player, () => true);
+  const start = demi.object.position.clone();
+  for (let i = 0; i < 6; i++) {
+    player.x += .025; player.z += .025;
+    demi.update(player, 1 / 30, (_, p, wide) => Math.abs(across(p)) < (wide ? .58 : .8));
+    expect(demi.object.position).toEqual(start);
+  }
+  for (let i = 0; i < 24; i++) {
+    player.x += .025; player.z += .025;
+    demi.update(player, 1 / 30, () => true);
+  }
+  expect(demi.object.position.x).toBeGreaterThan(start.x + .5);
+});
 
 it("steps to the player's screen side, a little behind, once the player has stood still", () => {
   const demi = new Demi({ x: 0, z: 0 });

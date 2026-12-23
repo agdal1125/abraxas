@@ -3,7 +3,6 @@ import { residentView, type Resident } from "../core/residents";
 import lumi from "../../../content/quests/lumi-errand.json";
 import echo from "../../../content/quests/echo-errand.json";
 import or from "../../../content/quests/or-errand.json";
-import "./residents-errands.css";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { MINIGAME_ROUNDS, minigameBoard, type BoardCopy, type MinigameKind } from "./minigames";
 

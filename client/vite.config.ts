@@ -67,7 +67,11 @@ export default defineConfig({
     emptyOutDir: true,
     // three.js gets its own chunk: it changes rarely, so a game update does not make players download it again.
     chunkSizeWarningLimit: 750,
-    rolldownOptions: { output: { codeSplitting: { groups: [{ name: "three", test: /[\\/]node_modules[\\/]three[\\/]/ }] } } },
+    rolldownOptions: { output: { codeSplitting: { groups: [
+      { name: "three", test: /[\\/]node_modules[\\/]three[\\/]/ },
+      // Cache baked lighting across UI changes without delaying the first frame.
+      { name: "actor-visibility", test: /[\\/]scenes[\\/]visibility[\\/]/ },
+    ] } } },
   },
   test: {
     environment: "node",

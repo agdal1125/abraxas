@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
 import { clutterFactor, ObjectClearance } from "./nature-flora";
-import { applyReveal } from "./nature-reveal";
+import { applyReveal, coversSubject, FOLIAGE_ORDER } from "./nature-reveal";
 import { applyWind, windDepthMaterial } from "./nature-wind";
 import type { PathField } from "./path-field";
 
@@ -9,7 +9,7 @@ type Loaded = { scene: THREE.Object3D; scale: number };
 type Item = { x: number; z: number; start: number; count: number };
 type Placed = { asset: string; x: number; z: number; rot?: number; scale?: number };
 type Piece = { x: number; z: number; position: number[]; normal: number[]; color: number[] };
-type Arrays = { position: Float32Array; normal: Float32Array; color: Float32Array; pivot?: Float32Array };
+type Arrays = { position: Float32Array; normal: Float32Array; color: Float32Array; pivot?: Uint16Array };
 /** Wind for a field of plants: the sway at the top of the tallest one, and that height. */
 export type Sway = { amp: number; height: number };
 
@@ -40,28 +40,41 @@ export class SceneryField {
   private lastX = Infinity;
   private lastZ = Infinity;
   private lastExtent = 0;
+  private lastSubjects?: readonly Vec2[];
   vertices = 0;
 
   private constructor(scene: THREE.Scene, pieces: Piece[], material: THREE.Material, name: string, sway?: Sway, seeThrough = false) {
     const total = pieces.reduce((sum, piece) => sum + piece.position.length / 3, 0);
-    this.source = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), color: new Float32Array(total * 3), ...sway ? { pivot: new Float32Array(total * 2) } : {} };
+    this.source = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), color: new Float32Array(total * 3) };
+    // A half-precision vec4 keeps the former two-float budget for a grove of half a million vertices.
+    if (sway || seeThrough) this.source.pivot = new Uint16Array(total * 4);
     let at = 0;
     for (const piece of pieces) {
       const count = piece.position.length / 3;
       this.source.position.set(piece.position, at * 3); this.source.normal.set(piece.normal, at * 3); this.source.color.set(piece.color, at * 3);
-      // Each plant sways around its own base: the wind shader reads this instead of the (shared) model matrix origin.
-      if (this.source.pivot) for (let i = 0; i < count; i++) { this.source.pivot[(at + i) * 2] = piece.x; this.source.pivot[(at + i) * 2 + 1] = piece.z; }
+      // A merged field has a single model matrix. Keep the base, top and projected radius of each piece.
+      if (this.source.pivot) {
+        let top = 0, radius = 0;
+        for (let i = 0; i < piece.position.length; i += 3) {
+          top = Math.max(top, piece.position[i + 1]!);
+          radius = Math.max(radius, Math.abs(piece.position[i]! - piece.x - piece.position[i + 2]! + piece.z) * Math.SQRT1_2);
+        }
+        const bounds = [piece.x, piece.z, top, radius].map(THREE.DataUtils.toHalfFloat);
+        for (let i = at; i < at + count; i++) this.source.pivot.set(bounds, 4 * i);
+      }
       this.items.push({ x: piece.x, z: piece.z, start: at, count }); at += count;
     }
     const geometry = new THREE.BufferGeometry();
     const attribute = (size: number) => new THREE.BufferAttribute(new Float32Array(total * size), size).setUsage(THREE.DynamicDrawUsage);
-    this.live = { position: attribute(3), normal: attribute(3), color: attribute(3), ...sway ? { pivot: attribute(2) } : {} };
+    this.live = { position: attribute(3), normal: attribute(3), color: attribute(3) };
+    if (this.source.pivot) this.live.pivot = new THREE.Float16BufferAttribute(total * 4, 4).setUsage(THREE.DynamicDrawUsage);
     for (const [key, live] of Object.entries(this.live)) geometry.setAttribute(key, live);
     geometry.setDrawRange(0, 0);
     if (sway || seeThrough) material = material.clone();
     if (sway) applyWind(material, { ...sway, pivot: true });
-    if (seeThrough) applyReveal(material);
+    if (seeThrough) applyReveal(material, "field");
     this.mesh = new THREE.Mesh(geometry, material);
+    if (seeThrough) this.mesh.renderOrder = FOLIAGE_ORDER;
     this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.name = name;
     if (sway) this.mesh.customDepthMaterial = windDepthMaterial(material);
     scene.add(this.mesh);
@@ -126,22 +139,29 @@ export class SceneryField {
     return material && pieces.length ? new SceneryField(scene, pieces, material, options?.name ?? "scenery", options?.sway, options?.seeThrough) : undefined;
   }
 
-  update(camera: THREE.OrthographicCamera): void {
+  update(camera: THREE.OrthographicCamera, subjects?: readonly Vec2[]): void {
     const extent = camera.right - camera.left + camera.top - camera.bottom;
-    if (Math.hypot(camera.position.x - this.lastX, camera.position.z - this.lastZ) < .18 && Math.abs(extent - this.lastExtent) < .01) return;
+    if (subjects === this.lastSubjects && Math.hypot(camera.position.x - this.lastX, camera.position.z - this.lastZ) < .18 && Math.abs(extent - this.lastExtent) < .01) return;
+    this.lastSubjects = subjects;
     this.lastX = camera.position.x; this.lastZ = camera.position.z; this.lastExtent = extent;
     let at = 0;
     for (const item of this.items) {
       this.point.set(item.x, .2, item.z).project(camera);
       if (Math.abs(this.point.x) > MARGIN || Math.abs(this.point.y) > MARGIN) continue;
+      if (subjects && coversSubject(item, subjects)) continue;
       for (const [key, attribute] of Object.entries(this.live) as [keyof Arrays, THREE.BufferAttribute][]) {
         const size = attribute.itemSize;
-        (attribute.array as Float32Array).set(this.source[key]!.subarray(item.start * size, (item.start + item.count) * size), at * size);
+        attribute.array.set(this.source[key]!.subarray(item.start * size, (item.start + item.count) * size), at * size);
       }
       at += item.count;
     }
     this.vertices = at;
     this.mesh.geometry.setDrawRange(0, at);
-    for (const attribute of Object.values(this.live)) attribute.needsUpdate = true;
+    if (!at) return;
+    for (const attribute of Object.values(this.live)) {
+      attribute.clearUpdateRanges();
+      attribute.addUpdateRange(0, at * attribute.itemSize);
+      attribute.needsUpdate = true;
+    }
   }
 }

@@ -8,33 +8,39 @@ const sides = [-1, 1];
 function quadruped(s: Sculpt, pose: "sit" | "stand" | "fawn"): void {
   const sit = pose === "sit", fawn = pose === "fawn";
   const skin = new Surface();
-  const centre = skin.point(0, fawn ? .214 : sit ? .064 : .12, -.035);
+  const centre = skin.point(0, fawn ? .214 : sit ? .044 : .12, -.035);
   const seam = (x: number, y: number, z: number, floor: number) => [
     skin.point(x, y, z),
     skin.point(x * .86, floor + .009, z * .82 - .006),
     skin.point(x * .53, floor, z * .55 - .016),
     skin.point(x * .24, floor, z * .28 - .025), centre,
   ];
-  const side = (d: number) => seam(d * (sit ? .096 : .081), sit ? .133 : .17, -.045, sit ? .059 : .129);
+  const side = (d: number) => seam(d * (sit ? .091 : .081), sit ? .133 : .17, -.045, sit ? .031 : .129);
   const seams = fawn ? [
     seam(0, .279, .168, .199), seam(.085, .302, -.045, .208),
     seam(0, .288, -.264, .217), seam(-.085, .302, -.045, .208),
   ] : [
     seam(0, .16, sit ? .097 : .135, sit ? .106 : .115), side(1),
-    seam(0, sit ? .098 : .166, sit ? -.188 : -.2, sit ? .055 : .132), side(-1),
+    seam(0, sit ? .072 : .166, sit ? -.192 : -.2, sit ? .038 : .132), side(-1),
   ];
 
   const rim: number[] = [];
   for (let k = 0; k < 4; k++) {
     const d = k < 2 ? 1 : -1, fore = k === 0 || k === 3;
-    const x = d * (fawn ? .067 : fore ? .055 : sit ? .081 : .064);
-    const paw = fawn ? (fore ? .112 : -.209) : fore ? .085 : sit ? -.053 : -.151;
+    const x = d * (fawn ? .067 : fore ? .055 : sit ? .083 : .064);
+    const paw = fawn ? (fore ? .112 : -.209) : fore ? .085 : sit ? -.085 : -.151;
     const start = skin.count;
     let loop = [skin.point(x, 0, paw + .015)];
     const section = (y: number, width: number, depth: number, z: number, toe = 0) => {
       const next = Array.from({ length: 16 }, (_, j) => {
         const a = (k * 4 + j - 2) * Math.PI / 8, u = Math.sin(a), v = Math.cos(a);
         const cleft = v > .89 && v < .99 ? toe : 0;
+        if (sit && !fore) {
+          const inner = Math.max(0, -d * u);
+          const heel = Math.max(0, -v);
+          const tuck = Math.max(0, y - .026) * (.54 * inner * inner + .23 * heel);
+          return skin.point(x + width * u - d * .035 * heel, y - tuck, z + depth * v - .005 * cleft);
+        }
         return skin.point(x + width * u, y - Math.min(y, .0025 * cleft), z + depth * v - .005 * cleft);
       });
       skin.join(loop, next);
@@ -60,6 +66,16 @@ function quadruped(s: Sculpt, pose: "sit" | "stand" | "fawn"): void {
         section(.201, .034, .046, -.17);
         section(.23, .045, .062, -.168);
       }
+    } else if (sit && !fore) {
+      // The folded hock rests behind the toes. The knee rolls forward over the planted paw.
+      section(0, .036, .079, -.075, .38);
+      section(.009, .045, .087, -.075, 1);
+      section(.021, .046, .086, -.074, 1);
+      section(.032, .04, .072, -.101);
+      section(.045, .047, .079, -.101);
+      section(.063, .056, .089, -.091);
+      section(.084, .061, .09, -.074);
+      section(.106, .054, .082, -.069);
     } else {
       section(0, .031, .039, paw + .013, .58);
       section(.007, .041, .046, paw + .014, 1);
@@ -70,10 +86,6 @@ function quadruped(s: Sculpt, pose: "sit" | "stand" | "fawn"): void {
         section(.06, .031, .031, sit ? .065 : .078);
         section(.083, .034, .033, sit ? .05 : .061);
         section(.104, .036, .038, sit ? .037 : .056);
-      } else if (sit) {
-        section(.048, .034, .045, -.065);
-        section(.055, .041, .066, -.078);
-        section(.067, .047, .071, -.093);
       } else {
         section(.06, .031, .032, -.159);
         section(.083, .032, .037, -.153);
@@ -89,9 +101,9 @@ function quadruped(s: Sculpt, pose: "sit" | "stand" | "fawn"): void {
         hips.push(skin.point(u * (.085 + .066 * Math.abs(v)), .302 - (fore ? .023 : .014) * Math.abs(v), -.045 + (fore ? .213 : .219) * v));
         continue;
       }
-      const px = u * ((sit ? .096 : .08) + (sit ? .031 : .041) * Math.abs(v));
-      const py = sit ? .133 + .035 * v : .17 - (fore ? .01 : .004) * Math.abs(v);
-      const pz = -.034 + (fore ? (sit ? .133 : .17) : sit ? .154 : .166) * v;
+      const px = u * ((sit ? .091 : .08) + (sit && !fore ? .068 : .041) * Math.abs(v));
+      const py = sit ? .133 + (fore ? .027 : .061) * v ** 3 : .17 - (fore ? .01 : .004) * Math.abs(v);
+      const pz = -.034 + (fore ? (sit ? .133 : .17) : sit ? .16 : .166) * v;
       hips.push(skin.point(px, py, pz));
     }
     rim.push(...hips);
@@ -133,7 +145,7 @@ function quadruped(s: Sculpt, pose: "sit" | "stand" | "fawn"): void {
     return;
   }
   if (sit) {
-    trunk(.168, .098, .139, -.039, .028, .024);
+    trunk(.164, .093, .14, -.039, .04, .036);
     trunk(.201, .088, .115, -.017, .021, .012);
     trunk(.226, .078, .096, -.003, .006, 0);
     trunk(.249, .066, .081, .004, 0, 0);
@@ -150,21 +162,11 @@ function quadruped(s: Sculpt, pose: "sit" | "stand" | "fawn"): void {
   skin.join(lower, [skin.point(0, sit ? .339 : .327, sit ? .022 : .09)]);
   skin.relax(.042, sit ? 4 : 3);
   if (sit) {
-    // The haunches bear the seated weight. Leave the paws on the same plane.
+    skin.relax(.025, 5);
+    // Keep a short weight-bearing patch on the ground after smoothing the ankle.
     const p = skin.vertices;
     for (let i = 0; i < p.length; i += 3) {
-      const z = p[i + 2]!, y = p[i + 1]!;
-      const fold = Math.max(0, Math.min(1, (-z - .048) / .087, (.168 - y) / .11));
-      const rump = .003 + 20 * (z + .135) ** 2 + 6 * Math.max(0, Math.abs(p[i]!) - .055) ** 2;
-      if (z < -.065) p[i + 1] = Math.min(y, Math.max(rump, y - fold * .076));
-    }
-    skin.relax(.001, 5);
-    for (let i = 0; i < p.length; i += 3) {
-      const z = p[i + 2]!, y = p[i + 1]!;
-      if (z >= -.08) continue;
-      const pad = Math.max(0, 18 * (z + .116) ** 2 - .001);
-      const weight = Math.min(1, (-z - .08) / .034) * Math.max(0, 1.35 - 13 * y);
-      p[i + 1] = Math.max(pad, y - .025 * weight);
+      if (p[i + 2]! < -.085) p[i + 1] = Math.max(0, p[i + 1]! - .008);
     }
   }
   s.skin(skin, ["#fffaf5", 19]);
@@ -178,12 +180,16 @@ export function demi(s: Sculpt, sit: boolean): void {
   const tail = sit ? .07 : .163;
   s.limb([0, tail, -.153], 1, () => {
     // A loose curl across the back, tapering to a tuft at the inside of the turn.
-    s.curl([[0, tail, -.153, .023], [.021, tail + .018, -.201, .03], [.051, tail + .061, -.228, .044],
+    s.curl(sit ? [
+      [0, .084, -.121, .022], [.016, .074, -.188, .029], [.058, .065, -.221, .038],
+      [.113, .063, -.217, .048], [.161, .061, -.181, .054], [.176, .054, -.127, .044],
+      [.17, .041, -.081, .03], [.16, .032, -.055, .017], [.177, .019, -.04, 0],
+    ] : [[0, tail, -.153, .023], [.021, tail + .018, -.201, .03], [.051, tail + .061, -.228, .044],
       [.048, tail + .117, -.218, .051], [.006, tail + .15, -.181, .054], [-.054, tail + .141, -.146, .041],
       [-.073, tail + .103, -.134, .028], [-.062, tail + .081, -.132, .012], [-.04, tail + .085, -.126, 0]], ["#fffaf5", 19.3], 18);
   }, "wag");
 
-  const relief = [0, .008, .015, .026, .036, .042, .039, .017, .005, .002];
+  const relief = [0, .008, .015, .026, .036, .042, .041, .026, .009, .002];
   // The bridge, two cheek pads, stop and jaw are relief on the head, not separate muzzles.
   s.loft([
     [-.077, 0, 0, .024], [-.073, .052, .055, .035],
@@ -211,9 +217,9 @@ export function demi(s: Sculpt, sit: boolean): void {
     p.set(p.x, p.y + y, p.z + z);
   });
   s.loft([
-    [y - .005, 0, 0, z + .144], [y, .01, .01, z + .145],
-    [y + .011, .019, .013, z + .143], [y + .017, .018, .01, z + .142],
-    [y + .021, .012, .008, z + .142], [y + .022, 0, 0, z + .141],
+    [y - .007, 0, 0, z + .141], [y - .002, .01, .011, z + .142],
+    [y + .009, .019, .016, z + .139], [y + .015, .018, .014, z + .137],
+    [y + .019, .012, .01, z + .135], [y + .021, 0, 0, z + .131],
   ], black, 16);
   s.ball([0, y - .022, z + .142], [.013, .009, .008], "#ff8192", [-.35, 0, 0], 12);
   for (const d of sides) {
@@ -229,16 +235,15 @@ export function demi(s: Sculpt, sit: boolean): void {
     // Its upper end is buried in the crown and its thin free edge twists back.
     s.limb([.084 * d, y + .082, z - .014], d, () => {
       s.loft([
-        [-.103, 0, 0, -.018, .11], [-.098, .009, .032, -.019, .116],
+        [-.101, 0, 0, -.018, .118], [-.098, .009, .032, -.019, .12],
         [-.09, .014, .051, -.022, .126], [-.074, .017, .064, -.022, .134],
         [-.053, .019, .072, -.019, .137], [-.016, .019, .074, -.014, .133],
         [.017, .019, .074, -.012, .123], [.046, .019, .071, -.009, .111],
         [.073, .02, .06, -.009, .094], [.091, .018, .043, -.013, .075],
         [.1, .014, .023, -.011, .057], [.104, 0, 0, -.01, .04],
       ], ["#fff5ef", 19.1], 32, (p, row, u, v) => {
-        p.x += (-.008 - .0013 * row) * v - .014 * v * v + .0033 * u * Math.sin(11 * v + .18 * row);
-        p.y += (.009 * v + .003 * Math.sin(v * 11)) * Math.max(0, 1 - row / 5);
-        if (row === 1 || row === 2) p.y -= .006 * Math.max(0, Math.cos(17 * v + row)) ** 4;
+        p.x += (-.009 - .0013 * row) * v - .013 * v * v + .0024 * u * Math.sin(10 * v + .18 * row);
+        p.y += (.007 * v + .0015 * Math.sin(v * 8)) * Math.max(0, 1 - row / 5);
         p.set(p.x, y + p.y, z + p.z);
       }, d);
     }, "lean");

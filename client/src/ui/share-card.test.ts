@@ -51,6 +51,15 @@ describe("share card", () => {
     }
   });
 
+  it("uses the title wordmark when loaded and keeps the text fallback when unavailable", () => {
+    for (const naturalWidth of [0, 348]) {
+      const texts: Drawn[] = [], calls: string[] = [];
+      drawShareCard(canvasContext(texts, calls), card, { naturalWidth } as HTMLImageElement);
+      expect(calls.includes("drawImage")).toBe(naturalWidth > 0);
+      expect(texts.some(line => line.text === "Abraxas")).toBe(naturalWidth === 0);
+    }
+  });
+
   it("draws an existing card without a mirror summary", () => {
     const texts = draw(card), colorOf = (text: string) => texts.find(drawn => drawn.text === text)?.color;
     expect(colorOf(card.title)).toBe(C.ink);
@@ -58,6 +67,9 @@ describe("share card", () => {
     expect(colorOf(card.modifier)).toBe(C.star);
     for (const soft of [card.first!, card.valuesLabel, card.disclaimer]) expect(colorOf(soft)).toBe(C.inkSoft);
     for (const body of [...card.lines, card.values]) expect(colorOf(body)).toBe(C.ink);
+    const traits = texts.filter(row => card.lines.includes(row.text));
+    expect(traits).toHaveLength(card.lines.length);
+    expect(traits.every(row => row.x === traits[0]!.x && row.align === "left")).toBe(true);
     expect(texts).toHaveLength(card.lines.length + 7);
     expect(texts.map(drawn => drawn.text).join(" ")).not.toContain("undefined");
   });

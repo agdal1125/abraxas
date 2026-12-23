@@ -40,7 +40,7 @@ export function landmarkView(top: THREE.Vector3, first: THREE.Vector3, second: T
   return { focus, halfHeight };
 }
 
-export function dialogueView(player: THREE.Vector3, speaker: THREE.Vector3, base: number, choices?: { top: number; viewportHeight: number }) {
+export function dialogueView(player: THREE.Vector3, speaker: THREE.Vector3, base: number, choices?: { top: number; viewportHeight: number; board?: boolean; demi?: THREE.Vector3 }) {
   // A voice across the village should not pull the shot away from the interaction.
   const partner = player.distanceToSquared(speaker) <= base * base ? speaker : player;
   const focus = player.clone().lerp(partner, .5);
@@ -54,11 +54,16 @@ export function dialogueView(player: THREE.Vector3, speaker: THREE.Vector3, base
   const spread = Math.abs(player.dot(UP) - partner.dot(UP));
   // At 35° Sola's antlers reach .80 above the pivot and Selen's feet can project .156 below it.
   const solo = partner.equals(player);
-  const head = (solo ? .7 : .82) + spread / 2, toes = (solo ? .1 : .16) + spread / 2;
-  const available = Math.max(1, top - HEAD_MARGIN - CHOICES_GAP);
-  const halfHeight = THREE.MathUtils.clamp((head + toes) * viewportHeight / (2 * available), base, 3.25);
+  const head = (solo ? .7 : .82) + spread / 2;
+  let toes = (solo ? .1 : .16) + spread / 2;
+  // A seated tail can project past the player's feet on the downhill flank.
+  if (choices.demi) toes = Math.max(toes, focus.dot(UP) - choices.demi.dot(UP) + .148);
+  // A craft tray sits higher than answer buttons. Use its clear rim to keep more of the cast on screen.
+  const margin = choices.board ? 6 : HEAD_MARGIN, gap = choices.board ? 4 : CHOICES_GAP;
+  const available = Math.max(1, top - margin - gap);
+  const halfHeight = THREE.MathUtils.clamp((head + toes) * viewportHeight / (2 * available), base, choices.board ? 4.2 : 3.25);
   const pixel = 2 * halfHeight / viewportHeight;
   // In a very short viewport with large text, protect the faces first.
-  const offset = Math.max(HEAD_MARGIN * pixel + head, (top - CHOICES_GAP) * pixel - toes) - halfHeight;
+  const offset = Math.max(margin * pixel + head, (top - gap) * pixel - toes) - halfHeight;
   return { focus: focus.addScaledVector(UP, offset), halfHeight };
 }

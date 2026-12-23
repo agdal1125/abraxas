@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { breath, BREATH_SECONDS, CALM_SECONDS, easeCalm, moteCount, MOTES, settled } from "./light-flower";
+import { Group } from "three";
+import { LightFlower, breath, BREATH_SECONDS, CALM_SECONDS, easeCalm, moteCount, MOTES, settled } from "./light-flower";
 
 describe("light flower", () => {
+  it("keeps the glow, ground pool and motes with the flower across a camera cut", () => {
+    const scene = new Group(), bud = new Group();
+    const flower = new LightFlower(scene, bud);
+    expect(scene.children).toHaveLength(4);
+    for (const visible of [false, true]) {
+      bud.visible = visible;
+      flower.update(0, undefined);
+      expect(scene.children.every(part => part.visible === visible)).toBe(true);
+    }
+  });
+
   it("breathes slowly between 0 and 1, starting dim", () => {
     expect(breath(0)).toBeCloseTo(0);
     expect(breath(BREATH_SECONDS / 2)).toBeCloseTo(1);

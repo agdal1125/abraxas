@@ -14,9 +14,9 @@
   "assets": {
     "prop-echo-book": {
       "path": "assets/abraxas/environment/prop-echo-book.glb",
-      "triangles": 140,
-      "bytes": 2928,
-      "maxTriangles": 700,
+      "triangles": 916,
+      "bytes": 10276,
+      "maxTriangles": 920,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.27,
@@ -26,9 +26,9 @@
         "maxY": 0.075
       },
       "rawBuildSize": [
-        0.272,
+        0.288,
         0.2,
-        0.075
+        0.083
       ],
       "collision": [],
       "colorVerification": {
@@ -47,33 +47,108 @@
           ],
           "maxDiff255": 0.0
         },
-        "stone": {
-          "paletteHex": "#746E96",
-          "measuredHex": "#746E96",
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
           "measuredSrgb255": [
-            116.0,
-            110.0,
-            150.0
+            47.0,
+            127.0,
+            134.0
           ],
           "measuredLinear": [
-            0.1746,
-            0.1559,
-            0.305
+            0.0284,
+            0.2122,
+            0.2384
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
-          "paletteHex": "#9E8FC7",
-          "measuredHex": "#9E8FC7",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            158.0,
-            143.0,
-            199.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.3419,
-            0.2747,
-            0.5711
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
+          "measuredSrgb255": [
+            159.0,
+            227.0,
+            220.0
+          ],
+          "measuredLinear": [
+            0.3467,
+            0.7682,
+            0.7157
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "#EFEAF8": {
+          "paletteHex": "#EFEAF8",
+          "measuredHex": "#EFEAF8",
+          "measuredSrgb255": [
+            239.0,
+            234.0,
+            248.0
+          ],
+          "measuredLinear": [
+            0.8632,
+            0.8228,
+            0.9387
           ],
           "maxDiff255": 0.0
         },
@@ -89,6 +164,21 @@
             0.8963,
             0.6939,
             0.3712
+          ],
+          "maxDiff255": 0.0
+        },
+        "#F5B952": {
+          "paletteHex": "#F5B952",
+          "measuredHex": "#F5B952",
+          "measuredSrgb255": [
+            245.0,
+            185.0,
+            82.0
+          ],
+          "measuredLinear": [
+            0.9131,
+            0.4851,
+            0.0844
           ],
           "maxDiff255": 0.0
         },
@@ -236,5 +326,5 @@
       "closePreview": "assets/source/residents-errands/echo/previews/prop-echo-books-board-close.png"
     }
   },
-  "totalBytes": 7784
+  "totalBytes": 15132
 }

@@ -60,13 +60,15 @@ Pomu: How do they look to you?
 -> END
 
 === moka_report ===
+# portrait:pomu-tucked
 Pomu: That's everything for today. You gave me room to breathe.
 -> END
 
 === moka_completed ===
-Pomu sneaks a peek at a dream seed deep in the cloud fleece.
+Pomu peeks at a dream seed plucked from the cloud fleece.
 Pomu: This one's mine. It's the one I never give away.
 Pomu: Give things out all day and you want one of your own.
 Pomu puts the seed back into the fleece, looking a bit sheepish.
-Pomu: I'll save you a freshly warmed one for the Night.
+# portrait:pomu-tucked
+Pomu: I'll save you a freshly warmed one for the Night of Constellations.
 -> END

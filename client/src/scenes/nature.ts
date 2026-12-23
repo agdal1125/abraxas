@@ -10,7 +10,7 @@ import { SceneryField } from "./nature-scenery";
 import { applyWind, windDepthMaterial, wind } from "./nature-wind";
 import { PathField, type PathSpec } from "./path-field";
 import { Relief } from "./nature-relief";
-import { applyReveal, updateReveal } from "./nature-reveal";
+import { applyReveal, coversSubject, FOLIAGE_ORDER, updateReveal } from "./nature-reveal";
 
 type Spot = Vec2 & { asset: string; id?: string; rot?: number; scale?: number };
 export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec2[]; actors?: Vec2[]; outer?: Vec2[]; bridges?: Vec2[][]; paths?: PathSpec[] };
@@ -37,6 +37,8 @@ export class Nature {
   private stones?: SceneryField;
   private mounds?: SceneryField;
   private groves?: SceneryField;
+  private readonly screens: THREE.Object3D[] = [];
+  private subjects?: readonly Vec2[];
   private readonly lake?: LakeWater;
   private readonly pathField?: PathField;
   private readonly relief?: Relief;
@@ -54,7 +56,7 @@ export class Nature {
     const flat = [
       ...map.props.filter(p => LARGE_PROP.test(p.asset) || FLAT_PROP.test(p.asset) || /^(moka|lumi|echo|or)-/.test(p.id ?? "")).map(p => LARGE_PROP.test(p.asset) ? { x: p.x, z: p.z, r: 2.3, ramp: 1 } : { x: p.x, z: p.z, r: .55, ramp: .8 }),
       ...(map.actors ?? []).map(a => ({ x: a.x, z: a.z, r: .45, ramp: .8 })),
-      ...Object.values(map.zones).map(z => ({ x: z.x, z: z.z, r: .45, ramp: .8 })),
+      ...Object.values(map.zones).map(z => ({ x: z.x, z: z.z, r: 1.18, ramp: .8 })),
     ];
     if (this.pathField && map.outer?.length) { const field = this.pathField; this.relief = Relief.plan({ pathEdge: (x, z) => field.edgeDistance(x, z), outer: map.outer, lake: map.lake, bridges: map.bridges ?? [], flat }); }
   }
@@ -65,23 +67,35 @@ export class Nature {
   /** Normalised distance to the nearest star-sand path centreline (1 at its edge); Infinity when the map has no paths. */
   pathDistance(x: number, z: number): number { return this.pathField ? this.pathField.normDistance(x, z) : Infinity; }
 
+  frameSubjects(subjects?: readonly Vec2[]): void {
+    this.subjects = subjects;
+    for (const object of this.screens) object.visible = !subjects || !coversSubject(object.position, subjects);
+  }
+
   /** Called for every placed prop: gives plants their sway and hands lake plants to the water. */
   dress(object: THREE.Object3D, asset: string): void {
     if (asset === "water-flower" || asset === "water-reed") this.lake?.adopt(object, asset);
     const amp = SWAY.find(([pattern]) => pattern.test(asset))?.[1];
-    const reveal = /^(tree-|bush|signboard|streetlight)/.test(asset) || (LARGE_PROP.test(asset) && asset !== "bridge");
+    const screen = /^(tree-|bush|signboard|streetlight)/.test(asset);
+    if (screen || asset === "light-flower") this.screens.push(object);
+    const reveal = screen || (LARGE_PROP.test(asset) && asset !== "bridge");
     if (!amp && !reveal) return;
     object.traverse(child => {
       if (!(child instanceof THREE.Mesh)) return;
+      if (screen) child.renderOrder = FOLIAGE_ORDER;
       child.geometry.computeBoundingBox();
       const height = Math.max(.05, child.geometry.boundingBox!.max.y);
       for (const material of Array.isArray(child.material) ? child.material : [child.material]) {
         if (amp) {
           const shared = material.userData.wind as { uHeight: { value: number } } | undefined;
-          if (shared) shared.uHeight.value = Math.max(shared.uHeight.value, height); else applyWind(material, { amp, height });
+          if (shared) shared.uHeight.value = Math.max(shared.uHeight.value, height); else applyWind(material, { amp, height, grass: asset.startsWith("grass-") });
           if (child.castShadow) child.customDepthMaterial = windDepthMaterial(material);
         }
-        if (reveal && !material.userData.reveal) { material.userData.reveal = true; applyReveal(material); }
+        if (reveal && !material.userData.reveal) {
+          material.userData.reveal = true;
+          const size = child.geometry.boundingBox!.getSize(new THREE.Vector3());
+          applyReveal(material, screen ? new THREE.Vector2(height, Math.max(size.x, size.z) / 2) : undefined);
+        }
       }
     });
   }
@@ -121,18 +135,19 @@ export class Nature {
   resize(mobile: boolean, flora = 1): void { this.mobile = mobile; this.flora = flora; this.meadow?.setDensity((mobile ? .7 : 1) * flora); }
 
   /** `figures`: feet of the characters in view (player first); trees and bushes in front of them turn see-through. */
-  update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera, figures: readonly THREE.Vector3[], exploring: boolean): void {
+  update(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera, figures: readonly THREE.Vector3[], exploring: boolean, companion = player): void {
     updateReveal(figures, player, camera);
     const animate = !this.reduced?.matches;
     if (animate) this.time += dt;
     wind.uTime.value = this.time; wind.uStrength.value = animate ? 1 : 0;
     const angle = .6 + .35 * Math.sin(this.time * .045);
-    wind.uDir.value.set(Math.cos(angle), Math.sin(angle)); wind.uPlayer.value.copy(player);
-    this.meadow?.update(camera);
+    wind.uDir.value.set(Math.cos(angle), Math.sin(angle));
+    wind.uWalkers.value.set(player.x, player.z, companion.x, companion.z);
+    this.meadow?.update(camera, this.subjects);
     this.backdrop?.update(player);
-    this.stones?.update(camera);
+    this.stones?.update(camera, this.subjects);
     this.mounds?.update(camera);
-    this.groves?.update(camera);
+    this.groves?.update(camera, this.subjects);
     this.lake?.update(dt, animate);
     this.birds?.update(dt, player, camera, animate && exploring);
     this.butterflies?.update(dt, animate, camera);

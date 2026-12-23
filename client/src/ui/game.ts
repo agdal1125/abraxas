@@ -31,7 +31,6 @@ import { createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError,
 import { clearPending, loadPending, PendingProblem } from "../net/pending";
 import { confirmedCommand } from "./moka-errand";
 import quest from "../../../content/quests/moka-errand.json";
-import "./moka-errand.css";
 import { openingSequence, validName } from "./opening";
 import { trackSegment } from "../net/events";
 
@@ -106,6 +105,7 @@ export class Game {
   private demiRevealed = false;
   private reloadDialogue: (() => void) | null = null;
   private activeBoard?: ReturnType<typeof minigameBoard>;
+  private readonly boardLayout = typeof ResizeObserver !== "undefined" ? new ResizeObserver(() => this.fitDialogue()) : undefined;
   private episodeLimit = 6;
   private largeText = false;
   private autoAdvance = false;
@@ -120,12 +120,13 @@ export class Game {
   private fragmentChip = document.createElement("div");
   private fragmentSeen: { playId: string; count: number } | null = null;
   private direction = document.createElement("button");
+  private arrow = document.createElement("span");
   private mapButton = document.createElement("button");
   private settingsButton = document.createElement("button");
   private settingsMenu = document.createElement("div");
   private exploring = false;
   private targets: string[] = [];
-  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null, saving?: boolean) => void; targetScreenPos?: (id: string) => { x: number; y: number; onScreen: boolean } | null; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
+  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null, saving?: boolean) => void; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
   constructor(private readonly app: HTMLElement, private village: Village) {
     const syncVisibility = () => { app.toggleAttribute("data-background", document.hidden); this.resumeAuto(); };
     document.addEventListener("visibilitychange", syncVisibility);
@@ -158,14 +159,14 @@ export class Game {
     });
     this.settingsButton.className = "hud-settings-button"; this.settingsButton.textContent = "⚙︎"; this.settingsButton.addEventListener("click", () => this.settings());
     this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
-    this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
+    this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.setAttribute("role", "status"); this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
     const lang = document.documentElement.lang === "en" ? "en" : "ko";
     this.state = { lang, playId: this.newId(), log: [], completed: [], segment: "title" };
     window.addEventListener("pagehide", () => this.releaseWrite?.());
     village.onInteract = id => this.interact(id);
     village.onPathBlocked = () => this.flashNotice(this.ui.pathBlocked, 2400);
     this.title();
-    requestAnimationFrame(this.updateDirection);
+    village.onGuideFrame = this.updateDirection;
   }
   private newId(): string { return globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`; }
   private readLocal(): Save | null {
@@ -288,12 +289,12 @@ export class Game {
     let back = () => this.closeMenu(this.settingsButton);
     if (page === "newLocal" || page === "resultRestart") {
       back = () => this.closeMenu(this.overlay.querySelector<HTMLElement>(page === "newLocal" ? '[data-action="new-local"]' : '[data-action="result-restart"]'));
-      add(hud.cancel, back);
+      add(hud.cancel, back).className = "is-back";
       if (page === "newLocal") add(this.ui.newLocal, () => { this.closeMenu(null); void this.startLocal(); });
       else add(this.ui.result.restart, () => this.restart(this.snapshot?.playId));
     } else if (page === "confirm") {
       back = () => this.settings("settings", hud.restart);
-      add(hud.cancel, back);
+      add(hud.cancel, back).className = "is-back";
       add(hud.restart, () => this.restart());
     } else if (page === "howTo" || page === "credits") {
       card.className += " settings-reading";
@@ -325,7 +326,7 @@ export class Game {
       toggle(hud.sound, soundOn, setSound);
       if (fullscreenSupported()) toggle(hud.fullscreen, isFullscreen, setFullscreen).className = "fullscreen-toggle";
       add(hud.howTo, () => this.settings("howTo")); add(hud.credits, () => this.settings("credits"));
-      add(hud.restart, () => this.settings("confirm")); add(hud.close, back);
+      add(hud.restart, () => this.settings("confirm")); add(hud.close, back).className = "is-back";
     }
     card.addEventListener("keydown", event => { if (event.key === "Escape") back(); });
     this.settingsMenu.replaceChildren(card); focus?.focus();
@@ -359,7 +360,7 @@ export class Game {
     const side = document.createElement("div"); side.className = "map-side";
     const heading = document.createElement("h2"); heading.textContent = copy.title;
     const goal = document.createElement("p"); this.goal.childNodes.forEach(node => goal.append(node.cloneNode(true)));
-    const done = document.createElement("button"); done.textContent = this.ui.hud.close; done.addEventListener("click", close);
+    const done = document.createElement("button"); done.className = "is-back"; done.textContent = this.ui.hud.close; done.addEventListener("click", close);
     const markers = this.village.mapMarkers(this.targets), token = this.token;
     const visit = (id: string) => {
       if (this.settingsMenu.hidden || !card.isConnected || this.token !== token) return;
@@ -373,17 +374,24 @@ export class Game {
     side.append(heading, goal);
     if (go || choose) {
       const actions = document.createElement("div"); actions.className = "map-actions";
-      const add = (name: string, action: () => void) => {
+      const add = (name: string, action: () => void, place?: string) => {
         const button = document.createElement("button");
-        button.textContent = name; button.addEventListener("click", action); actions.append(button);
+        button.textContent = name;
+        if (place) {
+          const home = document.createElement("span"); home.textContent = place; button.append(home);
+        }
+        button.addEventListener("click", action); actions.append(button);
       };
       if (go) add(copy.go, go);
-      else for (const id of this.targets) add(this.ui.npc[ids["ABCD".indexOf(id)] as EndingNPC], () => visit(id));
+      else for (const id of this.targets) {
+        const index = "ABCD".indexOf(id), home = (["plaza", "bakery", "library", "smithy"] as const)[index]!;
+        add(this.ui.npc[ids[index] as EndingNPC], () => visit(id), copy.zones[home]);
+      }
       side.append(actions);
     }
     side.append(done);
     const chart = document.createElement("div"); chart.className = "map-chart";
-    chart.append(renderVillageMap(markers, copy.title, copy.zones, go), mapLegend(copy.here, copy.target));
+    chart.append(renderVillageMap(markers, copy.title, copy.labels, go), mapLegend(copy.here, copy.target));
     card.append(chart, side);
     this.settingsMenu.replaceChildren(card);
     if (goal.scrollHeight > goal.clientHeight) goal.tabIndex = 0;
@@ -401,12 +409,14 @@ export class Game {
       this.notesButton.title = this.ui.discoveries.title;
       this.notesButton.setAttribute("aria-label", this.notesButton.title);
     }
+    this.hudTop.toggleAttribute("data-gate", this.state.segment === "gate");
+    if (!this.exploring) this.direction.hidden = true;
     this.goal.hidden = !this.exploring;
     this.goal.disabled = !this.targets.length;
     this.goal.title = this.targets.length > 1 ? this.ui.map.open : this.ui.map.go;
     this.syncFragments(false);
     this.fragmentChip.hidden = !this.exploring;
-    this.fragmentChip.textContent = this.fragmentText("fragments", this.fragmentTotal());
+    this.fragmentChip.textContent = this.fragmentText(this.fragmentNotice ? "fragmentFound" : "fragments", this.fragmentTotal());
     if (this.exploring && this.snapshot?.segment === "ep_moka") {
       const view = mokaView(this.snapshot), copy = translations(this.state.lang).moka;
       const key = view.objectiveKey.split(".").at(-1) as keyof typeof copy.objective;
@@ -424,7 +434,11 @@ export class Game {
     const line = (text: string) => {
       const detail = document.createElement("span"); detail.className = "moka-carry"; detail.textContent = text; this.goal.append(detail);
     };
-    if (destination && !goal.toLowerCase().includes(destination.toLowerCase())) line(destination);
+    if (destination && !goal.toLowerCase().includes(destination.toLowerCase())) {
+      // A third line puts the fragment count across the guardian's face on short screens.
+      if (["A", "B", "C", "D"].includes(this.targets[0]!)) this.goal.textContent = `${destination} · ${goal}`;
+      else line(destination);
+    }
     if (carried && items[carried]) line(`${this.ui.carrying}: ${items[carried]}`);
   }
   private fragmentGroups(): FragmentGroups { return { prologue: data.items.filter(item => item.segment === "prologue").map(item => item.id), festival: data.items.filter(item => item.segment === "festival").map(item => item.id), tiebreakers: data.tiebreakers.map(item => item.id) }; }
@@ -440,14 +454,21 @@ export class Game {
     if (announce && seen?.playId === this.state.playId && count > seen.count) { this.flashNotice(this.fragmentText("fragmentFound", count), 2000, true); sfx.fragment(); }
   }
   private flashNotice(text: string, ms: number, fragment = false): void {
-    clearTimeout(this.noticeTimer);
+    this.clearNotice();
     this.fragmentNotice = fragment;
-    this.notice.textContent = text;
+    if (fragment) {
+      this.fragmentChip.className = "hud-fragments earned";
+      this.fragmentChip.textContent = text;
+    } else this.notice.textContent = text;
     this.noticeTimer = window.setTimeout(() => this.clearNotice(), ms);
   }
   private clearNotice(): void {
     clearTimeout(this.noticeTimer);
-    this.fragmentNotice = false;
+    if (this.fragmentNotice) {
+      this.fragmentChip.className = "hud-fragments";
+      this.fragmentChip.textContent = this.fragmentText("fragments", this.fragmentTotal());
+      this.fragmentNotice = false;
+    }
     this.notice.textContent = "";
   }
   private fragmentsReveal(): Promise<void> {
@@ -476,8 +497,7 @@ export class Game {
       root.addEventListener("click", done);
     });
   }
-  private updateDirection = (): void => {
-    requestAnimationFrame(this.updateDirection);
+  private updateDirection = (): string | undefined => {
     const id = this.exploring && this.settingsMenu.hidden && this.targets.length === 1 ? this.targets[0] : undefined;
     const pos = id ? this.worldApi.targetScreenPos?.(id) : null;
     if (!id || !pos) { this.direction.hidden = true; return; }
@@ -485,29 +505,48 @@ export class Game {
     const left = this.hudTop.getBoundingClientRect(), notice = this.notice.getBoundingClientRect();
     const right = (this.notesButton ?? this.mapButton).getBoundingClientRect();
     // Leave the marker alone in clear space. The margin absorbs the marker's 6px drift.
-    const pad = this.direction.hidden ? 8 : 16;
-    const covered = (pos.x < left.right + pad && pos.y < left.bottom + pad)
+    const pad = this.direction.hidden ? 14 : 22;
+    // The goal and the fragment counter rarely end at the same x. Leave their empty corner free.
+    const covers = (el: HTMLElement) => {
+      const box = el.getBoundingClientRect();
+      return box.width > 0 && pos.x < box.right + pad && pos.y < box.bottom + pad;
+    };
+    const covered = (pos.x < left.right + pad && pos.y < left.bottom + pad && (covers(this.goal) || covers(this.fragmentChip)))
       || (pos.x > right.left - pad && pos.y < right.bottom + pad)
       || (pos.x > notice.left - pad && pos.x < notice.right + pad && pos.y < notice.bottom + pad);
     if (pos.onScreen && !covered && pos.y > rect.top + pad && pos.y < rect.bottom - pad && pos.x > rect.left + pad && pos.x < rect.right - pad) {
       this.direction.hidden = true; return;
     }
     const bottom = Math.max(left.bottom, notice.bottom, right.bottom);
-    const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height, bottom - rect.top);
+    // The glyph sits to the left of its label and moves during a toolbar transition.
+    const arrow = this.arrow.getBoundingClientRect();
+    const origin = arrow.width ? { x: arrow.left + arrow.width / 2 - rect.left, y: arrow.top + arrow.height / 2 - rect.top } : undefined;
+    const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height,
+      bottom - rect.top, {
+        left: left.right - rect.left, right: right.left - rect.left, top: left.top - rect.top, busy: !!notice.width,
+        gate: id === "gate", origin, centerY: pos.centerY === undefined ? undefined : pos.centerY - rect.top,
+      });
     if (!point) { this.direction.hidden = true; return; }
-    if (this.direction.hidden || this.direction.dataset.target !== id || this.direction.lang !== this.state.lang) {
+    const format = point.format ?? "full";
+    if (this.direction.hidden || this.direction.dataset.target !== id || this.direction.lang !== this.state.lang || this.direction.dataset.format !== format) {
       this.direction.lang = this.state.lang;
       const ui = this.ui;
       this.direction.dataset.target = id;
-      this.direction.textContent = Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
-        ?? (id === "plaza" || id === "lake" || id === "gate" ? ui.map.zones[id] : ui.map.target);
+      this.direction.dataset.format = format;
+      const label = Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
+        ?? (id === "plaza" || id === "lake" ? ui.map.zones[id] : id === "gate" ? ui.map.goGate : ui.map.target);
+      this.direction.replaceChildren(this.arrow, format === "short" ? ui.map.labels.gate : label);
+      this.direction.setAttribute("aria-label", label);
+      this.direction.title = label;
     }
     this.direction.style.left = `${point.left}px`;
     this.direction.style.top = `${point.top}px`;
     this.direction.style.setProperty("--bearing", `${point.angle}rad`);
     if (this.direction.hidden) this.direction.hidden = false;
+    return id;
   };
   private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" | "checking" | "saving" | "savingProgress" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
+    this.boardLayout?.disconnect();
     this.activeBoard = undefined;
     if (this.fragmentNotice) this.clearNotice();
     const waiting = kind === "checking" || kind === "saving" || kind === "savingProgress" ? kind : null;
@@ -523,7 +562,8 @@ export class Game {
     const button = ([label, action, itemId, mode]: PanelAction) => {
       const element = document.createElement("button");
       element.textContent = label;
-      if (itemId) element.dataset.itemId = itemId;
+      if (kind === "result" && itemId) element.dataset.action = itemId;
+      else if (itemId) element.dataset.itemId = itemId;
       else element.dataset.action = label === this.ui.next ? "next" : "select";
       element.addEventListener("click", () => {
         if (mode !== "stay") run(action);
@@ -540,13 +580,17 @@ export class Game {
       for (const entry of [...buttons].reverse()) {
         const [label] = entry, element = button(entry);
         if (label === this.ui.newLocal) element.dataset.action = "new-local";
+        if (label === this.ui.title.tryLocal) {
+          element.dataset.action = "try-local";
+          element.setAttribute("aria-description", this.ui.localExperience);
+        }
         if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); }
         else if (label === this.ui.title.language) options.append(element);
         else local.append(element);
       }
       const size = document.createElement("button"), ko = this.state.lang === "ko";
       const showSize = () => {
-        size.textContent = (ko ? "가" : "Aa") + (this.largeText ? "+" : "");
+        size.textContent = (ko ? "가" : "Aa") + (this.largeText ? "−" : "+");
         size.setAttribute("aria-pressed", String(this.largeText));
       };
       size.setAttribute("aria-label", ko ? "글자 크기 변경" : "Change text size");
@@ -602,7 +646,10 @@ export class Game {
   private fitDialogue(): void {
     const box = this.choicesBox;
     if (box?.isConnected) this.worldApi.setChoicesTop?.(box.getBoundingClientRect().top);
+    const board = this.activeBoard?.board;
+    if (board?.isConnected) this.village.setBoardTop?.(board.getBoundingClientRect().top);
     fitPortrait(this.portraitFrame, this.overlay);
+    this.village.setSpeechTop?.(this.overlay.querySelector(".panel.continue")?.getBoundingClientRect().top);
   }
   private continuePanel(text: () => string, next = () => this.world(), speaker?: string): void {
     const done = () => { this.reloadDialogue = null; next(); };
@@ -757,7 +804,7 @@ export class Game {
         this.resumed = latest.log.length > 0; this.lastWorldSegment = ""; this.loadDisplay();
         this.continuePanel(() => this.ui.localExperience);
       }]);
-    } else buttons.push([this.ui.localExperience, () => void this.startLocal()]);
+    } else buttons.push([this.ui.title.tryLocal, () => void this.startLocal()]);
     const subtitle = !saved && this.localVersion !== null ? this.ui.localUnreadable : this.ui.title.subtitle;
     this.panel(`${this.ui.title.name}\n\n${subtitle}`, buttons, "title");
   }
@@ -812,12 +859,19 @@ export class Game {
     });
   }
   private playKnot(file: string, knot: string, after: (arrival?: Promise<void>) => void, choice = false, finalLabel?: () => string, onCard?: (beat: number) => void): Promise<void> {
+    // Keep settings from re-enabling movement in a staged shot while Ink or fonts are pending.
+    if (this.exploring) this.panel("", []);
     // Count dismissed cards, not raw Ink lines or choices. A language change keeps the current card open.
     let dismissed = knot === "demi_reveal" && this.state.segment === "confession" ? (this.display().demiCard ?? 1) - 1 : 0;
     const shell = knot === "ending_shell" ? ["rise", "lit", "lit", "crack", "open", "scatter"]
       : knot === "ending_cards" ? ["mirrors", "mirrors"] : undefined;
     let shown = 0, arrival: Promise<void> | undefined;
-    const done = () => { this.reloadDialogue = null; after(arrival); };
+    const done = () => {
+      if (knot === "or_completed") this.village.showFirstBell(0);
+      if (knot === "demi_reveal") this.village.showDemiLight(0);
+      this.reloadDialogue = null;
+      after(arrival);
+    };
     const play = async () => {
       const token = ++this.token;
       this.reloadDialogue = play;
@@ -856,14 +910,17 @@ export class Game {
             }
             if (beat <= dismissed) continue;
             if (knot === "interlude_1_outro") this.village.showCrossing(beat === 1);
-            if (knot === "echo_reading") this.village.showReadingLight(beat === 2);
-            if (beat === 1 && knot.endsWith("_completed")) this.village.frameFarewell();
+            if (knot.endsWith("_completed")) this.village.frameFarewell(beat);
             if (knot === "festival_outro" && beat === 3) this.village.lookAtGate();
             if (knot === "demi_follow" && beat === 3) arrival ??= this.village.walkOpening("wisp");
             if (knot === "postman_named" && beat === 2) arrival ??= this.village.walkOpening("fork");
             const portrait = story.currentTags?.find(tag => tag.startsWith("portrait:"))?.slice(9).trim();
             const button: PanelAction = finalLabel && !story.canContinue ? [finalLabel(), done] : [this.ui.next, () => { dismissed++; next(); }];
             this.panel(line, [button], "dialogue", undefined, undefined, portrait);
+            // A retry panel holds the actors still until the new line replaces its action button.
+            if (knot === "echo_reading") this.village.showReadingLight(beat === 2);
+            if (knot === "or_completed") this.village.showFirstBell(beat);
+            if (knot === "demi_reveal") this.village.showDemiLight(beat, this.ui.names.demi);
             const phase = shell?.[beat - 1];
             if (phase) {
               const egg = document.createElement("div");
@@ -996,6 +1053,7 @@ export class Game {
     return this.notebook;
   }
   private showWorld(available: string[], carrying = false): void {
+    this.boardLayout?.disconnect();
     this.activeBoard = undefined;
     if (!this.notesButton) {
       this.notesButton = discoveryButton(() => this.discoveries, reading => {
@@ -1082,12 +1140,13 @@ export class Game {
     return this.playKnot("ep_moka", knot, () => this.world(), true);
   }
   private mokaNarrative(knot: string, after: () => void, finalLabel?: () => string): Promise<void> {
+    this.village.setDemiMode("sit");
     return this.playKnot("ep_moka", knot, after, false, finalLabel);
   }
   private resident(segment: string = this.state.segment): Resident | null { const id = segment.slice(3); return segment.startsWith("ep_") && (id === "lumi" || id === "echo" || id === "or") ? id : null; }
   private residentView(npc: Resident) { return residentView(this.snapshot!, npc); }
   private residentNarrative(npc: Resident, knot: string, after: () => void, choice = false, finalLabel?: () => string): Promise<void> {
-    if (choice) this.village.setDemiMode("sit");
+    this.village.setDemiMode("sit");
     return this.playKnot(`ep_${npc}`, knot, after, choice, finalLabel);
   }
   private interactResident(npc: Resident, id: string): void {
@@ -1119,19 +1178,25 @@ export class Game {
         playMotif(npc, "ritualDone");
         void this.residentNarrative(npc, `${npc}_completed`, () => this.continuePanel(() => this.ui.hud.resonanceChime));
       } else if (branch && pick) {
-        const release = npc === "lumi" && ["table", "card", "welcome"].includes(phase)
-          ? this.village.holdLumiWork(id) : undefined;
+        const keepProp = npc === "lumi" && ["table", "card", "welcome"].includes(phase) || npc === "or" && phase === "review";
+        const release = keepProp ? this.village.holdResidentWork(id) : undefined;
         void this.residentNarrative(npc, `${npc}_${phase}_${pick}`, () => { release?.(); this.world(); });
       } else this.world();
     };
     const send = () => void this.command(command, finished);
     if (command.kind === "complete") void this.residentNarrative(npc, npc === "or" ? `or_report_${pick}` : `${npc}_report`, send, false, () => this.ui.finishErrand);
-    else if (branch) send(); else void this.residentNarrative(npc, `${npc}_${phase}`, send);
+    else if (branch) send();
+    else {
+      const release = npc === "or" && phase === "assistant" ? this.village.holdResidentWork(id) : undefined;
+      void this.residentNarrative(npc, `${npc}_${phase}`, () => { release?.(); send(); });
+    }
   }
   private showBoard(view: ReturnType<typeof minigameBoard>): void {
     this.panel("", []);
     this.activeBoard = view; this.reloadDialogue = view.refresh;
     this.overlay.append(view.board); focusMinigame(view.board);
+    this.boardLayout?.observe(view.board);
+    this.fitDialogue();
   }
   private residentsBoard(npc: Resident): void {
     if (!this.snapshot) return;
@@ -1301,23 +1366,24 @@ export class Game {
     const valuesList = reflected.topValues.map(value => this.ui.result.valueNames[value as keyof typeof this.ui.result.valueNames]).join(" · ");
     const shiftLines = (npcId: EndingNPC) => {
       const start = data.npcs.find(npc => npc.id === npcId)!.start;
-      return reflected.npcChanges[npcId]!.map(({ axis, shift }) => {
+      return reflected.npcChanges[npcId]!.map(({ axis, shift }, i) => {
         const poles = this.ui.result.poles[axis];
         const from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus;
-        return this.ui.result.change[shift].replace("{from}", from).replace("{to}", to);
+        const change = this.ui.result.change;
+        return (i === 0 ? change.subject : "") + change[shift].replace("{from}", from).replace("{to}", to);
       });
     };
     const companion = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
     const disclaimer = { kind: "disclaimer", text: this.ui.result.disclaimer } as const;
-    const portrait = `${this.ui.confession.aura[confession.idealAura]} · ${this.ui.confession.bond[confession.idealBond]}`;
+    const portrait = [this.ui.confession.aura[confession.idealAura], this.ui.confession.bond[confession.idealBond]];
     const first = this.snapshot && !this.snapshot.replay;
     const view: MirrorView = card === 0
-      ? { index: 0, label: this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, ...(first ? [{ kind: "kicker", text: this.ui.result.first } as const] : []), { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, { kind: "poles", items: lines }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
+      ? { index: 0, label: first ? this.ui.result.first : this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, { kind: "poles", items: lines }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
       : card === 1
         ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "note", text: this.ui.result.resonance.matchNote }, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: this.ui.result.resonance.atJourneyEnd.replace("{name}", resonantGuardian), size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
-        : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait, blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait, size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, ...(companion ? [{ kind: "note", text: this.ui.festival.companionMemory[companion] } as const] : []), { kind: "question", text: this.ui.result.reflection[confession.reason] }, disclaimer] };
+        : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait.join(" · "), blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait.join("\n"), size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, ...(companion ? [{ kind: "note", text: this.ui.festival.companionMemory[companion] } as const] : []), { kind: "pair", label: this.ui.result.askYourself.replace("{chosen}", chosenGuardian), value: this.ui.result.reflection[confession.reason], size: "question" }, disclaimer] };
     const buttons: PanelAction[] = [];
-    if (card < 2) buttons.push([this.ui.next, () => this.result(card + 1), "result-next"]);
+    if (card < 2) buttons.push([this.ui.result.nextMirror, () => this.result(card + 1), "result-next"]);
     if (card === 2) buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
     if (card > 0) buttons.push([this.ui.result.previous, () => this.result(card - 1), "result-previous"]);
     if (card === 0) {
@@ -1334,6 +1400,7 @@ export class Game {
       if (idea) view.experiment = { lang: this.state.lang, open: experiment.open, title: experiment.title, idea, close: this.ui.hud.close };
       // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
+      view.sharing = { open: sharing.options, scope: sharing.scope, close: this.ui.hud.close };
       const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: first ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
       // Keep focus on the selected action, but ignore repeat taps until the browser finishes.
       let busy = false;
@@ -1379,10 +1446,17 @@ export class Game {
   private async finalWalk(): Promise<void> {
     this.village.setStoryScene("ending"); this.village.setDemiMode("ending");
     await this.narrative("ending", "ending_walk");
-    this.panel(this.discoveries.ending(this.state.lang) + "\n\n" + this.ui.result.disclaimer, [
+    this.panel(this.discoveries.ending(this.state.lang), [
       [this.ui.result.review, () => this.result(0), "result-review"],
       [this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"],
     ]);
     this.markResultPanel("ending-done");
+    const note = document.createElement("small");
+    note.textContent = this.ui.result.disclaimer;
+    // The closing text sits above the actions. Frame the cast above both.
+    const panel = this.overlay.querySelector<HTMLElement>(".panel")!;
+    panel.append(note);
+    this.choicesBox = panel;
+    this.fitDialogue();
   }
 }

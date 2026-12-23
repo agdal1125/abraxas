@@ -4,6 +4,7 @@
     "name": "Abraxas",
     "subtitle": "Wake from the egg called “I” and find the shape of your own cosmos",
     "start": "Start",
+    "tryLocal": "Try on this device only",
     "language": "한국어"
   },
   "rotate": "Rotate your device to landscape.",
@@ -19,7 +20,7 @@
     "ending": {
       "none": "The star-sand path you walked with Demi stays with you.",
       "few": "You remember pausing by the {first}.",
-      "many": "From the {first} to the {last}, the places you paused form a constellation.",
+      "many": "From the {first} to the {last}, your stops connect like stars.",
       "all": "Star flowers, water flowers, trees and signposts come together in your memory of the Sanctum."
     },
     "names": {
@@ -44,8 +45,8 @@
   },
   "howTo": {
     "moveTouch": "Tap the ground to walk",
-    "moveKeys": "Use the arrow keys or WASD to walk",
-    "examine": "Tap a guardian, spirit, or object",
+    "moveKeys": "Walk with arrows or WASD",
+    "examine": "Tap a character or object",
     "dog": "Tap the little white puppy beside you to call them close",
     "visit": "Visit the guardians and hear their requests",
     "choose": "Pick whichever feels right to you.\nYou can't take a choice back, but there are no right answers."
@@ -159,7 +160,7 @@
   "localSaveFailed": "Couldn’t save on this device. Check the available space and your browser’s storage permissions, then try again.",
   "continueLocal": "Continue local experience",
   "newLocal": "New local experience",
-  "confirmNewLocal": "Starting over will replace your local save on this device. Start a new game?",
+  "confirmNewLocal": "A new local experience will erase the one saved on this device. Start over?",
   "carrying": "Carrying",
   "finishErrand": "Finish the errand",
   "linkLantern": "Connect",
@@ -209,6 +210,7 @@
       "aligned": "{chosen} appeared in the second mirror too.",
       "crossed": "The second mirror showed {resonant}. You felt drawn to {chosen}."
     },
+    "askYourself": "You and {chosen} · Ask yourself",
     "reflection": {
       "similar": "In what ways do we mirror each other?",
       "drawn": "Which differences drew you in?",
@@ -216,9 +218,10 @@
       "unsure": "Does a moment come to mind?"
     },
     "first": "Your first recorded cosmos",
+    "nextMirror": "Next mirror",
     "previous": "Previous mirror",
     "review": "Reopen results",
-    "confirmRestart": "Start again from the beginning?",
+    "confirmRestart": "Return to the title screen? Your results and field notes won’t be erased.",
     "continueEnding": "To the final scene",
     "poles": {
       "A": { "plus": "Recharged by being around others", "minus": "Recharged by time alone", "both": "Recharges with others or alone" },
@@ -232,13 +235,15 @@
       "tomorrow": "Dreaming of tomorrow"
     },
     "disclaimer": "This is a psychology game for fun, not a professional assessment.",
-    "restart": "Play again",
-    "share": { "text": "In Abraxas my universe was “{type}”. What shape is yours?", "copyLink": "Copy link", "copied": "Link copied", "manual": "Copy this link", "shareFailed": "Couldn’t share. Try copying the link instead.", "saveFailed": "Couldn’t save the card. Try taking a screenshot.", "save": "Save image" },
+    "restart": "Title screen",
+    "share": { "text": "In Abraxas my universe was “{type}”. What shape is yours?", "options": "Share & save",
+      "scope": "Only the first mirror appears on the card. Individual answers aren’t shown.",
+      "copyLink": "Copy link", "copied": "Link copied", "manual": "Copy this link", "shareFailed": "Couldn’t share. Try copying the link instead.", "saveFailed": "Couldn’t save the card. Try taking a screenshot.", "save": "Save image" },
     "values": "Values in your choices",
     "valueNames": { "자율": "Independence", "자극": "Excitement", "즐거움": "Enjoyment", "성취": "Achievement", "영향력": "Influence", "안전": "Security", "조화": "Harmony", "전통": "Tradition", "박애": "Caring", "보편": "Fairness" },
-    "moments": { "open": "Your choices", "title": "The moments you chose", "boundary": "Both sides showed, so this choice at the Gate decided it.", "back": "Back" },
+    "moments": { "open": "My choices", "title": "The moments you chose", "boundary": "Both sides showed, so this choice at the Gate decided it.", "back": "Back" },
     "experiment": {
-      "open": "Experiment",
+      "open": "This week’s idea",
       "title": "A small experiment for this week",
       "ideas": {
         "OHVG": "When you make plans with a friend, suggest something new you’ve wanted to try together.",
@@ -260,20 +265,21 @@
       }
     },
     "change": {
+      "subject": "For this guardian, ",
       "deepened": "“{from}” stood out more.",
       "steady": "“{from}” still fits.",
       "wavering": "“{from}” still fits, with hints of “{to}.”",
       "turned": "“{from}” shifted toward “{to}.”"
     }
   },
-  "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "go": "Go to target", "choose": "Tap a name to meet a guardian.", "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
+  "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "go": "Go to target", "goGate": "Go to the gate", "choose": "Tap a name to visit.", "labels": { "plaza": "Court", "bakery": "Hearth", "library": "Archive", "smithy": "Anvil", "lake": "Lake", "entrance": "Shore", "gate": "Gate" }, "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
   "hud": {
-    "goal": { "hub": "Find guardians", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Head to the Gate of Memory" },
+    "goal": { "hub": "Find guardians", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Gate of Memory" },
     "resonanceChime": "✦ A quiet resonance settles in the stars",
-    "settings": "Settings", "close": "Close", "language": "Language", "largeText": "Large text", "sound": "Sound", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen? You can continue from your last save.", "cancel": "Cancel", "share": "Share",
+    "settings": "Settings", "close": "Close", "language": "Language", "largeText": "Large text", "sound": "Sound", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen?\nYou can continue from your last save.", "cancel": "Cancel", "share": "Share",
     "loadFailed": "Couldn’t load the sanctum. Please try again in a moment.",
     "renderLost": "The game will resume when the picture returns. If it stays frozen, reload the game.",
     "howTo": "How to play", "credits": "Credits", "creditsMusic": "The opening uses an excerpt of “The Day We Smiled (60s Edit)” by HoneyTune from the Internet Archive.", "creditsSounds": "We made the sound of the shell cracking and the chime. The original mix also includes CC0 recordings.", "creditsList": "Opening audio credits", "back": "Back",
-    "fragments": "Memory fragments {n}/{max}", "fragmentFound": "Found a memory fragment ({n}/{max})", "fragmentsGate": "Memory fragments gathered so far", "fragmentsContinue": "Tap to continue"
+    "fragments": "Memory fragments {n}/{max}", "fragmentFound": "Fragment found ({n}/{max})", "fragmentsGate": "Memory fragments gathered so far", "fragmentsContinue": "Tap to continue"
   }
 }

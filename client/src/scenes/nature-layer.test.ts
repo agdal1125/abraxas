@@ -41,6 +41,17 @@ function onScreen(camera: THREE.Camera, item: Item): boolean {
   return Math.abs(p.x) <= 1 && Math.abs(p.y) <= 1;
 }
 
+it("restores plants around a seated character even when the camera stays still", () => {
+  const layer = new ScatterLayer(new THREE.Scene(), "seated", new THREE.BufferGeometry(), new THREE.MeshBasicMaterial(), 4);
+  for (const x of [0, .5]) layer.add(x, 0, 0, 0, 1, 0, new THREE.Color());
+  layer.seal();
+  const camera = viewCamera(2, 2);
+  layer.update(camera, [{ x: 0, z: 0 }]);
+  expect([...drawn(layer)]).toEqual(["0.5,0"]);
+  layer.update(camera);
+  expect(drawn(layer).size).toBe(2);
+});
+
 it("spreads a crowded view evenly over the screen instead of filling one side", () => {
   const { layer } = field(4000);
   const camera = viewCamera(5, 16 / 9);

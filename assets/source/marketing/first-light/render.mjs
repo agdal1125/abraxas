@@ -44,27 +44,32 @@ try {
     for (let i = 0; i < seconds * 4; i++) { if (await evaluate(expression).catch(() => false)) return; await delay(250); }
     throw new Error(`Timed out waiting for ${label}`);
   };
-  await send("Page.enable"); await send("Runtime.enable");
+  await send("Page.enable"); await send("Runtime.enable"); await send("Page.bringToFront");
 
   await send("Emulation.setDeviceMetricsOverride", { width: 960, height: 540, deviceScaleFactor: 2, mobile: true });
   await send("Page.navigate", { url: url + '/?quality=0' });
-  await until("[...document.querySelectorAll('.overlay button')].some(b => /^(시작하기|Start)$/.test(b.textContent.trim()))", "title")
-  await evaluate("[...document.querySelectorAll('.overlay button')].find(b => /^(시작하기|Start)$/.test(b.textContent.trim())).click()")
-  for(let i=0;i<240;i++){
-    if(await evaluate("Boolean(window.__abraxas?.village?.ready)"))break
-    await evaluate('document.querySelector(\'[data-action="skip"]\')?.click()')
-    await delay(180)
-  }
-  await until("Boolean(window.__abraxas?.village?.ready)", "village ready")
-  await delay(760)
+  // The title already loads the full village. Never start a playthrough for a capture.
+  await until("window.__abraxas?.village?.ready && document.querySelector('.title .is-primary') !== null", "village ready")
+  await evaluate("document.fonts.ready.then(() => true)")
   await evaluate('cancelAnimationFrame(window.__abraxas.village.frame)')
   const film = readFileSync(new URL("./film.js", import.meta.url),"utf8");
   const dimensions = await evaluate("("+film+")({width:1920})");
   if (dimensions.width !== 1920 || dimensions.height !== 1080) throw new Error("Wrong canvas size");
   for (let i=0; i<900; i++) {
-    const img = await evaluate("draw("+i+")");
-    if (!img.startsWith("data:image/jpeg;base64,")) throw new Error("Invalid frame "+i);
-    writeFileSync(join(out,String(i).padStart(4,"0")+".jpg"), Buffer.from(img.split(",")[1],"base64"));
+    const file = join(out, String(i).padStart(4, "0") + ".jpg");
+    for (let attempt = 0; ; attempt++) {
+      const img = await evaluate("draw(" + i + ")");
+      if (!img.startsWith("data:image/jpeg;base64,")) throw new Error("Invalid frame " + i);
+      const bytes = Buffer.from(img.split(",")[1], "base64");
+      // shortcut: a blank 1080p readback is 13 KB and these scenes exceed 390 KB. Revisit for fades to black.
+      if (bytes.length >= 32768 && bytes.readUInt16BE(0) === 0xffd8 && bytes.readUInt16BE(bytes.length - 2) === 0xffd9) {
+        writeFileSync(file, bytes);
+        break;
+      }
+      if (attempt === 2) throw new Error("Empty or truncated capture at frame " + i);
+      console.warn("Retrying frame", i);
+      await delay(100);
+    }
     if ((i+1)%90===0) console.log("Frames",i+1,"/ 900");
   }
 } finally {

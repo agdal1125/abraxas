@@ -5,7 +5,7 @@ export const wind = {
   uTime: { value: 0 },
   uStrength: { value: 1 },
   uDir: { value: new THREE.Vector2(.82, .57).normalize() },
-  uPlayer: { value: new THREE.Vector3(1e4, 0, 1e4) },
+  uWalkers: { value: new THREE.Vector4(1e4, 1e4, 1e4, 1e4) },
 };
 
 const PARS = /* glsl */`
@@ -14,7 +14,7 @@ uniform float uStrength;
 uniform vec2 uDir;
 uniform float uAmp;
 uniform float uHeight;
-uniform vec3 uPlayer;
+uniform vec4 uWalkers;
 // A broad gust that travels across the ground along the wind direction (about 15 units per wave).
 float windGust(vec2 p) {
   float a = sin(dot(p, uDir) * .42 - uTime * 1.05) * .5 + .5;
@@ -35,11 +35,11 @@ vec3 windLocal(mat4 wm, vec3 pos) {
 }
 `;
 
-/** `pivot`: the mesh merges many plants in world space, and a `pivot` vertex attribute (x, z) holds each plant's base. */
+/** `pivot`: the mesh merges many plants in world space, and a `pivot` vertex attribute starts with each plant's base (x, z). */
 type Patch = { amp: number; height: number; grass?: boolean; pivot?: boolean };
 
 // A merged mesh has one model matrix for all its plants; the pivot gives each plant its own phase and gust.
-const PIVOT_PARS = "attribute vec2 pivot;\n";
+const PIVOT_PARS = "attribute vec4 pivot;\n";
 const PIVOT_ORIGIN = "wWm[3].x = pivot.x; wWm[3].z = pivot.y;";
 
 /** Adds the wind sway to a material's vertex shader. Safe to call once per material. */
@@ -48,18 +48,21 @@ export function applyWind(material: THREE.Material, { amp, height, grass, pivot 
   material.userData.wind = uniforms; material.userData.windPivot = !!pivot;
   material.customProgramCacheKey = () => grass ? "nature-wind-grass" : pivot ? "nature-wind-pivot" : "nature-wind";
   material.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, uPlayer: wind.uPlayer, ...uniforms });
+    Object.assign(shader.uniforms, wind, uniforms);
     let vertex = shader.vertexShader.replace("#include <common>", `#include <common>\n${pivot ? PIVOT_PARS : ""}${PARS}`);
     if (grass) {
-      // Brighter tips where a gust passes, and blades lean away from the player.
+      // Blades bend and flatten under the nearest foot, keeping both walkers' paws legible.
       vertex = vertex.replace("#include <color_vertex>", `#include <color_vertex>
         mat4 wWm = modelMatrix * instanceMatrix;
         vColor.rgb *= 1. + .26 * windGust(wWm[3].xz) * clamp(position.y / uHeight, 0., 1.);`);
       vertex = vertex.replace("#include <begin_vertex>", `#include <begin_vertex>
         transformed += windLocal(wWm, position);
-        vec2 away = wWm[3].xz - uPlayer.xz;
-        float near = 1. - smoothstep(.0, .38, length(away));
-        vec3 push = vec3(normalize(away + 1e-4), 0.).xzy * near * uHeight * .38 * pow(clamp(position.y / uHeight, 0., 1.), 1.5);
+        vec2 away = wWm[3].xz - uWalkers.xy, other = wWm[3].xz - uWalkers.zw;
+        if (dot(other, other) < dot(away, away)) away = other;
+        float distanceToFeet = length(away);
+        float near = 1. - smoothstep(.08, .36, distanceToFeet);
+        transformed.y *= 1. - .76 * near;
+        vec3 push = vec3(away / max(distanceToFeet, .12), 0.).xzy * near * uHeight * .38 * pow(clamp(position.y / uHeight, 0., 1.), 1.5);
         transformed += (transpose(mat3(wWm)) * push) / max(dot(wWm[0].xyz, wWm[0].xyz), 1e-4);`);
     } else {
       vertex = vertex.replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -89,7 +92,7 @@ export function windDepthMaterial(source: THREE.Material): THREE.MeshDepthMateri
   depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   depth.customProgramCacheKey = () => pivot ? "nature-wind-depth-pivot" : "nature-wind-depth";
   depth.onBeforeCompile = shader => {
-    Object.assign(shader.uniforms, { uTime: wind.uTime, uStrength: wind.uStrength, uDir: wind.uDir, uPlayer: wind.uPlayer, ...uniforms });
+    Object.assign(shader.uniforms, wind, uniforms);
     shader.vertexShader = shader.vertexShader.replace("#include <common>", `#include <common>\n${pivot ? PIVOT_PARS : ""}${PARS}`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
         mat4 wWm = modelMatrix;

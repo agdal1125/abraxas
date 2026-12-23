@@ -10,7 +10,20 @@ const root = path.resolve(client, "..");
 const json = file => JSON.parse(fs.readFileSync(path.join(root, file), "utf8"));
 const manifest = json("content/assets/manifest.json").assets;
 const map = json("content/world/village.json");
-const metadata = { ...json("assets/source/environment/asset-metadata.json").assets, ...json("assets/source/moka-errand/asset-metadata.json").assets, ...json("assets/source/residents-errands/lumi/asset-metadata.json").assets, ...json("assets/source/residents-errands/echo/asset-metadata.json").assets, ...json("assets/source/residents-errands/or/asset-metadata.json").assets };
+const metadata = json("assets/source/environment/asset-metadata.json").assets;
+// The original file counts set fixed totals, including alternate versions of carried objects.
+const triangleLimits = {
+  "moka-errand": 6300, "residents-errands/lumi": 5600, "residents-errands/echo": 1400, "residents-errands/or": 6300
+};
+for (const [set, limit] of Object.entries(triangleLimits)) {
+  const { assets } = json(`assets/source/${set}/asset-metadata.json`);
+  const pieces = Object.values(assets);
+  // Curved hand props can borrow from flat puzzle pieces in the same errand.
+  const triangles = pieces.reduce((total, p) => total + p.triangles, 0);
+  assert(triangles <= limit, `${set}: errand triangle budget exceeded`);
+  console.log(`${set}: ${triangles}/${limit} triangles`);
+  Object.assign(metadata, assets);
+}
 
 function parseGlb(data, clips = []) {
   assert(data.length >= 20 && data.readUInt32LE(0) === 0x46546c67 && data.readUInt32LE(4) === 2 && data.readUInt32LE(8) === data.length, "invalid GLB header");
@@ -38,7 +51,7 @@ const draco = await context.module.exports();
 const decoder = new draco.Decoder();
 let total = 0, failures = 0;
 for (const entry of [map.terrain, ...map.actors, ...map.props]) if (!manifest[entry.asset]) throw new Error(`unknown manifest asset: ${entry.asset}`);
-// Actors are drawn as sprite cards; their manifest entries keep only the collision contract and point at the atlas.
+// The manifest retains collision data and legacy atlases. TurnFigure draws the actors in 3D.
 const spriteDir = path.join(client, "public", "assets", "abraxas", "sprites");
 const SPRITE_BUDGET = 1_600_000;
 for (const [id, asset] of Object.entries(manifest)) {

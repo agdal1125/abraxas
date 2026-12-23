@@ -2,8 +2,9 @@
   "loading": "성소를 불러오는 중이에요",
   "title": {
     "name": "Abraxas",
-    "subtitle": "‘나’라는 알에서 깨어나 나의 우주가 지닌 모양을 찾는 여정",
+    "subtitle": "‘나’라는 알에서 깨어나\n나의 우주가 지닌 모양을 찾는 여정",
     "start": "시작하기",
+    "tryLocal": "이 기기에서만 체험하기",
     "language": "English"
   },
   "rotate": "기기를 가로로 돌려 주세요",
@@ -43,9 +44,9 @@
     }
   },
   "howTo": {
-    "moveTouch": "땅을 눌러 걸어 보세요",
-    "moveKeys": "방향키나 WASD로 걸어 보세요",
-    "examine": "신수와 정령, 물건을 눌러 보세요",
+    "moveTouch": "땅을 누르면 걸어요",
+    "moveKeys": "방향키나 WASD로 걸어요",
+    "examine": "신수나 정령, 물건을 눌러요",
     "dog": "곁의 작은 흰 강아지를 누르면 가까이 부를 수 있어요",
     "visit": "신수를 찾아가 부탁을 들어 보세요",
     "choose": "마음 가는 쪽을 고르세요.\n고른 뒤에는 되돌릴 수 없지만, 정답은 없습니다."
@@ -209,6 +210,7 @@
       "aligned": "두 번째 거울에도 {chosen}의 모습이 비쳤어요.",
       "crossed": "두 번째 거울에 비친 신수는 {resonant}. 마음이 향한 신수는 {chosen}."
     },
+    "askYourself": "나와 {chosen} · 나에게 묻기",
     "reflection": {
       "similar": "우리는 어떤 점에서 닮았을까?",
       "drawn": "어떤 다른 점에 끌렸을까?",
@@ -216,9 +218,10 @@
       "unsure": "문득 떠오르는 순간이 있을까?"
     },
     "first": "처음 기록된 나의 우주",
+    "nextMirror": "다음 거울",
     "previous": "이전 거울",
     "review": "결과 다시 보기",
-    "confirmRestart": "처음부터 다시 시작할까요?",
+    "confirmRestart": "첫 화면으로 돌아갈까요?\n이번 결과와 발견 수첩은 지워지지 않아요.",
     "continueEnding": "마지막 장면으로",
     "poles": {
       "A": { "plus": "사람들 속에서 힘이 나는", "minus": "혼자만의 시간에 힘을 채우는", "both": "때로는 함께, 때로는 혼자 힘을 채우는" },
@@ -232,13 +235,15 @@
       "tomorrow": "내일을 그리는"
     },
     "disclaimer": "재미로 보는 심리 게임이며 전문 심리검사가 아닙니다.",
-    "restart": "처음부터 다시",
-    "share": { "text": "Abraxas에서 나의 우주는 ‘{type}’이었어. 너의 우주는 어떤 모양일까?", "copyLink": "링크 복사", "copied": "링크를 복사했어요", "manual": "아래 주소를 복사해 주세요", "shareFailed": "공유하지 못했어요. 링크를 복사해 보세요.", "saveFailed": "카드를 저장하지 못했어요. 화면을 캡처해 보세요.", "save": "이미지 저장" },
+    "restart": "첫 화면으로",
+    "share": { "text": "Abraxas에서 나의 우주는 ‘{type}’이었어. 너의 우주는 어떤 모양일까?", "options": "공유와 저장",
+      "scope": "첫 번째 거울만 이미지에 담겨요. 내가 고른 답은 보이지 않아요.",
+      "copyLink": "링크 복사", "copied": "링크를 복사했어요", "manual": "아래 주소를 복사해 주세요", "shareFailed": "공유하지 못했어요. 링크를 복사해 보세요.", "saveFailed": "카드를 저장하지 못했어요. 화면을 캡처해 보세요.", "save": "이미지 저장" },
     "values": "선택에 담긴 가치",
     "valueNames": { "자율": "자율", "자극": "자극", "즐거움": "즐거움", "성취": "성취", "영향력": "영향력", "안전": "안전", "조화": "조화", "전통": "전통", "박애": "박애", "보편": "보편" },
-    "moments": { "open": "그렇게 본 순간", "title": "내가 고른 순간들", "boundary": "두 모습이 모두 보여, 문 앞의 이 선택으로 정했어요.", "back": "돌아가기" },
+    "moments": { "open": "내 선택 보기", "title": "내가 고른 순간들", "boundary": "두 모습이 모두 보여, 문 앞의 이 선택으로 정했어요.", "back": "돌아가기" },
     "experiment": {
-      "open": "작은 실험",
+      "open": "이번 주에 해 볼 일",
       "title": "이번 주에 이런 실험은 어떠세요?",
       "ideas": {
         "OHVG": "친구와 약속을 잡을 때는 함께 해 보고 싶던 새로운 일을 하나 제안해 보기",
@@ -260,17 +265,18 @@
       }
     },
     "change": {
+      "subject": "이 신수는 ",
       "deepened": "{from} 모습이 더 또렷해졌어요.",
       "steady": "여전히 {from} 편이에요.",
       "wavering": "{from} 편이지만 {to} 모습도 보여요.",
       "turned": "처음엔 {from} 편이었는데, 지금은 {to} 쪽에 가까워요."
     }
   },
-  "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "go": "목표로 가기", "choose": "만나고 싶은 신수의 이름을 눌러요.", "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
+  "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "go": "목표로 가기", "goGate": "문으로 가기", "choose": "신수 이름을 눌러요.", "labels": { "plaza": "마당", "bakery": "화로", "library": "서고", "smithy": "모루", "lake": "호수", "entrance": "기슭", "gate": "문" }, "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
   "hud": {
     "goal": { "hub": "신수 찾기", "character": "기다리는 신수를 찾아가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
     "resonanceChime": "✦ 성좌에 고요한 공명이 맺혔다",
-    "settings": "설정", "close": "닫기", "language": "언어", "largeText": "글자 크게", "sound": "소리", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요? 저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
+    "settings": "설정", "close": "닫기", "language": "언어", "largeText": "글자 크게", "sound": "소리", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요?\n저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
     "loadFailed": "성소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
     "renderLost": "화면이 돌아오면 이어서 할 수 있어요. 계속 멈춰 있다면 게임을 다시 불러와 주세요.",
     "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "오프닝에 쓴 〈The Day We Smiled (60s Edit)〉는 HoneyTune의 곡이에요. Internet Archive에서 가져와 짧게 편집했어요.", "creditsSounds": "알이 갈라지는 소리와 종소리는 직접 만들었어요. 원본에는 CC0 녹음도 쓰였어요.", "creditsList": "오프닝 소리 출처", "back": "뒤로",

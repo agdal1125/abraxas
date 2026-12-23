@@ -7,19 +7,17 @@ import "./result.css";
 
 export type MirrorBlock =
   | { kind: "title"; text: string }
-  | { kind: "pair"; label: string; value: string; size: "hero" | "name" | "values" }
-  | { kind: "kicker"; text: string }
+  | { kind: "pair"; label: string; value: string; size: "hero" | "name" | "values" | "question" }
   | { kind: "tag"; text: string }
   | { kind: "poles"; items: string[] }
   | { kind: "note"; text: string }
-  | { kind: "question"; text: string }
   | { kind: "disclaimer"; text: string };
 type Experiment = { lang: string; open: string; title: string; idea: string; close: string };
 type Moments = {
   open: string; title: string; back: string; boundary: string;
   entries: { label: string; quote: string; boundary: boolean }[];
 };
-export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; moments?: Moments; experiment?: Experiment };
+export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; moments?: Moments; experiment?: Experiment; sharing?: { open: string; scope: string; close: string } };
 
 /** The card's lines in reading order, the same text the result screen used before it had a layout. */
 export function mirrorLines(view: MirrorView): string[] {
@@ -121,6 +119,12 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   text.tabIndex = 0;
   text.setAttribute("role", "region");
   text.setAttribute("aria-label", view.label);
+  const cue = () => {
+    text.classList.toggle("has-above", text.scrollTop > 1);
+    text.classList.toggle("has-more", text.scrollHeight - text.clientHeight - text.scrollTop > 1);
+  };
+  text.addEventListener("scroll", cue, { passive: true });
+  new ResizeObserver(cue).observe(text);
   const head = element("p", "mirror-label");
   head.append(element("span", "", view.label));
   const pager = element("span", "mirror-pager");
@@ -132,7 +136,6 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
 
   let stagger = 0;
   const add = (node: HTMLElement) => { node.style.setProperty("--d", String(stagger++)); text.append(node); return node; };
-  let row: HTMLElement | null = null;
   for (const block of view.blocks) {
     switch (block.kind) {
       case "title": add(element("h2", "mirror-title", block.text)); break;
@@ -140,34 +143,43 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
         const pair = add(element(block.size === "hero" ? "h2" : "p", `mirror-pair is-${block.size}`));
         const label = element("span", "mirror-key", block.label);
         const colon = element("span", "mirror-sr", ": ");
-        pair.append(label, colon, element("span", "mirror-value", block.value));
+        pair.append(label, colon, ...block.value.split("\n").map(line => element("span", "mirror-value", line)));
         break;
       }
-      case "kicker":
-      case "tag": {
-        // The first-run note and the modifier share one line under the title.
-        if (!row || row.dataset.kind !== "meta") { row = add(element("p", "mirror-meta")); row.dataset.kind = "meta"; }
-        row.append(element("span", block.kind === "tag" ? "modifier" : "mirror-kicker", block.text));
-        continue;
-      }
+      case "tag": add(element("span", "modifier", block.text)); break;
       case "poles": {
         const list = add(element("ul", "mirror-poles"));
         for (const item of block.items) list.append(element("li", "", item));
         break;
       }
       case "note": add(element("p", "mirror-note", block.text)); break;
-      case "question": add(element("p", "mirror-question", block.text)); break;
       case "disclaimer": card.append(element("p", "disclaimer mirror-disclaimer", block.text)); break;
     }
-    row = null;
   }
   if (view.emblemLabel) card.setAttribute("aria-label", `${view.label} · ${view.emblemLabel}`);
 
   const bar = element("div", "mirror-actions");
-  actions.forEach((button, i) => { if (i === 0) button.classList.add("is-primary"); bar.append(button); });
+  // Only the first mirror offers export. Close synchronously before handing user activation to the native share UI.
+  const share = view.index === 0 ? view.sharing : undefined;
+  const tools = share ? element("dialog", "panel mirror-tools") : null;
+  for (const action of actions.slice(1)) {
+    if (tools && ["result-share", "result-copy", "result-save"].includes(action.dataset.action ?? "")) {
+      action.addEventListener("click", () => tools.close(), { capture: true });
+      tools.append(action);
+    } else bar.append(action);
+  }
+  if (share && tools) {
+    tools.setAttribute("aria-label", share.open);
+    tools.prepend(element("h2", "", share.open), element("p", "", share.scope));
+    const back = element("button", "is-back", share.close);
+    back.dataset.action = "result-options-close";
+    bar.prepend(dialogButton(card, tools, "result-options", share.open, back));
+  }
   if (view.moments) bar.prepend(momentsButton(view.moments, card));
   if (view.experiment) bar.prepend(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
-  // The primary action is visually last on every mirror.
-  if (actions[0]) bar.append(actions[0]);
+  const restart = actions.find(action => action.dataset.action === "result-restart");
+  if (restart) bar.prepend(restart);
+  // Keep replay away from the primary action in both tab and visual order.
+  if (actions[0]) { actions[0].classList.add("is-primary"); bar.append(actions[0]); }
   return [card, bar];
 }

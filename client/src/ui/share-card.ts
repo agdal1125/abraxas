@@ -118,7 +118,7 @@ function drawMedallion(ctx: CanvasRenderingContext2D, emblem: ArchetypeCode | un
   star(ctx, cx, cy - r - 16, 18, C.slate, 1); star(ctx, cx, cy - r - 16, 13, C.gold);
 }
 
-export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): void {
+export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, wordmark?: HTMLImageElement): void {
   drawSky(ctx);
   drawRays(ctx);
 
@@ -145,7 +145,7 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
   const top = SHARE_MEDALLION.cy + SHARE_MEDALLION.r + 30;
 
   // The body is laid out once per type scale without painting, so a long result still ends above the disclaimer.
-  // The archetype name keeps its size; everything under it shrinks together. Every line is centred under the mirror.
+  // Keep the name at full size. Centre the four traits as a group, including the star column.
   const body = (scale: number, paint: boolean): number => {
     const u = (px: number) => Math.round(px * scale);
     const divider = (at: number) => { if (!paint) return; ctx.fillStyle = C.slateEdge; ctx.fillRect(left + inner * .22, at - 1, inner * .56, 2); star(ctx, WIDTH / 2, at, u(14), C.slate, 1); star(ctx, WIDTH / 2, at, u(9), C.teal, 1); };
@@ -162,15 +162,16 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
     cursor += badgeH + u(40); divider(cursor); cursor += u(58);
 
     font(u(36), 700);
-    for (const line of card.lines) {
-      const rows = wrapText(line, inner - 2 * u(44), width);
+    const traits = card.lines.map(line => wrapText(line, inner - 2 * u(44), width));
+    const traitX = (WIDTH - Math.max(0, ...traits.flat().map(width)) + u(44)) / 2;
+    for (const rows of traits) {
       rows.forEach((row, i) => {
         if (paint) {
           if (i === 0) {
-            const x = WIDTH / 2 - width(row) / 2 - u(44) + u(10), y = cursor - u(12);
+            const x = traitX - u(34), y = cursor - u(12);
             star(ctx, x, y, u(15), C.gold); star(ctx, x, y, u(9), C.star);
           }
-          text(row, u(36), 700, C.ink, WIDTH / 2, cursor, "center");
+          text(row, u(36), 700, C.ink, traitX, cursor);
         }
         cursor += u(50);
       });
@@ -199,7 +200,8 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): v
   body(scale, true);
 
   note.forEach((row, i) => text(row, 24, 500, C.inkSoft, WIDTH / 2, noteBase - (note.length - 1 - i) * 32, "center"));
-  text("Abraxas", 40, 800, C.starlight, WIDTH / 2, HEIGHT - 52, "center");
+  if (wordmark?.naturalWidth) ctx.drawImage(wordmark, WIDTH / 2 - 116, HEIGHT - 90, 232, 64);
+  else text("Abraxas", 40, 800, C.starlight, WIDTH / 2, HEIGHT - 52, "center");
 }
 
 /** The page the player is on, without query or hash: the link a friend opens to start their own run. */
@@ -214,14 +216,21 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
   } finally { clearTimeout(timer); }
 }
 
-async function cardFile(card: ShareCard, encodeMs: number): Promise<File | null> {
-  const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
-  const ctx = canvas.getContext("2d"); if (!ctx) return null;
+export async function renderShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): Promise<void> {
   const { emblem: _emblem, ...words } = card;
   const sample = Object.values(words).flat().join("") + "Abraxas";
   const fonts = [500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, sample));
-  await within(Promise.all(fonts), 250).catch(() => {});
-  drawShareCard(ctx, card);
+  // Reuse the title art within the existing font deadline. Missing artwork must not block sharing.
+  const wordmark = typeof Image === "undefined" ? undefined : new Image();
+  if (wordmark) wordmark.src = new URL("./wordmark.svg", import.meta.url).href;
+  await within(Promise.allSettled([...fonts, wordmark?.decode?.()]), 250);
+  drawShareCard(ctx, card, wordmark);
+}
+
+async function cardFile(card: ShareCard, encodeMs: number): Promise<File | null> {
+  const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
+  const ctx = canvas.getContext("2d"); if (!ctx) return null;
+  await renderShareCard(ctx, card);
   const blob = await within(new Promise<Blob | null>(done => canvas.toBlob(done, "image/png")), encodeMs);
   return blob && new File([blob], "abraxas.png", { type: "image/png" });
 }

@@ -107,7 +107,7 @@ export class LightFlower {
   private calm = 0;
   private readonly reduced = typeof window !== "undefined" && window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : undefined;
 
-  constructor(scene: THREE.Object3D, flower: THREE.Object3D) {
+  constructor(scene: THREE.Object3D, private readonly flower: THREE.Object3D) {
     // Warm vertex colours (petals, their pale linings, stem, lit stone caps) become emission, graded by the green
     // channel so the cream linings and tips glow most. "Warm" means red leads both blue and green by a margin, which
     // keeps the warm spring-green leaves and the night stones out. The scene's AgX tone mapping turns saturated amber into khaki, so warm fragments
@@ -179,7 +179,8 @@ export class LightFlower {
     this.halo.material.uniforms.uAlpha!.value = .5 + .3 * b;
     this.core.material.uniforms.uAlpha!.value = .35 + .25 * b;
     this.pool.material.uniforms.uAlpha!.value = .58 + .16 * b;
-    this.motes.visible = !still && this.calm < 1;
+    this.halo.visible = this.core.visible = this.pool.visible = this.flower.visible;
+    this.motes.visible = this.flower.visible && !still && this.calm < 1;
     this.motes.material.uniforms.uShow!.value = 1 - this.calm;
     this.motes.material.uniforms.uTime!.value = this.time;
     // The camera only slides, so the halo card simply copies its turn to face it. It stands a little behind the bud,

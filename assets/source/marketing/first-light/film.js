@@ -156,37 +156,49 @@ async ({width = 1920, quality = .978}) => {
     cast.add(group);
     group.add(pivot);
     group.rotation.y=(k+.31)*2*PI/petals;
-    const points=[], paint=[], index=[];
-    const W=13, H=64;
+    const points=[], normals=[], paint=[], index=[];
+    const W=18, H=88, span=(W+1)*(H+1);
     const edge = (q,t) => .147*sin(7.3*t+q*.72)+.051*sin(t*24.6+q*11.)
       +.045*Math.abs(2*((t*18+q*.19)%1)-1)+.026*cos(t*88+q);
-    for(let i=0;i<=H;i++)for(let j=0;j<=W;j++){
+    for(let layer=0;layer<2;layer++) for(let i=0;i<=H;i++)for(let j=0;j<=W;j++){
       const t=i/H, b=j/W;
       const z=t*PI;
       const angle=(b-.5)*2*PI/petals+mix(edge(k,t),edge((k+1)%petals,t),b);
       const radius=.336*sin(z)*(1+.143*cos(z));
       const y=.417-.416*cos(z);
-      points.push(radius*sin(angle),y,radius*cos(angle));
-      paint.push(b,t);
-      const h=i*(W+1)+j;
-      if(i*j!==0)index.push(h-W-2,h-W-1,h-1,h-W-1,h,h-1);
+      // Adjacent fragments share the unbroken shell normal, even along jagged edges.
+      const n=vec(.416*sin(z)*sin(angle),-.336*(cos(z)+.143*cos(2*z)),.416*sin(z)*cos(angle)).normalize();
+      const p=vec(radius*sin(angle),y,radius*cos(angle)).addScaledVector(n,-.012*layer);
+      points.push(p.x,p.y,p.z);
+      normals.push(n.x,n.y,n.z);
+      paint.push(b,t,layer);
+      const h=layer*span+i*(W+1)+j, a=h-W-1;
+      if(i&&j) {
+        if(layer) index.push(a-1,h-1,a,a,h-1,h);
+        else index.push(a-1,a,h-1,a,h,h-1);
+      }
+      if(i&&!layer) {
+        if(j===0) index.push(a,h,a+span,h,h+span,a+span);
+        if(j===W) index.push(a,a+span,h,h,a+span,h+span);
+      }
     }
     const geometry=new T.BufferGeometry();
     geometry.setAttribute('position',new T.Float32BufferAttribute(points,3));
-    geometry.setAttribute('uv',new T.Float32BufferAttribute(paint,2));
+    geometry.setAttribute('sliceInfo',new T.Float32BufferAttribute(paint,3));
+    geometry.setAttribute('normal',new T.Float32BufferAttribute(normals,3));
     geometry.setIndex(index);
-    geometry.computeVertexNormals();
     const mat=new T.ShaderMaterial({
-      side:T.DoubleSide,transparent:true,forceSinglePass:true,toneMapped:false,
+      transparent:true,toneMapped:false,
       uniforms:{phase:{value:k*.37},time:{value:0}},
       vertexShader:`
-        varying vec2 q; varying vec3 n,local;
+        attribute vec3 sliceInfo;
+        varying vec3 q,n;
         void main(){
-          q=uv; local=position; n=normalMatrix*normal;
+          q=sliceInfo; n=normalMatrix*normal;
           gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);
         }`,
       fragmentShader:`
-        varying vec2 q; varying vec3 n,local;
+        varying vec3 q,n;
         uniform float time,phase;
         void main(){
           vec3 normal=normalize(n);
@@ -195,20 +207,23 @@ async ({width = 1920, quality = .978}) => {
           float glint=pow(max(.0,dot(normal,normalize(vec3(-.43,.35,.88)))),58.);
           float flare=pow(max(.0,dot(normal,normalize(vec3(.716,.37,.55)))),9.);
           float graze=pow(max(.0,1.-abs(normal.z)),2.3);
-          float dust=sin(dot(local,vec3(511.,235.,426.)))*sin(dot(local,vec3(-533.,474.,252.)));
-          float frost=.071*sin(21.*q.y+10.*local.x+4.*sin(local.z*17.));
           vec3 shell=mix(vec3(.337,.225,.429),vec3(1.,.904,.807),light);
           shell+=vec3(.43,.202,.164)*flare+vec3(.39,.35,.255)*glint+vec3(.234,.246,.442)*graze;
-          shell*=.974+.024*dust+frost;
+          // Roll the brightest part of the key into ivory before adding the cracks.
+          shell-=.68*max(shell-vec3(.819,.73,.656),vec3(0.));
           float opening=smoothstep(.93+phase*.1,1.31+phase*.165,time);
           float crack=min(q.x,1.-q.x)*(.323+.8*sin(3.14159*q.y));
           float stepper=1.16-1.22*smoothstep(.84,2.64,time);
           float blaze=smoothstep(stepper-.061,stepper+.074,q.y+.04*sin(3.*phase));
           float seam=(1.-smoothstep(.004,.013,crack));
           shell+=vec3(.985,.543,.119)*blaze*(seam+exp(-crack*31.)*.772);
-          float glow=(.15+.09*cos(phase+time*11.))*opening+.272*smoothstep(1.96,2.75,time);
-          shell+=vec3(.979,.484,.064)*glow;
-          if(!gl_FrontFacing) shell=vec3(1.12,.785,.369)+vec3(.1,.2,.39)*q.y;
+          float glow=(.15+.09*cos(phase+time*11.))*opening+.179*smoothstep(1.96,2.75,time);
+          shell+=vec3(.71,.336,.106)*glow;
+          if(q.z>.999){
+            float bounce=smoothstep(-.84,.69,dot(-normal,key));
+            shell=mix(vec3(.436,.224,.381),vec3(1.04,.751,.619),bounce);
+            shell+=vec3(.218,.119,.061)*(q.y+.8*graze)+vec3(.24,.15,.07)*exp(-crack*18.);
+          }else if(q.z>.001) shell=mix(shell,vec3(1.1,.779,.466)+vec3(.0,.17,.28)*light,smoothstep(2.32,2.67,time));
           gl_FragColor=vec4(shell,1.-smoothstep(3.51,4.04,time));
         }`
     });
@@ -274,14 +289,15 @@ async ({width = 1920, quality = .978}) => {
     }
     if(opening) {
       const approach=1-(1-Math.min(t/2.74,1))**2, offset=ramp(t,2.67,4.97);
-      const rise=ramp(t,2.61,3.24)-ramp(t,3.24,3.96);
+      // Keep the paws inside the narrow base until the shell has unfolded.
+      const rise=.127+.02*ramp(t,2.65,3.08)-.147*ramp(t,3.08,3.96);
       turn=-.18+.34*ramp(t,0,4.38);
       const dist=mix(3.56,1.841,approach)-.147*offset;
       const x=-.309*offset;
       eye.position.set(x+sin(turn)*dist,.47+.084*offset+.19*(1-approach),dist*cos(turn));
       look.set(x,.452-.134*offset,0);
       act(hero,0,0,turn-.226*ramp(t,3.95,5.7),t+3.99);
-      h.position.y=.113*rise;
+      h.position.y=rise;
       hero.blink=1-ramp(t,3.09,3.376)+bell(t,4.941,.058);
       h.rotation.z=.076*bell(t,4.566,.486);
     } else if(!parting){
@@ -304,6 +320,7 @@ async ({width = 1920, quality = .978}) => {
       act(demi,.553,.027,-1.396+.684*ramp(f,.447,1.839),f-1.139);
       demi.setSeat(1);
     }
+    hero.rimLight=parting?ramp(f,.84,2.21):0;
     eye.lookAt(look);
     eye.updateMatrixWorld();
     u.angle.value=Math.asin((eye.position.y-look.y)/eye.position.distanceTo(look));
@@ -358,6 +375,14 @@ async ({width = 1920, quality = .978}) => {
         if(a.character) a.object.visible = id===-1 || friends[id]===a;
       }
       v.postman.visible = shot==='gate';
+      // Frame the doorway conversation past the roof ornament in the foreground.
+      cam.near=shot==='gate'?8.92:.1;
+      if(shot==='festival'){
+        v.player.position.set(1.2,0,.97);
+        friends[0].object.position.set(-.888,0,.913);
+        friends[2].object.position.set(-.11,0,-.43);
+        friends[3].object.position.set(.855,0,-.308);
+      }
       v.lights.resize(4.4,aspect,2048);
       lastShot=shot;
     }
@@ -376,10 +401,12 @@ async ({width = 1920, quality = .978}) => {
       const sign=id%2 ? 1:-1;
       const friend=friends[id], model=friend.character.figure, pos=friend.object.position;
       pitch=17+4*s;
-      yaw=[.89,.164,.11,.786][id]+sign*(s-.5)*(id===1?.155:.342);
+      // Keep the market awning and the foreground tree out of the portraits.
+      yaw=[.695,.226,.11,.786][id]+sign*(s-.5)*[.168,.118,.342,.342][id];
       const heading=yaw+sign*mix(.714,.234,ramp(q,.03,.754));
+      if(id===1) model.seedPose=q<.37?'peek':'show';
       act(model,pos.x,pos.z,heading,q*2.25+1.05);
-      model.blink=bell(q,[.342,.665,.276,.571][id],.027);
+      model.blink=id===1?1-ramp(Math.abs(q-.237),.052,.11):bell(q,[.342,0,.276,.571][id],.027);
       model.mesh.rotation.z+=sign*.043*bell(q,.64,.144);
       half=[.64,.493,.469,.529][id]*(1.07-.136*s);
       aim.copy(pos);
@@ -394,16 +421,18 @@ async ({width = 1920, quality = .978}) => {
       companion.setSeat(ramp(q,.076,.54));
       const light=v.characters.find(o=>o.figure.key==='resident-postman').figure;
       act(light,p.x,p.z,1.062+.138*sin(t*4),t);
+      light.mesh.position.y+=.051;
       aim.set(p.x+.596,.235,p.z-.033);
       half=.978-.19*s; yaw=.035+.236*s; pitch=30-9*s;
     } else {
       const s=ramp((t-24)/2.84,-.193,1.048);
       aim.set(-.097,.374+.11*s,.1);
-      yaw=.402+.528*s;
+      yaw=.458+.347*s;
       pitch=26+19*s;
       half=1.366+2.56*s;
       walk.time=t;walk.update(1/30);
       companion.setSeat(1);
+      if(first) friends[1].character.figure.seedPose='rest';
       for(const a of friends) {
         const p=a.object.position;
         act(a.character.figure,p.x,p.z,Math.atan2(aim.x-p.x,aim.z-p.z),t+p.z);
@@ -584,7 +613,7 @@ async ({width = 1920, quality = .978}) => {
     if(t>=9&&t<12) {
       const a=duration(t,9.37,11.972,.438);
       c.globalAlpha=a;
-      shade(0,1080,0,-432);
+      shade(0,1080,0,-479,'#0b0923f6');
       copy('경계의 성소',960,927+19*(1-a),79,590,'center','#fff9ec',.056);
       thread(960,839,133*a);
     }
@@ -625,7 +654,7 @@ async ({width = 1920, quality = .978}) => {
       const w=751+38*a;
       c.drawImage(logo,579-w/2,463-w*48/348,w,w*96/348);
       c.globalAlpha=ramp(t,26.968,27.563);
-      copy('선택으로 그려 가는 나의 우주',579,645,50,520,'center','#fff4da',.018);
+      copy('선택으로 그려 가는 나의 우주',555,645,50,520,'center','#fff4da',.018);
     }
     c.restore();
   }

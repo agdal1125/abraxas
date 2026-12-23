@@ -306,10 +306,12 @@ export function shore(s: Sculpt): void {
     const edge = r ** 3;
     const scallop = 1 + (.045 * Math.sin(9 * a) + .012 * Math.cos(15 * a)) * edge;
     const notch = Math.max(0, Math.cos(a - 2.68)) ** 95;
-    const fold = .016 * Math.sin(5 * a + .45) + .009 * Math.sin(9 * a);
-    p.set(.285 * p.x * (scallop - .21 * notch * edge),
-      .56 + p.y + .079 * p.z - .041 * p.x + .037 * r - .028 * r * r + fold * edge,
-      .225 * p.z * (scallop - .21 * notch * edge) - .019);
+    const fold = .013 * Math.sin(5 * a + .45) + .006 * Math.sin(9 * a);
+    const brim = scallop - .21 * notch * edge;
+    const lift = .095 * Math.max(0, p.z) ** 2;
+    p.set(.245 * p.x * brim,
+      .614 + 1.62 * p.y + lift - .03 * p.x - .113 * r * r + fold * edge,
+      .212 * p.z * brim - .019);
   });
 
   // The right arm bends around the pole, the left arm hangs clear of the hip.

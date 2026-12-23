@@ -104,7 +104,7 @@ function mantle(s: Sculpt): void {
     const a = Math.PI - u * (Math.PI - edge);
     const shoulder = Math.sin(Math.PI * t);
     const scallop = .011 * Math.cos(7 * Math.PI * u) + .004 * Math.sin(4 * Math.PI * u);
-    const gather = scallop * t * t;
+    const gather = scallop * (.44 * shoulder + t * t);
     const width = .105 + .137 * t + .018 * shoulder + .55 * gather + offset;
     const depth = .137 + .041 * t + .015 * shoulder + gather + offset;
     const rise = side * side * (3 - 2 * side);
@@ -116,7 +116,7 @@ function mantle(s: Sculpt): void {
   };
   const arc = (mesh: Surface, t: number, offset: number) =>
     Array.from({ length: 37 }, (_, i) => point(mesh, i / 18 - 1 - .051 * Math.sin(Math.PI * i / 18), t, offset));
-  const rows = [0, .085, .153, .202, .265, .378, .538, .716, .872, .967, 1];
+  const rows = [0, .085, .153, .202, .265, .378, .538, .716, .872, .925, 1];
   let upper = arc(front, 0, 0), inner = arc(lining, 0, -.005);
   for (const t of rows.slice(1)) {
     const lower = t < 1 ? arc(front, t, 0) : upper, inside = arc(lining, t, -.005);
@@ -125,7 +125,7 @@ function mantle(s: Sculpt): void {
     upper = lower;
     inner = inside;
   }
-  hem.join(arc(hem, .967, 0), arc(hem, 1, 0), false);
+  hem.join(arc(hem, .925, 0), arc(hem, 1, 0), false);
   hem.join(arc(hem, 1, 0), arc(hem, 1, -.005), false);
   for (const d of [-1, 1]) {
     const along = rows.map(t => point(hem, d, t, 0));
@@ -135,7 +135,7 @@ function mantle(s: Sculpt): void {
   }
   s.skin(front, ["#fff3e1", 8]);
   s.skin(lining, ["#f6c487", 8.25]);
-  s.skin(hem, ["#f3d9a4", 4]);
+  s.skin(hem, ["#f7b968", 4]);
 }
 
 export function player(s: Sculpt): void {
@@ -144,8 +144,8 @@ export function player(s: Sculpt): void {
   for (const d of [-1, 1]) {
     s.limb([0, .383, -.012], 1, () => {
       s.loft([
-        [-.026, 0, 0], [-.019, .035, .029], [-.013, .044, .038], [-.004, .049, .041],
-        [.006, .052, .043], [.017, .049, .042], [.026, .041, .035], [.033, .026, .023], [.037, 0, 0],
+        [-.028, 0, 0], [-.02, .034, .029], [-.012, .044, .037], [-.003, .05, .042],
+        [.006, .052, .044], [.016, .05, .042], [.026, .044, .037], [.036, .031, .026], [.044, 0, 0],
       ], pearl, 30, p => {
         p.set(.116 + .92 * p.x + .613 * p.y, .6315 + .91 * p.y - .57 * p.x, -.004 + 1.077 * p.z);
       }, d);
@@ -157,6 +157,6 @@ export function player(s: Sculpt): void {
         [.208, .029, .035, .027, .169], [.238, .031, .037, .021, .151],
         [.27, .032, .038, .011, .128], [.302, .024, .033, .002, .11], [.317, 0, 0, 0, .086],
       ], ["#fff0df", 1.25], 16, undefined, d);
-    });
+    }, "arm");
   }
 }

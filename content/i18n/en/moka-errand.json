@@ -11,14 +11,14 @@
     "share": "Share the leftover cloud sweets",
     "share_action": "Share the cloud sweets as you chose",
     "order": "Shape star-honey sweets for the Night",
-    "order_action": "Shape as many star-honey sweets as you chose",
-    "feedback": "Talk with Pomu about the star-flower sweets",
+    "order_action": "Shape star-honey sweets",
+    "feedback": "Talk with Pomu about the star‑flower sweets",
     "report": "Report to Pomu",
     "completed": "You finished Pomu's errand"
   },
   "items": {
     "empty": "Empty hands",
-    "basket": "Dream seed warmth cradle",
+    "basket": "Warmth cradle",
     "moka-basket-source": "Dream seed warmth cradle",
     "moka-rest": "Cradle stand",
     "moka-workshop-dropoff": "Anvil of Time stand",
@@ -48,8 +48,8 @@
     "early": "A bit early. Try again!",
     "late": "A little late. Try again!",
     "marks": [],
-    "title": "Warm at the hearth",
-    "howto": "Take it out when the needle enters the marked band.",
+    "title": "Warm a treat",
+    "howto": "Tap when the needle is in the marked band.",
     "cleared": "Warm and just right!",
     "round": "{n}/{total}"
   },

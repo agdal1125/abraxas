@@ -45,12 +45,17 @@ export class TurnFigure {
   private seat = 0;
   private readonly stepLength: number;
   private readonly hasTail: boolean;
+  private readonly toolStart: number;
   private stride = 0;
   private time = Math.random() * 10;
   private blink = 0;
+  rimLight = 0;
+  seedPose: "rest" | "peek" | "show" | "tuck" | "hidden" = "rest";
+  private bow = 0;
   private attention = 0;
   private tiltNow = 0;
   private wasWalking = false;
+  private carrying = false;
   private previousWag = 0;
   private previousLean = 0;
   private cloth = 0;
@@ -61,6 +66,7 @@ export class TurnFigure {
     const sculpt = sculptActor(key), geometry = sculpt.finish();
     if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
+    this.toolStart = sculpt.toolStart;
     this.hasTail = this.limbs.some(limb => limb.motion === "wag");
     // Short walkers take more steps over the same path. Four paws also need clearance between pairs.
     const leg = this.limbs.find(limb => limb.motion === "stride" && limb.swing === 1);
@@ -83,12 +89,64 @@ export class TurnFigure {
     this.object.scale.setScalar(key === "demi" ? .84 : .93);
     this.mesh.castShadow = true;
     this.mesh.onBeforeRender = () => {
-      const blink = turnMaterial.uniforms.uBlink!;
-      if (blink.value === this.blink) return;
+      const blink = turnMaterial.uniforms.uBlink!, light = turnMaterial.uniforms.uStoryLight!;
+      if (blink.value === this.blink && light.value === this.rimLight) return;
       blink.value = this.blink;
+      light.value = this.rimLight;
       turnMaterial.uniformsNeedUpdate = true;
     };
     this.object.add(this.mesh);
+  }
+
+  // The hand, its normals and the grip use the same shoulder pivot on both sides of the cut.
+  present(prop: THREE.Mesh, raised: boolean): void {
+    const arm = this.limbs.find(limb => limb.motion === "offer");
+    if (!arm || raised === (prop.parent === this.mesh)) return;
+    const pivot = new THREE.Vector3(...arm.joint);
+    const rotation = new THREE.Matrix4().makeRotationY(-.4).multiply(new THREE.Matrix4().makeRotationX(-arm.swing));
+    this.poseArm(arm, raised ? rotation : undefined);
+    prop.position.sub(pivot).applyMatrix4(raised ? rotation : rotation.invert()).add(pivot);
+    this.mesh.geometry.setDrawRange(0, raised ? this.toolStart : Infinity);
+    if (raised) this.mesh.add(prop);
+    else prop.removeFromParent();
+  }
+
+  // Lift both sleeves to the same grip on pickup and keep them still through the walking cycle.
+  carry(on: boolean): void {
+    if (on === this.carrying) return;
+    this.carrying = on;
+    for (const arm of this.limbs) if (arm.motion === "arm") {
+      const reach = new THREE.Matrix4().makeRotationY(-.33 * Math.sign(arm.joint[0]))
+        .multiply(new THREE.Matrix4().makeRotationX(-1)).scale(new THREE.Vector3(1.06, 1.77, 1.54));
+      this.poseArm(arm, on ? reach : undefined);
+    }
+  }
+
+  private poseArm(arm: Sculpt["limbs"][number], transform?: THREE.Matrix4): void {
+    const pivot = new THREE.Vector3(...arm.joint), point = new THREE.Vector3(), bind = new THREE.Vector3();
+    const light = transform && new THREE.Matrix3().getNormalMatrix(transform);
+    const position = this.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const normal = this.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    for (let i = arm.start; i < arm.end; i++) {
+      point.fromArray(this.rest, i * 3);
+      // Keep the shoulder tucked under the gold hem while the forearm reaches around the cargo.
+      const tuck = transform && arm.motion === "arm" ? THREE.MathUtils.smoothstep(point.y, .156, .28) : 0;
+      if (transform) {
+        bind.copy(point);
+        point.sub(pivot).applyMatrix4(transform).add(pivot).lerp(bind, tuck);
+        const bend = 4 * tuck * (1 - tuck);
+        point.x += Math.sign(pivot.x) * .018 * bend;
+        point.y -= .023 * bend;
+      }
+      position.setXYZ(i, point.x, point.y, point.z);
+      point.fromArray(this.normals, i * 3);
+      if (light) point.applyNormalMatrix(light).lerp(bind.fromArray(this.normals, i * 3), tuck).normalize();
+      normal.setXYZ(i, point.x, point.y, point.z);
+    }
+    for (const buffer of [position, normal]) {
+      markLimb(buffer, arm.start, arm.end);
+      buffer.needsUpdate = true;
+    }
   }
 
   play(state: FigureState | "sit"): void { this.state = state; }
@@ -113,6 +171,7 @@ export class TurnFigure {
       this.facing += THREE.MathUtils.clamp(delta, -15 * dt, 15 * dt);
     }
     this.object.rotation.y = angleBetween(owner, this.facing);
+    if (this.key === "char-b") this.peekAtSeed(quiet ? 0 : dt, still && !quiet);
     if (quiet) { this.blink = 0; return; }
     const walking = !still && this.state === "walk";
     if (!still) this.time += dt;
@@ -145,6 +204,39 @@ export class TurnFigure {
     const drift = walking && this.key === "player" ? .13 + .048 * Math.sin(2 * this.stride - .86) : 0;
     const cloth = still || (!walking && this.cloth < .001) ? 0 : THREE.MathUtils.lerp(this.cloth, drift, Math.min(1, 12 * dt));
     this.pose(walking, wag, still ? 0 : this.secondaryMotion(t, walking, speaking), cloth);
+  }
+
+  // Pomu first peeks, then shows the seed and finally tucks it back into the fleece.
+  private peekAtSeed(dt: number, still: boolean): void {
+    const tucked = this.seedPose === "hidden" || this.seedPose === "tuck";
+    this.mesh.geometry.setDrawRange(0, tucked ? this.toolStart : Infinity);
+    this.rimLight = tucked ? -1 : this.seedPose === "rest" ? 0 : 1;
+    const target = this.seedPose === "peek" ? .32 : this.seedPose === "tuck" ? .22 : 0;
+    const angle = still ? target : this.bow + THREE.MathUtils.clamp(target - this.bow, -1.24 * dt, 1.24 * dt);
+    if (angle === this.bow) return;
+    this.bow = angle;
+    const end = this.limbs.find(part => part.motion === "lean")!.start;
+    const pos = this.mesh.geometry.getAttribute("position") as THREE.BufferAttribute;
+    const norm = this.mesh.geometry.getAttribute("normal") as THREE.BufferAttribute;
+    // Ease the bend through the collar, leaving the hands, seed and feet in place.
+    for (let i = 0; i < end * 3; i += 3) {
+      const y = this.rest[i + 1]!;
+      if (y <= .272) continue;
+      const t = Math.min(1, (y - .272) / .153);
+      const pitch = angle * t * t * (3 - 2 * t);
+      const c = Math.cos(pitch), s = Math.sin(pitch);
+      const dy = y - .365, dz = this.rest[i + 2]! - .141;
+      pos.array[i + 1] = .365 + c * dy - s * dz;
+      pos.array[i + 2] = .141 + s * dy + c * dz;
+      const slope = 6 * angle * t * (1 - t) / .153;
+      const nz = this.normals[i + 2]!, ny = (this.normals[i + 1]! - dy * slope * nz) / (1 - dz * slope);
+      norm.array[i + 1] = c * ny - s * nz;
+      norm.array[i + 2] = s * ny + c * nz;
+    }
+    for (const attribute of [pos, norm]) {
+      markLimb(attribute, 0, end);
+      attribute.needsUpdate = true;
+    }
   }
 
   private secondaryMotion(t: number, walking: boolean, speaking: boolean): number {
@@ -205,6 +297,7 @@ export class TurnFigure {
     const puppy = this.key === "demi", quadruped = puppy || this.key === "char-a";
     const animateFeet = walking || this.wasWalking;
     for (const { start, end, joint: [x, y, z], swing, motion } of this.limbs) {
+      if (motion === "offer" || (motion === "arm" && this.carrying)) continue;
       if (motion === "drape") {
         if (this.cloth === cloth) continue;
         // A short run raises the cut hem, leaving the shoulders attached.
@@ -223,7 +316,7 @@ export class TurnFigure {
         }
         continue;
       }
-      if (motion !== "stride") {
+      if (motion !== "stride" && motion !== "arm") {
         // Tails turn in XZ. Ears, bells and the hood turn in XY, with the same deformation in the shadow pass.
         const tail = motion === "wag";
         if (tail ? !tailChanged : !leanChanged) continue;

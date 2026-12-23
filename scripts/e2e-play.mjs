@@ -84,6 +84,20 @@ export function stderrClassifier(source, line) {
 export function canInteract(game, village) {
   return game.exploring && game.settingsMenu.hidden && village.enabled && village.ready && !village.portrait && !village.talking;
 }
+// A covered marker has no canvas hit area. Probe the control a player can actually tap.
+export function worldPointer(village, id, page = document) {
+  const pos = village.targetScreenPos(id);
+  if (!pos?.onScreen) return { id, pos, hit: null };
+  if (village.guideTarget === id) {
+    const button = page.querySelector(".hud-direction:not([hidden])");
+    if (button?.dataset.target !== id) return { id, pos, hit: null };
+    const rect = button.getBoundingClientRect();
+    const x = rect.left + rect.width / 2, y = rect.top + rect.height / 2;
+    return { id, pos: { x, y, onScreen: true }, hit: page.elementFromPoint(x, y) === button ? id : null };
+  }
+  const canvas = page.elementFromPoint(pos.x, pos.y)?.tagName === "CANVAS";
+  return { id, pos, hit: canvas ? village.hitTargetAt(pos.x, pos.y) : null };
+}
 export function demoEnv(source = process.env) {
   return Object.fromEntries(Object.entries(source).filter(([key]) => !/^(GOOGLE_|GCLOUD_|GCP_|CLOUDSDK_|FIREBASE_|FIRESTORE_|VITE_|ABRAXAS_)/i.test(key)));
 }
@@ -256,6 +270,12 @@ try {
       .filter(a => a.playState === 'running' && Number.isFinite(a.effect?.getComputedTiming().endTime))
       .map(a => a.finished));
   })()`);
+  const capturePanel = async name => {
+    if (captures.has(name)) return;
+    await settle(".overlay");
+    await shot(name);
+    captures.add(name);
+  };
   await send("Runtime.enable"); await send("Network.enable"); await send("Page.enable");
   await send("Emulation.setDeviceMetricsOverride", { width: 844, height: 390, deviceScaleFactor: 1, mobile: true });
   if (pointerInput(scenario) === "touch") await send("Emulation.setTouchEmulationEnabled", { enabled: true, maxTouchPoints: 1 });
@@ -367,7 +387,7 @@ try {
     let action;
     if (board) {
       const boardNpc = board.type === "moka" ? "moka" : npc;
-      if (!captures.has(`board-${boardNpc}`)) { await shot(`board-${boardNpc}`); captures.add(`board-${boardNpc}`); }
+      await capturePanel(`board-${boardNpc}`);
       if (scenario === "resume" && !Object.hasOwn(viewportEvidence.keyboard, boardNpc)) await checkBoardViewport(boardNpc);
       const manual = scenario === "b-manual" || (scenario === "resume" && residents.includes(boardNpc) && !recovery[boardNpc].puzzle);
       if (manual) {
@@ -377,7 +397,7 @@ try {
     } else {
       if (allResidents.includes(npc) && (!captures.has(`choice-${npc}`) || !captures.has(`report-${npc}`))) {
         const visibleUI = await evaluate(`(() => { const { game } = window.__abraxas, overlay = document.querySelector('.overlay'); if (game.exploring || !game.settingsMenu.hidden || overlay.inert) return {}; const buttons = [...overlay.querySelectorAll('.choices button')].filter(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'); const texts = buttons.map(b => b.textContent.trim()); const items = ${JSON.stringify(itemText)}; const story = game.story?.currentChoices; const choice = texts.length === 2 && (Object.values(items).some(item => texts[0] === item.picks?.a && texts[1] === item.picks?.b) || (story?.length === 2 && story.every((c, i) => c.text.trim() === texts[i] && c.tags?.some(tag => tag.startsWith('item:'))))); return { choice, report: ${JSON.stringify(info.view?.phase)} === 'report' && texts.length === 1 && texts[0] === game.ui.finishErrand }; })()`);
-        for (const kind of ["choice", "report"]) if (visibleUI[kind] && !captures.has(`${kind}-${npc}`)) { await shot(`${kind}-${npc}`); captures.add(`${kind}-${npc}`); }
+        for (const kind of ["choice", "report"]) if (visibleUI[kind]) await capturePanel(`${kind}-${npc}`);
       }
       if (!renderStats[segment] && info.exploring) {
         await frames();
@@ -393,11 +413,11 @@ try {
       if (await evaluate("(() => { const reveal = document.querySelector('.fragment-reveal'); if (!reveal) return false; reveal.click(); return true; })()")) { stuck = 0; await sleep(250); continue; }
       action = await evaluate(`(() => { const { game, village: v } = window.__abraxas, overlay = document.querySelector('.overlay'); if (!game.settingsMenu.hidden || overlay.inert) return 'waiting'; if ((overlay.querySelector('.mirror-card')?.dataset.mirror ?? null) !== ${JSON.stringify(resultCard)}) return 'waiting'; if (!game.exploring) { const visible = b => !b.disabled && !b.closest('[inert], [hidden]') && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'; const input = [...overlay.querySelectorAll('input')].find(visible); if (input && !input.value) { input.value = 'Abraxas'; input.dispatchEvent(new Event('input', { bubbles: true })); } const buttons = [...overlay.querySelectorAll('.choices button, button[data-action]')].filter(visible); if (${JSON.stringify(allResidents.includes(npc) && !captures.has(`report-${npc}`))} && buttons.length === 1 && buttons[0].textContent.trim() === game.ui.finishErrand) return 'report'; if (buttons.length) { if (/^(다시 연결|Reconnect)$/.test(buttons[0].textContent.trim())) return 'retry'; const measured = buttons.filter(b => b.dataset.itemId); const selected = measured.length ? measured[${choiceIndex(scenario)}] : buttons.find(b => b.dataset.action === 'skip') ?? buttons.find(b => /^result-(experiment-close|next|continue)$/.test(b.dataset.action)) ?? buttons[0]; if (!selected) return 'waiting'; selected.click(); return 'acted'; } const p = overlay.querySelector('.panel.continue'); if (p && visible(p)) { p.click(); return 'acted'; } return 'waiting'; } if (!(${canInteract.toString()})(game, v) || v.auto) return 'waiting'; return 'world'; })()`);
       // The report line opens after an ink fetch, so it can appear between the capture check and this click; shoot it here.
-      if (action === "report") { await shot(`report-${npc}`); captures.add(`report-${npc}`); continue; }
+      if (action === "report") { await capturePanel(`report-${npc}`); continue; }
       if (action === "world") {
         const forceRest = scenario === "resume" && residents.includes(npc) && !recovery[npc].rest && Object.values(snapshot[npc].objects).includes("player");
         // A step with no dialogue sends its command without a click, so the game can move on between two browser calls. A pass that read an older revision waits and reads again.
-        const targetInfo = await evaluate(`(() => { const { game, village: v } = window.__abraxas, ids = ${JSON.stringify(info.view?.activeTargetIds ?? null)}; if ((game.snapshot?.revision ?? null) !== ${JSON.stringify(snapshot?.revision ?? null)}) return null; const list = (ids ?? [...v.available]).filter(id => v.target(id)); const id = ${forceRest ? JSON.stringify(`${npc}-rest`) : "list.find(id => !id.endsWith('-rest')) ?? list[0]"}; if (!id || !list.includes(id)) return null; const pos = v.targetScreenPos(id); return { id, pos, hit: pos?.onScreen ? v.hitTargetAt(pos.x, pos.y) : null }; })()`);
+        const targetInfo = await evaluate(`(() => { const { game, village: v } = window.__abraxas, ids = ${JSON.stringify(info.view?.activeTargetIds ?? null)}; if ((game.snapshot?.revision ?? null) !== ${JSON.stringify(snapshot?.revision ?? null)}) return null; const list = (ids ?? [...v.available]).filter(id => v.target(id)); const id = ${forceRest ? JSON.stringify(`${npc}-rest`) : "list.find(id => !id.endsWith('-rest')) ?? list[0]"}; if (!id || !list.includes(id)) return null; return (${worldPointer.toString()})(v, id); })()`);
         if (!targetInfo) action = "waiting";
         else {
           const pointerNpc = allResidents.includes(npc) ? npc : segment === "hub" ? ({ A: "lumi", B: "moka", C: "echo", D: "or" })[targetInfo.id] : null;
@@ -408,7 +428,12 @@ try {
           // A person's first touch is the title button, which enters fullscreen and resizes the view. The harness clicks
           // buttons without touch, so it spends one touch on empty sky first; otherwise that resize moves the target mid-tap.
           if (usePointer && pendingWalk.input === "touch" && !touchPrimed) { touchPrimed = true; await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 4, y: 4 }] }); await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await new Promise(resolve => setTimeout(resolve, 600)); pendingWalk.retarget = true; }
-          if (pendingWalk.retarget) { const moved = await evaluate(`window.__abraxas.village.targetScreenPos(${JSON.stringify(targetInfo.id)})`); if (moved?.onScreen) targetInfo.pos = moved; delete pendingWalk.retarget; }
+          if (pendingWalk.retarget) {
+            const moved = await evaluate(`(${worldPointer.toString()})(window.__abraxas.village, ${JSON.stringify(targetInfo.id)})`);
+            if (moved.hit !== targetInfo.id) { pendingWalk = null; continue; }
+            targetInfo.pos = moved.pos;
+            delete pendingWalk.retarget;
+          }
           if (usePointer && pendingWalk.input === "touch") { await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: targetInfo.pos.x, y: targetInfo.pos.y }] }); await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
           else if (usePointer) { await send("Input.dispatchMouseEvent", { type: "mousePressed", x: targetInfo.pos.x, y: targetInfo.pos.y, button: "left", clickCount: 1 }); await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: targetInfo.pos.x, y: targetInfo.pos.y, button: "left", clickCount: 1 }); }
           else await evaluate(`window.__abraxas.village.interactTarget(${JSON.stringify(targetInfo.id)})`);

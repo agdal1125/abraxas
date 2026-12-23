@@ -10,8 +10,10 @@
 .overlay.result .panel.mirror-card {
   --cut: 12px;
   --gold: #C9A23F;
-  --mirror: clamp(104px, 20vw, 220px);
-  --small: calc(var(--body-size) - 3px);
+  --mirror: clamp(104px, 18vw, 198px);
+  --label-size: max(15px, calc(var(--body-size) - 2px));
+  --caption-size: max(14px, calc(var(--body-size) - 3px));
+  --small: calc(var(--body-size) - 1px);
   position: relative;
   display: grid;
   grid-template-columns: var(--mirror) minmax(0, 1fr);
@@ -24,7 +26,7 @@
   max-height: calc(100% - 58px);
   box-sizing: border-box;
   margin: 0;
-  padding: 14px 20px 16px 16px;
+  padding: 14px 20px 16px 26px;
   overflow: hidden;
   background: linear-gradient(180deg, #FBF9FE, var(--slate) 55%);
   box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1.5px var(--slate-edge);
@@ -94,13 +96,18 @@
 
 /* Only the reading column scrolls. Keep the page indicator and disclaimer in view. */
 .overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: 100%; box-sizing: border-box; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin;
-  /* The local layer covers the chevron when the last line is in view. */
   margin-right: -7px;
-  padding-right: 11px;
+  padding-right: 17px;
+}
+.overlay.result .mirror-text.has-above { --top-fade: transparent 10px, #000 29px; --up: var(--focus-ink); }
+.overlay.result .mirror-text.has-more { --bottom-fade: #000 calc(100% - 24px), transparent calc(100% - 3px); --down: var(--focus-ink); }
+.overlay.result .mirror-text:is(.has-above, .has-more) {
+  mask: linear-gradient(var(--top-fade, #000), var(--bottom-fade, #000)), linear-gradient(#000 0 0) right / 16px 100% no-repeat;
   background:
-    linear-gradient(var(--slate), var(--slate)) right bottom / 10px 10px no-repeat local,
-    linear-gradient(45deg, transparent 35%, var(--focus-ink) 38% 62%, transparent 65%) right 5px bottom 3px / 5px 5px no-repeat,
-    linear-gradient(-45deg, transparent 35%, var(--focus-ink) 38% 62%, transparent 65%) right 1px bottom 3px / 5px 5px no-repeat;
+    linear-gradient(-45deg, transparent 36%, var(--up, transparent) 39% 61%, transparent 64%) right 8px top 4px / 8px 8px no-repeat,
+    linear-gradient(45deg, transparent 36%, var(--up, transparent) 39% 61%, transparent 64%) right 1px top 4px / 8px 8px no-repeat,
+    linear-gradient(45deg, transparent 36%, var(--down, transparent) 39% 61%, transparent 64%) right 8px bottom 4px / 8px 8px no-repeat,
+    linear-gradient(-45deg, transparent 36%, var(--down, transparent) 39% 61%, transparent 64%) right 1px bottom 4px / 8px 8px no-repeat;
 }
 .overlay.result .mirror-text:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 .overlay.result .mirror-text > * { margin: 0; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
@@ -129,25 +136,26 @@
 .overlay.result .mirror-key { color: var(--ink-soft); font-size: var(--label-size); font-weight: 700; letter-spacing: .02em; }
 .overlay.result .mirror-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .overlay.result .mirror-pair.is-hero .mirror-key { display: block; margin-bottom: 2px; }
-/* The long ideal portrait reads as two calm lines rather than one shouted name. */
-.overlay.result .panel.mirror-card[data-mirror="2"] .mirror-pair.is-hero .mirror-value { font-size: clamp(16px, 4.6vh, 21px); line-height: 1.3; }
-.overlay.result .mirror-pair.is-name, .overlay.result .mirror-pair.is-values { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
+/* Give each half of the portrait a fresh line, keeping the two related phrases together. */
+.overlay.result .panel.mirror-card[data-mirror="2"] .mirror-pair.is-hero .mirror-value {
+  display: block;
+  font-size: clamp(calc(var(--body-size) + 1px), 5.4vh, 24px);
+  line-height: 1.27;
+}
+.overlay.result .mirror-pair.is-hero .mirror-value + .mirror-value { margin-top: 7px; }
+.overlay.result .mirror-pair:not(.is-hero) { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
 .overlay.result .mirror-pair.is-name .mirror-value { font-size: calc(var(--body-size) + 1px); font-weight: 800; }
 .overlay.result .mirror-card[data-mirror="1"] .mirror-pair.is-name { margin-top: 3px; padding-top: 5px; border-top: 1px solid rgb(201 162 63 / .45); }
 .overlay.result .mirror-pair.is-values .mirror-value { font-size: var(--small); font-weight: 700; }
 
-.overlay.result .mirror-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
-.overlay.result .mirror-meta .modifier { padding: 2px 10px; font-size: var(--small); }
-.overlay.result .mirror-kicker { color: var(--ink-soft); font-size: var(--label-size); font-weight: 700; }
+.overlay.result .mirror-text .modifier { align-self: flex-start; padding: 2px 10px; font-size: var(--small); box-shadow: none; }
 
-.overlay.result .mirror-poles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; padding: 0; list-style: none; font-size: var(--small); line-height: 1.4; }
+.overlay.result .mirror-poles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; padding: 0; list-style: none; font-size: var(--body-size); line-height: 1.4; }
 .overlay.result .mirror-poles li { position: relative; padding-left: 14px; }
 .overlay.result .mirror-poles li::before,
 .overlay.result .moment-list h3::before { content: ""; position: absolute; left: 1px; top: .55em; width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); }
-.overlay.result .mirror-note { padding-left: 10px; border-left: 2px solid rgb(201 162 63 / .55); font-size: calc(var(--body-size) - 3.5px); line-height: 1.42; }
-.overlay.result .mirror-question { color: var(--ink); font-size: calc(var(--body-size) - 2px); font-weight: 400; line-height: 1.4; quotes: "‘" "’"; }
-.overlay.result .mirror-question::before { content: open-quote; }
-.overlay.result .mirror-question::after { content: close-quote; }
+.overlay.result .mirror-note { padding-left: 10px; border-left: 2px solid rgb(201 162 63 / .55); font-size: var(--body-size); line-height: 1.42; }
+.overlay.result .mirror-pair.is-question .mirror-value { font-size: calc(var(--body-size) - 2px); line-height: 1.4; }
 .overlay.result .mirror-disclaimer {
   grid-column: 1 / -1;
   padding-top: 4px;
@@ -218,16 +226,51 @@
 
 /* Actions sit under the card. The way forward is gold and visually last; the rest are night slates. */
 .overlay.result .mirror-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(780px, 100%); pointer-events: auto; animation: mirror-rise 200ms cubic-bezier(.34, 1.56, .64, 1) 220ms both; }
+.overlay.result .mirror-tools[open] {
+  display: grid;
+  width: min(396px, 90vw);
+  max-width: none;
+  max-height: 94dvh;
+  margin: auto;
+  padding: 18px 22px 22px;
+  gap: 10px;
+  color: var(--ink);
+  text-align: center;
+  overflow: auto;
+}
+.mirror-tools::backdrop { background: rgb(17 13 41 / .72); }
+.overlay.result .mirror-tools h2 { margin: 0; font-size: 1.2em; }
+.overlay.result .mirror-tools p { line-height: 1.45; text-wrap: balance; }
+.overlay.result .mirror-tools button {
+  margin: 0;
+  background: var(--facets), linear-gradient(180deg, var(--astral-glow), var(--astral));
+  --hi: #B3A6EC;
+  --edge: var(--astral-rim);
+  color: var(--astral-text);
+}
+.overlay.result .mirror-tools button:focus-visible { outline-color: var(--focus); }
+.overlay.result .mirror-tools [data-action="result-share"] {
+  --hi: #FFF6D6;
+  --edge: var(--star-edge);
+  background: var(--facets), var(--grain-star), linear-gradient(#FFE89E, var(--star));
+  color: var(--star-text);
+}
+.overlay.result .mirror-tools [data-action="result-share"]:focus-visible { outline-color: var(--focus-ink); }
+@media (max-height: 375px) {
+  .overlay.result .mirror-tools[open] { width: min(508px, 92vw); grid-template-columns: 1fr 1fr; }
+  .mirror-tools :is(h2, p), .mirror-tools button:nth-child(odd):last-child { grid-column: 1 / -1; }
+}
 .overlay.result .mirror-actions button {
+  --hi: #B3A6EC;
   --edge: var(--astral-rim);
   margin: 0;
   padding: 6px 14px;
-  background: linear-gradient(180deg, var(--astral-glow), var(--astral));
+  background: var(--facets), var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
   color: var(--astral-text);
   font-size: calc(var(--body-size) - 3px);
 }
 .overlay.result .mirror-actions button:focus-visible { outline-color: var(--focus); }
-.overlay.result .mirror-actions button.is-primary { --edge: var(--star-edge); order: 9; padding: 6px 28px; background: var(--star); color: var(--star-text); font-size: var(--body-size); font-weight: 800; }
+.overlay.result .mirror-actions button.is-primary { --edge: var(--star-edge); --hi: #FFF6D6; order: 9; padding: 6px 28px; background: var(--facets), linear-gradient(#ffecab, var(--star)); color: var(--star-text); font-size: var(--body-size); font-weight: 800; }
 .overlay.result .mirror-actions button.is-primary:focus-visible { outline-color: var(--focus-ink); }
 
 @keyframes mirror-card-in { from { opacity: 0; transform: translateY(10px) scale(.96); } }
@@ -246,16 +289,17 @@
 .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button {
   flex: 1 1 min-content;
   max-width: max-content;
-  padding: 4px 8px 6px;
+  padding: 5px 14px 7px;
   line-height: 1.15;
   overflow-wrap: normal;
   text-wrap: balance;
 }
-.overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 16px; }
+.overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { min-width: clamp(76px, 15vw, 126px); padding-inline: 16px; }
 @media (max-width: 724px) {
-  .overlay.result .mirror-card[data-mirror] + .mirror-actions { gap: 5px; }
-  .overlay.result .mirror-card[data-mirror] + .mirror-actions button { padding-inline: 6px; }
+  .overlay.result .mirror-card[data-mirror] + .mirror-actions button { padding-inline: 9px; }
   .overlay.result .mirror-card[data-mirror] + .mirror-actions button.is-primary { padding-inline: 10px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-block: 2px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button[data-action="result-experiment"]:lang(en) { flex-basis: 6.3em; }
 }
 @media (max-width: 519px) {
   .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions { gap: 4px; }
@@ -268,11 +312,11 @@
 
 @media (max-height: 420px) {
   .overlay.result { gap: 8px; padding-block: calc(6px + env(safe-area-inset-top, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)); }
-  .overlay.result .panel.mirror-card { padding: 12px 16px 12px 14px; column-gap: 16px; }
-  .overlay.result .mirror-text { gap: 2px; line-height: 1.25; }
-  .overlay.result .mirror-poles { gap: 2px 10px; line-height: 1.25; }
+  .overlay.result .panel.mirror-card { padding: 12px 18px 14px 23px; column-gap: 20px; }
+  .overlay.result .mirror-text { gap: 6px; line-height: 1.35; }
+  .overlay.result .mirror-poles { gap: 3px 10px; line-height: 1.35; }
   .overlay.result .mirror-pair { line-height: 1.15; }
-  .overlay.result .mirror-meta { line-height: 1.2; }
+  .overlay.result .mirror-text .modifier { line-height: 1.2; }
   .overlay.result .mirror-title::after, .overlay.result .mirror-pair.is-hero::after { margin-top: 3px; }
   .overlay.result .mirror-note { line-height: 1.36; }
   .overlay.result .mirror-experiment[open] {
@@ -296,11 +340,21 @@
 }
 @media (max-height: 336px) {
   .overlay.result .panel.mirror-card { padding-top: 10px; row-gap: 4px; }
-  .overlay.result .mirror-text { gap: 1px; }
+  .overlay.result .mirror-text { gap: 4px; }
   .overlay.result .mirror-card[data-mirror="1"] .mirror-pair.is-name { position: sticky; top: 0; z-index: 1; background: var(--slate); }
 }
 @media (max-width: 620px) {
-  .overlay.result .panel.mirror-card { column-gap: 12px; }
+  .overlay.result .panel.mirror-card { column-gap: 12px; --label-size: clamp(14px, 2.68vw, calc(var(--body-size) - 3px)); }
+  .overlay.result .mirror-label { letter-spacing: 0; }
+}
+
+/* Give long names and the first reading room above the fixed disclaimer. */
+@media (max-width: 519px) {
+  .overlay.result .panel.mirror-card { --mirror: 88px; padding-inline: 16px; column-gap: 10px; }
+}
+@media (max-width: 567px), (max-height: 300px) {
+  .overlay.result .mirror-poles { grid-template-columns: minmax(0, 1fr); }
+  .overlay.result .mirror-text.has-more { --bottom-fade: #000 calc(100% - 13px), transparent calc(100% - 1px); }
 }
 
 @media (prefers-reduced-motion: reduce) {

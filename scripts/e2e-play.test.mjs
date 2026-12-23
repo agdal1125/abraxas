@@ -34,6 +34,21 @@ test("board viewport measurements reject clipped boards, overflow, small buttons
   assert.ok(harness.viewportFailures(measured, 740, 360, 18).length);
 });
 
+test("the browser can hit the visible guide instead of scenery beneath a hidden marker", () => {
+  const projection = { x: 174, y: 59, onScreen: true };
+  const village = { targetScreenPos: () => projection, hitTargetAt: () => "flowers", guideTarget: "C" };
+  const guide = { dataset: { target: "C" }, getBoundingClientRect: () => ({ left: 86, top: 95, width: 48, height: 48 }) };
+  const page = { querySelector: () => guide, elementFromPoint: (x, y) => x === 110 && y === 119 ? guide : { tagName: "CANVAS" } };
+  const tap = harness.worldPointer(village, "C", page);
+  assert.deepEqual(tap, { id: "C", pos: { x: 110, y: 119, onScreen: true }, hit: "C" });
+  village.guideTarget = undefined;
+  assert.equal(harness.worldPointer(village, "C", page).hit, "flowers");
+  page.elementFromPoint = () => ({ tagName: "DIV" });
+  assert.equal(harness.worldPointer(village, "C", page).hit, null);
+  village.guideTarget = "C";
+  assert.equal(harness.worldPointer(village, "C", page).hit, null);
+});
+
 test("only b-manual uses touch for world pointer interactions", () => {
   assert.equal(harness.pointerInput("a-auto"), "mouse");
   assert.equal(harness.pointerInput("b-manual"), "touch");

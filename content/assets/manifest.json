@@ -719,6 +719,11 @@
       "scale": 1,
       "collision": []
     },
+    "prop-lumi-field": {
+      "path": "assets/abraxas/environment/prop-lumi-field.glb",
+      "scale": 1,
+      "collision": []
+    },
     "prop-lumi-material": {
       "path": "assets/abraxas/environment/prop-lumi-material.glb",
       "scale": 1,

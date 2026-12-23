@@ -1,8 +1,8 @@
 import { assetUrl } from "../asset-url";
 import type { UI } from "../content";
 
-// Neutral renders of the same models used in the village, one per speaker.
-export const PORTRAIT_FILES = ["player", "sola", "pomu", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b"] as const;
+// Neutral renders of the village cast. Pomu also has a pose with the seed tucked away.
+export const PORTRAIT_FILES = ["player", "sola", "pomu", "pomu-tucked", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b"] as const;
 export type PortraitFile = typeof PORTRAIT_FILES[number];
 
 type SpeakerNames = Pick<UI, "npc" | "questNpc" | "names">;
@@ -21,6 +21,7 @@ export function portraitFor(name: string, ui: SpeakerNames, variant?: string): P
     [ui.names.shoreSprite]: "shore", [ui.names.littleSprite]: "little-a",
   };
   const file = Object.hasOwn(byName, name) ? byName[name]! : null;
+  if (file === "pomu" && variant === "pomu-tucked") return variant;
   return file === "little-a" && variant === "little-b" ? "little-b" : file;
 }
 

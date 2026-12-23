@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
+import { loadErrandProps } from "./errand-prop";
 import { ResidentProps } from "./resident-props";
 import map from "../../../content/world/village.json";
 import manifest from "../../../content/assets/manifest.json";
@@ -15,6 +16,64 @@ const view = (patch: Partial<ResidentView<"lumi">> = {}): ResidentView<"lumi"> =
 const model = async (key: string): Promise<GLTF> => { const scene = new THREE.Group(); scene.name = key; return { scene } as GLTF; };
 
 describe("resident props", () => {
+  it("shares one inlay material per prop without touching the source or other models", async () => {
+    const source = new THREE.MeshStandardMaterial({ vertexColors: true });
+    const scene = new THREE.Group().add(new THREE.Mesh(new THREE.BoxGeometry(), source));
+    const make = await loadErrandProps(["prop-moka-basket", "prop-moka-display"], async () => ({ scene }) as GLTF);
+    const first = make("prop-moka-basket").children[0] as THREE.Mesh;
+    const second = make("prop-moka-basket").children[0] as THREE.Mesh;
+    expect(second).not.toBe(first);
+    expect(first.material).toBe(second.material);
+    expect(first.material).not.toBe(source);
+    expect((make("prop-moka-display").children[0] as THREE.Mesh).material).toBe(source);
+    expect(first.castShadow && first.receiveShadow).toBe(true);
+    expect(scene.children[0]!.castShadow).toBe(false);
+    expect(() => make("missing")).toThrow("Missing resident model");
+  });
+
+  it("keeps the jar rim at the same height when filled without shrinking the source", async () => {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshStandardMaterial());
+    const scene = new THREE.Group().add(mesh);
+    const make = await loadErrandProps(["prop-or-bucket-empty", "prop-or-bucket-sand"], async () => ({ scene }) as GLTF);
+    const empty = make("prop-or-bucket-empty"), filled = make("prop-or-bucket-sand");
+    expect(empty.children[0]!.scale.y).toBeCloseTo(filled.children[0]!.scale.y * .3175 / .36);
+    expect(mesh.scale.y).toBe(1);
+  });
+
+  it.each([["a", "prop-lumi-material"], ["b", "prop-lumi-field"]] as const)("carries and restores the chosen decoration bundle (%s)", async (choice, key) => {
+    const scene = new THREE.Scene(), player = new THREE.Group(); scene.add(player);
+    const props = await ResidentProps.load("lumi", scene, player, map.props, model);
+    const snapshot = view({ phase: "material_delivery", choices: ["a", "a", "a", choice, "a", "a"],
+      carriedObjectId: "material", objects: { notice: "delivered", material: "player", score: "source" } });
+    props.setView(snapshot);
+    expect(player.children.map(item => item.name)).toEqual([key]);
+    const bundle = player.children[0];
+    props.setView({ ...snapshot, carriedObjectId: null, objects: { ...snapshot.objects, material: "lumi-rest" } });
+    expect(props.objects.get("lumi-rest")?.children).toContain(bundle);
+    props.setView(snapshot);
+    expect(player.children).toEqual([bundle]);
+    props.setView({ ...snapshot, carriedObjectId: null, objects: { ...snapshot.objects, material: "delivered" } });
+    expect(props.objects.get("lumi-stage-workbench")?.children).toContain(bundle);
+    expect(player.children).toHaveLength(0);
+  });
+
+  it("sets out thread or bare stone before crafting, with the finished work resting on the surface", async () => {
+    const props = await ResidentProps.load("lumi", new THREE.Scene(), new THREE.Group(), map.props, model);
+    for (const key of ["table-alone", "table-together", "card-new", "card-traditional", "welcome-postcard"]) {
+      const display = props.objects.get("lumi-" + key)!;
+      const stone = display.getObjectByName("prop-moka-dropoff")!;
+      const delivered = key === "welcome-postcard";
+      const craft = display.getObjectByName(delivered ? "postcard" : "finished") as THREE.Mesh;
+      expect(craft.visible).toBe(delivered);
+      expect(display.getObjectByName("thread")?.visible ?? false).toBe(key.startsWith("table-"));
+      expect(craft.geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(800);
+      craft.geometry.computeBoundingBox();
+      expect(Math.abs(craft.position.y + craft.geometry.boundingBox!.min.y - stone.scale.y * .51), key).toBeLessThan(.003);
+    }
+    const spot = props.objects.get("lumi-welcome-plaza")!;
+    expect(spot.position.length()).toBeLessThan(1);
+  });
+
   it("restores Lumi notice from the authoritative player and rest positions", async () => {
     const scene = new THREE.Scene(), player = new THREE.Group(); scene.add(player);
     const props = await ResidentProps.load("lumi", scene, player, map.props.filter(p => p.id.startsWith("lumi-")), model);
@@ -23,10 +82,25 @@ describe("resident props", () => {
     expect(props.objects.get("lumi-horn")?.visible).toBe(false);
     props.setView(view({ phase: "notice_first", activeTargetIds: ["lumi-neighbor-1", "lumi-rest"], carriedObjectId: "notice", objects: { notice: "player", material: "source", score: "source" } }));
     expect(props.objects.get("lumi-horn")?.visible).toBe(false);
-    expect(player.children.find(o => o.name === "prop-lumi-horn" && o.visible)?.position.toArray()).toEqual([.18, .18, .14]);
+    const horn = player.children.find(o => o.name === "prop-lumi-horn" && o.visible)!;
+    expect(horn.position.toArray()).toEqual([.024, .188, .291]);
+    expect(horn.rotation.x).toBeLessThan(0);
+    expect(horn.rotation.y).toBeGreaterThan(0);
+    expect(horn.scale.x).toBeCloseTo(1.03);
     props.setView(view({ phase: "notice_first", activeTargetIds: ["lumi-rest"], objects: { notice: "lumi-rest", material: "source", score: "source" } }));
     expect(player.children.some(o => o.name === "prop-lumi-horn" && o.visible)).toBe(false);
-    expect(props.objects.get("lumi-rest")?.children.some(o => o.name === "prop-lumi-horn" && o.visible)).toBe(true);
+    expect(props.objects.get("lumi-rest")?.children).toContain(horn);
+    expect(horn.visible).toBe(true);
+    expect(horn.scale.x).toBeCloseTo(.8);
+    expect(horn.quaternion.angleTo(new THREE.Quaternion())).toBe(0);
+    props.setView(view({ phase: "completed", activeTargetIds: [], objects: { notice: "delivered", material: "delivered", score: "delivered" } }));
+    const plinth = props.objects.get("lumi-notice-return")!;
+    expect(horn.parent).toBe(plinth);
+    const scale = horn.getWorldScale(new THREE.Vector3());
+    expect(scale.x).toBeCloseTo(.8);
+    expect(scale.y).toBeCloseTo(scale.x);
+    expect(horn.getWorldPosition(new THREE.Vector3()).y).toBeCloseTo(.51 * plinth.scale.y);
+    expect(plinth.scale.y).toBeLessThan(.55);
     props.setView(null);
     expect(player.children.some(o => o.visible)).toBe(false);
   });
@@ -38,13 +112,18 @@ it("restores Echo books and preserves completed placements without recreating mo
   const props = await ResidentProps.load("echo", scene, player, map.props.filter(p => p.id.startsWith("echo-")), async key => { loads++; return model(key); });
   const snapshot = { phase: "record_delivery", objectiveKey: "", activeTargetIds: ["echo-rest", "echo-reading-desk"], resumePointId: "echo-reading-desk", carriedObjectId: "record", objects: { book: "delivered", record: "player", notebook: "source", legend: "source" }, placements: { "plant-1": "plant-1" }, choices: ["a", "a", "b", "a", "a", "b"] } as const;
   props.setView(snapshot as unknown as ResidentView<"echo">);
-  expect(player.children.some(o => o.name === "prop-echo-book" && o.visible)).toBe(true);
+  const book = player.children.find(o => o.name === "prop-echo-book" && o.visible)!;
+  expect(book.rotation.x).toBeCloseTo(.69);
+  expect(book.rotation.y).toBeCloseTo(-.32);
+  expect(book.position.toArray()).toEqual([0, .255, .236]);
   expect(props.objects.get("echo-bookshelf")?.getObjectByName("piece:plant-1")?.visible).toBe(true);
   const newLayout = props.objects.get("echo-bookshelf")!.getObjectByName("piece:plant-2")!.position.clone();
   const count = loads;
   props.setView({ ...snapshot, phase: "completed", carriedObjectId: null, activeTargetIds: [], choices: ["a", "a", "b", "b", "a", "b"], objects: { book: "delivered", record: "delivered", notebook: "delivered", legend: "delivered" } } as unknown as ResidentView<"echo">);
   expect(props.objects.get("echo-bookshelf")?.visible).toBe(true);
   expect(props.objects.get("echo-bookshelf")!.getObjectByName("piece:plant-2")!.position.equals(newLayout)).toBe(false);
+  expect(book.rotation.toArray().slice(0, 3)).toEqual([0, 0, 0]);
+  expect(book.parent).toBe(props.objects.get("echo-reading-desk"));
   expect(props.objects.get("echo-open-display")?.children.some(o => o.name === "prop-echo-book" && o.visible)).toBe(true);
   expect(loads).toBe(count);
 });
@@ -59,11 +138,14 @@ it("restores Or's empty and filled bucket and delivered bell", async () => {
   props.setView({ ...v, phase: "sand_delivery", activeTargetIds: ["or-rest"], carriedObjectId: null, objects: { bucket: "or-rest", bell: "source" } });
   expect(player.children.some(o => o.name === "prop-or-bucket-empty")).toBe(false);
   expect(props.objects.get("or-rest")?.children.some(o => o.name === "prop-or-bucket-sand" && o.visible)).toBe(true);
+  for (const id of ["or-review-alone", "or-review-together"]) expect(props.objects.get(id)?.getObjectByName("lantern-hook")).toBeDefined();
   const link = props.objects.get("or-lantern-link")!.getObjectByName("lantern-link")!;
   props.setView({ ...v, phase: "lantern_link", activeTargetIds: ["or-lantern-link"], carriedObjectId: null });
   expect(link.visible).toBe(false);
   props.setView({ ...v, phase: "choose_05", activeTargetIds: ["D"], carriedObjectId: null });
   expect(link.visible).toBe(true);
+  props.setView({ ...v, phase: "bell_delivery", activeTargetIds: [], carriedObjectId: "bell", objects: { bucket: "delivered", bell: "player" } });
+  expect(player.getObjectByName("prop-or-bell")?.position.toArray()).toEqual([0, .232, .242]);
   props.setView({ ...v, phase: "completed", activeTargetIds: [], carriedObjectId: null, objects: { bucket: "delivered", bell: "delivered" }, placements: { "axle-circle": "gear-circle" } });
   expect(props.objects.get("or-plaza-stand")?.children.some(o => o.name === "prop-or-bell" && o.visible)).toBe(true);
   expect(props.objects.get("or-clock-board")?.getObjectByName("piece:axle-circle")?.visible).toBe(true);

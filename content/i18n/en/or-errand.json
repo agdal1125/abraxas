@@ -6,7 +6,7 @@
     "choose_02": "Choose how to find galaxy sand",
     "find_sand": "Find out where the sand is",
     "sand": "Fill the jar with galaxy sand",
-    "sand_delivery": "Bring the sand to the polishing bench",
+    "sand_delivery": "Deliver the sand",
     "gears": "Set the planet clockwork gears",
     "choose_03": "Choose the clockwork weight",
     "weight": "Attach the weight",
@@ -18,7 +18,7 @@
     "hook": "Improve the lantern hanger",
     "choose_06": "Choose how to finish",
     "finish": "Finish up at the anvil",
-    "bell_delivery": "Deliver the bell to Starlight Court",
+    "bell_delivery": "Go to the court bell stand",
     "report": "Report to Tors",
     "completed": "You finished Tors's errand",
     "pick_up_rest": "Pick up the item again"
@@ -79,7 +79,7 @@
       "Fourth gear"
     ],
     "title": "Set the clockwork gears",
-    "howto": "Tap a gear to turn it until its bright tooth points at the arrow.",
+    "howto": "Tap to align each bright tooth with its arrow.",
     "cleared": "The planet clockwork meshes and turns!",
     "round": "{n}/{total}"
   },

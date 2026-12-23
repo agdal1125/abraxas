@@ -1,19 +1,28 @@
-.hud-map-button { position: absolute; z-index: 5; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(62px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px; padding: 0; font-size: 14px; }
+.hud-map-button { position: absolute; z-index: 5; top: calc(8px + env(safe-area-inset-top, 0px)); right: calc(62px + env(safe-area-inset-right, 0px)); width: 48px; height: 48px; padding: 0; font-size: var(--hud-size); }
 .hud-map-button[hidden] { display: none; }
 
 /* A star chart of the sanctum. Land and sea both stay pale enough that an ink zone name keeps 4.5:1 on either. */
-.hud-menu-card.map-card { grid-template-columns: minmax(0, 1fr) clamp(156px, 24vw, 196px); gap: 12px; width: min(760px, calc(100% - 24px)); padding: 12px 12px 16px; }
+.hud-menu-card.map-card { grid-template-columns: minmax(0, 1fr) clamp(156px, 100vw - 314px, 192px); gap: 12px; width: min(760px, calc(100% - 24px)); padding: 12px 12px 16px; }
 .hud-menu-card.map-card > .map-chart { grid-column: 1; display: grid; grid-template-rows: minmax(0, 1fr) auto; gap: 8px; max-height: calc(100dvh - 52px); }
-.map-picture { display: block; width: 100%; height: 100%; background: #6FA3AE; }
-.hud-menu-card.map-card > .map-side { grid-column: 2; display: flex; flex-direction: column; gap: 6px; max-height: calc(100dvh - 52px); overflow-y: auto; }
+.map-picture {
+  display: block; width: 100%; height: 100%;
+  background: var(--grain-pale), radial-gradient(ellipse, #a0d0cb 5%, #74adb9 64%, #7394ae);
+  box-shadow: inset 0 0 0 2px #e3f1ea, inset 0 0 0 3px #6690a8;
+}
+.hud-menu-card.map-card > .map-side { grid-column: 2; display: flex; flex-direction: column; gap: 5px; max-height: calc(100dvh - 52px); overflow-y: auto; }
 .map-side h2 { font-size: 18px; }
-.map-card .map-side p { font-size: calc(var(--body-size, 17px) - 2px); line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+.map-card .map-side p { font-size: calc(var(--body-size, 17px) - 2px); line-height: 1.18; word-break: keep-all; overflow-wrap: anywhere; text-wrap: balance; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
 .map-side > button { margin-top: auto; }
-.map-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-.map-actions button { padding: 4px; font-size: 15px; }
-.map-actions button:only-child { grid-column: 1 / -1; }
+.map-actions { display: grid; grid-auto-rows: 1fr; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.map-side .map-actions button { min-height: 54px; padding: 6px 3px 8px; font-size: calc(var(--body-size) - 2px); line-height: 1.1; }
+.map-actions button span { display: block; max-width: 5.6em; margin: 2px auto 0; font-size: max(14px, var(--body-size) - 4px); line-height: 1.1; color: #e1d8fc; text-wrap: balance; }
+.map-side .map-actions button:only-child { grid-column: 1 / -1; font-size: var(--body-size, 17px); }
+@media (min-height: 350px) { .map-side .map-actions button { min-height: 64px; } }
 .map-target-hit { cursor: pointer; fill: transparent; pointer-events: all; }
 
+@media (max-width: 512px) {
+  .hud-menu-card.map-card { padding-inline: 6px; gap: 6px; grid-template-columns: minmax(0, 1fr) 180px; }
+}
 @media (max-height: 308px) {
   .hud-menu-card.map-card { padding-block: 8px 12px; max-height: calc(100% - 12px); }
   .hud-menu-card.map-card > .map-chart, .hud-menu-card.map-card > .map-side { max-height: calc(100dvh - 32px); }
@@ -22,21 +31,28 @@
   .map-card .map-side p { grid-column: 1 / -1; font-size: calc(var(--body-size) - 3px); line-height: 1.2; }
   .map-side > button { grid-column: 2; grid-row: 1; padding-inline: 8px; font-size: 16px; }
   .map-actions { grid-column: 1 / -1; gap: 4px 6px; }
+  .map-side .map-actions button { min-height: 48px; padding: 3px; }
 }
 
-.map-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px 20px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.map-legend { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px clamp(10px, 100vw - 480px, 20px); margin: 0; padding: 0; list-style: none; font-size: max(14px, var(--body-size) - 4px); }
 .map-legend li { display: flex; align-items: center; gap: 8px; }
 .map-legend li::before { content: ""; flex: none; width: 12px; height: 12px; border-radius: 50%; }
 /* Where you are is a pale round light, where to go is a gold diamond: they differ in shape as well as colour. */
 .map-legend .is-player::before { background: var(--astral-text); box-shadow: 0 0 0 2px var(--astral); }
 .map-legend .is-target::before { background: var(--marker); box-shadow: 0 0 0 2px var(--astral); border-radius: 0; transform: rotate(45deg); }
 
-.map-land { fill: #CFCBE6; stroke: #F2ECDD; stroke-width: .4; }
+.map-coast { fill: #6686a4; stroke: #afdcd4; stroke-width: 1.15; }
+.map-land { fill: #d1cde4; stroke: #fff2cf; stroke-width: .28; filter: drop-shadow(0 .26px .1px #4b5379a8); }
 .map-road { fill: none; stroke: #F4EFE4; stroke-linecap: round; stroke-linejoin: round; }
 .map-bridge { fill: var(--slate-edge); }
-.map-tree { fill: #7C93A8; }
-.map-building { fill: var(--astral); }
-.map-zone { fill: var(--ink); stroke: var(--slate); stroke-width: .3; paint-order: stroke; font: 700 1.05px var(--font-body); text-anchor: middle; }
+.map-tree { fill: #71939a; stroke: #def2dd; stroke-width: .07; }
+.map-tree:nth-of-type(3n) { fill: #67968c; }
+.map-tree:nth-of-type(3n+1) { fill: #76899d; }
+.map-building { fill: #574873; stroke: #fff2d6; stroke-width: .11; }
+.map-building.is-memory-gate, .map-building.is-library { fill: #403572; }
+.map-building.is-bakery { fill: #92533d; }
+.map-building.is-smithy, .map-building.is-lake-pavilion { fill: #27616a; }
+.map-zone { fill: var(--ink); stroke: var(--slate); stroke-width: .48; stroke-linejoin: round; paint-order: stroke; font: 750 calc(var(--body-size, 17px) * .10) var(--font-body); text-anchor: middle; }
 .map-player { fill: var(--astral-text); stroke: var(--astral); stroke-width: .3; }
 .map-target { fill: var(--marker); stroke: var(--astral); stroke-width: .3; animation: map-target 1.2s ease-in-out infinite alternate; }
 @keyframes map-target { to { opacity: .45; } }

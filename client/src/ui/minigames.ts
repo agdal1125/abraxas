@@ -68,11 +68,36 @@ export function focusMinigame(board: HTMLElement): void {
   board.tabIndex = -1; board.focus();
 }
 
-// A faceted four-point starlight prism: two bright and two shadow facets around a constellation core.
-const BOW = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 22 26 32 32Z"/><path class="dark" d="M32 6 42 26 32 32Z"/><path class="light" d="M58 32 38 22 32 32Z"/><path class="dark" d="M58 32 38 42 32 32Z"/><path class="dark" d="M32 58 22 38 32 32Z"/><path class="light" d="M32 58 42 38 32 32Z"/><path class="dark" d="M6 32 26 22 32 32Z"/><path class="light" d="M6 32 26 42 32 32Z"/><path class="rim" d="M32 6 42 26 58 32 42 38 32 58 22 38 6 32 22 26Z"/><path class="knot" d="M32 25 39 32 32 39 25 32Z"/><path class="core" d="M32 29 35 32 32 35 29 32Z"/></svg>`;
-// Field pieces for lumi_04 = b: one star pinecone, then three moon leaves, in the same four slots with the same rim and core.
-const CONE = `<svg viewBox="0 0 64 64"><path class="light" d="M32 6 14 20 14 46 32 60Z"/><path class="dark" d="M32 6 50 20 50 46 32 60Z"/><path class="knot" d="M16 24 32 30 48 24 48 27 32 33 16 27Z"/><path class="knot" d="M16 35 32 41 48 35 48 38 32 44 16 38Z"/><path class="rim" d="M32 6 50 20 50 46 32 60 14 46 14 20Z"/><path class="core" d="M32 11 35 15 32 19 29 15Z"/></svg>`;
-const LEAF = `<svg viewBox="0 0 64 64"><path class="light" d="M32 4 12 30 32 52Z"/><path class="dark" d="M32 4 52 30 32 52Z"/><path class="knot" d="M30.5 46h3v14h-3Z"/><path class="rim" d="M32 4 52 30 32 52 12 30Z"/><path class="core" d="M32 24 36 30 32 36 28 30Z"/></svg>`;
+// Match the glass inlays on the ribbon and leaf sets. Each is legible without colour.
+const INLAYS = [
+  "M0-8 2.6-2.6 8 0 2.6 2.6 0 8-2.6 2.6-8 0-2.6-2.6Z",
+  "M-7 0A7 7 0 1 0 7 0A7 7 0 1 0-7 0Z",
+  "M0-8 7 6H-7Z",
+  "M-6-6H6V6H-6Z",
+];
+const FIELD = [
+  "M32 3 47 10 55 23 53 29 57 37 51 47 41 53 32 60 23 53 13 47 7 37 11 29 9 23 17 10Z",
+  "M32 2C57 18 65 44 32 56 0 44 7 18 32 2Z",
+  "M32 2 44 15 54 12 53 26 60 27 50 46 32 56 14 46 4 27 11 26 10 12 20 15Z",
+  "M32 3 41 17 59 10 53 27 62 29 50 40 54 48 38 48 32 57 26 48 10 48 14 40 2 29 11 27 5 10 23 17Z",
+];
+const PRISM = "M32 2 43 21 62 32 43 43 32 62 21 43 2 32 21 21Z";
+function jewel(i: number, field: boolean): string {
+  const outline = field ? FIELD[i] : PRISM;
+  const details = field ? (i ? "M32 8V55M14 29 32 42 50 29" : "M15 17 32 24 49 17M13 38 32 49 51 38")
+    : "M32 4V60M4 32H60";
+  return `<svg viewBox="0 0 64 64">
+    ${field && i ? '<path class="stem" d="M32 48v12"/>' : ""}
+    <path class="light" d="${outline}"/>
+    <path class="dark" d="${field ? "M32 4 47 25 43 42 32 54Z" : "M32 3 43 21 32 32 61 32 43 43 32 32 32 61 21 43 32 32 3 32 21 21 32 32Z"}"/>
+    <path class="rim" d="${outline}"/>
+    <path class="veins" d="${details}"/>
+    <g transform="translate(32 31)">
+      <circle class="setting" r="11.5"/>
+      <path class="core" d="${INLAYS[i]}"/>
+    </g>
+  </svg>`;
+}
 // Lumi: watch the ribbons light up, then tap them back in the same order. A garland fills one pennant per correct tap.
 const ribbons: Game = (stage, say, round, win, time) => {
   const field = round.variant === "field";
@@ -81,7 +106,7 @@ const ribbons: Game = (stage, say, round, win, time) => {
   const garland = document.createElement("div"); garland.className = "garland"; garland.setAttribute("aria-hidden", "true");
   const flags = order.map(() => { const flag = document.createElement("span"); flag.className = "pennant"; garland.append(flag); return flag; });
   const row = document.createElement("div"); row.className = "ribbon-row";
-  const buttons = RIBBONS.map((color, i) => { const b = document.createElement("button"); b.className = `ribbon ribbon-${color}`; b.dataset.ribbon = color; b.append(art("ribbon-art", field ? (i === 0 ? CONE : LEAF) : BOW)); row.append(b); return b; });
+  const buttons = RIBBONS.map((color, i) => { const b = document.createElement("button"); b.className = `ribbon ribbon-${color}`; b.dataset.ribbon = color; b.append(art("ribbon-art", jewel(i, field))); row.append(b); return b; });
   stage.append(garland, row);
   let step = 0;
   const mark = () => { for (const b of buttons) delete b.dataset.solve; if (step < order.length) buttons[RIBBONS.indexOf(order[step]!)]!.dataset.solve = "1"; };
@@ -93,9 +118,9 @@ const ribbons: Game = (stage, say, round, win, time) => {
     const beat = reducedMotion() ? 900 : 650, lead = intro ? INTRO_MS : 0;
     if (intro) time.after(lead - 300, () => say("watch")); else say("watch");
     order.forEach((color, i) => {
-      const b = buttons[RIBBONS.indexOf(color)]!;
-      time.after(lead + beat * i + 300, () => { b.classList.add("lit"); sfx.ribbon(RIBBONS.indexOf(color)); });
-      time.after(lead + beat * i + 300 + beat * .6, () => b.classList.remove("lit"));
+      const b = buttons[RIBBONS.indexOf(color)]!, flag = flags[i]!;
+      time.after(lead + beat * i + 300, () => { b.classList.add("lit"); flag.classList.add("lit"); sfx.ribbon(RIBBONS.indexOf(color)); });
+      time.after(lead + beat * i + 300 + beat * .6, () => { b.classList.remove("lit"); flag.classList.remove("lit"); });
     });
     time.after(lead + beat * order.length + 300, () => { for (const b of buttons) b.disabled = false; say("yourTurn"); mark(); });
   };
@@ -133,7 +158,10 @@ function crust(value: number): string {
 // Pomu: stop the hearth needle inside the golden resonance band as the dream-seed warms.
 const oven: Game = (stage, say, round, win, time) => {
   // A faceted moonstone shrine arch on a night plinth, with a crystal keystone and star seams instead of bricks.
-  const box = art("oven", `<svg viewBox="0 0 160 96"><path class="plinth" d="M6 86h148v10H6Z"/><path class="brick" d="M14 88V44L34 20 62 10h36l28 10 20 24v44Z"/><path class="brick-shade" d="M80 10h18l28 10 20 24v44H124V54L114 38 98 31 80 30Z"/><path class="brick-line" d="M14 44 34 20 62 10h36l28 10 20 24M14 70h22M124 70h22"/><path class="seam-star" d="M24 57l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/><path class="seam-star" d="M136 57l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/><path class="mouth" d="M36 88V54L46 38 62 31h36l16 7 10 16v34Z"/><path class="keystone" d="M80 6l9 9-9 12-9-12Z"/><g class="bread" transform="translate(40 40)">${BREAD[round.variant ?? "walnut"] ?? BREAD.walnut}</g></svg>`);
+  const box = art("oven", `<svg viewBox="0 0 160 96"><path class="plinth" d="M6 86h148v10H6Z"/><path class="brick" d="M14 88V44L34 20 62 10h36l28 10 20 24v44Z"/><path class="brick-shade" d="M80 10h18l28 10 20 24v44H124V54L114 38 98 31 80 30Z"/><path class="brick-line" d="M14 44 34 20 62 10h36l28 10 20 24M14 70h22M124 70h22"/><path class="seam-star" d="M24 57l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/><path class="seam-star" d="M136 57l2 4 4 2-4 2-2 4-2-4-4-2 4-2Z"/><path class="mouth" d="M36 88V54L46 38 62 31h36l16 7 10 16v34Z"/><path class="keystone" d="M80 6l9 9-9 12-9-12Z"/><path class="arch" d="M30 87V54L42 34 61 25H99L118 34 130 54V87M34 21 43 34M126 21 117 34M14 45 31 51M146 45 129 51"/>
+  <path class="hearth" d="M40 86 48 76H112L120 86Z"/>
+  <path class="embers" d="M46 62 48 55 50 62 48 65ZM112 53 115 48 118 53 115 58ZM56 48 58 44 60 48 58 52Z"/>
+  <g class="bread" transform="translate(40 39)">${BREAD[round.variant ?? "walnut"] ?? BREAD.walnut}</g></svg>`);
   const bar = document.createElement("div"); bar.className = "oven-bar";
   const zone = document.createElement("span"); zone.className = "oven-zone"; zone.style.left = `${OVEN_ZONE[0] * 100}%`; zone.style.width = `${(OVEN_ZONE[1] - OVEN_ZONE[0]) * 100}%`;
   const needle = document.createElement("span"); needle.className = "oven-needle"; bar.append(zone, needle);
@@ -142,23 +170,36 @@ const oven: Game = (stage, say, round, win, time) => {
   stage.append(box, controls);
   const bread = box.querySelector<SVGGElement>(".bread")!;
   const period = (reducedMotion() ? 3.2 : 2.2) - round.index * .2;
-  let value = 0, inside = false;
+  // Hold the exact missed position, then resume the same sweep on the visible clock.
+  const HOLD_MS = 750;
+  let value = 0, inside = false, held = 0;
   time.animate(ms => {
-    value = gauge(ms / 1000, period);
+    if (bar.dataset.miss) return;
+    value = gauge((ms - held) / 1000, period);
     // A soft tick as the needle enters the band gives an audio cue for the timing.
     if (inZone(value, OVEN_ZONE) !== inside) { inside = !inside; if (inside) sfx.ovenTick(); }
     needle.style.left = `${value * 100}%`; bread.style.setProperty("--crust", crust(value));
-    if (inZone(value, OVEN_ZONE)) button.dataset.solve = "1"; else delete button.dataset.solve;
+    if (inside) button.dataset.solve = "1"; else delete button.dataset.solve;
   });
   button.addEventListener("click", () => {
-    if (inZone(value, OVEN_ZONE)) { sfx.ovenDing(); win(); }
-    else { sfx.ovenThud(); say(value < OVEN_ZONE[0] ? "early" : "late"); }
+    if (bar.dataset.miss) return;
+    if (inside) { sfx.ovenDing(); win(); return; }
+    const miss = value < OVEN_ZONE[0] ? "early" : "late";
+    bar.dataset.miss = miss;
+    button.setAttribute("aria-disabled", "true");
+    sfx.ovenThud(); say(miss);
+    time.after(HOLD_MS, () => {
+      held += HOLD_MS;
+      delete bar.dataset.miss;
+      button.setAttribute("aria-disabled", "false");
+      say("howto");
+    });
   });
   return copy => { button.textContent = copy.action; };
 };
 
 // Echo: swap books until their spine marks run in order. Taller books carry later marks, so the finished row steps up.
-const shelf: Game = (stage, _say, round, win) => {
+const shelf: Game = (stage, say, round, win) => {
   let order = shuffledOrder(4 + Math.min(round.index, 1), seeded(211 + round.index)), picked: number | null = null;
   const case_ = document.createElement("div"); case_.className = "bookcase";
   const row = document.createElement("div"); row.className = "shelf-row"; case_.append(row); stage.append(case_);
@@ -173,16 +214,18 @@ const shelf: Game = (stage, _say, round, win) => {
     const hint = shelfHint(order);
     for (const { button, plate, spot } of books) {
       const book = order[spot]!;
-      button.className = `book book-${book % 4}`; button.style.setProperty("--height", `${78 + book * 6}px`);
+      button.className = `book book-${book}`; button.style.setProperty("--height", `${78 + book * 6}px`);
       plate.textContent = copy.marks[book] ?? String(book + 1);
       button.setAttribute("aria-label", (copy.stone ?? "{n}").replace("{n}", plate.textContent));
       button.setAttribute("aria-pressed", String(picked === spot)); if (book === spot) button.classList.add("in-place");
       if (hint && spot === (picked === hint[0] ? hint[1] : hint[0])) button.dataset.solve = "1";
       else delete button.dataset.solve;
       button.onclick = () => {
-        if (picked === null) { picked = spot; sfx.bookTok(); render(copy); return; }
+        // Some browsers activate a stone without moving focus off the previous one.
+        button.focus({ preventScroll: true });
+        if (picked === null) { picked = spot; sfx.bookTok(); say("yourTurn"); render(copy); return; }
         if (picked !== spot) { order = swap(order, picked, spot); sfx.bookSwap(); }
-        picked = null; render(copy); if (sorted(order)) win();
+        picked = null; say("howto"); render(copy); if (sorted(order)) win();
       };
     }
   };
@@ -190,14 +233,21 @@ const shelf: Game = (stage, _say, round, win) => {
 };
 
 // An eight-tooth orrery wheel: faceted teeth, a bronze rim, cross spokes and one bright key tooth that must point up to the arrow.
-const GEAR = `<svg viewBox="-34 -34 68 68"><g class="gear-body">${Array.from({ length: 8 }, (_, i) => `<path class="tooth${i === 0 ? " key" : ""}" d="M-7-20-4.5-32h9L7-20Z" transform="rotate(${i * 45})"/>`).join("")}<circle class="rim" r="22"/><circle class="face" r="16"/><path class="spoke" d="M-15-2h30v4h-30ZM-2-15h4v30h-4Z"/><path class="hub" d="M0-7 7 0 0 7-7 0Z"/></g></svg>`;
+const GEAR = `<svg viewBox="-36 -36 72 72"><g class="gear-body">
+  ${Array.from({ length: 8 }, (_, i) => `<path class="tooth${i === 0 ? " key" : ""}" d="M-7-20-5-31-3-33H3L5-31 7-20Z" transform="rotate(${i * 45})"/>`).join("")}
+  <circle class="rim" r="23"/><circle class="face" r="18"/>
+  <circle fill="none" stroke="#fff5d1" stroke-width="2" stroke-dasharray="2 5.07" r="20.25"/>
+  <path class="spoke" d="M-17-2H17V2H-17ZM-2-17H2V17H-2Z"/>
+  <path class="hub" d="M0-9 9 0 0 9-9 0Z"/><circle r="3.4" fill="#fff1ce"/>
+  <path d="M-3-26 0-30 3-26 0-23Z" fill="#4c3259"/>
+</g></svg>`;
 // Or: turn each gear until its bright tooth points up to the arrow.
 const gears: Game = (stage, _say, round, win) => {
   let rotations = scrambled(2 + round.index, seeded(307 + round.index));
   const row = document.createElement("div"); row.className = "gear-row"; stage.append(row);
   const buttons = rotations.map((_, i) => {
     const b = document.createElement("button"); b.className = "gear";
-    b.append(art("gear-arrow", "▼"), art("gear-art", GEAR));
+    b.append(art("gear-arrow", '<svg viewBox="0 0 22 14"><path fill="currentColor" d="M1 1 11 4 21 1 11 13Z"/></svg>'), art("gear-art", GEAR));
     b.onclick = () => { rotations = turn(rotations, i); if (rotations[i] === 0) sfx.gearSet(); else sfx.gearClick(); paint(); if (aligned(rotations)) win(); };
     row.append(b); return b;
   });

@@ -46,22 +46,54 @@ QUARTER = math.pi / 4
 
 
 def basket(p):
-    # Warmth cradle: octagonal porcelain censer on a slate foot, gold rim, dark well holding two dream seeds,
-    # and a slate crescent arch so it still carries like a basket.
-    craft.slab(p, .22, .16, 0, .04, P['slate_dark'], cut=.05)
-    craft.slab(p, .30, .21, .04, .19, P['pearl'], cut=.07, top=1.32)
-    craft.slab(p, .40, .29, .19, .215, P['vein'], cut=.09)
-    craft.slab(p, .33, .22, .215, .222, P['night'], cut=.075)
-    craft.front_glint(p, .06, 0, -.124, .12, P['lavender_deep'])
-    p.add_sphere(.085, (-.075, 0, .245), P['amber'], subdivisions=1, scale=(1, .85, .75))
-    p.add_sphere(.075, (.08, 0, .24), P['lavender'], subdivisions=1, scale=(1, .85, .75))
-    radius, steps = .155, 7
-    for i in range(steps):
-        a0, a1 = math.pi * i / steps, math.pi * (i + 1) / steps
-        x0, z0 = radius * math.cos(a0), .215 + radius * math.sin(a0) * 1.05
-        x1, z1 = radius * math.cos(a1), .215 + radius * math.sin(a1) * 1.05
-        craft.segment(p, (x0, 0, z0), (x1, 0, z1), .016, .016, P['slate_dark'], vertices=4)
-    p.add_box((.034, .02, .034), (0, 0, .385), P['star'], bevel=0, rot_euler=(0, QUARTER, 0))
+    # The curved porcelain walls narrow into a slate foot. A continuous arch carries both seeds.
+    # A rounded rectangle gives the rim a flat grip on both sides and a softer return.
+    def rim(z, w, d):
+        def curve(x):
+            return math.copysign(abs(x) ** .73, x)
+        return [(.5 * w * curve(math.cos(i * math.tau / 28)), .5 * d * curve(math.sin(i * math.tau / 28)), z)
+                for i in range(28)]
+
+    p.add_loft([rim(0, .239, .17), rim(.008, .26, .181), rim(.029, .26, .181), rim(.037, .245, .167)],
+               (P['bronze'], P['vein'], P['vein_light']))
+    bowl = [(.028, .24, .165), (.058, .303, .22), (.098, .352, .258),
+            (.144, .378, .275), (.19, .39, .281)]
+    p.add_loft([rim(*row) for row in bowl], (P['slate_dark'], P['lavender'], P['pearl']))
+    p.add_loft([rim(.173, .388, .28), rim(.197, .4, .29)], P['bronze'])
+    craft.polish_band(p)
+    p.add_loft([rim(.196, .398, .29), rim(.201, .4, .29), rim(.214, .391, .284), rim(.216, .385, .28),
+                rim(.216, .354, .251), rim(.201, .34, .234)],
+               (P['bronze'], P['vein_light'], P['vein']))
+    p.add_loft([rim(.201, .349, .242), rim(.208, .35, .243)], P['night'])
+    for x, r, tones, profile in (
+            (-.079, .079, ('amber_soft', 'amber', 'star'),
+             ((.202, .79), (.225, 1), (.248, .97), (.277, .76), (.307, .38), (.32, .09))),
+            (.077, .072, ('lavender_deep', 'lavender', 'pearl_cool'),
+             ((.202, .78), (.222, .94), (.247, 1), (.276, .86), (.291, .57), (.297, .19)))):
+        p.add_loft([[(x + r * w * math.cos(i * math.tau / 16), .9 * r * w * math.sin(i * math.tau / 16), z)
+                     for i in range(16)] for z, w in profile], tuple(P[color] for color in tones))
+        crown = profile[-1][0]
+        p.add_loft([[(x + a, b, crown + h) for a, b in craft.star_points(4, rad, inner)]
+                    for rad, inner, h in ((.021, .009, -.011), (.024, .01, -.003), (.009, .006, .008))],
+                   (P['bronze'], P['vein_light'], P['star']))
+    arch = []
+    for i in range(23):
+        a = math.pi * i / 22
+        arch.append([((.17 + .016 * math.cos(j * QUARTER)) * math.cos(a),
+                      .022 * math.sin(j * QUARTER), .2 + (.18 + .016 * math.cos(j * QUARTER)) * math.sin(a))
+                     for j in range(8)])
+    p.add_loft(arch, (P['bronze'], P['slate_dark'], P['lavender_deep']))
+    for x in (-.17, .17):
+        p.add_cylinder(.028, .024, .038, (x, 0, .225), P['vein_light'], vertices=12, bevel=0)
+        p.add_ring(.024, .007, .01, (x, 0, .24), P['bronze'], vertices=12)
+        craft.polish_band(p)
+
+    def wall(x, y, depth):
+        z = .119 + y
+        w = craft.radius_at([(h, w / 2) for h, w, _ in bowl], z)
+        d = craft.radius_at([(h, d / 2) for h, _, d in bowl], z)
+        return x, -d * (1 - (abs(x) / w) ** (2 / .73)) ** (.73 / 2) - depth, z
+    craft.inlay(p, craft.star_points(4, .046, .016), wall, P['slate_dark'])
 
 
 def display(p):
@@ -188,8 +220,7 @@ def main():
     metadata = {'paletteVersion': 'astral-sanctum-v2', 'blenderVersion': bpy.app.version_string,
                 'colorSpace': 'FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication',
                 'basketAttachment': {'coordinateSystem': 'player local, glTF Y-up',
-                                     'offset': [0, .30, .30], 'scale': 1,
-                                     'status': 'initial proposal; verify player forward direction, clipping and face visibility in game'},
+                                     'offset': [0, .181, .239], 'scale': .56},
                 'displayStack': {'count': [1, 3], 'stepY': .29,
                                  'collision': 'one base footprint regardless of tier count'},
                 'assets': {}}
@@ -207,7 +238,8 @@ def main():
         primitives = [primitive for mesh in gltf['meshes'] for primitive in mesh['primitives']]
         assert primitives and all('KHR_draco_mesh_compression' in p.get('extensions', {}) and 'COLOR_0' in p['attributes'] for p in primitives)
         triangles = sum(gltf['accessors'][p['indices']]['count'] // 3 for p in primitives)
-        assert 0 < triangles <= 700 and glb.stat().st_size <= 40960, (key, triangles, glb.stat().st_size)
+        limit = 2300 if name == 'basket' else 700
+        assert 0 < triangles <= limit and glb.stat().st_size <= 40960, (key, triangles, glb.stat().st_size)
         positions = [gltf['accessors'][p['attributes']['POSITION']] for p in primitives]
         minimum = [min(a['min'][i] for a in positions) for i in range(3)]
         maximum = [max(a['max'][i] for a in positions) for i in range(3)]
@@ -222,14 +254,14 @@ def main():
         bpy.ops.render.render(write_still=True)
         path = 'assets/abraxas/environment/' + key + '.glb'
         metadata['assets'][key] = {
-            'path': path, 'triangles': triangles, 'bytes': glb.stat().st_size, 'maxTriangles': 700, 'maxBytes': 40960,
+            'path': path, 'triangles': triangles, 'bytes': glb.stat().st_size, 'maxTriangles': limit, 'maxBytes': 40960,
             'bounds': {'width': round(maximum[0] - minimum[0], 4), 'depth': round(maximum[2] - minimum[2], 4), 'height': round(maximum[1] - minimum[1], 4), 'minY': round(minimum[1], 4), 'maxY': round(maximum[1], 4)},
             'rawBuildSize': list(raw),
             'collision': collision, 'colorVerification': verification,
             'manifestDraft': {'path': path, 'scale': 1, 'collision': collision},
             'preview': 'assets/source/moka-errand/previews/' + key + '.png'}
         bpy.data.objects.remove(obj, do_unlink=True)
-        print(f'[OK] {key} | tri={triangles}/700 | bytes={glb.stat().st_size}/40960 | raw={raw} contract={dims}')
+        print(f'[OK] {key} | tri={triangles}/{limit} | bytes={glb.stat().st_size}/40960 | raw={raw} contract={dims}')
     metadata['totalBytes'] = sum(a['bytes'] for a in metadata['assets'].values())
     (SOURCE / 'asset-metadata.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 

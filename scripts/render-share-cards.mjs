@@ -62,12 +62,12 @@ try {
   const pngs = [];
   for (const { name, card } of cards) {
     const url = await evaluate(`(async () => {
-      const { drawShareCard } = await import("/src/ui/share-card.ts");
+      const { renderShareCard } = await import("/src/ui/share-card.ts");
       const card = ${JSON.stringify(card)};
       const text = Object.values(card).flat().join("") + "Abraxas";
       await Promise.all([500, 600, 700, 800].map(weight => document.fonts.load(weight + " 40px 'Pretendard Variable'", text)));
       const canvas = document.createElement("canvas"); canvas.width = 1080; canvas.height = 1350;
-      drawShareCard(canvas.getContext("2d"), card);
+      await renderShareCard(canvas.getContext("2d"), card);
       return canvas.toDataURL("image/png");
     })()`);
     writeFileSync(join(out, `share-${name}.png`), Buffer.from(url.slice(url.indexOf(",") + 1), "base64"));

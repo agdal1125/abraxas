@@ -8,7 +8,7 @@ const slate = "#464465", brass = "#d89b57", gold = "#ffe393", pearl = "#fff5d2";
 const face = Math.PI / 4;
 
 // Bake the little painted shapes into one draw per moving part, with no material per colour.
-function batch() {
+export function paintedBatch() {
   const positions: number[] = [], colors: number[] = [];
   function add(shape: THREE.BufferGeometry, color: string, x: number, y: number, z: number, yaw = 0) {
     const geometry = shape.index ? shape.toNonIndexed() : shape;
@@ -40,7 +40,7 @@ export class Sanctuary {
   private tips: { vertex: number; y: number; delay: number }[] = [];
 
   constructor(scene: THREE.Scene, height: (x: number, z: number) => number, props: (Vec2 & { asset: string })[]) {
-    const stone = batch(), glass = batch(), stars = batch();
+    const stone = paintedBatch(), glass = paintedBatch(), stars = paintedBatch();
     const gem = (r: number, h: number) => new THREE.OctahedronGeometry(r).scale(1, h, 1);
     const drum = (top: number, base: number, h: number) => new THREE.CylinderGeometry(top, base, h, 8);
     const box = (w: number, h: number, d: number) => new THREE.BoxGeometry(w, h, d);
@@ -68,7 +68,7 @@ export class Sanctuary {
     }
     // The processional walk passes between paired pinwheels and chipped stone posts.
     for (const [x, z, h] of [[4.37, 4.27, .74], [3.75, 2.8, .59], [2.92, 6.08, .56]] as const) {
-      const y = height(x, z), blades = batch();
+      const y = height(x, z), blades = paintedBatch();
       stone.add(drum(.02, .035, h), brass, x, y + h / 2, z);
       stone.add(drum(.065, .12, .15), slate, x, y + .075, z);
       for (let i = 0; i < 5; i++) {
@@ -77,6 +77,7 @@ export class Sanctuary {
       }
       blades.add(gem(.046, 1), pearl, 0, 0, .06);
       const wheel = blades.mesh(false);
+      applyReveal(wheel.material);
       wheel.position.set(x, y + h, z); wheel.rotation.y = face;
       this.wheels.push(wheel); scene.add(wheel);
     }
@@ -117,10 +118,10 @@ export class Sanctuary {
 
     // Repeat each guardian's motif once farther along its road.
     for (const [kind, x, z] of [
-      ["sun", -.86, .64], ["sun", -.31, -2.57],
-      ["moon", -2.76, .61], ["moon", -5.43, -.75], ["moon", -8.34, -2.42],
-      ["ember", 2.87, -.43], ["ember", 4.56, -2.39], ["ember", 7.23, -4.09],
-      ["gear", 4.86, 2.83], ["gear", 6.18, 5.36], ["gear", 9.44, 6.99],
+      ["sun", -1.57, .05], ["sun", -.31, -2.57],
+      ["moon", -2.22, .17], ["moon", -5.43, -.75], ["moon", -8.34, -2.42],
+      ["ember", 3.76, -.83], ["ember", 4.56, -2.39], ["ember", 7.23, -4.09],
+      ["gear", 4.86, 2.83], ["gear", 6.12, 5.02], ["gear", 9.44, 6.99],
     ] as const) {
       const y = height(x, z);
       stone.add(drum(.14, .2, .15), slate, x, y + .075, z);
@@ -184,7 +185,9 @@ export class Sanctuary {
     const fixtures = stone.mesh();
     applyReveal(fixtures.material);
     fixtures.castShadow = fixtures.receiveShadow = true;
-    scene.add(fixtures, glass.mesh(false));
+    const jewels = glass.mesh(false);
+    applyReveal(jewels.material);
+    scene.add(fixtures, jewels);
     this.lights = stars.mesh(false);
     this.lights.geometry.setDrawRange(0, 0); scene.add(this.lights);
     // Only the top vertices rise above the star's rim and the links between stars.

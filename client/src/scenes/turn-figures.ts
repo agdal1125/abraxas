@@ -135,9 +135,9 @@ function selen(s: Sculpt): void {
   ], black, 12);
 
   for (const d of sides) {
-    s.eye([d * .068, .519, .108], [.041, .026, .013], "amethyst", -.065);
+    const lid = s.eye([d * .068, .519, .108], [.041, .026, .013], "amethyst", -.065);
     s.curl([[.027 * d, .522, .119, 0], [.059 * d, .544, .105, .004], [.09 * d, .541, .087, .006],
-      [.122 * d, .535, .057, 0]], "#180e2b", 6);
+      [.122 * d, .535, .057, 0]], "#180e2b", 6, lid);
     s.curl([[.04 * d, .563, .098, 0], [.068 * d, .568, .086, .004], [.104 * d, .554, .048, 0]], "#b280df", 6);
   }
   // A hinged monocle with a second, smaller orbit beyond the cheek.
@@ -150,7 +150,7 @@ function selen(s: Sculpt): void {
 
 function pomu(s: Sculpt): void {
   const wool: [string, number] = ["#ffedd2", 12], honey: [string, number] = ["#ffb328", 12.25];
-  // A single fleece from the hem to the crown. Offsetting the curls keeps the back seamless.
+  // Stagger broad, overlapping rows of curls. The face rim keeps its own contour.
   s.loft([
     [.018, 0, 0], [.024, .115, .106, -.012], [.054, .172, .146, -.016],
     [.086, .207, .164, -.02], [.109, .218, .174, -.022], [.135, .225, .184, -.024], [.162, .226, .189, -.026],
@@ -163,19 +163,22 @@ function pomu(s: Sculpt): void {
     [.674, .093, .098, .02], [.683, .054, .059, .023], [.691, 0, 0, .022],
   ], wool, 52, (p, row, u, v) => {
     const a = Math.atan2(u, v);
-    const bend = 1.32 * Math.sin(p.y * 13 + a);
-    const scallop = Math.cos(8 * a + bend);
-    const curl = Math.cos(41 * p.y + 1.14 * Math.cos(5 * a - bend) + .41 * scallop);
-    const lock = Math.sin(Math.PI * row / 28) ** .51 * (.014 * scallop + .013 * curl);
+    const course = (p.y - .083 + .009 * Math.cos(4 * a)) / .135;
+    const band = Math.round(course);
+    const peak = Math.cos(8 * a + Math.PI * band);
+    const tuft = Math.max(0, 1 - 3.86 * (course - band) ** 2);
+    const scallop = Math.sqrt(.5 + .5 * peak);
+    const edge = Math.sin(Math.PI * row / 28);
+    const lock = Math.sqrt(edge) * (.049 * Math.sqrt(tuft) * (.24 + .76 * scallop) - .011);
     const brow = Math.hypot(p.x / .124, (p.y - .489) / .114);
     const front = Math.max(0, Math.min(1, 3.9 * (v - .17)));
     const rim = Math.exp(-((brow - 1.12) ** 2) * 17);
     const hollow = .072 * Math.max(0, 1 - brow ** 3);
     p.x += u * lock;
     p.z += v * lock + front * (.056 * rim - hollow);
-    p.y += .008 * (scallop + .41 * curl) * Math.sin(Math.PI * row / 28);
+    p.y -= .009 * peak * edge * tuft;
     p.y -= front * rim * (.006 + .014 * Math.cos(a * 10));
-  }, 1, 2);
+  }, 1, 1);
   s.loft([
     [.368, 0, 0, .134], [.38, .066, .067, .15], [.39, .092, .076, .151],
     [.409, .122, .092, .148], [.438, .144, .102, .136], [.469, .154, .111, .124],
@@ -189,18 +192,18 @@ function pomu(s: Sculpt): void {
     if (row === 6 && v > 0) p.z -= .009 * Math.exp(-((Math.abs(u) - .41) ** 2) * 32);
   });
   for (const d of sides) {
-    s.eye([d * .065, .505, .217], [.034, .03, .012], "honey", .015);
+    const lid = s.eye([d * .065, .505, .217], [.034, .03, .012], "honey", .015);
     s.curl([[d * .038, .508, .219, 0], [d * .058, .534, .21, .003],
-      [d * .083, .531, .204, .004], [d * .112, .517, .184, 0]], "#663139", 6);
-    s.curl([[d * .139, .535, .12, 0], [d * .175, .505, .153, .021],
-      [d * .204, .485, .162, .035], [d * .244, .489, .159, .036],
-      [d * .269, .531, .155, .029], [d * .26, .571, .156, .017], [d * .238, .597, .165, 0]], honey, 12);
+      [d * .083, .531, .204, .004], [d * .112, .517, .184, 0]], "#663139", 6, lid);
+    s.curl([[d * .14, .552, .074, 0], [d * .176, .517, .102, .022],
+      [d * .203, .5, .113, .034], [d * .246, .504, .113, .036],
+      [d * .269, .54, .11, .03], [d * .261, .584, .112, .016], [d * .238, .604, .117, 0]], honey, 12);
     // Downturned ear with a curled lip tucked under the horn.
     s.loft([
       [.393, 0, 0, .133, .26], [.399, .029, .014, .126, .247],
       [.417, .056, .024, .113, .224], [.441, .049, .021, .112, .195],
       [.467, .042, .02, .105, .181], [.484, 0, 0, .104, .164],
-    ], "#ffa689", 14, (p, _, u) => { p.z += .014 * u * u; }, d);
+    ], "#ffa689", 14, (p, _, u) => { p.z += .014 * u * u - .032; p.y += .016; }, d);
 
     s.limb([.082 * d, .129, .016], d, () => {
       s.loft([
@@ -223,7 +226,7 @@ function pomu(s: Sculpt): void {
     ], ["#e69a52", 12.375], 12, undefined, d);
   }
 
-  s.limb([0, .234, .221], 1, () => {
+  s.tool(() => s.limb([0, .234, .221], 1, () => {
     // The seed has two open husks and a third, taller flame.
     for (let i = -1; i <= 1; i++) {
       const h = i === 0 ? .157 : .113;
@@ -235,7 +238,7 @@ function pomu(s: Sculpt): void {
         });
     }
     s.star([0, .219, .254], .024);
-  }, "lean");
+  }, "lean"));
 }
 
 export function sculptActor(key: string, sit = false): Sculpt {

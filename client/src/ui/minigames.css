@@ -1,46 +1,94 @@
-.minigame { display: flex; flex-direction: column; gap: 8px; width: min(560px, 100%); max-height: 100%; overflow-y: auto; }
+.overlay.dialogue .panel.minigame {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 640px;
+  max-height: 80dvh;
+  overflow: auto;
+}
+.minigame > * { flex: none; }
 .minigame p { margin: 0; text-align: center; }
 /* The heading sits between two small slate diamonds, like an engraved title on a ritual tablet. */
-.minigame-heading { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: var(--label-size, 12px); font-weight: 700; color: var(--ink-soft); letter-spacing: .02em; }
+.minigame-heading { display: flex; justify-content: center; align-items: center; gap: 8px; font-size: max(14px, calc(var(--body-size) - 3px)); font-weight: 700; color: var(--ink-soft); letter-spacing: .02em; }
 .minigame-heading::before, .minigame-heading::after { content: ""; flex: none; width: 7px; height: 7px; background: var(--slate-edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
-.minigame-status { min-height: 1.5em; }
+
 /* A dialogue line may scroll inside its own <p>, but a board keeps its title and instruction whole:
    if space runs out the whole board scrolls, never the instruction alone (QA-001). */
 .dialogue .panel.minigame p { flex: none; min-height: auto; max-height: none; overflow: visible; }
-.dialogue .panel.minigame .minigame-status { min-height: 1.55em; }
+.dialogue .panel.minigame .minigame-status { line-height: 1.28; text-wrap: balance; }
 .minigame.is-cleared .minigame-status { color: var(--focus-ink); font-weight: 700; }
-/* The play area is an inset craft tray: a slightly deeper pale slate with cut corners and its own lower lip.
-   Pieces stay drawings on pale slate, so the tray only frames them and adds no height. */
+/* The same recessed lapis tray holds all four crafts. Keep light motifs away from the instruction. */
 .minigame-stage {
   --cut: 8px;
   display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 10px;
-  background: linear-gradient(180deg, #ECE7F7, #E3DCF2);
-  box-shadow: inset 0 -4px 0 var(--slate-edge), inset 0 0 0 1px rgb(158 143 199 / .55);
+  background:
+    radial-gradient(ellipse at 50% 135%, #66598e, transparent 75%),
+    linear-gradient(160deg, #201e3c, #39345d 47%, #242040);
+  box-shadow: inset 0 2px 8px #100f2780, inset 0 -2px 0 var(--slate-edge);
   clip-path: polygon(var(--cut) 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% calc(100% - var(--cut)), calc(100% - var(--cut)) 100%, var(--cut) 100%, 0 calc(100% - var(--cut)), 0 var(--cut));
 }
 .minigame-footer { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
-/* Play pieces are drawn shapes, not slate buttons. They sit on the pale slate, so their focus ring is teal ink. */
+.minigame .minigame-footer button {
+  --hi: #bdb0db;
+  --edge: #a596c9;
+  background: var(--facets), linear-gradient(#fbfaff, #e8e2f6);
+  color: var(--astral);
+  padding-inline: 20px;
+  font-size: max(15px, calc(var(--body-size) - 2px));
+}
+@media (min-width: 480px) {
+  .minigame-footer button::before {
+    content: ""; display: inline-block; width: .85em; height: .85em; margin-inline-end: 7px;
+    vertical-align: -.06em; background: currentColor;
+    clip-path: polygon(0 6%, 50% 42%, 50% 6%, 100% 50%, 50% 94%, 50% 58%, 0 94%);
+  }
+  .minigame-footer button:last-child::before {
+    clip-path: polygon(12% 0, 50% 38%, 88% 0, 100% 12%, 62% 50%, 100% 88%, 88% 100%, 50% 62%, 12% 100%, 0 88%, 38% 50%, 0 12%);
+  }
+}
+.minigame .minigame-footer button:first-child {
+  color: #473d69;
+  background: var(--facets);
+  box-shadow: inset 0 0 0 1.5px var(--edge);
+}
+.minigame .minigame-footer button:focus-visible { outline-color: var(--focus-ink); }
+/* On the dark tray use the actual outline of a token to show focus. */
 .minigame-stage button { clip-path: none; background: none; box-shadow: none; padding: 0; min-width: 48px; min-height: 48px; }
 .minigame-stage button:active { transform: translateY(1px); box-shadow: none; }
-.minigame-stage button:focus-visible { outline-color: var(--focus-ink); }
+.minigame-stage :is(.gear, .ribbon):focus-visible { outline: none; }
+.gear:focus-visible .gear-art, .ribbon:focus-visible .ribbon-art {
+  filter: drop-shadow(0 0 1px #161332) drop-shadow(0 0 2px #fff6e0) drop-shadow(0 0 4px #adf5ff);
+}
+.gear:focus-visible .rim { stroke: #fff; stroke-width: 3px; }
+.ribbon:focus-visible .rim { stroke: #fff; stroke-width: 3px; }
+@media (forced-colors: active) {
+  .minigame-stage :is(.gear, .ribbon):focus-visible { outline: 3px solid Highlight; outline-offset: 0; }
+}
 .minigame svg { display: block; width: 100%; height: 100%; overflow: visible; }
 
 /* Sola: four starlight prisms; a constellation thread above lights one star node per correct tap. */
-.garland { position: relative; display: flex; gap: 14px; padding: 8px 6px 2px; }
-.garland::before { content: ""; position: absolute; left: -12px; right: -12px; top: 15px; height: 2px; background: var(--slate-edge); }
-.pennant { position: relative; width: 16px; height: 16px; background: var(--slate-edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); opacity: .5; transition: background-color 150ms, opacity 150ms, transform 150ms; }
+.garland { position: relative; display: flex; gap: 14px; padding: 4px 6px 0; }
+.garland::before { content: ""; position: absolute; left: -12px; right: -12px; top: 11px; height: 2px; background: var(--slate-edge); }
+.pennant { position: relative; width: 16px; height: 16px; background: var(--slate-edge); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); opacity: .74; transition: background-color 150ms, opacity 150ms, transform 150ms; }
 .pennant::after { content: ""; position: absolute; inset: 5px; background: #ECE7F7; clip-path: inherit; }
+.pennant.lit { background: #fff3c7; opacity: 1; transform: scale(1.22); }
 .pennant[class*="ribbon-"] { opacity: 1; transform: scale(1.15); }
 .pennant[class*="ribbon-"]::after { background: rgb(255 246 214 / .85); }
 .garland.shake { animation: shake 300ms; }
 @keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 .ribbon-row { display: flex; gap: 12px; justify-content: center; }
 .ribbon { --tone: #f4a7b9; --shade: #d9768f; width: 68px; height: 68px; transition: transform 140ms, filter 140ms; }
-.ribbon .light { fill: var(--tone); } .ribbon .dark { fill: var(--shade); } .ribbon .knot { fill: var(--shade); }
-.ribbon .core { fill: #FFF6D6; } .ribbon .rim { fill: none; stroke: var(--astral); stroke-opacity: .35; stroke-width: 1.5; stroke-linejoin: round; }
+.ribbon-art { display: block; width: 100%; height: 100%; }
+.ribbon .light { fill: var(--tone); }
+.ribbon .dark { fill: var(--shade); }
+.ribbon .core { fill: #fff8de; }
+.ribbon .setting { fill: #31284d; stroke: #fff2cb; stroke-width: 1.5; }
+.ribbon .rim, .ribbon .veins { fill: none; stroke: #fff6da; stroke-width: 1.5; stroke-linejoin: round; }
+.ribbon .veins { stroke-opacity: .6; }
+.ribbon .stem { stroke: #fff2cb; stroke-width: 4; stroke-linecap: round; }
 /* A lit prism rises and glows lavender: playback light is not the gold reserved for the action button. */
-.ribbon.lit { transform: translateY(-6px) scale(1.12); filter: drop-shadow(0 0 5px var(--astral-rim)) brightness(1.08); }
-.ribbon:disabled { opacity: .8; cursor: default; }
+.ribbon.lit { opacity: 1; transform: translateY(-6px) scale(1.12); filter: drop-shadow(0 0 5px var(--astral-rim)) brightness(1.18); }
+.ribbon:disabled:not(.lit) { opacity: .64; }
 .ribbon-pink { --tone: #f4a7b9; --shade: #d9768f; } .ribbon-yellow { --tone: #f6d77a; --shade: #d9aa3f; }
 .ribbon-mint { --tone: #9fd8c3; --shade: #5fae93; } .ribbon-lilac { --tone: #c7b2e8; --shade: #9a7fcb; }
 /* Field theme (lumi_04 = b): star pinecone and moon leaves, brown / yellow / green / red, in the same four slots and drawn with the same care. */
@@ -53,9 +101,13 @@
 .minigame-oven .minigame-stage { flex-direction: row; justify-content: center; gap: 18px; }
 .oven { display: block; width: min(180px, 40vw); height: auto; aspect-ratio: 160 / 96; flex: none; }
 .oven-controls { display: flex; flex-direction: column; align-items: center; gap: 14px; width: min(280px, 50vw); padding-top: 8px; }
-.oven .brick { fill: #7A6DA6; } .oven .brick-shade { fill: #6A5D97; } .oven .brick-line { stroke: #4A3B7A; stroke-width: 2; fill: none; stroke-linejoin: round; }
+.oven .brick { fill: #a898c6; } .oven .brick-shade { fill: #6A5D97; } .oven .brick-line { stroke: #4A3B7A; stroke-width: 2; fill: none; stroke-linejoin: round; }
 .oven .plinth { fill: #4A3B7A; } .oven .keystone { fill: #C9B8F5; stroke: #4A3B7A; stroke-width: 2; } .oven .seam-star { fill: #C9B8F5; }
-.oven .mouth { fill: #1E1B38; }
+.oven .mouth { fill: #301e3a; }
+.oven .arch { stroke: #e3c689; fill: none; stroke-width: 2; stroke-linejoin: round; }
+.oven .hearth { fill: #ad5769; }
+.oven .embers { fill: #ffe6ac; }
+.oven .bread { filter: drop-shadow(0 0 7px #ff814a); }
 .oven .bread { --crust: rgb(243 227 195); }
 .oven .crust, .oven .crust > * { fill: var(--crust); stroke: rgb(0 0 0 / .18); stroke-width: 1.5; stroke-linejoin: round; }
 .oven .score { stroke: rgb(255 244 220 / .7); stroke-width: 2; fill: none; stroke-linecap: round; } .oven .score-dot { fill: rgb(255 244 220 / .8); }
@@ -65,29 +117,62 @@
 /* The target band is framed in night slate so it reads on every part of the bar, from cool to deep violet. */
 .oven-zone { position: absolute; top: -3px; bottom: -3px; border: 3px solid var(--astral); box-shadow: 0 0 0 2px var(--star); box-sizing: border-box; }
 .oven-needle { position: absolute; top: -8px; bottom: -8px; width: 4px; margin-left: -2px; background: var(--astral-edge); box-shadow: 0 0 0 2px var(--slate); }
+.oven-bar[data-miss] .oven-needle { background: var(--danger-ink); }
+.oven-bar[data-miss] .oven-needle::after {
+  content: ""; position: absolute; width: 14px; height: 14px; left: -5px; top: calc(50% - 7px);
+  background: var(--danger-ink); clip-path: polygon(16% 0, 50% 34%, 84% 0, 100% 16%, 66% 50%, 100% 84%, 84% 100%, 50% 66%, 16% 100%, 0 84%, 34% 50%, 0 16%);
+}
+.minigame-stage .oven-action[aria-disabled="true"] { filter: saturate(.25); cursor: wait; }
+.minigame-stage .oven-action:focus-visible { outline-color: var(--focus-ink); outline-offset: -6px; }
 .minigame-stage .oven-action { clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); min-width: 160px; padding: 6px 14px; background: var(--star); color: var(--star-text); box-shadow: inset 0 -4px 0 var(--star-edge), inset 0 0 0 1.5px var(--star-edge); }
 
 /* Selen: a rack of night stone holding record stones; later marks are taller, so the sorted row steps up. */
-.bookcase { padding: 10px 12px 0; background: linear-gradient(180deg, #3D3278, #332A68); box-shadow: inset 0 0 0 6px #2C2352; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
+.bookcase { padding: 10px 12px 0; background: linear-gradient(180deg, #211d3b, #2e2a50); box-shadow: inset 0 0 0 2px #9886bc; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
 .shelf-row { display: flex; gap: 6px; align-items: flex-end; min-height: 110px; padding: 0 4px; border-bottom: 8px solid var(--slate-edge); }
 /* Each stone has a bright and a shadow facet, a chamfered top and a carved line near its foot. */
-.minigame-stage .book { --tone: #9fb6e6; --shade: #6a82bd; position: relative; width: 48px; height: var(--height, 88px); background: linear-gradient(90deg, var(--tone) 0 58%, var(--shade) 58%) !important; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px); transition: transform 140ms; }
+.minigame-stage .book { --tone: #9fb6e6; --shade: #6a82bd; position: relative; width: 56px; height: var(--height, 88px); box-shadow: inset 0 3px 0 #ffffff82, inset 0 -5px 0 #24133956; background: linear-gradient(90deg, var(--tone) 0 58%, var(--shade) 58%) !important; clip-path: polygon(7px 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 0 100%, 0 7px); transition: transform 140ms; }
 .minigame-stage .book-0 { --tone: #9fb6e6; --shade: #6a82bd; } .minigame-stage .book-1 { --tone: #e4a3b9; --shade: #b46f88; } .minigame-stage .book-2 { --tone: #8fd0bd; --shade: #559c88; } .minigame-stage .book-3 { --tone: #e9cc8a; --shade: #b99749; }
+.minigame-stage .book-4 { --tone: #ccafe7; --shade: #9771b1; }
+.book::before {
+  content: "";
+  position: absolute;
+  top: 7px;
+  left: 50%;
+  width: 10px;
+  height: 12px;
+  transform: translateX(-50%);
+  background: #fff8e2;
+  clip-path: var(--star-shape);
+}
+.book.in-place::before {
+  width: 14px;
+  background: #272342;
+  clip-path: polygon(0 48%, 16% 31%, 39% 56%, 85% 0, 100% 17%, 40% 93%);
+}
+.minigame-stage .book:focus-visible { outline: 3px solid #88fff2; outline-offset: -3px; box-shadow: inset 0 0 0 5px #163852; }
+.book[aria-pressed="true"] .book-plate { background: var(--astral); color: var(--star); }
 .book-bands { position: absolute; left: 6px; right: 6px; bottom: 10px; height: 3px; background: rgb(35 28 53 / .35); box-shadow: 0 -6px 0 rgb(255 255 255 / .35); }
-.book-plate { position: absolute; left: 7px; right: 7px; top: 30%; padding: 2px 0; background: var(--slate); color: var(--ink); font-size: 13px; font-weight: 700; line-height: 1.2; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
-.book[aria-pressed="true"] { transform: translateY(-10px); outline: 3px solid var(--marker); outline-offset: -3px; }
+.book-plate { position: absolute; left: 6px; right: 6px; top: 27%; padding: 2px 0; background: var(--slate); color: var(--ink); font-size: var(--body-size); font-weight: 800; line-height: 1.2; clip-path: polygon(4px 0, calc(100% - 4px) 0, 100% 4px, 100% calc(100% - 4px), calc(100% - 4px) 100%, 4px 100%, 0 calc(100% - 4px), 0 4px); }
+.minigame-stage .book[aria-pressed="true"] { transform: translateY(-8px); box-shadow: inset 0 0 0 3px #fffdf2, inset 0 0 0 5px var(--astral); }
 .minigame-shelf.is-cleared .book { filter: brightness(1.08); }
 
 /* Tors: orrery wheels whose pale, dark-rimmed key tooth must point up to the arrow. */
-.gear-row { display: flex; gap: 2px; justify-content: center; }
-.gear { position: relative; width: 76px; height: 92px; padding-top: 16px !important; }
-.gear-arrow { position: absolute; top: 0; left: 0; right: 0; font-size: 12px; line-height: 16px; color: var(--ink-soft); text-align: center; }
+.gear-row { display: flex; gap: 12px; justify-content: center; }
+.gear { position: relative; width: 76px; height: 96px; padding-top: 20px !important; }
+.gear-arrow { position: absolute; top: 2px; width: 22px; height: 14px; left: calc(50% - 11px); color: #fff7d9; }
 .gear-art { display: block; width: 76px; height: 76px; }
 .gear .gear-body { transform: rotate(calc(var(--turn, 0) * 90deg)); transition: transform 220ms cubic-bezier(.34, 1.56, .64, 1); }
-.gear .tooth { fill: #2F7F86; stroke: #17142B; stroke-opacity: .35; stroke-width: 1; } .gear .rim { fill: #B08D57; } .gear .face { fill: #F3D9A4; } .gear .spoke { fill: #8C6E4A; } .gear .hub { fill: #2E274D; }
-.gear .tooth.key { fill: #FFF6D6; stroke: #231C35; stroke-opacity: 1; stroke-width: 2; }
-/* A set wheel brightens to pale crystal, with a teal-ink arrow; it does not turn gold. */
-.gear.set .tooth { fill: #8FD0BD; } .gear.set .rim { fill: #C9B8F5; } .gear.set .face { fill: #FFF6D6; } .gear.set .spoke { fill: #9E8FC7; } .gear.set .gear-arrow { color: var(--focus-ink); }
+.gear .tooth { fill: #4ba6a8; stroke: #b8e3d6; stroke-width: 1; }
+.gear .rim { fill: #af7647; stroke: #f5ce8f; stroke-width: 1; }
+.gear .face { fill: #292643; }
+.gear .spoke { fill: #dfa877; }
+.gear .hub { fill: #b86a48; stroke: #ffe9be; stroke-width: 1.5; }
+.gear .tooth.key { fill: #fff7d9; stroke: #ffe7a0; stroke-width: 1.5; filter: drop-shadow(0 0 2px #fff0b8); }
+/* A pale hub and mint pointer distinguish aligned wheels. */
+.gear.set .face { fill: #d1fff2; }
+.gear.set .spoke { fill: #518f8d; }
+.gear.set .hub { fill: #296169; }
+.gear.set .gear-arrow { color: #9fffe0; }
 .gear:nth-child(even) .gear-art { transform: scale(.86); }
 .minigame-gears.is-cleared .gear .gear-body { animation: spin 600ms linear; }
 @keyframes spin { to { transform: rotate(calc(var(--turn, 0) * 90deg + 360deg)); } }
@@ -95,11 +180,40 @@
 /* Short landscape phones (740×360, 844×390): the board is capped at 80vh, so trim the frame and the shelf rather
    than the type. The stones stay at least 66px tall and 48px wide, and the tallest one can still rise when picked. */
 @media (max-height: 420px) {
-  .overlay.dialogue .panel.minigame { gap: 6px; padding: 8px 14px 12px; }
+  .overlay.dialogue .panel.minigame { gap: 5px; padding: 8px 14px 12px; }
+  .minigame-heading { line-height: 1.2; }
+  .minigame:not(.minigame-shelf) .minigame-footer { margin-top: 4px; }
   .minigame-stage { gap: 8px; }
-  .bookcase { padding-top: 8px; }
+  .bookcase { padding-top: 10px; }
   .shelf-row { min-height: 92px; }
   .minigame-stage .book { height: calc(var(--height, 88px) - 12px); }
 }
 
+@media (max-height: 350px) {
+  .overlay.dialogue .panel.minigame { gap: 4px; padding-block: 5px 8px; }
+  .minigame-stage { padding-block: 3px 5px; gap: 4px; }
+  .minigame .minigame-footer button { padding: 4px 12px 7px; }
+  .oven { width: min(146px, 37vw); }
+  .oven-controls { gap: 11px; }
+}
+@media (max-height: 308px) {
+  .overlay.dialogue .panel.minigame { gap: 3px; padding: 5px 10px 8px; }
+  .minigame-heading { font-size: 15px; line-height: 1.1; }
+  .dialogue .panel.minigame .minigame-status { line-height: 1.15; }
+  .minigame-stage { padding-block: 2px 4px; gap: 2px; }
+  .ribbon { width: 56px; height: 56px; }
+  .oven { width: 126px; }
+  .oven-controls { gap: 9px; }
+  .oven-bar { height: 14px; }
+  .oven-needle { top: -5px; bottom: -5px; }
+  .bookcase { padding-top: 5px; }
+  .shelf-row { min-height: 78px; border-bottom-width: 5px; }
+  /* Keep the fifth stone and its lift within the same shelf height as the first round. */
+  .minigame-stage .book { height: calc(var(--height, 88px) * .62 + 6px); }
+  .minigame-stage .book[aria-pressed="true"] { transform: translateY(-4px); }
+  .book::before { top: 4px; height: 9px; }
+  .book-bands { bottom: 6px; }
+  .gear { width: 64px; height: 80px; padding-top: 16px !important; }
+  .gear-art { width: 64px; height: 64px; }
+}
 @media (prefers-reduced-motion: reduce) { .ribbon, .pennant, .book, .gear .gear-body { transition: none; } .garland.shake, .minigame-gears.is-cleared .gear .gear-body { animation: none; } }

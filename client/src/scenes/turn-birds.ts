@@ -112,23 +112,32 @@ export function hearth(s: Sculpt): void {
   // Tuck the throat under the cheek feathers and let the back fall away to a short tail.
   s.loft([
     [.061, 0, 0, -.018], [.071, .075, .088, -.018], [.098, .121, .119, -.021],
-    [.135, .163, .149, -.038], [.177, .165, .157, -.042],
-    [.209, .152, .147, -.032], [.253, .126, .131, -.014], [.277, .108, .117, -.004],
-    [.305, .083, .101, .006], [.326, .112, .119, .031], [.351, .153, .146, .044],
+    [.135, .164, .149, -.038], [.177, .178, .157, -.042],
+    [.209, .176, .158, -.032], [.253, .156, .142, -.014], [.277, .14, .133, -.004],
+    [.305, .137, .127, .006], [.326, .145, .135, .031], [.351, .164, .146, .044],
     [.385, .178, .151, .052], [.411, .169, .144, .053], [.435, .159, .143, .049],
     [.466, .151, .141, .042], [.51, .133, .124, .037],
     [.549, .113, .102, .033], [.57, .082, .083, .029], [.585, .042, .049, .026], [.59, 0, 0, .026],
   ], rose, 52, (p, row, u, v) => {
-    const a = Math.atan2(u, v), cheek = Math.exp(-((p.y - .406) ** 2) * 186);
-    const fluff = .01 * Math.cos(a * 10 + 5 * p.y) * Math.sin(Math.PI * row / 19);
+    const cheek = Math.exp(-((p.y - .406) ** 2) * 186);
     const ruff = Math.abs(u) ** 5 * cheek;
-    p.x += u * (.57 * fluff + .012 * ruff * Math.sin(97 * p.y));
-    p.y += (.72 * fluff + .006 * ruff * Math.cos(88 * p.y)) * (1 - Math.max(v, 0));
+    p.x += u * .009 * ruff * Math.sin(97 * p.y);
+    p.y += .005 * ruff * Math.cos(88 * p.y) * (1 - Math.max(v, 0));
     if (v > 0) {
       const face = Math.exp(-((Math.abs(p.x) - .067) ** 2) * 557);
       p.z += .016 * v ** 6 * cheek + face * .015 * Math.sin(40 * (p.y - .346)) * cheek;
-    } else p.z += .004 * Math.sin(row * 1.46) * v + fluff * v;
+    } else p.z += .004 * Math.sin(row * 1.46) * v;
   }, 1, 1);
+  // The nape overlaps the mantle in two staggered rows of rounded coverts.
+  for (let row = 0; row <= 1; row++) for (let i = -3; i <= 3; i++) {
+    const a = i * .46 + (row ? .115 : -.115), x = Math.sin(a), z = Math.cos(a);
+    s.loft([[0, 0, 0], [.19, .033, .015], [.47, .048, .021], [.78, .042, .016], [1, 0, 0]],
+      [row ? "#ff9390" : "#ed6879", 28.25], 6, p => {
+        const t = p.y, r = .158 - .027 * t * t;
+        p.set(x * (r - p.z) + z * p.x, .23 + .09 * row + .115 * t + .016 * x * x,
+          -.012 + .046 * row + .035 * t - z * (r - p.z) + x * p.x);
+      });
+  }
   for (const d of [-1, 1]) {
     s.eye([d * .068, .456, .179], [.038, .033, .013], "honey", -.051);
     s.curl([[.033 * d, .499, .161, 0], [.058 * d, .51, .155, .004],

@@ -1,7 +1,6 @@
 """Shared shape helpers for the sanctum errand crafts (Pomu, Sola, Selen, Tors).
 
-Every helper adds flat-shaded, unbevelled parts to an environment PartBuilder so the
-errand props share one vocabulary: chamfered slabs, star prisms, gold veins and glints.
+The props share chamfered slabs, star prisms, gold veins and glints.
 """
 import math
 
@@ -18,6 +17,27 @@ def star_points(points, outer, inner, turn=math.pi / 2):
     # Alternating outer and inner radii; the first outer point sits at `turn`.
     return [((outer if i % 2 == 0 else inner) * math.cos(turn + i * math.pi / points),
              (outer if i % 2 == 0 else inner) * math.sin(turn + i * math.pi / points)) for i in range(points * 2)]
+
+
+def inlay(p, outline, surface, color):
+    # Embed the edge in the host wall and follow its curvature all the way to the centre.
+    p.add_loft([[surface(x * t, y * t, h) for x, y in outline]
+                for t, h in ((.97, -.005), (1, .0024), (.52, .003), (.08, .0037))], color)
+    for face in p.parts[-1][0].polygons:
+        face.use_smooth = len(outline) <= face.index < 3 * len(outline)
+
+
+def radius_at(profile, z):
+    for (lo, r), (hi, s) in zip(profile, profile[1:]):
+        if lo <= z <= hi:
+            return r + (s - r) * (z - lo) / (hi - lo)
+    raise ValueError(f"Inlay outside wall at {z}")
+
+
+def polish_band(p):
+    # Share normals around the circumference but keep horizontal rims crisp.
+    for face in p.parts[-1][0].polygons:
+        face.use_smooth = abs(face.normal.z) < .95
 
 
 def prism(p, outline, z0, z1, color, top=1.0, at=(0.0, 0.0)):

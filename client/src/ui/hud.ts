@@ -1,4 +1,5 @@
 import "./hud.css";
+import { clamp } from "../core/clamp";
 import { showGameDialog } from "./game-dialog";
 import { translations } from "../content";
 import type { Discoveries } from "../core/discoveries";
@@ -66,18 +67,59 @@ export function guideTargets(available: string[], carrying = false): string[] {
 }
 
 // Intersect the bearing from screen centre with the frame below the top HUD.
-export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number) {
+export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number,
+  hud?: { left: number; right: number; top: number; busy: boolean; gate: boolean; centerY?: number; origin?: { x: number; y: number } }) {
   const cx = width / 2, cy = height / 2;
+  const bearing = (left: number, top: number, aim = y + cy) =>
+    Math.atan2(aim - (hud?.origin?.y ?? top), x + cx - (hud?.origin?.x ?? left));
+  const target = x + cx;
+  const center = hud?.centerY !== undefined && hud.centerY > hud.top + 56 && hud.centerY < height ? hud.centerY : undefined;
+  // Point across at the visible face when the goal covers the floating marker.
+  if (hud && !hud.busy && center !== undefined && y + cy < hudBottom + 24 && target > 0 && target < Math.min(hud.left + 24, hud.right - 24)) {
+    const gap = 64;
+    const left = target - gap >= 32 && target < cx ? target - gap : target + gap;
+    const top = Math.max(hudBottom + 28, Math.min(center, hud.top + 118));
+    return { left, top, format: "icon", angle: bearing(left, top, center) };
+  }
+  // Keep the route close to the target, away from both the toolbar and the player.
+  if (hud && !hud.busy && y + cy < hud.top + 68) {
+    const room = hud.right - hud.left;
+    let top = hud.top + 24, left = (hud.left + hud.right) / 2;
+    let format = room < 100 ? "icon" : room < 168 ? "short" : "full";
+    if (center !== undefined && target >= hud.right - 24 && target < width) {
+      // A visible object under the toolbar needs a pointer next to it, not above the player.
+      const distance = Math.min(68, width * .12);
+      left = target - distance >= hud.left + 32 ? target - distance : Math.min(target + distance, hud.right + 132);
+      top = clamp(center, hud.top + 80, hud.top + 98);
+      format = "icon";
+    } else if (room < (hud.gate ? 56 : 64)) {
+      // A three-line objective can fill the gap. Continue the row of tools below the right corner.
+      top += 56;
+      const side = target > hud.right + 78 ? -1 : 1;
+      left = clamp(target + side * 58, hud.right + 24, hud.right + 132);
+    } else if (!hud.gate) {
+      const side = target > left ? -1 : 1;
+      if (room >= 168) left = clamp(target + side * 116, hud.left + 84, hud.right - 84);
+      if (room < 168 || Math.abs(left - target) < 106) {
+        format = "icon";
+        left = clamp(target + side * 68, hud.left + 32, hud.right - 32);
+      }
+    }
+    return { left, top, format, angle: bearing(left, top, center) };
+  }
+  const clearance = hud?.gate ? 208 : 112;
   const top = hudBottom + 24;
   if (top > cy || cx < 84) return null;
   const scale = Math.min((cx - 84) / Math.max(1, Math.abs(x)), (cy - (y < 0 ? top : 92)) / Math.max(1, Math.abs(y)));
-  // On short screens keep the label to one side of the player and nearby speaker.
-  if (y < 0 && cy - top < 112 && Math.abs(x * scale) < 112) {
-    if (cx < 84 + 112) return null;
-    const dx = x < 0 ? -112 : 112;
-    return { left: cx + dx, top, angle: Math.atan2(y + cy - top, x - dx) };
+  // Leave room for the gathered guardians when pointing from the festival toward the gate.
+  const offset = Math.min(clearance, cx - 84);
+  if (y < 0 && cy - top < clearance && Math.abs(x * scale) < offset) {
+    if (offset < 112) return null;
+    const dx = x < 0 ? -offset : offset;
+    return { left: cx + dx, top, angle: bearing(cx + dx, top) };
   }
-  return { left: cx + x * scale, top: cy + y * scale, angle: Math.atan2(y, x) };
+  const left = cx + x * scale, edge = cy + y * scale;
+  return { left, top: edge, angle: bearing(left, edge) };
 }
 
 export function objectiveKey(segment: string, stage: string): "hub" | "character" | "quest" | "return" | "interlude" | "festival" | "gate" {

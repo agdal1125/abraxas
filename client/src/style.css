@@ -31,22 +31,23 @@
   --title-size: 28px;
   --heading-size: 18px;
   --body-size: 17px;
-  --label-size: 12px;
+  --hud-size: min(16px, calc(var(--body-size) - 3px));
+  --label-size: calc(var(--hud-size) - 2px);
   --caption-size: 12px;
   --night: #17142B;
   --sky: url("./scenes/sky.svg");
   --shadow: 0 6px 18px rgba(23, 20, 43, .28);
   /* Star grain: two sparse layers of motes and one faint hairline, fixed to each slate's own corner so equal slates look identical. */
   --grain-night:
-    radial-gradient(circle at 30% 40%, rgb(255 224 130 / .5) 0 .8px, transparent 1.3px) 0 0 / 53px 37px,
-    radial-gradient(circle at 70% 60%, rgb(246 243 252 / .32) 0 .7px, transparent 1.2px) 0 0 / 71px 47px,
+    radial-gradient(circle at 30% 40%, rgb(255 224 130 / .43) 0 .8px, transparent 1.3px) left 1px top / 29px 21px no-repeat,
+    radial-gradient(circle at 70% 60%, rgb(246 243 252 / .39) 0 .7px, transparent 1.2px) right 1px bottom / 29px 23px no-repeat,
     repeating-linear-gradient(118deg, transparent 0 34px, rgb(246 243 252 / .035) 34px 35px);
   --grain-pale:
-    radial-gradient(circle at 30% 40%, rgb(132 119 194 / .3) 0 .8px, transparent 1.3px) 0 0 / 53px 37px,
-    radial-gradient(circle at 70% 60%, rgb(158 143 199 / .28) 0 .7px, transparent 1.2px) 0 0 / 71px 47px,
+    radial-gradient(circle at 30% 40%, rgb(132 119 194 / .28) 0 .8px, transparent 1.3px) left top / 30px 20px no-repeat,
+    radial-gradient(circle at 70% 60%, rgb(158 143 199 / .26) 0 .7px, transparent 1.2px) right top / 30px 16px no-repeat,
     repeating-linear-gradient(118deg, transparent 0 34px, rgb(158 143 199 / .06) 34px 35px);
   --grain-star:
-    radial-gradient(circle at 30% 40%, rgb(255 250 232 / .9) 0 .8px, transparent 1.3px) 0 0 / 53px 37px,
+    radial-gradient(circle at 30% 40%, rgb(255 250 232 / .95) 0 1px, transparent 1.6px) left 6px top / 34px 26px no-repeat,
     repeating-linear-gradient(118deg, transparent 0 34px, rgb(199 154 46 / .1) 34px 35px);
   /* A four-point star, used as a clip-path for small gold ornaments. */
   --star-shape: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
@@ -59,7 +60,8 @@ canvas { display: block; touch-action: none; }
   background: var(--sky) center / 100% 100% no-repeat,
     linear-gradient(to bottom, #1E1B38 0%, #4B3F72 40%, #8B6FA8 74%, #4A7C89 100%);
 }
-#app { position: fixed; display: block; }
+/* The visual viewport callback can arrive a frame after a resize. Clamp stale inline dimensions immediately. */
+#app { position: fixed; display: block; max-width: 100dvw; max-height: 100dvh; }
 
 /* The astral-slate look: every surface is a cut stone tablet with faceted corners and a deeper lower edge. */
 button, .panel, .speaker, .speaker-portrait, .modifier, .world-notice, .hud-goal, .hud-menu-card, .move-hint, .hud-fragments {
@@ -104,15 +106,22 @@ button:disabled { opacity: .55; cursor: default; }
 .result button[aria-disabled="true"] { cursor: wait; filter: saturate(.25); }
 button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--edge); }
 /* The corner cut clips anything outside the box, so focus rings sit inside it. */
-button:focus-visible, .continue:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
+button:focus-visible, .hud-menu-card button.is-back:focus, .continue:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
 .continue:focus-visible { outline-color: var(--focus-ink); }
-.title-controls .is-primary:focus-visible, .result button:focus-visible { outline-color: var(--focus-ink); }
-.title-controls .is-primary, .result button {
+.title-controls .is-primary:focus-visible, .result button:focus-visible, button[data-action="result-review"]:focus-visible { outline-color: var(--focus-ink); }
+.title-controls .is-primary, .result button, button[data-action="result-review"] {
   --edge: var(--star-edge);
   --hi: #FFF6D6;
   background: var(--facets), var(--grain-star), linear-gradient(180deg, #FFE89E, var(--star));
   color: var(--star-text);
 }
+.hud-menu-card button.is-back, .overlay.result .mirror-tools button.is-back {
+  --hi: var(--astral-rim);
+  --edge: var(--astral-rim);
+  background: var(--facets), var(--grain-pale), var(--slate);
+  color: var(--ink);
+}
+.hud-menu-card button.is-back:focus, .overlay.result .mirror-tools button.is-back:focus-visible { outline-color: var(--focus-ink); }
 input {
   min-height: 48px;
   box-sizing: border-box;
@@ -184,7 +193,16 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   left: calc(var(--panel-width) / -2 - 8px - var(--size) / 2);
   background: var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
 }
-.dialogue:has(> .memory-slate) { container-type: inline-size; }
+.dialogue:not(.has-choices):has(> .speaker-portrait) { container: speech / inline-size; }
+/* Centre the face and its dialogue together unless a visible memory slate balances them. */
+@media (max-height: 420px) {
+  @container speech (min-width: 492px) {
+    .dialogue > :is(.panel, .speaker-portrait) { margin-left: 72px; }
+  }
+  @container speech (min-width: 544px) {
+    .dialogue:has(> .memory-slate) > :is(.panel, .speaker-portrait) { margin-left: 0; }
+  }
+}
 .memory-slate {
   display: none;
   left: calc(var(--panel-width) / 2 + 8px + var(--size) / 2);
@@ -279,6 +297,7 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 .title p {
   width: min(100%, 20em);
+  word-break: keep-all;
   margin: .55em auto 0;
   line-height: 1.48;
   text-wrap: balance;
@@ -302,6 +321,23 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   height: 17px;
   background: #865432;
   clip-path: var(--star-shape);
+}
+.title-local [data-action="try-local"] {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  color: #eee9ff;
+  background: var(--facets), linear-gradient(#342d5c, #221d42);
+  font-weight: 650;
+}
+.title-local [data-action="try-local"]::before {
+  content: "";
+  width: 13px;
+  height: 20px;
+  border: 1.6px solid currentColor;
+  border-radius: 3px;
+  background: linear-gradient(currentColor, currentColor) center bottom 2px / 5px 1.5px no-repeat;
 }
 .title-local button {
   flex: 1;
@@ -441,7 +477,9 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 @keyframes rotate-hint { 0%, 25% { transform: rotate(90deg); } 100% { transform: rotate(0); } }
 
 @keyframes appear { from { transform: scale(.95); opacity: 0; } to { transform: scale(1); opacity: 1; } }
-.dialogue .panel, .choices button, .result .panel { animation: appear 200ms cubic-bezier(.34, 1.56, .64, 1); }
+/* Keep controls at their full touch size from the first frame, including the game board. */
+.dialogue .panel, .choices button { animation: notice-in 180ms ease-out; }
+.result .panel { animation: appear 200ms cubic-bezier(.34, 1.56, .64, 1); }
 @media (prefers-reduced-motion: reduce) {
   .indicator, .dialogue .panel, .speaker-portrait.is-new, .choices button, .result .panel, .loading-screen::before, .rotate-notice::before, .world-notice, .world-notice::after { animation: none; }
   button, .loading-screen, .move-pad { transition: none; }

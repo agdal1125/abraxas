@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { clone } from "three/addons/utils/SkeletonUtils.js";
+import { loadErrandProps, type MakeProp } from "./errand-prop";
 import type { MokaView, SlotId } from "../core/moka-errand";
 
 type Placement = { id: string; asset: string; x: number; z: number; rot?: number };
@@ -12,11 +12,11 @@ export class MokaProps {
   private extras = new THREE.Group();
   readonly objects = new Map<string, THREE.Object3D>();
 
-  private constructor(scene: THREE.Scene, private player: THREE.Group, placements: Placement[], private models: Map<string, GLTF>) {
+  private constructor(scene: THREE.Scene, private player: THREE.Object3D, placements: Placement[], private make: MakeProp) {
     scene.add(this.group);
     for (const placement of placements) {
       // Keep each stand as the tap target even after the basket moves. The village supplies the spirits.
-      if (!models.has(placement.asset)) continue;
+      if (!keys.includes(placement.asset)) continue;
       const object = this.make(placement.id === "moka-basket-source" ? "prop-moka-dropoff" : placement.asset);
       object.position.set(placement.x, 0, placement.z); object.rotation.y = placement.rot ?? 0;
       this.group.add(object); this.objects.set(placement.id, object);
@@ -25,19 +25,12 @@ export class MokaProps {
     this.basket = this.make("prop-moka-basket");
   }
 
-  static async load(scene: THREE.Scene, player: THREE.Group, placements: Placement[], load: (key: string) => Promise<GLTF>): Promise<MokaProps> {
-    const models = new Map(await Promise.all(keys.map(async key => [key, await load(key)] as const)));
-    return new MokaProps(scene, player, placements, models);
+  static async load(scene: THREE.Scene, player: THREE.Object3D, placements: Placement[], load: (key: string) => Promise<GLTF>): Promise<MokaProps> {
+    return new MokaProps(scene, player, placements, await loadErrandProps(keys, load));
   }
 
   /** Puts an object the village drew into the errand group, so it shows and hides with the errand. */
   adopt(id: string, object: THREE.Object3D): void { this.group.add(object); this.objects.set(id, object); }
-
-  private make(key: string): THREE.Object3D {
-    const object = clone(this.models.get(key)!.scene);
-    object.traverse(child => { if (child instanceof THREE.Mesh) { child.castShadow = true; child.receiveShadow = true; } });
-    return object;
-  }
 
   setView(view: MokaView | null): void {
     this.group.visible = !!view && view.phase !== "locked";
@@ -46,7 +39,7 @@ export class MokaProps {
     if (!this.group.visible || !view) return;
     for (const [id, object] of this.objects) if (!["moka-display", "moka-rest", "moka-workshop-dropoff", "moka-basket-source", "moka-tired-neighbor"].includes(id)) object.visible = view.activeTargetIds.includes(id);
     if (view.basket === "player") {
-      this.player.add(this.basket); this.basket.position.set(0, .125, .22); this.basket.scale.setScalar(.65);
+      this.player.add(this.basket); this.basket.position.set(0, .181, .239); this.basket.scale.setScalar(.56);
     } else {
       const stand = this.objects.get(view.basket === "source" ? "moka-basket-source" : view.basket === "moka-rest" ? "moka-rest" : "moka-workshop-dropoff")!;
       stand.add(this.basket); this.basket.position.set(0, .51, 0); this.basket.scale.setScalar(1);

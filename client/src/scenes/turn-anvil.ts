@@ -8,18 +8,18 @@ const claw: [string, number] = ["#e5a678", 1.25];
 // A narrow crown and a broad skirt. The last four courses turn over the brow.
 function armour(s: Sculpt): void {
   const slate = new Surface(), elevation: number[] = [];
-  const outline = [[0, .89], [.93, .5], [.86, -.394], [.035, -1.12], [-.9, -.36], [-.945, .44]] as const;
+  const outline = [[0, .93], [.92, .58], [.99, -.41], [.035, -.88], [-.96, -.45], [-.945, .51]] as const;
   function shard(center: Vector3, a: number, slope: number, width: number, height: number, tilt: number): void {
     const x = new Vector3(Math.cos(a), 0, Math.sin(a));
     const normal = new Vector3(Math.sin(a), slope, -Math.cos(a)).normalize();
     const up = new Vector3().crossVectors(x, normal);
     const at = (u: number, v: number, h: number) => {
       const p = center.clone().addScaledVector(x, width * (u + tilt * v))
-        .addScaledVector(up, v * height).addScaledVector(normal, h - .012 * v);
+        .addScaledVector(up, v * height).addScaledVector(normal, h - .008 * v);
       return slate.point(p.x, p.y, p.z);
     };
-    const edge = outline.map(([u, v]) => at(u, v, .01 - .008 * u * u));
-    const bevel = outline.map(([u, v]) => at(u * .875, v * .861, .018 - .005 * u * u));
+    const edge = outline.map(([u, v]) => at(u, v, .009 - .014 * u * u));
+    const bevel = outline.map(([u, v]) => at(u * .792, v * .771, .023 - .007 * u * u));
     elevation.push(...edge.map(() => .09), ...bevel.map(() => .78), 0, 1);
     slate.join([at(0, 0, -.036)], edge);
     slate.join(edge, bevel);
@@ -47,7 +47,7 @@ function armour(s: Sculpt): void {
       const a = step * (i - (whole ? count / 2 : (count - 1) / 2)) + (row === 6 ? .097 : 0);
       const front = Math.max(0, -Math.cos(a));
       const nick = .0041 * Math.sin(i * 34 + row * 7);
-      const brow = row === 7 ? .016 * Math.sin(a * 3) ** 2 * front - .008 * front ** 20 : 0;
+      const brow = row === 7 ? .011 * Math.sin(a * 3) ** 2 * front + .008 * front ** 4 : 0;
       const center = new Vector3(w * Math.sin(a), y + nick + brow - (row === 7 ? .018 * (1 - front) : 0), z - Math.cos(a) * depth);
       shard(center, a, slope, w * step * .661, row === 10 ? .034 : row === 7 ? .052 - .011 * front : .046,
         .129 * Math.sin(7 * a + row));
@@ -79,21 +79,22 @@ function armour(s: Sculpt): void {
   for (let i = 0; i < elevation.length; i++) facets.setX(i, elevation[i]!);
 }
 
-// Two unmarked wooden jaws, held just in front of the chest.
+// Keep a strip of daylight between the two arms, even in a small portrait.
 function tongs(s: Sculpt): void {
   for (const d of [-1, 1]) {
     s.loft([
-      [-.209, 0, 0], [-.202, .011, .013], [-.148, .011, .013],
-      [.061, .013, .013], [.092, .017, .013], [.132, .013, .013], [.169, .017, .014], [.183, 0, 0],
-    ], ["#8a4426", 26.1875], 8, p => {
-      const along = p.y, gap = .011 + Math.max(0, along - .04) * .104 + Math.max(0, -.122 - along) * .085;
-      const across = p.x + gap * d;
-      p.set(.881 * along + .473 * across, .253 + .473 * along - .881 * across, .194 - .099 * along + p.z);
+      [-.187, 0, 0], [-.181, .018, .017, 0, d * .009], [-.154, .019, .017, 0, d * .024],
+      [-.107, .016, .016, 0, d * .026], [.082, .016, .016, 0, d * .026],
+      [.129, .018, .017, 0, d * .042], [.164, .019, .018, 0, d * .041],
+      [.186, .017, .017, 0, d * .026], [.191, 0, 0, 0, d * .011],
+    ], ["#e28d41", 26.1875], 8, p => {
+      const along = p.y, across = p.x;
+      p.set(.944 * along + .33 * across, .206 + .33 * along - .944 * across, .197 - .08 * along + p.z);
     });
   }
   s.loft([
-    [-.015, 0, 0], [-.011, .015, .014], [.011, .015, .014], [.015, 0, 0],
-  ], ["#583423", 26.1875], 8, p => { p.set(-.062 + p.x, .22 - p.z, .201 + p.y); });
+    [-.024, 0, 0], [-.019, .019, .019], [.021, .019, .019], [.027, .014, .014], [.029, 0, 0],
+  ], ["#e7a14d", 4], 8, p => { p.set(-.16 + p.x, .15 - p.z, .21 + p.y); });
 }
 
 export function anvil(s: Sculpt): void {
@@ -120,16 +121,16 @@ export function anvil(s: Sculpt): void {
     [.461, .022, .011, .197], [.465, .017, .009, .195], [.467, 0, 0, .192],
   ], ["#482329", 5], 12);
   for (const d of [-1, 1]) {
-    s.eye([.065 * d, .48, .151], [.032, .03, .015], "amber", .048);
-    s.curl([[.032 * d, .49, .174, 0], [.06 * d, .507, .154, .005],
+    s.eye([.065 * d, .48, .151], [.032, .03, .015], "amber", .02);
+    s.curl([[.032 * d, .499, .174, 0], [.06 * d, .514, .154, .004],
       [.091 * d, .51, .13, .004], [.11 * d, .507, .098, 0]], "#462221", 6);
     s.loft([
       [-.032, 0, 0], [-.023, .031, .036], [-.012, .039, .044],
       [.006, .041, .044], [.019, .035, .038], [.025, .026, .027], [.028, 0, 0],
     ], basalt, 10, p => {
-      p.set(.11 + .89 * p.x + .46 * p.y, .597 - .916 * p.z + .395 * p.y, .05 + .81 * p.y - .435 * p.x + .356 * p.z);
+      p.set(.115 + .94 * p.x + .46 * p.y, .603 - .956 * p.z + .395 * p.y, .05 + .81 * p.y - .435 * p.x + .356 * p.z);
     }, -d);
-    s.star([.118 * d, .606, .074], .024);
+    s.star([.123 * d, .612, .074], .025);
     s.limb([.077 * d, .236, 0], d, () => {
       s.loft([
         [0, 0, 0, .061, .108], [0, .049, .054, .061, .111], [.016, .052, .062, .059, .113],
@@ -143,13 +144,13 @@ export function anvil(s: Sculpt): void {
         }, d);
       }
     });
-    const grip = .253 + d * .053;
+    const grip = .206 + d * .034;
     s.loft([
       [-.04, 0, 0, .169, .092], [-.029, .032, .037, .167, .093], [-.008, .048, .05, .152, .106],
       [.021, .056, .067, .123, .131], [.04, .051, .061, .084, .149],
       [.07, .053, .055, .054, .142], [.109, .037, .048, .039, .118], [.131, 0, 0, .022, .102],
     ], ["#9c5036", 26.109375], 14, (p, row) => {
-      p.y += grip - d * .037 * Math.max(0, row - 3) / 4;
+      p.y += grip + (.046 - d * .026) * Math.max(0, row - 3) / 4;
     }, d);
     s.loft([
       [0, 0, 0], [.39, .017, .017], [.8, .016, .016], [1, 0, 0],

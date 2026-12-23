@@ -6,11 +6,10 @@
     "coordinateSystem": "player local, glTF Y-up",
     "offset": [
       0,
-      0.3,
-      0.3
+      0.181,
+      0.239
     ],
-    "scale": 1,
-    "status": "initial proposal; verify player forward direction, clipping and face visibility in game"
+    "scale": 0.56
   },
   "displayStack": {
     "count": [
@@ -23,9 +22,9 @@
   "assets": {
     "prop-moka-basket": {
       "path": "assets/abraxas/environment/prop-moka-basket.glb",
-      "triangles": 260,
-      "bytes": 5020,
-      "maxTriangles": 700,
+      "triangles": 2212,
+      "bytes": 16320,
+      "maxTriangles": 2300,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.4,
@@ -37,7 +36,7 @@
       "rawBuildSize": [
         0.4,
         0.29,
-        0.409
+        0.396
       ],
       "collision": [],
       "colorVerification": {
@@ -86,6 +85,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
         "violet": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
@@ -113,6 +127,51 @@
             0.807,
             0.6584,
             0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "#EFEAF8": {
+          "paletteHex": "#EFEAF8",
+          "measuredHex": "#EFEAF8",
+          "measuredSrgb255": [
+            239.0,
+            234.0,
+            248.0
+          ],
+          "measuredLinear": [
+            0.8632,
+            0.8228,
+            0.9387
+          ],
+          "maxDiff255": 0.0
+        },
+        "#F2A65A": {
+          "paletteHex": "#F2A65A",
+          "measuredHex": "#F1A55A",
+          "measuredSrgb255": [
+            241.0,
+            165.0,
+            90.0
+          ],
+          "measuredLinear": [
+            0.8796,
+            0.3763,
+            0.1022
+          ],
+          "maxDiff255": 1.0
+        },
+        "#F3D9A4": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
           ],
           "maxDiff255": 0.0
         },
@@ -1026,5 +1085,5 @@
       "preview": "assets/source/moka-errand/previews/prop-moka-mold.png"
     }
   },
-  "totalBytes": 29680
+  "totalBytes": 40980
 }

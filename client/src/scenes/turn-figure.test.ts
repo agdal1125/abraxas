@@ -1,8 +1,9 @@
-import { type BufferAttribute, Camera, Group, Scene, type WebGLRenderer } from "three";
+import { type BufferAttribute, Camera, Group, Raycaster, Scene, type WebGLRenderer } from "three";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { angleBetween } from "./motion";
 import { sculptActor } from "./turn-figures";
 import { TurnFigure } from "./turn-figure";
+import { firstBell } from "./turn-tors";
 import { SPRITES } from "./sprite-figure";
 
 function actor(key: string) {
@@ -15,6 +16,56 @@ function actor(key: string) {
   };
   return { figure, face };
 }
+
+it("holds cargo between both hands through a stride and restores the resting arms", () => {
+  const { figure, face } = actor("player");
+  const p = figure.mesh.geometry.getAttribute("position"), n = figure.mesh.geometry.getAttribute("normal");
+  const arms = sculptActor("player").limbs.filter(part => part.motion === "arm");
+  expect(arms).toHaveLength(2);
+  const grip = () => arms.map(({ start, end }) => Array.from(p.array.slice(start * 3, end * 3)));
+  const bind = grip();
+  figure.carry(true);
+  const pose = grip();
+  for (const [i, arm] of arms.entries()) {
+    expect(p.getZ(arm.start)).toBeGreaterThan(.17);
+    expect(Math.abs(p.getX(arm.start))).toBeLessThan(.13);
+    expect(Math.hypot(n.getX(arm.start), n.getY(arm.start), n.getZ(arm.start))).toBeCloseTo(1);
+    expect(pose[i]).not.toEqual(bind[i]);
+    // The hand moves, but both shoulder seams must stay under the mantle at rest and through a stride.
+    const shoulder = Array.from({ length: arm.end - arm.start }, (_, j) => j).filter(j => bind[i]![j * 3 + 1]! >= .28);
+    expect(shoulder.length).toBeGreaterThan(0);
+    for (const j of shoulder) {
+      expect(pose[i]!.slice(j * 3, j * 3 + 3)).toEqual(bind[i]!.slice(j * 3, j * 3 + 3));
+    }
+  }
+  figure.play("walk"); figure.advanceStride(.044); face(0, .04);
+  expect(grip()).toEqual(pose);
+  figure.carry(false);
+  expect(grip()).toEqual(bind);
+});
+
+it("lifts the old bell once, then restores the arm, grip and surface normals", () => {
+  const { figure } = actor("char-d"), bell = firstBell(), grip = bell.position.clone();
+  const p = figure.mesh.geometry.getAttribute("position"), n = figure.mesh.geometry.getAttribute("normal");
+  const before = p.array.slice(), normals = n.array.slice();
+  figure.present(bell, true);
+  expect(bell.parent).toBe(figure.mesh);
+  const { index, drawRange } = figure.mesh.geometry;
+  expect(drawRange.count).toBeGreaterThan(0);
+  expect(drawRange.count).toBeLessThan(index!.count);
+  expect(bell.position.y).toBeGreaterThan(grip.y + .1);
+  const raised = bell.position.clone();
+  figure.present(bell, true);
+  expect(bell.position).toEqual(raised);
+  expect(p.array.some((value, i) => value !== before[i])).toBe(true);
+  expect(n.array.some((value, i) => value !== normals[i])).toBe(true);
+  figure.present(bell, false);
+  expect(bell.parent).toBeNull();
+  expect(drawRange.count).toBe(Infinity);
+  expect(bell.position.distanceTo(grip)).toBeLessThan(1e-6);
+  expect(p.array.every((value, i) => value === before[i])).toBe(true);
+  expect(n.array.every((value, i) => value === normals[i])).toBe(true);
+});
 
 describe.each(Object.keys(SPRITES))("%s body", key => {
   it("rests on the floor except for the hovering spirits", () => {
@@ -176,6 +227,23 @@ it("keeps blinks independent across shared materials and opens both eyes for cho
   expect(sample(first.figure)).toBe(0);
 });
 
+it("keeps the open end of Demi's tail inside the haunches throughout sitting", () => {
+  const { figure } = actor("demi"), { mesh } = figure;
+  const { start } = sculptActor("demi").limbs.find(part => part.motion === "wag")!;
+  const pos = mesh.geometry.getAttribute("position"), paint = mesh.geometry.getAttribute("pigment");
+  const ray = new Raycaster();
+  ray.ray.direction.set(0, 0, 1);
+  for (let step = 0; step <= 10; step++) {
+    figure.setSeat(step / 10);
+    // Trace from behind the dog through every vertex of the first ring.
+    for (let i = start; i < start + 19; i++) {
+      ray.ray.origin.set(pos.getX(i), pos.getY(i), -1);
+      const rump = ray.intersectObject(mesh, false).find(hit => paint.getW(hit.face!.a) === 19);
+      expect(pos.getZ(i) - rump!.point.z).toBeGreaterThan(.005);
+    }
+  }
+});
+
 it("Demi folds the hind legs, keeps front paws planted and rises before walking", () => {
   const { figure, face } = actor("demi");
   const p = figure.mesh.geometry.getAttribute("position");
@@ -313,6 +381,52 @@ it.each(walkers)("%s keeps the planted foot still at changing speeds and within 
     expect(travelled + position.getZ(sole) * figure.object.scale.x).toBeCloseTo(origin, 6);
     expect(position.getY(sole)).toBeCloseTo(0, 5);
   }
+});
+
+it.each(["char-b", "char-c"])("moves each upper lash with the closing eye on %s", key => {
+  const { mesh } = actor(key).figure;
+  const paint = mesh.geometry.getAttribute("pigment");
+  const drops = [];
+  for (let i = 0; i < paint.count; i++) {
+    const code = paint.getW(i);
+    if (code >= .25 && code < .375) drops.push(code - .25);
+  }
+  // Each eye has ten rings, each with six sides and a duplicate vertex at the seam.
+  expect(drops).toHaveLength(2 * 10 * 7);
+  for (let i = 0; i < drops.length; i += 7) expect(new Set(drops.slice(i, i + 7)).size).toBe(1);
+  expect(drops.slice(0, 70)).toEqual(drops.slice(70));
+  expect(Math.max(...drops)).toBeGreaterThan(.022);
+  expect(Math.max(...drops)).toBeLessThan(.04);
+});
+
+it("bows toward the seed without moving Pomu's feet or showing the seed in empty hands", () => {
+  const { figure, face } = actor("char-b");
+  const geometry = figure.mesh.geometry, p = geometry.getAttribute("position"), n = geometry.getAttribute("normal");
+  const seed = sculptActor("char-b").limbs.find(part => part.motion === "lean")!;
+  const rest = p.array.slice(0, seed.start * 3), normals = n.array.slice(0, seed.start * 3);
+  const brow = Array.from({ length: seed.start }, (_, i) => i).find(i => p.getY(i) > .5 && p.getZ(i) > .21)!;
+  figure.seedPose = "hidden";
+  figure.holdForChoice();
+  expect(geometry.drawRange.count).toBeLessThan(geometry.index!.count);
+  expect(geometry.drawRange.count).toBeGreaterThan(0);
+  figure.seedPose = "peek";
+  face(0, .4);
+  expect(geometry.drawRange.count).toBe(Infinity);
+  expect(p.getY(brow)).toBeLessThan(rest[brow * 3 + 1]! - .02);
+  for (let i = 0; i < seed.start; i++) {
+    if (rest[i * 3 + 1]! <= .27 && p.getY(i) !== rest[i * 3 + 1]) throw new Error("Hand or foot moved");
+  }
+  const bowed = p.getY(brow);
+  figure.seedPose = "show";
+  face(0, .5, true);
+  expect(p.getY(brow)).toBe(bowed);
+  face(0, .5);
+  expect(p.array.slice(0, seed.start * 3)).toEqual(rest);
+  expect(n.array.slice(0, seed.start * 3)).toEqual(normals);
+  figure.seedPose = "tuck";
+  face(0, .4);
+  expect(geometry.drawRange.count).toBeLessThan(geometry.index!.count);
+  expect(p.getY(brow)).toBeLessThan(rest[brow * 3 + 1]!);
 });
 
 it("takes the speaker's new heading once, then keeps it during a choice", () => {

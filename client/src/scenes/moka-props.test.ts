@@ -20,8 +20,9 @@ describe("moka props", () => {
     const basket = player.children[0]!;
     expect(source.parent).toBe(scene.children[0]);
     expect(source.position.toArray()).toEqual([1, 0, 1]);
-    expect(basket.position.toArray()).toEqual([0, .125, .22]);
-    expect(basket.scale.x).toBe(.65);
+    expect(basket.position.toArray()).toEqual([0, .181, .239]);
+    expect(basket.scale.x).toBe(.56);
+    expect(basket.quaternion.angleTo(new THREE.Quaternion())).toBeCloseTo(0);
     const tiers = display.children.at(-1)!;
     expect(tiers.children).toHaveLength(3);
     expect(tiers.children[1]!.getWorldPosition(new THREE.Vector3()).toArray()).toEqual([2, .58, 2]);

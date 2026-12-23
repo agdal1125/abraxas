@@ -1,0 +1,522 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>별아이와 성소의 이웃들 · Abraxas</title>
+<style>
+:root{color-scheme:dark;--star:#ffe2a3;--pale:#fff9f0;--muted:#c5bdd9;--edge:#4d4563;--rim:#a696d8;--night:#161328}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(90% 630px at 15% 0,#34294c,transparent),var(--night);color:var(--pale);font:16px/1.6 "Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{width:min(1152px,93%);margin:auto}
+nav,header,.row,footer,.strip,.scrub,.sub,figcaption{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+nav,header,.row,footer,figcaption{justify-content:space-between}
+nav{padding:14px 0;border-bottom:1px solid var(--edge)}
+nav img{width:135px}
+nav a,footer a,.row>a,figcaption a{min-height:48px;display:inline-flex;align-items:center}
+nav a,footer a{text-decoration:none}
+nav a:not(:first-child){padding:0 5px}
+a{color:var(--star);text-underline-offset:5px}
+a:hover{text-decoration:underline}
+button,select,input{font:inherit;accent-color:var(--star);cursor:pointer}
+button,select{font-size:15px;font-weight:600;min-width:48px;min-height:48px;padding:6px 16px;border-radius:7px;background:#2c2645;color:var(--pale);border:1px solid var(--edge)}
+button:hover,select:hover{border-color:var(--rim);background:#3b3259}
+button[aria-pressed=true],.selected{color:#2d213e;background:var(--star);border-color:#ffeaaf}
+:focus-visible{outline:3px solid #85ebea;outline-offset:3px}
+h1,h2,p,figure{margin:0}
+h1,h2{line-height:1.3;letter-spacing:-.035em}
+h1{font-size:clamp(28px,4.2vw,48px);margin:6px 0}
+h2{font-size:clamp(23px,3vw,32px);margin-bottom:8px}
+header{padding:32px 0 18px}
+header p,.eyebrow{color:var(--star);font-size:13px;font-weight:bold;letter-spacing:.08em}
+p,small,figcaption,footer{color:var(--muted)}
+p{max-width:70ch}
+section{padding:40px 0;border-top:1px solid var(--edge);scroll-margin-top:8px}
+section:first-of-type{padding-top:0;border-top:0}
+header .sub{gap:4px}
+.strip{gap:6px;margin:15px 0}
+.sub{gap:8px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+#crossing{grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr))}
+.pair.one{grid-template-columns:minmax(0,844px);justify-content:center}
+figure{min-width:0}
+figure a{display:block}
+figure video{aspect-ratio:740/360;background:var(--night)}
+#film figure{max-width:960px;max-width:min(960px,calc((100svh - 60px) * 16 / 9));margin:auto}
+#film video{aspect-ratio:16/9}
+#film p{max-width:75ch;margin:12px auto 0}
+figure video,figure img{width:100%;display:block;object-fit:contain;border-radius:7px}
+a img:hover{box-shadow:0 0 0 2px var(--rim)}
+figcaption{font-size:14px;margin:6px 0}
+figcaption b{color:var(--star)}
+#scene-note,#model-note{color:var(--pale);margin-top:12px}
+#cast-list{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
+#cast-list button{padding:4px 2px 6px;font-size:13px;line-height:1.35;min-width:0}
+#cast-list i{display:block;width:min(100%,84px);margin:auto;aspect-ratio:1;background-size:contain;background-position:center}
+#model-card{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:center}
+#model-card.solo{display:block;max-width:940px;margin:auto}
+#model-card img,#closing.faces img{background:#30294e}
+#closing.faces{max-width:520px;margin:auto}
+#closing.faces img{width:min(100%,192px);margin:auto}
+details{margin-top:24px}
+summary{cursor:pointer;color:var(--star);padding:12px 0;min-height:48px}
+.lone{margin:14px auto 0;max-width:844px}
+.scrub{max-width:844px;margin:auto}
+.scrub button{padding-inline:6px;min-width:48px}
+.scrub input{min-width:80px;flex:1;min-height:48px}
+.scrub span{font-variant-numeric:tabular-nums}
+footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
+@media(max-width:800px){
+  #cast-list{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .pair,#model-card{grid-template-columns:1fr}
+  nav,nav .sub{gap:5px}
+  nav a:not(:first-child){padding-inline:2px}
+  nav img{width:112px}
+  h1{margin:4px 0}
+  header,section{padding:22px 0}
+  button,select{font-size:14px;padding:6px 10px}
+  #cast-list button{font-size:12px}
+  #cast-list i{width:min(100%,58px)}
+  .strip{gap:4px}
+  .pair{gap:8px}
+  .sub{font-size:14px}
+  .sub select{max-width:100%}
+}
+@media(max-width:540px){
+  #place-list,#menu-list,#small-list,#gate-list{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+  #puzzle-list,#way-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .strip button{padding-inline:4px}
+  nav .sub{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:2px}
+  nav .sub a{min-width:36px;justify-content:center;font-size:13px}
+}
+</style>
+<body>
+<main id="top">
+<nav aria-label="검수 화면">
+  <a href="#top"><img src="../../../client/src/ui/wordmark.svg" alt="Abraxas"></a>
+  <div class="sub"><a href="#film">영상</a><a href="#cast">인물</a><a href="#cargo">소품</a><a href="#errands">심부름</a><a href="#walk">걸음</a><a href="#play">조작과 결과</a><a href="#map">지도와 설정</a><a href="#review">검수</a></div>
+</nav>
+<header>
+  <div><p>성소 미술 기록　·　2026. 12. 22 – 23</p><h1>별아이와 성소의 이웃들</h1></div>
+  <div class="sub">
+    <select id="viewport" aria-label="대화와 조작 화면 크기"></select>
+    <select id="layout" aria-label="화면 비교 방식">
+      <option value="both">나란히 보기</option><option value="after">수정 후만</option><option value="before">수정 전만</option>
+    </select>
+  </div>
+</header>
+<noscript>이전과 현재를 바꿔 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+<section id="village" aria-label="대화와 마을 전후 비교">
+  <div id="place-list" class="strip"></div>
+  <div class="pair" id="scene"></div>
+  <p id="scene-note" aria-live="polite"></p>
+  <small>같은 대화와 조작 상태를 불러와 촬영했습니다. 그림을 누르면 원본이 열립니다.</small>
+  <details id="film">
+    <summary>별아이의 첫걸음 · 30초 소개 영상</summary>
+    <figure>
+      <video aria-label="알에서 깨어난 별아이가 데미와 성소를 찾아가는 이야기" controls playsinline preload="none" poster="first-light.webp" src="abraxas-30s.mp4"></video>
+      <figcaption>한국어 자막 · 음악과 효과음 · 1920 × 1080<a href="abraxas-30s.mp4" download>영상 내려받기 ↓</a></figcaption>
+    </figure>
+    <p>“…여긴 어디지? 이름도 떠오르지 않아.” 거울 바다 위에서 알이 열립니다. 강아지 한 마리가 다가옵니다. “따라오라는 거야?”</p>
+    <p>별아이와 데미가 경계의 성소에 닿습니다. 솔라가 고개를 돌리고 포무가 꿈씨앗을 품에 안습니다. 셀렌의 외알안경과 토르스의 등껍질에 빛이 흐릅니다.</p>
+    <p>“네 마음이 향한 곳도 기억의 한 조각이란다.” 문지기령의 말에 이어 광장의 불이 켜집니다. “나의 우주는 어떤 모양일까?” 별아이가 데미 곁에서 미소 짓습니다.</p>
+  </details>
+</section>
+<section id="cast">
+  <div class="row"><h2>초상화 속 얼굴을 마을에서 만날 때</h2><a href="portraits.png">화자 14명 모아 보기 ↗</a></div>
+  <p>초상화는 대화할 때 쓰는 모델로 찍었습니다. 윗줄은 13°, 아랫줄은 마을에서 내려다보는 35°입니다.</p>
+  <div id="cast-list" class="strip"></div>
+  <div id="model-card"></div><p id="model-note" aria-live="polite"></p>
+  <details><summary>주민과 나누는 대화와 소품 연출</summary>
+    <div id="voice-list" class="strip"></div><div id="voice" class="lone"></div>
+  </details>
+</section>
+<section id="cargo">
+  <div class="row"><h2>두 손에 든 작은 물건들</h2><small>정면과 옆모습 · 740 × 360</small></div>
+  <p>손이 어디를 받치고 있는지, 짐을 든 채로도 얼굴과 발이 드러나는지 살펴보세요.</p>
+  <div id="craft-list" class="strip"></div>
+  <div class="pair" id="props"></div>
+</section>
+<section id="errands">
+  <div class="row"><h2>탁자 위의 실타래가 별꽃줄이 되기까지</h2><select id="errand-size" aria-label="심부름 화면 크기"></select></div>
+  <p>솔라의 심부름에서 목적지를 찾을 때와 일을 마친 순간입니다. 엽서를 건네고 나면 빈 받침 너머로 두 정령이 저마다 엽서를 든 모습을 볼 수 있습니다.</p>
+  <div id="errand-list" class="strip"></div>
+  <div class="pair" id="finished"></div>
+  <details id="handoff"><summary>도착해서 저장하는 동안</summary>
+    <p>왼쪽 위의 목표와 금빛 화살표가 사라지고 저장 안내가 나옵니다. 저장 응답이 늦는 상황을 재현했습니다. 저장이 끝나면 완성한 물건을 가까이서 보여 줍니다.</p>
+    <div id="saving" class="lone"></div>
+  </details>
+  <small>빛리본과 별꽃줄, 별등불은 길 안내를 눌러 도착했습니다. 다른 세 장면은 시작과 끝을 게임에서 따로 불러와 찍었습니다.</small>
+</section>
+<section id="walk">
+  <div class="row"><h2>수레를 지나서, 다시 나란히</h2><small>여덟 방향 · 각 여덟 장</small></div>
+  <p>방향을 고른 뒤 손잡이를 움직이면 출발과 회전, 멈춘 뒤의 자세를 차례로 볼 수 있습니다.</p>
+  <div id="way-list" class="strip"></div>
+  <div id="path" class="lone"></div>
+  <div class="scrub">
+    <button id="back" aria-label="이전 장면">←</button>
+    <input id="time" type="range" min="0" max="7" step="1" value="3" aria-label="걸음 순서">
+    <button id="next" aria-label="다음 장면">→</button>
+    <span id="counter" aria-live="polite"></span>
+  </div>
+</section>
+<section id="halt">
+  <div class="row"><h2>데미가 발을 멈출 때</h2><small>이동 검수 · 소리 없이 4.5초씩</small></div>
+  <p>방향을 바꾼 뒤 멈추는 같은 동작을 빈손과 배달 중에 재현했습니다. 초당 20번씩 걸음을 계산해 한 장도 건너뛰지 않고 이었습니다.</p>
+  <div class="pair">
+    <figure><figcaption><b>빈손</b><span>망토와 코끝</span></figcaption>
+      <video aria-label="망토에 닿기 전에 발을 멈추는 데미" controls playsinline muted preload="none" poster="halt/rest-b.webp" src="halt/empty.mp4"></video>
+    </figure>
+    <figure><figcaption><b>바구니 배달</b><span>앞을 가린 나무와 두 발</span></figcaption>
+      <video aria-label="별아이 뒤에서 데미가 나무 옆을 지나 멈추는 모습" controls playsinline muted preload="none" poster="halt/tree-b.webp" src="halt/parcel.mp4"></video>
+    </figure>
+  </div>
+  <div id="halt-list" class="strip"></div>
+  <div class="pair" id="halt-compare"></div>
+  <small>나무가 데미를 가릴 때 열매와 줄기를 함께 옅게 했습니다. 나비가 얼굴이나 망토와 겹치는 장면은 같은 시간과 위치에서 다시 찍었습니다. 저사양 화면은 윤곽을 매끄럽게 하는 기능을 껐습니다.</small>
+</section>
+<section id="play">
+  <div class="row"><h2>네 놀이판과 세 거울</h2><div class="sub" id="play-view"></div></div>
+  <div id="puzzle-list" class="strip"></div>
+  <div class="pair" id="puzzle"></div>
+  <details id="small"><summary>작은 가로 화면에서 마지막 판 풀기 · 큰 글씨</summary>
+    <p>별꽃줄의 빛을 따라가다가 순서를 한 번 틀렸습니다. 서가에서는 키보드로 옮긴 초점과 실제로 집은 돌을, 화로에서는 버튼을 일찍 누르거나 늦게 눌렀을 때의 안내를 비교해 보세요.</p>
+    <div id="small-list" class="strip"></div>
+    <div class="pair" id="moves"></div>
+  </details>
+  <details id="reading"><summary>작은 화면에서 첫 기록과 마지막 질문 읽기 · 460 × 270</summary>
+    <p>글자를 크게 해도 첫 설명을 읽을 수 있게 회차 표시를 거울 위로 옮겼습니다. 마지막 거울에서는 동행한 신수와 마음이 향한 신수가 다를 수 있습니다. 맨 아래까지 내려도 질문 옆에 함께 떠올릴 이름이 남습니다.</p>
+    <div id="reading-list" class="strip"></div>
+    <div class="pair" id="short-cards"></div>
+    <small>화면 검수용으로 회차와 신수 조합을 바꿔 촬영했습니다. 버튼으로 공유할 수 있는 이미지는 첫 거울 한 장입니다.</small>
+  </details>
+  <details><summary>첫 거울에서 저장한 한영 이미지 · 1080 × 1350</summary>
+    <div class="pair" id="shared"></div>
+  </details>
+  <details id="finale"><summary>포무의 꿈씨앗과 마지막 인사 · 결말 포함</summary>
+    <p>포무가 자기 몫으로 남겨 둔 꿈씨앗을 꺼냅니다. 시선을 따라가며 두 손과 양털에 비치는 빛, 대화창의 초상을 함께 보세요.</p>
+    <div id="finale-list" class="strip"></div>
+    <div class="pair" id="closing"></div>
+    <small>‘작은 화면’에서는 영어 두 줄과 한국어 한 줄을 보여 줍니다. 데미의 발과 대화창 사이를 비교해 보세요. 엔딩은 수첩에 기록한 장소를 바꿔 재현했습니다. ‘첫 화면으로’를 누르면 취소에 먼저 초점이 갑니다.</small>
+  </details>
+</section>
+<section id="map">
+  <div class="row">
+    <h2>지도와 설정</h2>
+    <div class="sub" id="menu-view"><select id="menu-size" aria-label="지도와 설정 화면 크기"></select></div>
+  </div>
+  <p>마름모 아래에서 목적지를 읽고, 오른쪽에서 신수와 장소의 이름을 함께 확인할 수 있습니다. 큰 글씨에서는 범례와 버튼도 함께 커집니다.</p>
+  <div id="menu-list" class="strip"></div>
+  <div class="pair" id="panels"></div>
+  <details id="guides"><summary>신수에게 말 걸기 · 머리 위 느낌표와 길 안내</summary>
+    <p>신수가 왼쪽에 서든 오른쪽에 서든 화살표는 같은 상대를 가리킵니다. 도구에 가리지 않을 때는 머리 위에 느낌표를 띄웁니다. 둘 중 보이는 쪽을 누르면 곁으로 가서 말을 겁니다.</p>
+    <div class="strip" id="guide-list"></div>
+    <div class="pair" id="guidance"></div>
+    <small>네 신수는 480×270 영어 큰 글씨로 확인했습니다. 마지막 탭에서 두 크기의 화면을 같은 위치로 맞춰 보세요.</small>
+  </details>
+  <details id="gate"><summary>기억의 문까지 걸어가기 · 터치와 키보드</summary>
+    <p>가까이서 말을 걸 수 있는 솔라의 발밑에 청록색 고리가 보입니다. 길을 찾을 때는 위쪽 금빛 화살표를 누릅니다. 이 사진은 처음 길을 배우는 안내가 남아 있는 경우를 따로 재현했습니다.</p>
+    <div class="strip" id="gate-list"></div>
+    <div class="pair" id="crossing"></div>
+    <small>480과 568은 큰 글씨입니다. 영어에서는 화살표를 손가락으로 누르고, 한국어에서는 버튼에 초점을 둔 뒤 Enter 키를 눌러 이동했습니다.</small>
+  </details>
+</section>
+<section id="review">
+  <h2>검수에서 달라진 것</h2>
+  <p>처음에는 데미가 수레에 가려지고, 바구니가 꼬리와 겹쳤습니다. 짐을 든 별아이 옆에 여유를 두고, 담장 앞에서는 무리하게 방향을 틀지 않도록 고쳤습니다. 확인창은 취소 버튼에 초점이 보이고 작은 화면에서도 손가락이 닿는 크기를 유지합니다.</p>
+  <p style="margin-top:12px">Claude CLI의 Opus 5.6이 인물·소품·조작 화면·영상 갈무리 36개 묶음을 검수했습니다. 실제 휴대전화 성능과 처음 플레이한 사람의 인상은 별도로 확인해야 합니다.</p>
+  <div class="strip"><a href="review.md">검수 의견</a> · <a href="../../qa/2026-12-22-asset-review.md">측정과 검증 범위</a></div>
+</section>
+<footer><span>Abraxas　·　12월 21일 기준판과 22~23일 수정판</span><a href="#top">처음으로 ↑</a></footer>
+</main>
+<script>
+const cast = [
+  ["별아이","player","player","별빛이 눈 한가운데에 오고, 코 아래에는 짧은 입이 보입니다. 작은 귀 뒤로 별자리가 이어집니다."],
+  ["데미","demi","demi","정수리에서 뺨으로 흐르는 귀와 턱에서 목으로 꺾이는 선을 보세요. 앞발목과 뒷무릎의 방향이 다릅니다."],
+  ["데미 앉기","sit","demi","앞발과 엉덩이가 바닥에 닿고 꼬리는 몸 옆으로 내려옵니다. 초상화도 이 자세에서 촬영했습니다."],
+  ["솔라","char-a","sola","사슴뿔과 귀가 서로 다른 방향으로 뻗습니다. 턱 아래에서 갈기가 불꽃처럼 퍼집니다."],
+  ["포무","char-b","pomu","뿔의 안쪽에서 털과 금빛 표면이 갈라집니다. 양손은 가슴 앞 작은 불씨를 받칩니다."],
+  ["셀렌","char-c","selen","한쪽 눈에 걸린 금테와 이마의 초승달이 얼굴을 따라 회전합니다."],
+  ["토르스","char-d","tors","청록 등갑과 황동 테 사이에 그늘을 두었습니다. 등 뒤의 시계와 망치 손잡이를 보세요."],
+  ["문지기령","resident-postman","wisp","두 날개가 등불을 감쌉니다. 부리와 황동 테 너머로 불빛이 비칩니다."],
+  ["빛줄 정령","resident-stage","garland","겹쳐진 잎과 굵기가 다른 줄기에서 귀가 갈라집니다. 얇은 별줄이 앞가슴을 가로지릅니다."],
+  ["온기 정령","resident-tasting","hearth","솜털의 결이 뺨과 날개에서 다르게 흐릅니다. 날개 두 끝이 접시를 받칩니다."],
+  ["서고 정령","resident-books","archive","얇은 날개와 그 사이로 보이는 별자리 기록석, 볼에서 이어지는 수염을 보세요."],
+  ["모루 정령","resident-workshop","anvil","얼굴 주위의 털에서 각진 숯빛 광석으로 이어집니다. 손가락이 집게를 감쌉니다."],
+  ["물가 정령","resident-fisher","shore","연잎 앞을 들어 눈이 보이도록 했습니다. 손에 쥔 낚싯대와 잎 가장자리의 두께를 보세요."],
+  ["유랑 정령","resident-merchant","","말없이 떠도는 정령입니다. 단독 대사가 없어 별도 초상화가 없습니다."],
+  ["작은 정령 · 씨앗","resident-villager-a","little-a","새싹이 두 귀 사이로 올라옵니다. 입 옆 수염이 둥근 볼의 실루엣을 가릅니다."],
+  ["작은 정령 · 물방울","resident-villager-b","little-b","투명한 푸른빛 아래 짧은 물결이 펼쳐집니다. 뺨과 이마에는 별이 비칩니다."]
+]
+const places = [
+  ["토르스","talk-or","데미가 두 화자 사이를 비우고, 토르스의 망치와 등갑이 드러납니다."],
+  ["솔라","talk-lumi","뿔과 귀가 머리 위 배경에서 갈라지고 별아이의 눈이 보입니다."],
+  ["포무","talk-moka","두 얼굴과 불씨를 한 화면에서 읽을 수 있는 거리로 다가갔습니다."],
+  ["셀렌","talk-echo","두 얼굴이 좌우로 나뉘고, 달빛 꼬리와 데미 사이에 틈이 생겼습니다."],
+  ["시작 화면","title","부제의 행을 다듬고, 이 기기에 저장하는 버튼과 글자 크기 표시를 구분했습니다."],
+  ["기억의 문","gate","목표와 문 방향을 확인하면서 네 신수와 별아이를 볼 수 있습니다."]
+]
+const craft = [
+  ["수정 종","or"],
+  ["울림 소라","lumi"],
+  ["기록석","echo"],
+  ["온기 바구니","moka"],
+  ["안내문","sheet"],
+  ["별실 실패","roll"],
+  ["들판 재료","field"],
+  ["악보","song"],
+  ["빈 항아리","empty"],
+  ["별모래 항아리","full"]
+]
+const boards = [
+  ["별꽃줄","board-lumi"],
+  ["화로","board-moka"],
+  ["서가","board-echo"],
+  ["태엽","board-or"],
+  ["첫 거울","result-0"],
+  ["둘째 거울","result-1"],
+  ["셋째 거울","result-2"],
+  ["공유와 저장","share"]
+]
+const more = [
+  ["문지기령","folk16/postman"],
+  ["작은 정령","folk16/lumi-neighbor-2"],
+  ["빛줄 정령","folk16/s1j2"],
+  ["온기 정령","folk16/v1j2"],
+  ["서고 정령","folk16/t1p2"],
+  ["모루 정령","final-ko-a/anvil-talk"],
+  ["물가 정령","folk16/or-fisher"],
+  ["낡은 종","final-ko-a/bronze-bell"],
+  ["데미의 이름","final-ko-a/demi-halo"]
+]
+const views = [
+  ["740 × 360 · 한국어","740x360-ko"],
+  ["844 × 390 · 한국어","844x390-ko"],
+  ["568 × 320 · 영어 큰 글씨","568x320-enL"]
+]
+const menus = [
+  ["신수 찾기","map"],
+  ["기억의 문","gate"],
+  ["설정","settings"],
+  ["조작 방법","howTo"],
+  ["발견 수첩","book"],
+  ["돌아가기","confirm"]
+]
+const menuViews = [
+  ["740 × 360 · 한국어","740-ko"],
+  ["568 × 320 · 한국어 큰 글씨","568-koL"],
+  ["568 × 320 · 영어 큰 글씨","568-enL"],
+  ["844 × 390 · 영어","844-en"]
+]
+const small = [
+  ["시연","ribbons-demo"],
+  ["내 차례","ribbons-ready"],
+  ["다시 보기","ribbons-retry"],
+  ["첫 정답","ribbons-tap"],
+  ["키보드 초점","shelf-focus"],
+  ["집은 뒤 초점","shelf-both"],
+  ["돌 바꾸기","shelf-tap"],
+  ["태엽","gears-tap"],
+  ["너무 일찍","oven-early"],
+  ["너무 늦게","oven-late"]
+]
+const halting = [
+  ["열매와 줄기","tree"],
+  ["발과 팔꿈치","foot"],
+  ["망토의 금테","shoulder"],
+  ["함께 멈추기","rest"],
+  ["바구니 운반","basket"],
+  ["저사양 화면","single"],
+  ["안내문 봉인","seal"],
+  ["나비와 후드","hood"],
+  ["나비와 데미","wings"]
+]
+const gateviews = [
+  ["480 영어","480-enL"],
+  ["480 한국어","480-koL"],
+  ["568 영어","568-enL"],
+  ["568 한국어","568-koL"],
+  ["740 한국어","740-ko"],
+  ["844 영어","844-en"]
+]
+const errands = [
+  ["빛리본 묶기","table-alone"],
+  ["별꽃줄 엮기","table-together"],
+  ["오로라 그림자극","card-new"],
+  ["별등불 의식","card-traditional"],
+  ["별엽서 건네기","welcome-postcard"],
+  ["마당에서 인사하기","welcome-plaza"]
+]
+const errandViews = [
+  ["740 × 360 · 한국어","ko"],
+  ["480 × 270 · 영어 큰 글씨","en"]
+]
+const readings = [
+  ["처음 기록","first"],
+  ["다시 플레이","replay"],
+  ["이번 주에 해 볼 일","idea"],
+  ["세 신수가 같을 때","aligned-start"],
+  ["세 신수가 다를 때","crossed-start"],
+  ["마지막 질문","crossed-end"]
+]
+
+const get = id => document.getElementById(id)
+function choices(id, options, select, initial=0) {
+  const wrap = get(id)
+  const list = options.map(([name], i) => {
+    const b = document.createElement('button')
+    b.textContent = name
+    b.onclick = () => {
+      for(const button of list) button.setAttribute('aria-pressed', String(button === b))
+      select(options[i], i)
+    }
+    wrap.append(b)
+    return b
+  })
+  list[initial].click()
+  return list
+}
+function photo(src, title, caption='') {
+  const fig = document.createElement('figure')
+  fig.innerHTML = '<figcaption><b></b><span></span></figcaption><a target="_blank" rel="noopener"><img></a>'
+  fig.querySelector('b').textContent = title
+  fig.querySelector('span').textContent = caption
+  fig.querySelector('a').href = src
+  const img = fig.querySelector('img')
+  img.alt = [title, caption].filter(Boolean).join(' · ')
+  img.src = src
+  return fig
+}
+const viewport = get('viewport'), layout = get('layout')
+for(const [name, id] of views) viewport.add(new Option(name, id))
+const view2 = viewport.cloneNode(true), layout2 = layout.cloneNode(true)
+view2.removeAttribute('id')
+layout2.removeAttribute('id')
+get('play-view').append(view2, layout2)
+const menuSize = get('menu-size'), menuLayout = layout.cloneNode(true)
+menuLayout.removeAttribute('id')
+get('menu-view').append(menuLayout)
+for(const [name, id] of menuViews) menuSize.add(new Option(name, id))
+let place = places[0], puzzle = boards[0], menu = menus[0]
+function compare(id, [name, key]) {
+  const prefix = id === "panels" ? menuSize.value : viewport.value
+  const sides = {before:'수정 전', after:'수정 후'}
+  const modes = layout.value === 'both' ? Object.keys(sides) : [layout.value]
+  get(id).classList.toggle('one', modes.length === 1)
+  get(id).replaceChildren(...modes.map(side => photo(side + '/' + prefix + '-' + key + '.webp', sides[side], name)))
+}
+for (const group of [[viewport, view2], [layout, layout2, menuLayout]]) {
+  for (const source of group) source.onchange = () => {
+    for (const other of group) other.value = source.value
+    compare('scene', place)
+    compare('puzzle', puzzle)
+    compare('panels', menu)
+  }
+}
+menuSize.onchange = () => compare('panels', menu)
+choices('menu-list', menus, item => { menu = item; compare('panels', item) })
+choices('place-list', places, item => {
+  place = item
+  compare('scene', item)
+  get('scene-note').textContent = item[2]
+})
+choices('puzzle-list', boards, item => { puzzle = item; compare('puzzle', item) })
+choices('small-list', small, ([name,key]) => {
+  get('moves').replaceChildren(photo('touch/568-ko-'+key+'.webp', '한국어 · 568 × 320', name), photo('touch/480-en-'+key+'.webp', '영어 · 480 × 270', name))
+})
+choices('reading-list', readings, ([name,key]) => {
+  get('short-cards').replaceChildren(photo('reading/ko-'+key+'.webp', '한국어 · 큰 글씨', name), photo('reading/en-'+key+'.webp', '영어 · 큰 글씨', name))
+})
+choices('guide-list', [['솔라','A'],['포무','B'],['셀렌','C'],['토르스','D'],['화면 크기별 표시','scale']], ([name, key]) => {
+  const pair = key === 'scale'
+    ? [photo('guides/near.webp','568 × 320','영어 · 큰 글씨'), photo('guides/wide.webp','844 × 390','한국어 · 기본 글씨')]
+    : [photo('guides/'+key+'-L.webp',name,'왼쪽에서 만날 때'),photo('guides/'+key+'-R.webp',name,'오른쪽에서 만날 때')]
+  get('guidance').replaceChildren(...pair)
+},2)
+choices('gate-list', gateviews, ([name, key]) => {
+  const shots = [['old','작업 중'],['now','안내를 고친 뒤'],['arrival','이동을 마친 뒤']]
+  get('crossing').replaceChildren(...shots.map(([step, label]) => photo('gate/'+key+'-'+step+'.webp', label, name)))
+})
+choices('halt-list', halting, ([name,key]) => {
+  get('halt-compare').replaceChildren(photo('halt/'+key+'-a.webp', '작업 중', name), photo('halt/'+key+'-b.webp', '보완 후', name))
+})
+const castButtons = choices('cast-list', cast, ([name,key,file,note]) => {
+  const stage = get('model-card')
+  stage.classList.toggle('solo', key !== 'player')
+  stage.replaceChildren(photo('model/'+key+'.webp', name, '게임 모델'))
+  if(key === 'player') stage.append(photo('../2026-12-20-silhouette/star/original.jpg', '별아이', '최초 기획 시트'))
+  get('model-note').textContent = note
+})
+castButtons.forEach((b,i)=>{
+  const [,key,file] = cast[i]
+  const icon = document.createElement('i')
+  icon.setAttribute('aria-hidden','true')
+  if(file) icon.style.backgroundImage = 'url(faces/'+file+'.webp)'
+  else {
+    icon.style.backgroundImage = 'url(model/'+key+'.webp)'
+    icon.style.backgroundSize = '400% 200%'
+    icon.style.backgroundPosition = '0 0'
+  }
+  b.prepend(icon)
+})
+choices('voice-list', more, ([name,path]) => {
+  const src = 'town/'+path.split('/').pop()+(path.startsWith('final-')?'.png':'.webp')
+  get('voice').replaceChildren(photo(src, name))
+})
+choices('craft-list', craft, ([name,key]) => {
+  get('props').replaceChildren(photo('cargo/'+key+'-front.webp', name, '정면'),photo('cargo/'+key+'-left.webp', name, '옆모습'))
+})
+const errandSize = get('errand-size')
+for (const [name, id] of errandViews) errandSize.add(new Option(name, id))
+let errand = errands[1]
+function displayErrand() {
+  const [name, key] = errand
+  const path = 'errands/' + errandSize.value + '-' + key
+  const handoff = get('handoff')
+  handoff.hidden = !['table-alone','table-together','card-traditional'].includes(key)
+  get('saving').replaceChildren(...(handoff.hidden ? [] : [photo(path+'-saving.webp','저장 중',name)]))
+  get('finished').replaceChildren(photo(path+'-far.webp','길을 찾을 때',name),photo(path+'-near.webp','일을 마친 뒤',name))
+}
+choices('errand-list', errands, item => { errand = item; displayErrand() }, 1)
+errandSize.onchange = displayErrand
+const directions = ['아래','오른쪽 아래','오른쪽','오른쪽 위','위','왼쪽 위','왼쪽','왼쪽 아래']
+const time = get('time')
+let way = 5
+function show() {
+  const i = Number(time.value)
+  const title = directions[way], phase = i===0?'출발':i<4?'전진':i===4?'방향 전환':i<7?'복귀':'멈춤'
+  get('path').replaceChildren(photo('walk/'+way+'-'+i+'.webp', title, phase))
+  get('counter').textContent = (i+1)+' / 8'
+  time.setAttribute('aria-valuetext', title + ' · ' + phase + ' · '+(i+1)+'번째')
+}
+choices('way-list', directions.map(name=>[name]), (_,i)=>{way=i;show()},way)
+time.oninput = show
+get('back').onclick = () => { time.value=(Number(time.value)+7)%8; show() }
+get('next').onclick = () => { time.value=(Number(time.value)+1)%8; show() }
+choices('finale-list', [
+  ['심부름 마치기','report'], ['꿈씨앗','seed'], ['내 몫','show'], ['작은 화면','short'], ['품속으로','tuck'],
+  ['다음 약속','promise'], ['두 초상','faces'], ['마지막 인사','ending'],
+  ['기록이 많을 때','many'], ['첫 화면으로','confirm']
+], ([name,key]) => {
+  const closing = get('closing')
+  closing.classList.toggle('faces', key === 'faces')
+  if (key === 'faces') {
+    closing.replaceChildren(photo('faces/pomu-tucked.webp', '빈손', '포무'), photo('faces/pomu.webp', '꿈씨앗을 들고', '포무'))
+    return
+  }
+  const size = ['short', 'many', 'confirm'].includes(key) ? '460 × 270 · 큰 글씨' : '844 × 390'
+  closing.replaceChildren(photo('finale/ko-'+key+'.webp', '한국어 · '+name, size), photo('finale/en-'+key+'.webp', '영어 · '+name, size))
+})
+get('shared').append(photo('share/ko.png','첫 거울','한국어'), photo('share/en.png','첫 거울','영어'))
+function openSection() {
+  const section = get(location.hash.slice(1))
+  if (section instanceof HTMLDetailsElement) {
+    section.open = true
+    section.scrollIntoView()
+  }
+}
+window.addEventListener('load', openSection)
+window.addEventListener('hashchange', openSection)
+</script>
+</body>
+</html>

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Vec2 } from "../core/world/types";
 
 // Scatter cells are CELL x CELL world units. Each item is nine floats: x, y, z, yaw, size, rank, r, g, b.
 export const CELL = 3;
@@ -45,6 +46,7 @@ export class ScatterLayer {
   private pending = new Map<number, number[]>();
   private cells = new Map<number, Float32Array>();
   private density = 1;
+  private lastSubjects?: readonly Vec2[];
   private lastX = Infinity;
   private lastZ = Infinity;
   private lastWidth = 0;
@@ -85,11 +87,12 @@ export class ScatterLayer {
   /** Items carry a random rank in [0, 1]; only those under `value` are drawn. */
   setDensity(value: number): void { this.density = value; }
 
-  update(camera: THREE.OrthographicCamera): void {
+  update(camera: THREE.OrthographicCamera, subjects?: readonly Vec2[]): void {
     const width = camera.right - camera.left, height = camera.top - camera.bottom;
     const resized = Math.abs(width - this.lastWidth) >= .01 || Math.abs(height - this.lastHeight) >= .01 || this.density !== this.lastDensity;
     // Between refreshes the camera travels under .3 units, less than the view margin for items near the ground.
-    if (!resized && Math.hypot(camera.position.x - this.lastX, camera.position.z - this.lastZ) < .3) return;
+    if (!resized && subjects === this.lastSubjects && Math.hypot(camera.position.x - this.lastX, camera.position.z - this.lastZ) < .3) return;
+    this.lastSubjects = subjects;
     if (resized) this.steps = STEPS;
     this.lastX = camera.position.x; this.lastZ = camera.position.z; this.lastWidth = width; this.lastHeight = height; this.lastDensity = this.density;
     const { minX, maxX, minZ, maxZ } = viewCells(camera, this.point);
@@ -102,6 +105,8 @@ export class ScatterLayer {
       for (let i = 0; i < list.length; i += STRIDE) {
         const step = Math.floor(list[i + 5]! * perStep);
         if (step >= scan) continue;
+        // Low plants only cover paws. Keep a small clear patch under the speakers and the seated dog.
+        if (subjects && subjects.some(at => (list[i]! - at.x) ** 2 + (list[i + 2]! - at.z) ** 2 < .38 ** 2)) continue;
         this.point.set(list[i]!, list[i + 1]! + this.lift, list[i + 2]!).project(camera);
         if (Math.abs(this.point.x) > limitX || Math.abs(this.point.y) > limitY) continue;
         counts[step] = counts[step]! + 1;

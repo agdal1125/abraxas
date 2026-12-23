@@ -17,6 +17,10 @@ describe("speaker portraits", () => {
       expect(portraitFor(ui.names.littleSprite, ui, "bogus")).toBe("little-a");
       expect(portraitFor(ui.npc.lumi, ui, "little-b")).toBe("sola");
     });
+    it(`shows the tucked seed only for Pomu's ${lang} variant`, () => {
+      expect(portraitFor(ui.npc.moka, ui, "pomu-tucked")).toBe("pomu-tucked");
+      expect(portraitFor(ui.npc.lumi, ui, "pomu-tucked")).toBe("sola");
+    });
     it(`recognizes the ${lang} player and leaves unknown names without a portrait`, () => {
       expect(portraitFor(ui.names.player, ui)).toBe("player");
       expect(portraitFor("Abraxas", ui)).toBeNull();
@@ -27,7 +31,7 @@ describe("speaker portraits", () => {
   it("has a dedicated portrait for every voiced world model", () => {
     // The drifter appears in the world, but only the narrator describes the pair at the shore.
     const voiced = Object.values(SPRITES).map(actor => actor.file).filter(file => file !== "drifter");
-    expect([...PORTRAIT_FILES].sort()).toEqual(voiced.sort());
+    expect([...PORTRAIT_FILES].sort()).toEqual([...voiced, "pomu-tucked"].sort());
     for (const file of PORTRAIT_FILES) {
       const bytes = readFileSync(new URL(`../../public/assets/abraxas/portraits/${file}.webp`, import.meta.url));
       expect(bytes.toString("ascii", 8, 16), file).toBe("WEBPVP8X");
@@ -97,10 +101,10 @@ describe("portraits beside measured choices", () => {
   }
 });
 
-describe("the second little sprite", () => {
+describe("portrait variants", () => {
   // Lumi's errand sends the player to lumi-neighbor-1 (resident-villager-a) and then lumi-neighbor-2 (resident-villager-b).
   for (const lang of ["ko", "en"] as const) {
-    it(`speaks only lumi_notice_second_a in ${lang} with the little-b tag`, () => {
+    it(`uses portrait tags only on the intended ${lang} lines`, () => {
       const dir = new URL(`../../../content/ink/${lang}/`, import.meta.url);
       const tagged: string[] = [];
       for (const file of readdirSync(dir).filter(name => name.endsWith(".ink"))) {
@@ -110,7 +114,11 @@ describe("the second little sprite", () => {
           if (/^#\s*portrait:/.test(line.trim())) tagged.push(`${knot} ${line.trim()}`);
         }
       }
-      expect(tagged).toEqual(["lumi_notice_second_a # portrait:little-b"]);
+      expect(tagged.sort()).toEqual([
+        "lumi_notice_second_a # portrait:little-b",
+        "moka_completed # portrait:pomu-tucked",
+        "moka_report # portrait:pomu-tucked",
+      ]);
     });
   }
 });

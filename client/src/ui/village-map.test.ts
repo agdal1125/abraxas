@@ -14,8 +14,13 @@ it("keeps the directions the player sees on the village screen", () => {
 
 it("names every zone drawn on the map in both languages", () => {
   for (const lang of ["ko", "en"] as const) {
-    const names = translations(lang).ui.map.zones as Record<string, string>;
-    for (const zone of villageMapScene().zones) expect(names[zone.id], `${lang} ${zone.id}`).toBeTruthy();
+    const { labels, zones } = translations(lang).ui.map;
+    const ids = villageMapScene().zones.map(zone => zone.id);
+    expect(new Set(ids.map(id => labels[id])).size).toBe(ids.length);
+    for (const id of ids) {
+      expect(labels[id], `${lang} ${id}`).toBeTruthy();
+      expect(zones[id]).toContain(labels[id]);
+    }
   }
 });
 
@@ -30,26 +35,35 @@ it("frames every labelled place inside the picture", () => {
   }
 });
 
-function renderAttributes(input: VillageMapMarkers) {
+function renderAttributes(input: VillageMapMarkers, onTarget?: () => void) {
   const markers: Record<string, string>[] = [];
   vi.stubGlobal("document", { createElementNS: () => ({
     attributes: {} as Record<string, string>,
+    addEventListener() {},
     setAttribute(name: string, value: string) { this.attributes[name] = value; },
     append(child: { attributes: Record<string, string> }) { markers.push(child.attributes); },
   }) });
   onTestFinished(() => { vi.unstubAllGlobals(); });
-  renderVillageMap(input, "Map", translations("en").ui.map.zones);
+  renderVillageMap(input, "Map", translations("en").ui.map.labels, onTarget);
   return markers;
 }
 
-it("keeps names away from the player, guardian pins and other names near the plaza", () => {
-  const player = { x: 1.9, z: 3.1 }, targets = [{ x: 0, z: 0 }, { x: 8, z: -3.46 }, { x: -11, z: -1.73 }, { x: 12, z: 6.93 }];
+it.each([{ x: 1.9, z: 3.1 }, { x: 12, z: 6.48 }, { x: 8, z: -4.2 }])("separates map labels and pins at $x, $z", player => {
+  const targets = [{ x: 0, z: 0 }, { x: 8, z: -3.46 }, { x: -11, z: -1.73 }, { x: 12, z: 6.93 }];
   const labels = renderAttributes({ player, targets }).filter(item => item.class === "map-zone");
   expect(labels).toHaveLength(7);
   for (const [i, label] of labels.entries()) {
     const x = Number(label.x), y = Number(label.y);
-    for (const point of [player, ...targets].map(toMapPoint)) expect(Math.abs(x - point.x) > 5.6 || Math.abs(y - point.y) > 1.7).toBe(true);
-    for (const other of labels.slice(0, i)) expect(Math.abs(x - Number(other.x)) > 9 || Math.abs(y - Number(other.y)) > 1.6).toBe(true);
+    for (const point of [player, ...targets].map(toMapPoint)) expect(Math.abs(x - point.x) > 4.65 || Math.abs(y - point.y) > 2.4).toBe(true);
+    for (const other of labels.slice(0, i)) expect(Math.abs(x - Number(other.x)) > 5.4 || Math.abs(y - Number(other.y)) > 2.6).toBe(true);
+  }
+});
+
+it("leaves room beside the player on the shore when heading to the gate", () => {
+  const player = { x: 6, z: 10.39 }, here = toMapPoint(player);
+  const markers = renderAttributes({ player, targets: [{ x: -8, z: -13.86 }] });
+  for (const label of markers.filter(item => item.class === "map-zone")) {
+    expect(Math.abs(Number(label.x) - here.x) > 4.65 || Math.abs(Number(label.y) - here.y) > 2.4).toBe(true);
   }
 });
 
@@ -60,13 +74,22 @@ it("keeps the destination visible when the player stands on it", () => {
   expect(markers.at(-1)).toMatchObject({ class: "map-target", d: diamondPath({ x: 0, y: 0 }, .55) });
 });
 
+it("keeps the gate touch target inside the map without shifting the diamond", () => {
+  const gate = { x: -8, z: -13.86 };
+  const markers = renderAttributes({ player: { x: 0, z: 0 }, targets: [gate] }, vi.fn());
+  expect(markers.at(-2)?.d).toBe(diamondPath(toMapPoint(gate)));
+  const hit = markers.at(-1)!;
+  expect(hit.class).toBe("map-target-hit");
+  expect(Number(hit.cy) - Number(hit.r)).toBeGreaterThanOrEqual(villageMapScene().bounds.top - .005);
+});
+
 it("only makes the diamond actionable for one unambiguous target", () => {
   const clicks: (() => void)[] = [];
   vi.stubGlobal("document", { createElementNS: () => ({
     setAttribute() {}, append() {}, addEventListener(name: string, onClick: () => void) { if (name === "click") clicks.push(onClick); },
   }) });
   onTestFinished(() => { vi.unstubAllGlobals(); });
-  const player = { x: 1, z: 1 }, visit = vi.fn(), labels = translations("ko").ui.map.zones;
+  const player = { x: 1, z: 1 }, visit = vi.fn(), labels = translations("ko").ui.map.labels;
   renderVillageMap({ player, targets: [] }, "Map", labels, visit);
   renderVillageMap({ player, targets: [player, { x: 2, z: 2 }] }, "Map", labels, visit);
   expect(clicks).toHaveLength(0);

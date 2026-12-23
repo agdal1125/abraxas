@@ -43,7 +43,26 @@ it.each([[740, 360, 128], [844, 390, 143], [740, 360, 88], [960, 540, 204]])(
   },
 );
 
-it.each(["char-a", "char-b", "char-c", "char-d"])("keeps the full %s silhouette clear of the choices at either end of the path", key => {
+it("keeps Demi's seated tail clear of a two-line farewell at 460x270", () => {
+  const player = new THREE.Vector3(.81, 0, -.19), demi = new THREE.Vector3(1.291, 0, -.388);
+  const height = 270, top = 155;
+  const { focus, halfHeight } = dialogueView(player, new THREE.Vector3(), .94, { top, viewportHeight: height, demi });
+  const figure = new TurnFigure("demi");
+  figure.setSeat(1);
+  figure.object.position.copy(demi);
+  figure.object.rotation.y = Math.atan2(player.x - demi.x, player.z - demi.z);
+  figure.object.updateMatrixWorld(true);
+  const up = new THREE.Vector3(-1, Math.SQRT2 / Math.tan(35 * Math.PI / 180), -1).normalize();
+  const positions = figure.mesh.geometry.getAttribute("position"), p = new THREE.Vector3();
+  let bottom = -Infinity;
+  for (let i = 0; i < positions.count; i++) {
+    const y = p.fromBufferAttribute(positions, i).applyMatrix4(figure.mesh.matrixWorld).dot(up);
+    bottom = Math.max(bottom, (1 + (focus.dot(up) - y) / halfHeight) * height / 2);
+  }
+  expect(bottom).toBeLessThanOrEqual(top - 6);
+});
+
+it.each(["char-a", "char-b", "char-c", "char-d"])("keeps the full %s silhouette above the choices and craft trays at either end of the path", key => {
   const speaker = new THREE.Vector3(), up = new THREE.Vector3(-1, Math.SQRT2 / Math.tan(35 * Math.PI / 180), -1).normalize();
   const figure = new TurnFigure(key), p = new THREE.Vector3();
   const positions = figure.mesh.geometry.getAttribute("position");
@@ -57,12 +76,15 @@ it.each(["char-a", "char-b", "char-c", "char-d"])("keeps the full %s silhouette 
       low = Math.min(low, y);
       high = Math.max(high, y);
     }
-    for (const [height, top] of [[320, 95], [360, 128], [390, 143], [720, 307]] as const) {
+    for (const [height, top, board] of [
+      [320, 95, false], [360, 128, false], [390, 143, false], [720, 307, false],
+      [270, 58.5, true], [309, 64, true], [320, 75, true],
+    ] as const) {
       const base = THREE.MathUtils.clamp(.743 * height / 148, 1.78, 3.25);
-      const { focus, halfHeight } = dialogueView(player, speaker, base, { top, viewportHeight: height });
+      const { focus, halfHeight } = dialogueView(player, speaker, base, { top, viewportHeight: height, board });
       const screen = (y: number) => (1 + (focus.dot(up) - y) / halfHeight) * height / 2;
-      expect(screen(high)).toBeGreaterThanOrEqual(12);
-      expect(screen(low)).toBeLessThanOrEqual(top - 8);
+      expect(screen(high)).toBeGreaterThanOrEqual(board ? 6 : 12);
+      expect(screen(low)).toBeLessThanOrEqual(top - (board ? 4 : 8));
     }
   }
 });

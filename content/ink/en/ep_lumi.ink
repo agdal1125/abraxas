@@ -54,7 +54,7 @@ You tie the light ribbons at the table.
 -> END
 
 === lumi_table_b ===
-You weave a star-flower garland together.
+You weave a star‑flower garland together.
 -> END
 
 === lumi_card_a ===

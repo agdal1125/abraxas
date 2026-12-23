@@ -14,12 +14,12 @@ const framing = {
   "sola": [0.66, 0.562, 20],
   "pomu": [0.653, 0.396, 17],
   "selen": [0.512, 0.517, 17],
-  "tors": [0.502, 0.414, 23],
-  "garland": [0.673, 0.36, 19],
-  "hearth": [0.5, 0.435, 18],
+  "tors": [0.533, 0.431, 17],
+  "garland": [0.618, 0.379, 19],
+  "hearth": [0.594, 0.407, 14],
   "archive": [0.524, 0.474, 19],
-  "anvil": [0.468, 0.419, 20],
-  "shore": [0.657, 0.31, 34],
+  "anvil": [0.552, 0.368, 15],
+  "shore": [0.465, 0.406, 15],
   "little-a": [0.56, 0.367, 6],
   "little-b": [0.539, 0.375, 16],
 };
@@ -32,18 +32,20 @@ export function renderPortraits() {
   const canvas = document.createElement("canvas"), size = 192;
   canvas.width = canvas.height = size;
   renderer.setSize(size * 5, size * 5);
-  const ctx = canvas.getContext("2d");
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
   ctx.imageSmoothingQuality = "high";
   const images = {};
   try {
     for (const file of PORTRAIT_FILES) {
-      const key = Object.keys(SPRITES).find(key => SPRITES[key].file === file);
-      if (!key || !framing[file]) throw new Error(`Missing model or framing for ${file}`);
+      const model = file === "pomu-tucked" ? "pomu" : file;
+      const key = Object.keys(SPRITES).find(key => SPRITES[key].file === model);
+      if (!key || !framing[model]) throw new Error(`Missing model or framing for ${file}`);
       const figure = new TurnFigure(key);
       if (key === "demi") figure.setSeat(1);
+      if (file === "pomu-tucked") figure.seedPose = "hidden";
       figure.holdForChoice();
       scene.add(figure.object);
-      const [width, centre, pitch] = framing[file];
+      const [width, centre, pitch] = framing[model];
       const angle = MathUtils.degToRad(pitch), scale = figure.object.scale.y;
       camera.position.set(0, 5 * Math.sin(angle), 5 * Math.cos(angle));
       camera.lookAt(0, 0, 0);

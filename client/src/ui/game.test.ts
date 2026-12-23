@@ -170,24 +170,27 @@ test("interlude resumes at each unanswered knot with Demi seated", async () => {
   expect(events).toEqual(["interlude", "sit", "prepare", "interlude_1_intro", "interlude_1_02", "interlude_1_outro", "follow", "finish"]);
 });
 
-test("a new panel clears the fragment toast without losing progress or clearing a later warning", () => {
+test("a fragment lights up the existing counter and never obscures the path or a later warning", () => {
   vi.useFakeTimers();
   vi.stubGlobal("window", globalThis);
   onTestFinished(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
   const game = Object.assign(Object.create(Game.prototype), {
     state: { lang: "ko", playId: "play" }, fragmentTotal: () => 2, fragmentSeen: { playId: "play", count: 1 },
-    notice: {}, overlay: { replaceChildren: vi.fn() }, village: { setEnabled: vi.fn() },
+    notice: {}, fragmentChip: {}, overlay: { replaceChildren: vi.fn() }, village: { setEnabled: vi.fn() },
     controls: { setActive: vi.fn() }, updateHud: vi.fn(), token: 0,
   });
   game.syncFragments(true);
-  expect(game.notice.textContent).toBe(game.fragmentText("fragmentFound", 2));
+  expect(game.notice.textContent).toBe("");
+  expect(game.fragmentChip.textContent).toBe(game.fragmentText("fragmentFound", 2));
   game.panel("", []);
+  expect(game.fragmentChip.textContent).toBe(game.fragmentText("fragments", 2));
   expect(game.notice.textContent).toBe("");
   game.syncFragments(true);
   expect(game.notice.textContent).toBe("");
   game.fragmentTotal = () => 3;
   game.syncFragments(true);
   game.flashNotice("blocked", 2400);
+  expect(game.fragmentChip.textContent).toBe(game.fragmentText("fragments", 3));
   game.panel("", []);
   vi.advanceTimersByTime(2000);
   expect(game.notice.textContent).toBe("blocked");
@@ -351,7 +354,8 @@ test("result cards present the Three Mirrors without displaying internal codes o
   for (const call of panel.mock.calls) expect(call[0]).not.toMatch(/OHVG|IHVC|ILKC|\d/);
   const ko = translations("ko").ui;
   expect(panel.mock.calls[0]![0]).toContain(ko.result.archetypes.OHVG);
-  expect(panel.mock.calls[0]![0]).toContain(ko.result.first);
+  expect(panel.mock.calls[0]![4].label).toBe(ko.result.first);
+  expect(panel.mock.calls[0]![0].split(ko.result.first)).toHaveLength(2);
   expect(panel.mock.calls[0]![0]).toContain(ko.result.values);
   const second = panel.mock.calls[1]![0] as string;
   expect(second.split(ko.npc.lumi)).toHaveLength(2);
@@ -372,7 +376,12 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(third.indexOf(comparison)).toBeLessThan(third.indexOf(ko.festival.companionMemory.moka));
   expect(panel.mock.calls[2]![0]).toContain(ko.festival.companionMemory.moka);
   expect(panel.mock.calls[2]![0]).not.toContain(ko.festival.companion.moka);
-  expect(panel.mock.calls[2]![0]).toContain(ko.result.reflection.both);
+  const question = ko.result.askYourself.replace("{chosen}", ko.npc.echo);
+  expect(third).toContain(`${question}: ${ko.result.reflection.both}`);
+  for (const i of [0, 1]) {
+    expect(panel.mock.calls[i]![0]).not.toContain(question);
+    expect(panel.mock.calls[i]![1][0][0]).toBe(ko.result.nextMirror);
+  }
   const [first, ...rest] = panel.mock.calls.map(call => (call[4] as MirrorView).moments);
   expect(rest).toEqual([undefined, undefined]);
   expect(first?.entries).toHaveLength(4);
@@ -394,13 +403,20 @@ test("result cards present the Three Mirrors without displaying internal codes o
 });
 
 test("the last scene can reopen the mirrors without starting a new game", async () => {
-  const result = vi.fn(), panel = vi.fn();
+  const result = vi.fn(), panel = vi.fn(), settings = vi.fn(), setChoicesTop = vi.fn();
+  const message = { append: vi.fn(), isConnected: true, getBoundingClientRect: () => ({ top: 118 }) };
+  vi.stubGlobal("document", { createElement: () => ({}) });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
   const game = Object.assign(Object.create(Game.prototype), {
-    state: { lang: "en" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() },
-    overlay: { dataset: {}, querySelectorAll: () => [] }, narrative: vi.fn(), result, panel,
+    state: { lang: "en" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn(), setChoicesTop },
+    overlay: { dataset: {}, querySelectorAll: () => [], querySelector: () => message }, narrative: vi.fn(), result, settings, panel,
   });
   await game.finalWalk();
   expect(game.overlay.dataset.scene).toBe("ending-done");
+  expect(message.append).toHaveBeenCalledWith({ textContent: translations("en").ui.result.disclaimer });
+  expect(setChoicesTop).toHaveBeenCalledWith(118);
+  panel.mock.calls[0]![1].find((entry: string[]) => entry[2] === "result-restart")[1]();
+  expect(settings).toHaveBeenCalledWith("resultRestart");
   panel.mock.calls[0]![1].find((entry: string[]) => entry[2] === "result-review")[1]();
   expect(result).toHaveBeenCalledWith(0);
 });
@@ -967,9 +983,10 @@ test.each(["lumi", "moka"] as const)("the %s confirmation follows an open dialog
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
   snapshot.segment = `ep_${npc}`; snapshot[npc].phase = "report";
   const panel = vi.fn(), command = vi.fn();
-  const game = Object.assign(Object.create(Game.prototype), { snapshot, state: { lang: "ko" }, panel, command, token: 0 });
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, state: { lang: "ko" }, panel, command, token: 0, village: { setDemiMode: vi.fn() } });
   if (npc === "moka") game.interactMoka("B"); else game.interactResident("lumi", "A");
   await vi.waitFor(() => expect(panel).toHaveBeenCalledOnce());
+  expect(game.village.setDemiMode).toHaveBeenCalledWith("sit");
   expect(panel.mock.calls[0]![1][0][0]).toBe(translations("ko").ui.finishErrand);
   game.state.lang = "en"; game.reloadDialogue();
   await vi.waitFor(() => expect(panel).toHaveBeenCalledTimes(2));
@@ -1018,22 +1035,83 @@ test("resident interaction uses the confirmed branch and rejects inactive target
 });
 
 test.each([
+  ["confession", "demi_reveal", "showDemiLight", [2, "데미"]],
+  ["ep_or", "or_completed", "showFirstBell", [1]],
+] as const)("releases the retry panel before staging %s", async (file, knot, cue, args) => {
+  const ink = new Compiler(`-> END\n=== ${knot} ===\n첫 줄.\n다음 줄.\n-> END`).Compile().ToJson() || "";
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("", { status: 503 })).mockResolvedValueOnce(new Response(ink)));
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const panel = vi.fn(), signal = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: file }, token: 0, panel, display: () => ({ demiCard: 2 }),
+    village: { frameFarewell: vi.fn(), [cue]: signal }
+  });
+  await game.playKnot(file, knot, vi.fn());
+  expect(signal).not.toHaveBeenCalled();
+  await panel.mock.calls[0]![1][0][1]();
+  expect(panel.mock.calls[1]![1][0][0]).toBe(game.ui.next);
+  expect(signal).toHaveBeenCalledExactlyOnceWith(...args);
+  expect(signal.mock.invocationCallOrder[0]).toBeGreaterThan(panel.mock.invocationCallOrder[1]!);
+});
+
+test.each(["ko", "en"])("closing settings while the smith dialogue loads cannot resume movement (%s)", lang => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = "ep_or"; snapshot.or.phase = "assistant";
+  const village = { setEnabled: vi.fn(), setDemiMode: vi.fn(), holdResidentWork: vi.fn(() => vi.fn()) };
+  const controls = { setActive: vi.fn() }, command = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang, segment: "ep_or" }, snapshot, token: 0, exploring: true, command, controls, village,
+    settingsMenu: { hidden: true }, overlay: { dataset: {}, replaceChildren: vi.fn() }, updateHud: vi.fn()
+  });
+  const pending = vi.fn(() => new Promise(() => {}));
+  vi.stubGlobal("fetch", pending);
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  game.interactResident("or", "s2j2");
+  expect(pending).toHaveBeenCalledExactlyOnceWith(`./ink/${lang}/ep_or.json`);
+  expect(village.setEnabled).toHaveBeenCalledWith(false);
+  game.setMenuOpen(true);
+  game.setMenuOpen(false);
+  expect(game.exploring).toBe(false);
+  expect(controls.setActive).not.toHaveBeenCalledWith(true, lang);
+  expect(village.setEnabled).not.toHaveBeenCalledWith(true);
+  expect(command).not.toHaveBeenCalled();
+});
+
+test("the smith shows the diagram while speaking and puts it away before submitting the talk", () => {
+  const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
+  snapshot.segment = "ep_or"; snapshot.or.phase = "assistant";
+  const command = vi.fn(), residentNarrative = vi.fn(), release = vi.fn(), holdResidentWork = vi.fn(() => release);
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, command, residentNarrative, village: { holdResidentWork } });
+  game.interactResident("or", "s2j2");
+  expect(holdResidentWork).toHaveBeenCalledExactlyOnceWith("s2j2");
+  expect(residentNarrative).toHaveBeenCalledExactlyOnceWith("or", "or_assistant", expect.any(Function));
+  expect(command).not.toHaveBeenCalled();
+  expect(release).not.toHaveBeenCalled();
+  residentNarrative.mock.calls[0]![2]();
+  expect(release).toHaveBeenCalledBefore(command);
+  expect(command.mock.calls[0]![0]).toEqual({ kind: "talk", targetId: "s2j2" });
+});
+
+test.each([
   ["table", "lumi_01", "a", "lumi-table-alone"],
   ["card", "lumi_02", "b", "lumi-card-traditional"],
   ["welcome", "lumi_05", "a", "lumi-welcome-postcard"],
-] as const)("Sola's %s caption and scenery wait for a confirmed action", (phase, id, pick, targetId) => {
+  ["review", "or_04", "a", "or-review-together"],
+  ["review", "or_04", "b", "or-review-alone"],
+] as const)("%s caption and scenery wait for a confirmed action", (phase, id, pick, targetId) => {
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
-  snapshot.segment = "ep_lumi"; snapshot.lumi.phase = phase; snapshot.answers = [{ id, pick }];
-  const command = vi.fn(), world = vi.fn(), residentNarrative = vi.fn(), release = vi.fn(), holdLumiWork = vi.fn(() => release);
-  const game = Object.assign(Object.create(Game.prototype), { snapshot, command, world, residentNarrative, village: { holdLumiWork } });
-  game.interactResident("lumi", targetId);
+  const npc = phase === "review" ? "or" : "lumi";
+  snapshot.segment = `ep_${npc}`; snapshot[npc].phase = phase; snapshot.answers = [{ id, pick }];
+  const command = vi.fn(), world = vi.fn(), residentNarrative = vi.fn(), release = vi.fn(), holdResidentWork = vi.fn(() => release);
+  const game = Object.assign(Object.create(Game.prototype), { snapshot, command, world, residentNarrative, village: { holdResidentWork } });
+  game.interactResident(npc, targetId);
   expect(command.mock.calls[0]![0]).toEqual({ kind: "act", targetId });
   expect(residentNarrative).not.toHaveBeenCalled();
-  expect(holdLumiWork).not.toHaveBeenCalled();
+  expect(holdResidentWork).not.toHaveBeenCalled();
   command.mock.calls[0]![1]();
-  expect(holdLumiWork).toHaveBeenCalledExactlyOnceWith(targetId);
+  expect(holdResidentWork).toHaveBeenCalledExactlyOnceWith(targetId);
   expect(release).not.toHaveBeenCalled();
-  expect(residentNarrative).toHaveBeenCalledExactlyOnceWith("lumi", `lumi_${phase}_${pick}`, expect.any(Function));
+  expect(residentNarrative).toHaveBeenCalledExactlyOnceWith(npc, `${npc}_${phase}_${pick}`, expect.any(Function));
   expect(world).not.toHaveBeenCalled();
   residentNarrative.mock.calls[0]![2]();
   expect(release).toHaveBeenCalledOnce();
@@ -1125,7 +1203,7 @@ test.each([["ko", 2], ["en", 4], ["en", "3"], ["ko", 2.5], ["ko", 5]] as const)(
   vi.stubGlobal("fetch", async () => new Response(ink));
   storage.set("abraxas-display-kept", JSON.stringify({ name: "별", demiCard: card }));
   game.state = { lang, playId: "kept", segment: "confession" };
-  game.village = { setDemiMode: vi.fn(), setStoryScene: vi.fn() };
+  game.village = { setDemiMode: vi.fn(), setStoryScene: vi.fn(), showDemiLight: vi.fn() };
   game.lastWalk = async () => { throw new Error("stop"); };
   game.loadDisplay();
   panel.mockClear();
@@ -1134,11 +1212,13 @@ test.each([["ko", 2], ["en", 4], ["en", "3"], ["ko", 2.5], ["ko", 5]] as const)(
   for (let i = card === 2 || card === 4 ? card : 1; i <= 4; i++) {
     const [line, buttons] = panel.mock.calls.at(-1)!;
     expect(line).toBe(lines[i - 1]);
+    expect(game.village.showDemiLight).toHaveBeenLastCalledWith(i, translations(lang).ui.names.demi);
     expect(game.demiRevealed).toBe(i > 1);
     expect(game.display()).toEqual({ name: "별", demiCard: i > 1 ? i : undefined });
     buttons[0][1]();
   }
   await expect(run).rejects.toThrow("stop");
+  expect(game.village.showDemiLight).toHaveBeenLastCalledWith(0);
   expect(game.display()).toEqual({ name: "별", demiRevealed: true });
 });
 

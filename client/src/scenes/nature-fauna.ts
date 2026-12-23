@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
 import { blocked, seeded, type GroundSampler } from "./nature-grass";
+import { reveal } from "./nature-reveal";
 
 type Vertex = [number, number, number];
 
@@ -53,11 +54,19 @@ function birdGeometry(): THREE.BufferGeometry {
 }
 
 function butterflyGeometry(): THREE.BufferGeometry {
-  const m = new Mesher(), body = linear("#2B2448"); // indigo ink, so the body reads as a dark stroke against the night meadow
-  m.tri([0, .007, .045], [0, .007, -.04], [-.007, 0, -.035], body).tri([0, .007, .045], [0, .007, -.04], [.007, 0, -.035], body);
+  const m = new Mesher(), ink = linear("#373256"), rim = linear("#665789");
+  const silk = linear("#FFF3C9"), pearl = linear("#FFFFFC"), vein = linear("#B69481");
+  // A notched swallowtail with a light window in each forewing. Share the hinge with the thorax.
   for (const s of [-1, 1]) {
-    m.tri([s * .008, 0, .02], [s * .09, 0, .045], [s * .075, 0, -.01], [1, 1, 1], [1, 1, 1]).tri([s * .008, 0, .02], [s * .075, 0, -.01], [s * .008, 0, -.01], [.8, .8, .8], [1, 1, 1]);
-    m.tri([s * .008, 0, -.005], [s * .07, 0, -.012], [s * .045, 0, -.065], [.9, .9, .9], [1, 1, 1]).tri([s * .008, 0, -.005], [s * .045, 0, -.065], [s * .008, 0, -.04], [.7, .7, .7], [1, 1, 1]);
+    const point = (x: number, z: number, y = 0): Vertex => [s * x, y, z];
+    const root = point(0, .014), waist = point(0, -.012), tip = point(.088, .048);
+    const crown = point(.073, .059), edge = point(.081, .01), notch = point(.053, -.011);
+    const spot = point(.057, .027, .004), tail = point(.05, -.065), lobe = point(.065, -.032);
+    m.tri(root, crown, spot, silk).tri(crown, tip, spot, rim).tri(tip, edge, spot, ink)
+      .tri(edge, notch, spot, rim).tri(notch, root, spot, pearl).tri(root, notch, waist, vein);
+    m.tri(waist, notch, lobe, silk).tri(waist, lobe, point(.026, -.046), vein)
+      .tri(point(.026, -.046), lobe, tail, ink).tri(point(.026, -.046), point(0, -.032), waist, silk);
+    m.tri(point(0, .037, .005), point(.008, .012, .005), point(0, -.045, .005), ink);
   }
   return m.build();
 }
@@ -69,7 +78,7 @@ function faunaMaterial(kind: "bird" | "butterfly"): THREE.MeshLambertMaterial {
   material.onBeforeCompile = shader => {
     const motion = kind === "bird"
       ? `if (aWing > .01) { float s = sign(position.x); transformed.x = s * mix(.054, abs(position.x), aFlap.y); transformed.y += aWing * sin(aFlap.x) * .1 * aFlap.y; transformed.z += aWing * (1. - aFlap.y) * -.03; }`
-      : `float a = sin(aFlap.x) * .95; float ax = abs(position.x); transformed.x = sign(position.x) * ax * cos(a); transformed.y += ax * sin(a);`;
+      : `float a = .34 + sin(aFlap.x) * .81; transformed.x *= cos(a); transformed.y += abs(position.x) * sin(a);`;
     shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aWing;\nattribute vec2 aFlap;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>\n${motion}`);
   };
@@ -199,23 +208,33 @@ export class Birds {
       }
       d.updateMatrix(); this.mesh.setMatrixAt(i, d.matrix); if (bird.state !== "gone" && this.onScreen(d.position, camera)) shown = true;
     });
-    this.updateFlock(dt, camera, flap);
+    this.updateFlock(dt, player, camera, flap);
     this.mesh.instanceMatrix.needsUpdate = true; flap.needsUpdate = true; this.mesh.visible = shown || !!this.flock;
   }
 
-  private updateFlock(dt: number, camera: THREE.OrthographicCamera, flap: THREE.InstancedBufferAttribute): void {
+  private updateFlock(dt: number, player: THREE.Vector3, camera: THREE.OrthographicCamera, flap: THREE.InstancedBufferAttribute): void {
     const base = this.resting.length, d = this.dummy;
     if (!this.flock) {
       this.nextFlock -= dt; if (this.nextFlock <= 0 && dt > 0) { this.spawnFlock(camera); this.nextFlock = 24 + this.random() * 26; }
     }
     const flock = this.flock;
+    // Keep the whole V above the silhouette even if the player moves under it mid-flight.
+    let lift = 0;
+    if (flock) {
+      this.tmp.copy(player).y += 1.05;
+      const head = this.tmp.project(camera).y;
+      let low = Infinity;
+      for (const offset of flock.offsets) low = Math.min(low, this.tmp.copy(flock.start).add(offset).project(camera).y);
+      const up = camera.projectionMatrix.elements[5] * camera.matrixWorldInverse.elements[5];
+      if (up > 0) lift = Math.max(0, (head - low) / up);
+    }
     for (let i = 0; i < FLOCK_SLOTS; i++) {
       const offset = flock?.offsets[i];
       if (!flock || !offset) { d.scale.setScalar(0); d.updateMatrix(); this.mesh.setMatrixAt(base + i, d.matrix); continue; }
       if (i === 0) flock.time += dt;
       const t = flock.time / flock.duration;
       d.position.lerpVectors(flock.start, flock.end, t).add(offset);
-      d.position.y += Math.sin(this.time * 2 + i) * .04;
+      d.position.y += lift + Math.sin(this.time * 2 + i) * .04;
       const dx = flock.end.x - flock.start.x, dz = flock.end.z - flock.start.z;
       d.rotation.set(0, Math.atan2(dx, dz), Math.sin(this.time * 3 + i) * .12); d.scale.setScalar(BIRD_SCALE * 1.1);
       d.updateMatrix(); this.mesh.setMatrixAt(base + i, d.matrix);
@@ -243,8 +262,7 @@ export class Butterflies {
     for (const f of flowers.map(f => ({ f, k: random() })).sort((a, b) => a.k - b.k).map(entry => entry.f)) {
       if (spots.length < 9 && !avoid(f.x, f.z) && spots.every(s => Math.hypot(s.x - f.x, s.z - f.z) > 3.2)) spots.push(f);
     }
-    // Night sanctum wings: lavender, star blue, pale gold, star coral and pearl. No pure white, which glares at night.
-    const palette = ["#C9B8F5", "#DCEEFF", "#F6E7BE", "#F7B3BF", "#E9E3F1"].map(hex => new THREE.Color(hex));
+    const palette = ["#FFE1A6", "#B6F7EF", "#F6E7BE", "#FFB9A0", "#DCEEFF"].map(hex => new THREE.Color(hex));
     this.mesh = flyerMesh(scene, "butterfly", Math.max(1, spots.length), "butterflies");
     spots.forEach((s, i) => {
       this.flutters.push({ cx: s.x, cy: .3 + random() * .25, cz: s.z, rx: .5 + random() * .55, rz: .4 + random() * .5, wx: .35 + random() * .3, wz: .3 + random() * .3, px: random() * 6.28, pz: random() * 6.28, rate: 13 + random() * 5, phase: random() * 6 });
@@ -267,7 +285,17 @@ export class Butterflies {
     this.flutters.forEach((f, i) => {
       this.place(f, this.time, d.position); this.place(f, this.time + .15, this.ahead);
       d.rotation.set(0, Math.atan2(this.ahead.x - d.position.x, this.ahead.z - d.position.z), Math.sin(this.time * f.wx * 3 + f.px) * .25);
-      d.scale.setScalar(1.8); d.updateMatrix(); this.mesh.setMatrixAt(i, d.matrix); this.tmp.copy(d.position).project(camera); if (Math.abs(this.tmp.x) < 1.1 && Math.abs(this.tmp.y) < 1.2) shown = true;
+      // Draw down to a point before a wing can look like a piece of a face or cloak.
+      const p = this.tmp.copy(d.position).applyMatrix4(camera.matrixWorldInverse);
+      let scale = 1;
+      for (const c of reveal.uReveal.value) {
+        if (!c.w) break;
+        const dx = p.x - c.x, dy = (p.y - c.y) * .8;
+        scale = Math.min(scale, THREE.MathUtils.smoothstep(dx * dx + dy * dy, .37 ** 2, .73 ** 2));
+      }
+      d.scale.setScalar(scale); d.updateMatrix(); this.mesh.setMatrixAt(i, d.matrix);
+      p.applyMatrix4(camera.projectionMatrix);
+      if (scale && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.2) shown = true;
       // Wings beat in short bursts with a glide in between.
       const burst = Math.sin(this.time * .9 + f.pz * 3) > -.55 ? 1 : .15;
       f.phase += dt * f.rate * burst;
