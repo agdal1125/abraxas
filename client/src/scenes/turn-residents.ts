@@ -1,252 +1,128 @@
+import * as THREE from "three";
 import { type Sculpt, Surface } from "./turn-rig";
 
-const brass: [string, number] = ["#eeb260", 4];
 type Paint = string | [string, number];
+type Point = [number, number, number];
+type Bead = [x: number, y: number, z: number, radius: number];
+type Dot = { x: number; y: number; z: number };
+type Row = [height: number, halfWidth: number, halfDepth: number, forward?: number, right?: number];
+type Step = [height: number, x: number, z: number, halfWidth: number, halfLength: number, toe: number];
 
-// One sole and ankle per foot. The outer edge rolls inward before it meets the shin.
-function feet(s: Sculpt, x: number, width: number, tone: Paint): void {
-  for (const d of [-1, 1]) s.limb([d * x, .15, 0], d, () => {
-    s.loft([
-      [0, 0, 0, .36], [0, .77, .99, .43], [.009, .98, 1.15, .44],
-      [.023, 1, 1.11, .36], [.04, .86, .88, .123], [.064, .74, .811, -.086],
-      [.095, .98, 1.06, -.05], [.128, 1.08, 1.1], [.157, .91, .84, -.023], [.174, 0, 0],
-    ], tone, 16, (p, row, u, v) => {
-      const curl = row > 0 && row < 5 && v > .89 && v < .99 ? .088 : 0;
-      p.set(x + p.x * width - Math.max(0, p.y - .045) * .158,
-        p.y, (p.z - curl + .091 * u) * width);
-    }, d);
+const brass: [string, number] = ["#eeb260", 4];
+const cord: [string, number] = ["#f6dfb0", 1.25];
+const bell = (x: number, width: number): number => Math.exp(-((x / width) ** 2));
+
+// Closed cross sections with an optional tonal wash. A zero-width row is a shared tip.
+function mould(s: Sculpt, profile: readonly Row[], paint: Paint, sides: number,
+  shape?: (p: Dot, u: number, v: number, row: number) => void, side = 1,
+  shade?: (x: number, y: number, z: number) => number): void {
+  const mesh = new Surface();
+  let previous: number[] = [];
+  for (const [row, [y, rx, rz, z = 0, x = 0]] of profile.entries()) {
+    const tip = rx === 0;
+    const ring = Array.from({ length: tip ? 1 : sides }, (_, j) => {
+      const a = j * 2 * Math.PI / sides;
+      const u = tip ? 0 : Math.sin(a), v = tip ? 0 : Math.cos(a);
+      const p = { x: x + rx * u, y, z: z + rz * v };
+      shape?.(p, u, v, row);
+      return mesh.point(side * p.x, p.y, p.z);
+    });
+    if (row) mesh.join(previous, ring);
+    previous = ring;
+  }
+  if (side < 0) mesh.indices.reverse();
+  const skin = s.skin(mesh, paint);
+  if (!shade) return;
+  const at = skin.getAttribute("position"), ink = skin.getAttribute("pigment");
+  for (let i = 0; i < at.count; i++) {
+    const k = shade(at.getX(i), at.getY(i), at.getZ(i));
+    ink.setXYZ(i, ink.getX(i) * k, ink.getY(i) * k, ink.getZ(i) * k);
+  }
+}
+
+// A swelling limb or twig along a curve. Radii are splined too, so joints have no conical breaks.
+function bough(s: Sculpt, points: readonly Bead[], paint: Paint, sides: number, steps: number, knot = 0): void {
+  const path = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+  const { normals, binormals } = path.computeFrenetFrames(steps, false);
+  const mesh = new Surface(), last = points.length - 1;
+  let previous: number[] = [];
+  for (let row = 0; row <= steps; row++) {
+    const at = path.getPointAt(row / steps);
+    const t = row === steps ? last : path.getUtoTmapping(row / steps, 0) * last;
+    const i = Math.min(Math.floor(t), last - 1), f = t - i;
+    const b = points[i]![3], c = points[i + 1]![3];
+    const a = points[i - 1]?.[3] ?? b, d = points[i + 2]?.[3] ?? c;
+    const swell = .5 * (2 * b + (c - a) * f + (2 * a - 5 * b + 4 * c - d) * f * f + (3 * b - a - 3 * c + d) * f ** 3);
+    const r = row === 0 ? b : row === steps ? c : Math.max(.0004, swell) * (1 + knot * Math.sin(row * 2.4));
+    const n = normals[row]!, m = binormals[row]!;
+    const ring = Array.from({ length: r === 0 ? 1 : sides }, (_, j) => {
+      const angle = j * 2 * Math.PI / sides, u = r * Math.sin(angle), v = -r * Math.cos(angle);
+      return mesh.point(at.x + u * n.x + v * m.x, at.y + u * n.y + v * m.y, at.z + u * n.z + v * m.z);
+    });
+    if (row) mesh.join(previous, ring);
+    previous = ring;
+  }
+  s.skin(mesh, paint);
+}
+
+// A thin cupped blade, used for young leaves and for the trailing edges of fins.
+function leaflet(s: Sculpt, base: Point, reach: Point, width: number, paint: Paint, sides = 8, arch = 0): void {
+  const length = Math.hypot(...reach);
+  const tx = reach[0] / length, ty = reach[1] / length, tz = reach[2] / length;
+  const flat = Math.hypot(tx, ty), ax = ty / flat, ay = -tx / flat;
+  mould(s, [[0, 0, 0], [.25, .75, .22], [.55, 1, .24], [.82, .55, .16], [1, 0, 0]], paint, sides, p => {
+    const h = p.y, w = width * p.x, lift = width * (p.z + .3 * p.x * p.x) + arch * Math.sin(Math.PI * h);
+    p.x = base[0] + reach[0] * h + ax * w + ay * tz * lift;
+    p.y = base[1] + reach[1] * h + ay * w - ax * tz * lift;
+    p.z = base[2] + reach[2] * h + (ax * ty - ay * tx) * lift;
   });
 }
 
-export function garland(s: Sculpt): void {
-  const moss: [string, number] = ["#6e9225", 14.125], fingertips: [string, number] = ["#ed9987", 14.375];
-  feet(s, .068, .041, moss);
-  s.loft([
-    [.076, 0, 0], [.089, .068, .064], [.128, .103, .088, -.007],
-    [.174, .111, .099, -.005], [.207, .103, .097, .006],
-    [.252, .089, .093, .008], [.297, .092, .083, .001], [.323, .079, .068],
-    [.347, .05, .049, .009], [.373, .054, .056, .017], [.394, 0, 0, .021],
-  ], moss, 22);
-
-  s.loft([
-    [.354, 0, 0, .067], [.362, .055, .069, .059], [.38, .098, .092, .051],
-    [.402, .135, .107, .043], [.423, .151, .116, .039], [.44, .148, .12, .036],
-    [.453, .144, .124, .03], [.482, .137, .123, .024], [.511, .13, .116, .017],
-    [.542, .116, .105, .014], [.563, .091, .084, .008],
-    [.58, .058, .058, .008], [.588, 0, 0, .006],
-  ], ["#81a22e", 14.25], 32, (p, row, u, v) => {
-    if (v < 0) return;
-    const ridge = Math.max(0, 1 - Math.abs(row - 4.7) / 3);
-    p.z += .049 * ridge * v ** 6;
-    p.z -= .012 * Math.exp(-((Math.abs(u) - .48) ** 2) * 27 - ((p.y - .479) ** 2) * 1726);
-    p.y += ridge * .011 * v ** 4;
+// A small five-pointed charm with a raised centre, turned to follow the body beneath it.
+function charm(s: Sculpt, at: Point, size: number, yaw = 0, paint: Paint = ["#ffdc82", 1.25]): void {
+  const mesh = new Surface(), nx = Math.sin(yaw), nz = Math.cos(yaw);
+  const back = [mesh.point(at[0] - .3 * size * nx, at[1], at[2] - .3 * size * nz)];
+  const ring = Array.from({ length: 10 }, (_, j) => {
+    const a = j * Math.PI / 5, r = size * (j % 2 ? 1 : .53), u = r * Math.sin(a);
+    return mesh.point(at[0] + u * nz, at[1] - r * Math.cos(a), at[2] - u * nx);
   });
-  s.loft([
-    [.427, 0, 0, .197], [.434, .01, .01, .198], [.443, .019, .013, .199],
-    [.451, .018, .011, .197], [.454, 0, 0, .193],
-  ], "#ee7883", 12);
-
-  for (const d of [-1, 1]) {
-    // The pink ear bowl folds back into a leaf tip. Both faces use the same surface.
-    s.loft([
-      [-.041, 0, 0], [-.039, .037, .039], [-.034, .069, .074],
-      [-.023, .091, .101], [-.007, .105, .12], [.008, .109, .126],
-      [.024, .108, .125], [.04, .098, .111], [.041, .091, .102],
-      [.031, .077, .084], [.022, .048, .057], [.019, 0, 0],
-    ], ["#739a26", 14], 28, (p, _, u, v) => {
-      const tip = Math.max(0, -v);
-      const x = p.x * (1 - .34 * tip * tip) - .214 * p.z;
-      p.set(.189 + x, .517 - p.z * (1 + .104 * tip ** 6) - .01 * u,
-        p.y + .284 * x - .01);
-    }, d);
-    s.eye([d * .065, .48, .128], [.035, .036, .013], "honey");
-    for (let i = 0; i < 3; i++) {
-      s.curl([[.047 * d, .425, .159, .002], [.092 * d, .423 - i * .008, .152, .0018],
-        [.179 * d, .441 - i * .029, .138, 0]], "#ffdfa5", 5);
-    }
-    s.loft([
-      [.153, 0, 0, .052, .128], [.17, .022, .023, .049, .131],
-      [.185, .021, .023, .037, .132], [.219, .026, .028, .019, .128],
-      [.25, .025, .029, .006, .125], [.268, .025, .034, .003, .118],
-      [.301, .033, .035, -.001, .101], [.316, .028, .032, -.002, .09],
-      [.326, .018, .024, -.001, .075], [.33, 0, 0, -.006, .058],
-    ], moss, 12, undefined, d);
-    for (let i = -1; i <= 1; i++) {
-      s.loft([[.132, 0, 0], [.139, .007, .008], [.158, .01, .013], [.17, .007, .009], [.174, 0, 0]],
-        fingertips, 7, p => { p.x += .13 + i * .013; p.z += .057 - .44 * (p.y - .14); p.y += .005 * i * i; }, d);
-    }
-
-    // The ladder is canted backwards, with both straps passing over the shoulders.
-    s.taper([.057 * d, .279, -.115], .011, .011, .303, 1, "#a55729", [.101, 0, 0], 8);
-    s.curl([[.057 * d, .282, -.114, .009], [.087 * d, .301, -.053, .009],
-      [.088 * d, .323, .012, .009], [.071 * d, .307, .069, .009],
-      [.088 * d, .267, .047, .007]], "#91492b", 6);
-    s.curl([[.057 * d, .15, -.128, .008], [.082 * d, .174, -.082, .008],
-      [.092 * d, .194, -.025, .007]], "#8c4926", 6);
-    s.curl([[.089 * d, .316, .03, .0035], [.064 * d, .292, .079, .003],
-      [0, .263, .103, .0035]], brass, 6);
-    s.star([.068 * d, .294, .079], .019, true);
-    s.star([.088 * d, .315, .036], .016, true);
-    s.star([.036 * d, .276, .094], .012, true);
-    s.loft([
-      [.59, 0, 0, .019, .003], [.611, .018, .01, .015, .018],
-      [.636, .022, .012, .007, .036], [.655, .014, .008, .0, .043],
-      [.67, 0, 0, -.009, .039],
-    ], "#c6d856", 9, (p, _, u) => { p.z += .01 * u * u; p.y -= d * .017; p.x *= d > 0 ? 1.18 : .795; }, d);
-  }
-  s.curl([[0, .567, .013, .008], [.001, .602, .015, .008], [-.003, .628, .018, .004]], "#afc836", 6);
-  for (let i = 0; i < 5; i++) {
-    s.taper([0, .152 + i * .063, -.128 + i * .0064], .007, .007, .116, 1, "#c57a39", [0, 0, 1.571], 7);
-  }
-  s.star([0, .263, .103], .021, true);
-  s.limb([0, .14, -.073], 1, () => {
-    s.curl([[0, .14, -.067, .012], [.03, .083, -.127, .012], [.103, .056, -.156, .01],
-      [.192, .069, -.189, .008], [.227, .126, -.186, .006], [.211, .19, -.153, .003], [.19, .206, -.126, 0]], fingertips, 8);
-  }, "wag");
+  mesh.join(back, ring);
+  mesh.join(ring, [mesh.point(at[0] + .43 * size * nx, at[1], at[2] + .43 * size * nz)]);
+  s.skin(mesh, paint);
 }
 
-function archiveCloak(s: Sculpt): void {
-  // The shoulder seam is continuous. Two leaves part over the tail and lift at either side.
-  const velvet = new Surface(), lining = new Surface(), edge = new Surface();
-  for (const side of [-1, 1]) {
-    const path = (mesh: Surface, u: number, t: number, offset: number) => {
-      const a = .6 + .526 * t + u * (Math.PI - .6 - .526 * t - .029 * t ** 2);
-      const pleat = (.004 * Math.cos(17 * u) + .002 * Math.cos(32 * u)) * t;
-      const r = .062 + .217 * t ** 1.356 + .007 * Math.sin(t * Math.PI * 2) + pleat + offset;
-      const hem = .193 - .016 * u ** 3 + .032 * Math.sin(3.5 * u);
-      return mesh.point(side * r * Math.sin(a), .423 - (1 - (1 - t) ** 1.09) * hem + offset,
-        (.071 + .13 * t + .023 * Math.sin(Math.PI * t) + pleat + offset) * Math.cos(a) + .018 - .046 * t);
-    };
-    const arc = (mesh: Surface, t: number, offset: number) =>
-      Array.from({ length: 17 }, (_, j) => path(mesh, side === 1 ? j / 16 : 1 - j / 16, t, offset));
-    const steps = [0, .08, .165, .31, .45, .61, .73, .868, .971, 1];
-    let outer = arc(velvet, 0, 0), inner = arc(lining, 0, -.005);
-    for (const t of steps.slice(1)) {
-      const front = t < 1 ? arc(velvet, t, 0) : outer, back = arc(lining, t, -.005);
-      if (t < 1) velvet.join(front, outer, false);
-      lining.join(inner, back, false);
-      outer = front;
-      inner = back;
-    }
-    edge.join(arc(edge, 1, 0), arc(edge, .971, 0), false);
-    edge.join(arc(edge, 1, -.005), arc(edge, 1, 0), false);
-    for (const u of [0, 1]) {
-      const seam = steps.map(t => path(edge, u, t, 0));
-      const inside = steps.map(t => path(edge, u, t, -.005));
-      if ((side < 0) === (u === 0)) edge.join(seam, inside, false);
-      else edge.join(inside, seam, false);
-    }
-  }
-  s.skin(velvet, ["#333264", 2]);
-  s.skin(lining, ["#ff936a", 2.125]);
-  s.skin(edge, brass);
+// Trace the upper rim in the same tilted space as Sculpt.eye. Outer corners taper away.
+function lidArc(d: number, at: Point, radii: Point, slant: number, width: number): Bead[] {
+  return [.06, .27, .5, .73, .94].map(k => {
+    const c = Math.cos(Math.PI * k), h = Math.sin(Math.PI * k);
+    const x = 1.01 * radii[0] * c, z = .25 * radii[2];
+    const y = 1.01 * radii[1] * (h * (1 - .18 * c * c) + slant * c + .15 * c * c);
+    const depth = -.389 * y + .921 * z;
+    return [d * (at[0] + .932 * x + .362 * depth), at[1] + .921 * y + .389 * z,
+      at[2] - .362 * x + .932 * depth, width * h];
+  });
 }
 
-export function archive(s: Sculpt): void {
-  const navy: [string, number] = ["#394071", 2.25];
-  feet(s, .063, .043, navy);
-  s.loft([
-    [.073, 0, 0], [.086, .086, .08, -.01], [.121, .111, .114, -.018], [.159, .129, .126, -.027],
-    [.204, .136, .128, -.024], [.274, .109, .12, -.016], [.319, .082, .071, .013],
-    [.35, .057, .059, .023], [.391, .054, .056, .028], [.421, .067, .07, .029], [.438, 0, 0],
-  ], navy, 20);
-  s.limb([0, .149, -.066], 1, () => {
-    s.loft([
-      [.054, 0, 0, -.162], [.062, .048, .052, -.163], [.086, .069, .074, -.168],
-      [.125, .081, .094, -.155], [.168, .066, .082, -.136], [.198, .043, .057, -.107], [.214, 0, 0, -.081],
-    ], ["#35336a", 2.046875], 18);
-  }, "wag");
-  archiveCloak(s);
-
-  s.loft([
-    [.386, 0, 0, .053], [.396, .061, .069, .059], [.413, .107, .105, .042],
-    [.435, .139, .113, .038], [.462, .154, .123, .034], [.495, .148, .129, .026],
-    [.519, .145, .127, .018], [.55, .133, .12, .015], [.58, .114, .103, .011],
-    [.609, .08, .076, .01], [.623, .04, .047, .007], [.628, 0, 0, .01],
-  ], ["#39447c", 2.375], 32, (p, _, u, v) => {
-    if (v <= 0) return;
-    const ridge = Math.exp(-((p.y - .447) ** 2) * 576) * v ** 8;
-    p.z += .047 * ridge - .009 * Math.exp(-((Math.abs(u) - .47) ** 2) * 19 - ((p.y - .496) ** 2) * 919);
-    p.y += .013 * ridge;
-  });
-  s.loft([
-    [.451, 0, 0, .199], [.461, .016, .011, .2], [.468, .021, .01, .199],
-    [.474, .017, .008, .197], [.476, 0, 0, .194],
-  ], ["#b75e61", 5], 10);
-
-  for (const d of [-1, 1]) {
-    s.eye([.075 * d, .507, .13], [.034, .041, .017], "honey", .012);
-    s.loft([
-      [.073, 0, 0, -.045, .084], [.084, .032, .039, -.061, .104],
-      [.103, .049, .056, -.064, .118], [.138, .058, .07, -.068, .128],
-      [.179, .059, .074, -.065, .13], [.205, .054, .067, -.063, .119],
-      [.232, .033, .055, -.052, .105], [.257, .029, .042, -.042, .087], [.301, 0, 0, -.048, .065],
-    ], ["#b3707e", 2.09375], 16, (p, _, u, v) => {
-      p.x -= .048 * Math.max(-v, 0);
-      p.y += .019 * u * Math.max(0, v);
-      p.z += .026 * u;
-    }, d);
-    s.loft([
-      [.052, 0, 0, 0, .065], [.071, .038, .039, -.006, .067], [.101, .054, .055, .003, .072],
-      [.155, .064, .066, .01, .069], [.2, .059, .057, .008, .071], [.237, .035, .042, 0, .066], [.256, 0, 0, 0, .049],
-    ], navy, 15, undefined, d);
-    s.loft([
-      [.515, 0, 0, -.013, .096], [.551, .046, .042, -.014, .113],
-      [.58, .054, .038, -.009, .131], [.615, .05, .033, -.004, .143],
-      [.641, .038, .027, -.002, .148], [.659, .021, .017, -.011, .146], [.666, 0, 0, -.015, .14],
-    ], ["#384273", 2.4375], 16, (p, _row, u, v) => { p.z += .023 * u * u - .026 * Math.max(0, v) + .015 * u; }, d);
-    s.curl([[.06 * d, .589, .027, .014], [.071 * d, .647, .007, .011], [.093 * d, .694, -.009, .009],
-      [.107 * d, .724, -.025, .007], [.117 * d, .735, -.019, .005], [.113 * d, .743, -.015, 0]], "#885038", 6);
-    s.curl([[.085 * d, .674, -.004, .01], [.124 * d, .698, .001, .007], [.149 * d, .696, -.009, .004], [.161 * d, .712, -.009, 0]], "#95523f", 6);
-    s.curl([[.125 * d, .697, .001, .006], [.129 * d, .716, .004, .004], [.144 * d, .728, .007, 0]], "#95523f", 6);
-    s.curl([[.078 * d, .659, .003, .009], [.066 * d, .683, .009, .007], [.067 * d, .705, .019, 0]], "#a95646", 6);
-    for (let i = -1; i <= 1; i++) {
-      s.curl([[.042 * d, .447, .161, .0016], [.12 * d, .447 + .014 * i, .148, .0014],
-        [.191 * d, .452 + .033 * i, .109, 0]], "#c7a995", 4);
-    }
-
-    s.loft([
-      [.202, 0, 0, .133, .083], [.212, .04, .043, .12, .091], [.232, .053, .057, .106, .107],
-      [.257, .042, .048, .091, .107], [.282, .034, .044, .077, .094],
-      [.309, .028, .032, .055, .078], [.33, 0, 0, .03, .065],
-    ], navy, 14, undefined, d);
-    for (let i = -1; i <= 1; i++) {
-      s.loft([[0, 0, 0], [.24, .012, .012], [.6, .012, .013], [1, 0, 0]], "#222039", 8,
-        p => { p.set(.108 - p.y * .087, .233 + .017 * i + p.x - .006 * p.y, .137 + .056 * Math.sin(1.4 * p.y) + p.z); }, d);
-    }
-  }
-  s.loft([
-    [.178, 0, 0], [.199, .048, .033], [.232, .073, .052], [.279, .068, .047], [.334, .034, .029], [.354, 0, 0],
-  ], ["#b984ed", 2.1875], 7, p => {
-    p.set(p.x + (p.y - .25) * .081, p.y, p.z + .14);
-  });
-  s.star([.004, .267, .19], .022);
-  s.star([-.025, .237, .188], .012);
+function gaze(s: Sculpt, d: number, at: Point, radii: Point, iris: Parameters<Sculpt["eye"]>[2], slant: number, ink: string): void {
+  const lash = s.eye([d * at[0], at[1], at[2]], radii, iris, slant);
+  s.curl(lidArc(d, at, radii, slant, .0031), ink, 4, lash);
 }
 
-export function shore(s: Sculpt): void {
-  const moss: Paint = ["#7da657", 15.25];
-  // Join both thighs to the belly across a common seam. The membrane lies flat on the floor.
-  const skin = new Surface(), hips: number[] = [];
-  const seam = Array.from({ length: 7 }, (_, j) => {
-    const z = .022 * (j - 3);
-    return skin.point(0, .11 + 5 * z * z, z);
-  });
+// Both legs open from one inseam. Shared vertices keep the haunches part of the body.
+function legs(skin: Surface, rows: readonly Step[], fork: number, hip: Point, joint: [number, number]): number[] {
+  const waist: number[] = [];
+  const seam = Array.from({ length: 7 }, (_, j) => skin.point(0,
+    fork + (hip[1] - .003 - fork) * ((j - 3) / 3) ** 2, hip[2] * .247 * (j - 3)));
   for (const d of [1, -1]) {
-    const start = skin.count;
-    let previous = [skin.point(d * .096, 0, .025)];
-    for (const [y, x, z, rx, rz, web] of [
-      [0, .092, .025, .046, .047, .47], [.008, .092, .025, .05, .052, 1],
-      [.017, .092, .024, .049, .051, .87], [.026, .091, .016, .038, .042, .29],
-      [.036, .091, -.001, .027, .031, 0], [.054, .09, -.008, .027, .03, 0],
-      [.081, .085, -.012, .035, .038, 0], [.104, .079, -.009, .045, .05, 0],
-      [.122, .071, -.004, .057, .062, 0],
-    ] as const) {
+    const start = skin.count, sole = rows[0]!;
+    let previous = [skin.point(d * (sole[1] + .004), 0, sole[2])];
+    for (const [y, x, z, rx, rz, toe] of rows) {
       const ring = Array.from({ length: 24 }, (_, j) => {
         const a = (j - 3) * Math.PI / 12;
         const u = Math.sin(a), v = d * Math.cos(a);
-        const crease = v > .8 && v < .91 ? .02 * web : 0;
-        return skin.point(d * (x + u * rx + .151 * v * rz), y - (y === 0 ? 0 : .252 * crease), z + v * rz - .006 * web * u - crease);
+        const crease = v > .8 && v < .91 ? .02 * toe : 0;
+        return skin.point(d * (x + u * rx + .151 * v * rz), y - (y === 0 ? 0 : .252 * crease),
+          z + v * rz - .006 * toe * u - crease);
       });
       skin.join(previous, ring);
       previous = ring;
@@ -254,102 +130,464 @@ export function shore(s: Sculpt): void {
     const bridge = d > 0 ? [...seam].reverse() : seam;
     const thigh = [bridge[0]!];
     for (let j = 1; j < 18; j++) {
-      const a = j * Math.PI / 18;
-      thigh.push(skin.point(d * .129 * Math.sin(a), .135 + .006 * Math.sin(a),
-        d * .089 * Math.cos(a) * (1 - .19 * Math.cos(a) ** 4)));
+      const a = j * Math.PI / 18, c = Math.cos(a);
+      thigh.push(skin.point(d * hip[0] * Math.sin(a), hip[1] + .006 * Math.sin(a), d * hip[2] * c * (1 - .19 * c ** 4)));
     }
-    hips.push(...thigh);
+    waist.push(...thigh);
     thigh.push(...bridge.slice(1).reverse());
     skin.join(previous, thigh);
-    skin.joints.push({ start, end: skin.count, joint: [d * .081, .132, 0], swing: d });
+    skin.joints.push({ start, end: skin.count, joint: [d * joint[0], joint[1], 0], swing: d });
   }
+  return waist;
+}
 
-  // A single throat joins the fold of the mouth to the clear belly.
-  let previous = hips;
-  const body = [
-    [.156, .131, .106, .006], [.185, .136, .122, .008], [.216, .138, .129, .008], [.248, .133, .125, .004],
-    [.282, .126, .111, -.002], [.316, .114, .099, -.004], [.352, .103, .095, .001],
-    [.375, .105, .101, .008], [.393, .12, .111, .018], [.411, .145, .119, .03],
-    [.423, .154, .131, .036], [.432, .154, .131, .036], [.438, .153, .126, .036],
-    [.445, .152, .134, .033], [.46, .151, .139, .029], [.481, .149, .136, .024],
-    [.503, .144, .128, .019], [.521, .14, .118, .014], [.537, .117, .098, .003],
-    [.549, .082, .074, -.003], [.564, .053, .044, -.007], [.57, 0, 0, -.007],
-  ] as const;
-  for (const [row, [y, rx, rz, z]] of body.entries()) {
+function trunk(skin: Surface, waist: number[], rows: readonly Row[],
+  shape?: (p: Dot, u: number, v: number, row: number) => void): void {
+  let previous = waist;
+  for (const [row, [y, rx, rz, z = 0]] of rows.entries()) {
     const ring = Array.from({ length: rx === 0 ? 1 : 36 }, (_, j) => {
-      const a = j * Math.PI / 18;
-      const u = Math.sin(a), v = Math.cos(a);
-      const lip = Math.max(0, 1 - Math.abs(row - 12) / 4) * Math.max(0, v) ** 7;
-      const orbit = v < 0 ? 0 : Math.exp(-(((Math.abs(u) - .667) / .36) ** 2) - ((row - 16) ** 2) / 5.8);
-      const slope = Math.max(0, row - 14) * (.012 * Math.max(0, -v) + .003 * u);
-      return skin.point(rx * u, y + .026 * lip + .019 * orbit - slope, z + rz * v + .021 * lip + .031 * orbit);
+      const a = j * Math.PI / 18, u = rx === 0 ? 0 : Math.sin(a), v = rx === 0 ? 0 : Math.cos(a);
+      const p = { x: rx * u, y, z: z + rz * v };
+      shape?.(p, u, v, row);
+      return skin.point(p.x, p.y, p.z);
     });
     skin.join(previous, ring);
     previous = ring;
   }
+}
+
+// Depth of the front of a trunk, for ornaments that rest on it.
+function chest(rows: readonly Row[], x: number, y: number): number {
+  let i = 0;
+  while (i < rows.length - 2 && rows[i + 1]![0] < y) i++;
+  const a = rows[i]!, b = rows[i + 1]!;
+  const t = Math.max(0, Math.min(1, (y - a[0]) / (b[0] - a[0])));
+  const mix = (k: 1 | 2 | 3): number => (a[k] ?? 0) + ((b[k] ?? 0) - (a[k] ?? 0)) * t;
+  return mix(3) + mix(2) * Math.sqrt(Math.max(0, 1 - (x / mix(1)) ** 2));
+}
+
+export function garland(s: Sculpt): void {
+  const moss: Paint = ["#73902d", 14.125], fingertips: Paint = ["#eba28c", 14.375];
+  const skin = new Surface();
+  const waist = legs(skin, [
+    [0, .069, .017, .033, .044, .35], [.008, .07, .019, .037, .049, .65],
+    [.019, .07, .016, .036, .045, .5], [.032, .069, .002, .032, .035, .1],
+    [.053, .068, -.004, .038, .04, 0], [.077, .066, -.005, .047, .051, 0], [.1, .063, -.004, .053, .062, 0],
+  ], .103, [.119, .143, .093], [.068, .15]);
+  const torso: Row[] = [
+    [.166, .125, .102], [.194, .125, .108, .004], [.224, .118, .106, .007],
+    [.257, .105, .096, .006], [.29, .09, .083, .004], [.322, .076, .068, .004],
+    [.35, .058, .054, .01], [.376, 0, 0, .02],
+  ];
+  trunk(skin, waist, torso, (p, _, v) => { p.z += .006 * Math.max(0, v) ** 2 * bell(p.y - .186, .04); });
+  skin.relax(.046, 1);
+  s.skin(skin, moss);
+
+  // Low, wide cheeks and a short muzzle. The forehead rolls back above shallow sockets.
+  mould(s, [
+    [.349, 0, 0, .032], [.354, .052, .05, .034], [.366, .098, .084, .034],
+    [.383, .129, .107, .033], [.402, .146, .121, .032], [.42, .154, .129, .03],
+    [.438, .156, .131, .028], [.458, .153, .13, .026], [.48, .148, .127, .023],
+    [.503, .139, .122, .02], [.526, .125, .112, .016], [.548, .104, .096, .013],
+    [.567, .075, .072, .011], [.58, .042, .042, .01], [.587, 0, 0, .01],
+  ], ["#7f9c34", 14.25], 32, (p, u, v) => {
+    if (v <= 0) { p.z -= .014 * v; return; }
+    const y = p.y;
+    p.z += .028 * bell(y - .433, .03) * v ** 12;
+    p.z -= .01 * bell(Math.abs(u) - .46, .2) * bell(y - .477, .034);
+    p.z += .004 * bell(Math.abs(u) - .5, .2) * bell(y - .527, .014);
+  });
+  mould(s, [
+    [.434, 0, 0, .177], [.439, .008, .008, .18], [.447, .0155, .011, .18],
+    [.453, .0145, .009, .178], [.457, 0, 0, .173],
+  ], "#ee8587", 12);
+
+  for (const d of [-1, 1]) {
+    // A veined leaf forms the back of the ear and rolls over into a thick lip.
+    const unfurl = (p: Dot, u: number, v: number): void => {
+      const tip = Math.max(0, -v), r2 = p.x * p.x + p.z * p.z;
+      const x = .112 * p.x * (1 - .2 * tip * tip), y = -.132 * p.z * (1 + .07 * tip ** 8);
+      const depth = p.y + .012 * Math.max(0, -u) * r2;
+      p.x = .193 + x + .15 * y;
+      p.y = .524 + y - .02 * x;
+      p.z = -.018 + depth + .06 * x - .06 * y;
+    };
+    mould(s, [
+      [-.044, 0, 0], [-.036, .45, .45], [-.024, .8, .8], [-.011, .94, .94],
+      [.003, 1, 1], [.01, .975, .975], [.011, .92, .92], [.006, .87, .87],
+    ], ["#739a2b", 14], 32, unfurl, d);
+    mould(s, [[.006, .87, .87], [-.006, .76, .76], [-.018, .5, .5], [-.024, 0, 0]],
+      ["#f5a88a", 14.375], 32, unfurl, d,
+      (x, y) => .7 + .34 * Math.min(1, Math.hypot((Math.abs(x) - .193) / .1, (y - .524) / .118)));
+    gaze(s, d, [.069, .48, .133], [.036, .038, .015], "amber", .02, "#2b2110");
+    bough(s, [[.047 * d, .529, .115, 0], [.068 * d, .537, .102, .0034], [.089 * d, .53, .091, 0]], "#52652a", 4, 5);
+
+    mould(s, [
+      [.152, 0, 0, .044, .136], [.163, .02, .021, .044, .137], [.182, .029, .03, .037, .138],
+      [.207, .034, .036, .026, .136], [.236, .034, .038, .014, .128], [.265, .033, .038, .006, .117],
+      [.292, .031, .036, .002, .101], [.314, .025, .031, .001, .082], [.33, 0, 0, 0, .06],
+    ], moss, 14, undefined, d);
+    mould(s, [[.142, 0, 0, .047, .137], [.148, .014, .014, .047, .137], [.162, .018, .018, .045, .137], [.176, .014, .014, .041, .137]],
+      fingertips, 9, undefined, d);
+    for (let i = -1; i <= 1; i++) {
+      bough(s, [[d * (.137 + .009 * i), .158, .05, .0075], [d * (.136 + .012 * i), .143 + .002 * i * i, .058, .0075],
+        [d * (.134 + .012 * i), .131 + .004 * i * i, .058, 0]], fingertips, 5, 4);
+    }
+
+    // Worn timber with eased corners. Cord wraps the grips near the top of each rail.
+    const tilt = (y: number): number => -.116 + .1 * (y - .262);
+    mould(s, [
+      [.113, 0, 0], [.117, .0078, .0095], [.124, .0098, .0118],
+      [.396, .0088, .0108], [.403, .007, .009], [.407, 0, 0],
+    ], "#9c5a30", 8, (p, u, v) => {
+      const k = Math.max(Math.abs(u), Math.abs(v), .5) ** -.6;
+      p.x = .057 + p.x * k + .002 * Math.sin(p.y * 21);
+      p.z = tilt(p.y) + p.z * k;
+    }, d);
+    mould(s, [[.334, .009, .011], [.338, .0145, .0165], [.37, .014, .016], [.374, .009, .011]], cord, 8,
+      p => { p.x += .057 + .002 * Math.sin(p.y * 21); p.z += tilt(p.y); }, d);
+    bough(s, [[.057 * d, .31, -.108, .008], [.077 * d, .331, -.05, .0075], [.082 * d, .337, .004, .0075],
+      [.071 * d, .309, .057, .007], [.091 * d, .262, .054, .006]], "#7c4a2c", 6, 10);
+
+    charm(s, [.083 * d, .322, .036], .014, .9 * d);
+    charm(s, [.05 * d, .284, .085], .016, .5 * d);
+    charm(s, [.158 * d, .258, .018], .013, 1.25 * d);
+    charm(s, [.126 * d, .245, .059], .015, .5 * d);
+    charm(s, [.06 * d, .227, .105], .015, .4 * d);
+  }
+  // Two loose swags. The lower one goes around both sleeves before returning to the back.
+  s.curl([[-.086, .33, .022, .003], [-.05, .285, .081, .003], [0, .258, .107, .003],
+    [.05, .285, .081, .003], [.086, .33, .022, .003]], brass, 4);
+  s.curl([[-.132, .273, -.03, .003], [-.16, .262, .006, .003], [-.126, .248, .055, .003], [-.06, .23, .101, .003],
+    [0, .218, .122, .003], [.06, .23, .101, .003], [.126, .248, .055, .003], [.16, .262, .006, .003], [.132, .273, -.03, .003]], brass, 4);
+  charm(s, [0, .256, .111], .02);
+  charm(s, [0, .213, .126], .017);
+
+  const shoot: Paint = ["#a3bd4c", 0];
+  bough(s, [[0, .572, .012, .006], [.002, .6, .015, .0045], [.001, .622, .016, .003]], shoot, 5, 4);
+  leaflet(s, [.001, .608, .015], [-.007, .062, -.007], .0145, shoot, 8, .005);
+  leaflet(s, [.001, .6, .015], [-.043, .034, .006], .014, shoot, 8, .005);
+  leaflet(s, [.002, .594, .015], [.036, .028, .008], .012, shoot, 8, .004);
+  for (let i = 0; i < 5; i++) {
+    const y = .148 + i * .056;
+    s.taper([0, y, -.116 + .1 * (y - .262)], .0065, .0065, .146, 1, "#b97a45", [0, 0, 1.571], 7);
+  }
+  s.limb([0, .14, -.073], 1, () => {
+    bough(s, [[0, .14, -.067, .015], [.03, .083, -.127, .0125], [.103, .056, -.156, .0105],
+      [.192, .069, -.189, .008], [.227, .126, -.186, .006], [.211, .19, -.153, .0035], [.19, .206, -.126, 0]], fingertips, 8, 16);
+  }, "wag");
+}
+
+// Blend two pigments across a skin without changing its finish.
+function dye(skin: THREE.BufferGeometry, from: string, to: string, weight: (i: number) => number): void {
+  const a = new THREE.Color(from), b = new THREE.Color(to), mix = new THREE.Color();
+  const ink = skin.getAttribute("pigment");
+  for (let i = 0; i < ink.count; i++) {
+    mix.lerpColors(a, b, weight(i));
+    ink.setXYZ(i, mix.r, mix.g, mix.b);
+  }
+}
+
+// The gliding membrane at rest: a gathered fold on the flank, with every border sunk below the fur.
+// It ends above the moving part of the thigh, so a stride never pulls the leg out of it.
+function flankFold(s: Sculpt, body: readonly Row[], d: number): void {
+  const mesh = new Surface(), columns = 9;
+  const rows = [[.127, 0], [.14, .5], [.156, .87], [.176, 1], [.2, .9], [.226, .65], [.256, .32], [.286, 0]] as const;
+  const swell = (j: number): number => Math.sin(Math.PI * (j / (columns - 1)) ** 1.25);
+  let previous: number[] = [];
+  for (const [row, [y, full]] of rows.entries()) {
+    let i = 0;
+    while (i < body.length - 2 && body[i + 1]![0] < y) i++;
+    const low = body[i]!, high = body[i + 1]!, t = (y - low[0]) / (high[0] - low[0]);
+    const rx = low[1] + (high[1] - low[1]) * t, rz = low[2] + (high[2] - low[2]) * t;
+    const z = (low[3] ?? 0) + ((high[3] ?? 0) - (low[3] ?? 0)) * t;
+    const ring = Array.from({ length: columns }, (_, j) => {
+      const k = j / (columns - 1), a = 1.28 + 1.25 * k, u = Math.sin(a), v = Math.cos(a);
+      const lift = -.009 + full * (.025 * swell(j) + .0025 * Math.sin(3 * Math.PI * k));
+      const nx = u / rx, nz = v / rz, n = Math.hypot(nx, nz);
+      return mesh.point(d * (rx * u + lift * nx / n), y, z + rz * v + lift * nz / n);
+    });
+    if (row) mesh.join(previous, ring, false);
+    previous = ring;
+  }
+  if (d < 0) mesh.indices.reverse();
+  // Only the crest catches the warm mauve of the lining. The borders fade into the coat.
+  dye(s.skin(mesh, ["#3a3867", 2.046875]), "#3a3867", "#94707f",
+    i => .8 * (rows[Math.floor(i / columns)]![1] * swell(i % columns)) ** 2);
+}
+
+function archiveCloak(s: Sculpt): void {
+  // One folded membrane from collar to hem. Each row is cut to clear the sleeve at its height:
+  // fall, height, half width, front depth, back depth, centre, and the angle of the front opening.
+  // The opening sweeps round the shoulder, then drops almost straight behind the forearm.
+  const cut = [
+    [0, .423, .058, .062, .062, .016, .62], [.14, .392, .082, .082, .084, .006, .66],
+    [.3, .362, .108, .109, .112, 0, .72], [.46, .33, .131, .125, .12, -.002, .857],
+    [.62, .296, .157, .181, .13, -.002, 1.101], [.77, .262, .173, .233, .138, -.004, 1.266],
+    [.9, .232, .183, .25, .14, -.008, 1.337], [1, .205, .184, .256, .132, -.012, 1.39],
+  ] as const;
+  const velvet = new Surface(), lining = new Surface(), edge = new Surface();
+  const drape = (mesh: Surface, k: number, row: number, inset: number): number => {
+    const [t, height, side, ahead, behind, centre, open] = cut[row]!;
+    const a = open + 2 * (Math.PI - open) * k, around = Math.min(a, 2 * Math.PI - a);
+    const fold = .0045 * Math.cos(9 * a) * t ** 1.5 - inset, c = Math.cos(a);
+    // The wing tip points down just behind the opening, which rounds the corner of the cloth.
+    // A longer lobe follows the spine and curls in ahead of the plume.
+    const tip = bell(around - open - .22, .3), lobe = bell(Math.PI - around, .85);
+    return mesh.point((side + fold) * Math.sin(a), height - .022 * tip * t ** 4 - .034 * lobe * t * t - inset,
+      centre + ((c > 0 ? ahead : behind) + fold) * c);
+  };
+  const arc = (mesh: Surface, row: number, inset: number): number[] =>
+    Array.from({ length: 33 }, (_, j) => drape(mesh, j / 32, row, inset));
+  const hem = cut.length - 1;
+  let outer = arc(velvet, 0, 0), inner: number[] | undefined;
+  for (let row = 1; row <= hem; row++) {
+    const front = arc(velvet, row, 0), back = arc(lining, row, .005);
+    velvet.join(front, outer, false);
+    if (inner) lining.join(inner, back, false);
+    outer = front;
+    inner = back;
+  }
+  edge.join(arc(edge, hem, .005), arc(edge, hem, 0), false);
+  for (const k of [0, 1]) {
+    const seam = cut.map((_, row) => drape(edge, k, row, 0)), inside = cut.map((_, row) => drape(edge, k, row, .005));
+    if (k) edge.join(seam, inside, false);
+    else edge.join(inside, seam, false);
+  }
+  s.skin(velvet, ["#333264", 2]);
+  // Apricot at the front opening sinks to night plum behind the body.
+  dye(s.skin(lining, ["#3d2c58", 2.046875]), "#3d2c58", "#dc8f68", i => bell(Math.min(i % 33, 32 - i % 33), 6));
+  s.skin(edge, ["#b9745c", 2.046875]);
+}
+
+// Unshared corners give each cut face its own reflection.
+function crystal(s: Sculpt, at: Point, radii: Point, paint: Paint): void {
+  const mesh = new Surface(), sides = 7;
+  const rings = [[-.64, .76], [.06, 1], [.64, .73]] as const;
+  const corner = (row: number, j: number): Point => {
+    if (row < 0 || row >= rings.length) return [at[0], at[1] + (row < 0 ? -radii[1] : radii[1]), at[2]];
+    const [h, r] = rings[row]!, k = j % sides;
+    const a = (j + .5 * row) * 2 * Math.PI / sides, chip = 1 + .045 * Math.sin(2.3 * k + 1.7 * row);
+    return [at[0] + radii[0] * r * chip * Math.sin(a), at[1] + radii[1] * (h + .05 * Math.cos(1.9 * k + row)),
+      at[2] + radii[2] * r * chip * Math.cos(a)];
+  };
+  const face = (...points: Point[]): void => { mesh.indices.push(...points.map(p => mesh.point(...p))); };
+  for (let row = -1; row < rings.length; row++) for (let j = 0; j < sides; j++) {
+    if (row >= 0) face(corner(row, j), corner(row, j + 1), corner(row + 1, j));
+    if (row < rings.length - 1) face(corner(row, j + 1), corner(row + 1, j + 1), corner(row + 1, j));
+  }
+  s.skin(mesh, paint);
+}
+
+export function archive(s: Sculpt): void {
+  const navy: Paint = ["#394071", 2.25], pelt: Paint = ["#383d70", 2.046875], horn: Paint = "#795a43";
+  const skin = new Surface();
+  // Round haunches narrow sharply to small dark feet.
+  const waist = legs(skin, [
+    [0, .066, .018, .03, .042, .35], [.008, .066, .02, .034, .047, .65], [.018, .066, .015, .031, .041, .45],
+    [.034, .067, -.004, .024, .027, 0], [.055, .067, -.009, .033, .037, 0],
+    [.078, .069, -.008, .053, .058, 0], [.1, .068, -.006, .062, .071, 0],
+  ], .1, [.132, .143, .108], [.063, .15]);
+  const torso: Row[] = [
+    [.17, .137, .121, -.008], [.202, .133, .121, -.012], [.238, .119, .112, -.009],
+    [.276, .1, .096, -.002], [.312, .083, .078, .006], [.35, .066, .062, .014],
+    [.385, .054, .056, .022], [.41, 0, 0, .028],
+  ];
+  trunk(skin, waist, torso);
+  skin.relax(.046, 1);
+  s.skin(skin, navy);
+  s.limb([0, .149, -.066], 1, () => {
+    // A full squirrel plume leaves from under the back lobe and stands clear of the cloak.
+    bough(s, [[0, .135, -.085, .022], [.004, .102, -.148, .046], [.014, .108, -.218, .066], [.026, .158, -.268, .074],
+      [.034, .218, -.276, .066], [.032, .262, -.256, .044], [.028, .286, -.23, 0]], ["#35336a", 2.046875], 14, 12);
+  }, "wag");
+  archiveCloak(s);
+
+  // Pointed locks lie over the collar and lengthen down the pale chest.
+  mould(s, [
+    [.366, .068, .068, 0], [.358, .102, .106, -.002], [.386, .09, .095, .004], [.41, .066, .07, .014], [.426, 0, 0, .024],
+  ], navy, 28, (p, u, v, row) => {
+    if (row !== 1) return;
+    const lock = Math.cos(14 * Math.atan2(u, v)), front = Math.max(0, v) ** 3;
+    p.x *= 1 + .045 * lock;
+    p.z *= 1 + .045 * lock;
+    p.y -= .008 * lock + .018 * front;
+  });
+
+  mould(s, [
+    [.383, 0, 0, .034], [.388, .055, .054, .036], [.4, .102, .088, .036], [.418, .137, .11, .034],
+    [.44, .156, .122, .031], [.465, .161, .127, .028], [.49, .158, .128, .024], [.515, .151, .126, .02],
+    [.54, .139, .12, .016], [.565, .121, .108, .013], [.588, .097, .09, .011],
+    [.607, .067, .064, .01], [.62, .036, .036, .01], [.627, 0, 0, .01],
+  ], ["#39447c", 2.375], 36, (p, u, v) => {
+    if (v <= 0) return;
+    const y = p.y;
+    p.z += .032 * bell(y - .447, .027) * v ** 12;
+    p.z -= .01 * bell(Math.abs(u) - .5, .2) * bell(y - .503, .034);
+    // Full cheeks turn back early, so the navy coat frames the pale mask.
+    p.z -= .025 * v * bell(Math.abs(u) - .88, .11) * bell(y - .47, .05);
+    // A quiet brow above the lens gives the gaze weight without closing the eye.
+    p.z += .006 * bell(Math.abs(u) - .43, .19) * bell(y - .556, .016);
+  });
+  mould(s, [
+    [.452, 0, 0, .181], [.457, .008, .008, .183], [.465, .0155, .011, .182], [.471, .013, .008, .179], [.475, 0, 0, .173],
+  ], ["#cf8478", 14.375], 10);
+
+  for (const d of [-1, 1]) {
+    gaze(s, d, [.075, .507, .129], [.036, .039, .016], "bronze", .09, "#17152c");
+    flankFold(s, [[.125, .127, .09, -.003], [.149, .132, .106], ...torso], d);
+    // A tall oval ear gathers towards its tip. The furred back rolls over a separate apricot hollow,
+    // which opens outwards and a little upwards for the village camera.
+    const ear = (p: Dot): void => {
+      const top = Math.max(0, -p.z), root = Math.max(0, p.z), depth = p.y;
+      const x = .036 * p.x * (1 - .3 * top * top - .12 * root * root), y = -.062 * p.z * (1 + .05 * top ** 8);
+      p.x = .134 + .969 * x + .247 * y;
+      p.y = .61 + .969 * y - .247 * x;
+      p.z = -.004 + depth - .26 * x - .14 * y;
+    };
+    mould(s, [
+      [-.029, 0, 0], [-.025, .5, .5], [-.014, .84, .84], [-.001, .985, .985],
+      [.006, 1, 1], [.011, .95, .95], [.009, .86, .86], [.003, .79, .79],
+    ], ["#39447c", 2.375], 18, ear, d);
+    mould(s, [[.003, .79, .79], [-.006, .62, .62], [-.012, .35, .35], [-.014, 0, 0]],
+      ["#f6ad78", 14.375], 18, ear, d,
+      (x, y) => .72 + .32 * Math.min(1, Math.hypot((Math.abs(x) - .134) / .029, (y - .61) / .05)));
+    bough(s, [[.056 * d, .592, .012, .0145], [.065 * d, .64, .002, .011], [.087 * d, .684, -.01, .0088],
+      [.099 * d, .715, -.02, .0062], [.121 * d, .746, -.02, 0]], horn, 6, 8, .09);
+    bough(s, [[.068 * d, .65, -.001, .0075], [.055 * d, .682, .011, .005], [.058 * d, .705, .018, 0]], horn, 5, 4);
+    bough(s, [[.085 * d, .679, -.008, .008], [.121 * d, .701, -.002, .0055], [.149 * d, .728, -.004, 0]], horn, 5, 4);
+    bough(s, [[.117 * d, .698, -.003, .0055], [.139 * d, .7, .008, .0038], [.158 * d, .712, .011, 0]], horn, 5, 4);
+    // Two short, hair-thin whiskers end inside the outline of the cheek.
+    for (const i of [-1, 1]) {
+      bough(s, [[.047 * d, .449 + .004 * i, .16, .0011], [.09 * d, .447 + .008 * i, .152, .0009],
+        [.13 * d, .443 + .013 * i, .126, 0]], "#b5acbc", 3, 4);
+    }
+
+    bough(s, [[.066 * d, .345, .03, .024], [.1 * d, .315, .045, .029], [.119 * d, .27, .07, .03],
+      [.113 * d, .236, .112, .026], [.09 * d, .226, .138, .021], [.078 * d, .226, .15, 0]], pelt, 10, 9);
+    for (let i = 0; i < 3; i++) {
+      // Each finger follows the ellipse of the stone at its own height.
+      const y = .211 + .0165 * i, girth = Math.sqrt(1 - ((y - .258) / .084) ** 2);
+      const wrap = (a: number, r: number, lift: number): Bead =>
+        [d * (.07 * girth + .006) * Math.cos(a), y + lift, .143 + (.054 * girth + .006) * Math.sin(a), r];
+      bough(s, [wrap(-.15, .0105, 0), wrap(.4, .009, .001), wrap(.8, .008, .003), wrap(1, 0, .004)], ["#292a4c", 2.046875], 5, 5);
+    }
+  }
+  crystal(s, [0, .258, .143], [.07, .084, .054], ["#b99aee", 2.1875]);
+  const glow: Paint = ["#ffd98a", 3];
+  charm(s, [.004, .276, .195], .021, 0, glow);
+  charm(s, [-.028, .246, .19], .0125, -.3, glow);
+  charm(s, [.029, .239, .189], .01, .3, glow);
+  charm(s, [.002, .219, .187], .011, 0, glow);
+}
+
+export function shore(s: Sculpt): void {
+  const moss: Paint = ["#7f9c62", 15.25];
+  // Join both thighs to the belly across a common seam. The membrane lies flat on the floor.
+  const skin = new Surface();
+  const waist = legs(skin, [
+    [0, .092, .025, .046, .047, .47], [.008, .092, .026, .051, .054, 1],
+    [.017, .092, .024, .048, .051, .87], [.026, .091, .015, .036, .04, .29],
+    [.037, .091, -.002, .026, .029, 0], [.056, .09, -.01, .028, .031, 0],
+    [.081, .085, -.012, .036, .04, 0], [.104, .079, -.009, .046, .051, 0], [.12, .071, -.004, .056, .061, 0],
+  ], .11, [.129, .135, .089], [.081, .132]);
+
+  // A single throat joins the fold of the mouth to the clear belly.
+  const body: Row[] = [
+    [.156, .131, .106, .006], [.185, .137, .122, .008], [.216, .139, .129, .008], [.248, .135, .125, .004],
+    [.282, .127, .111, -.002], [.316, .117, .1, -.004], [.352, .112, .1, .001],
+    [.375, .117, .107, .008], [.393, .131, .114, .018], [.411, .148, .122, .029],
+    [.423, .156, .131, .035], [.432, .156, .131, .036], [.438, .152, .124, .036],
+    [.445, .154, .136, .033], [.46, .153, .139, .029], [.481, .15, .135, .024],
+    [.503, .145, .127, .019], [.521, .138, .118, .013], [.548, .114, .098, .002],
+    [.58, .072, .064, -.01], [.606, 0, 0, -.017],
+  ];
+  trunk(skin, waist, body, (p, u, v, row) => {
+    const front = Math.max(0, v);
+    const lip = Math.max(0, 1 - Math.abs(row - 12) / 4) * front ** 7;
+    const orbit = v <= 0 ? 0 : bell(Math.abs(u) - .667, .36) * bell(row - 16, 2.4);
+    p.y += .026 * lip + .019 * orbit;
+    p.z += .021 * lip + .031 * orbit;
+    // Tuck the mouth line under a soft upper lip, following the painted seam to its corners.
+    if (row === 12) p.z -= .007 * Math.sqrt(front);
+    if (row === 13) p.z += .004 * Math.sqrt(front);
+  });
   skin.relax(.039, 1);
-  s.skin(skin, ["#76a357", 15.125]);
-  for (const d of [-1, 1]) s.eye([d * .096, .499, .143], [.04, .042, .02], "onyx", .05);
+  s.skin(skin, ["#789860", 15.125]);
 
-  s.loft([
-    [.146, 0, 0, -.096], [.152, .016, .015, -.11], [.168, .025, .026, -.117],
-    [.184, .024, .024, -.116], [.193, .018, .02, -.114], [.202, 0, 0, -.105],
-  ], moss, 14);
+  // The drop below the skin seals the edge of the pool. Its face swells like held water.
+  const pool = (x: number, y: number): number =>
+    chest(body, x, y) - .004 + .024 * Math.sqrt(Math.max(0, 1 - (x / .092) ** 2 - ((y - .218) / .08) ** 2));
+  mould(s, [[0, 1, 1], [0, .96, .96], [0, .8, .8], [0, .5, .5], [0, 0, 0]], ["#8fd2d3", 15.375], 28, p => {
+    p.x *= .092;
+    p.y = .218 - .08 * p.z;
+    p.z = pool(p.x, p.y);
+  });
+  const stars = [[-.05, .204], [-.016, .184], [.018, .197], [.043, .232]] as const;
+  bough(s, stars.map(([x, y]): Bead => [x, y, pool(x, y) + .001, .0014]), brass, 3, 6);
+  for (const [x, y] of stars) s.star([x, y, pool(x, y) + .001], .0085, true);
 
-  // Turn the brim up in front so the eyes remain visible from the village camera.
-  s.loft([
-    [-.007, 0, 0], [-.006, .29, .29], [-.006, .58, .58], [-.005, .89, .89],
-    [-.003, .987, .987], [0, 1, 1], [.004, .99, .99], [.006, .87, .87],
-    [.007, .671, .671], [.008, .461, .461], [.009, .19, .19], [.01, 0, 0],
-  ], ["#49865b", 15], 54, p => {
-    const a = Math.atan2(p.z, p.x), r = Math.hypot(p.x, p.z);
-    const edge = r ** 3;
-    const scallop = 1 + (.045 * Math.sin(9 * a) + .012 * Math.cos(15 * a)) * edge;
+  for (const d of [-1, 1]) {
+    const at: Point = [.096, .499, .143], lens: Point = [.04, .042, .02];
+    s.eye([d * at[0], at[1], at[2]], lens, "hazel", -.09);
+    // A fleshy fold rests on the lens. The coloured lid below it still closes with each blink.
+    bough(s, lidArc(d, at, lens, -.09, .0085), moss, 6, 7);
+    // Swept fins leave the rump and forearms as thin, tapering membranes.
+    leaflet(s, [.012 * d, .178, -.098], [.05 * d, -.052, -.112], .027, moss, 10, .012);
+  }
+  leaflet(s, [.15, .262, -.012], [.03, -.034, -.05], .015, moss, 10, .005);
+  leaflet(s, [-.143, .29, .012], [-.032, -.02, -.052], .015, moss, 10, .005);
+
+  // Bend the angular grid along the painted veins, so relief and colour share each ridge.
+  mould(s, [
+    [-.005, 0, 0], [-.006, .36, .36], [-.006, .7, .7], [-.005, .9, .9],
+    [-.003, .985, .985], [0, 1, 1], [.004, .975, .975], [.005, .88, .88],
+    [.006, .7, .7], [.006, .47, .47], [.006, .22, .22], [.007, 0, 0],
+  ], ["#56845a", 15], 48, (p, _u, _v, row) => {
+    const r = Math.hypot(p.x, p.z), around = Math.atan2(p.z, p.x);
+    const a = around - (.56 * r + .38 * Math.sin(3 * around)) / 6;
+    const edge = r ** 3, curl = Math.max(0, (r - .82) / .18) ** 2;
     const notch = Math.max(0, Math.cos(a - 2.68)) ** 95;
-    const fold = .013 * Math.sin(5 * a + .45) + .006 * Math.sin(9 * a);
-    const brim = scallop - .21 * notch * edge;
-    const lift = .095 * Math.max(0, p.z) ** 2;
-    p.set(.245 * p.x * brim,
-      .614 + 1.62 * p.y + lift - .03 * p.x - .113 * r * r + fold * edge,
-      .212 * p.z * brim - .019);
+    const brim = 1 + (.032 * Math.sin(5 * a + .6) + .016 * Math.sin(9 * a)) * edge - .15 * notch * edge;
+    const vein = row > 5 && row < 11 ? .0048 * Math.max(0, 1 - 2 * Math.abs(Math.sin(6 * around))) * (1 - .35 * r) : 0;
+    // The rim rolls upwards by uneven amounts. The front stays clear of the village camera.
+    p.y += .624 + vein - .088 * r * r + (.017 + .014 * Math.sin(4 * a + .8)) * curl
+      + .012 * Math.sin(5 * a + .45) * edge + .01 * (r * Math.max(0, Math.sin(a))) ** 2;
+    p.x = .245 * r * Math.cos(a) * brim;
+    p.z = .212 * r * Math.sin(a) * brim - .019;
   });
 
   // The right arm bends around the pole, the left arm hangs clear of the hip.
-  s.loft([
-    [.228, 0, 0, .119, -.101], [.232, .018, .02, .122, -.108],
-    [.246, .024, .024, .126, -.114], [.262, .024, .026, .115, -.127],
-    [.269, .026, .036, .085, -.139], [.278, .025, .037, .045, -.146],
-    [.302, .026, .038, .014, -.136], [.327, .027, .032, .005, -.116],
-    [.342, .027, .03, .004, -.1], [.352, .021, .025, .002, -.084], [.367, 0, 0, 0, -.072],
-  ], moss, 14, (p, row, u, v) => {
-    const bend = Math.exp(-.67 * (row - 4.22) ** 2);
-    p.y += .023 * bend * v - .013 * u * Math.max(0, Math.min(1, row - 6));
-    p.z -= .024 * bend * v; p.x -= .003 * bend * u;
-  });
-  s.loft([
-    [.161, 0, 0, .038, .148], [.18, .021, .024, .033, .148],
-    [.201, .023, .03, .022, .154], [.231, .021, .026, .006, .158],
-    [.27, .024, .031, -.009, .151], [.309, .026, .031, -.008, .134],
-    [.338, .027, .031, 0, .116], [.353, .024, .027, .001, .095],
-    [.364, 0, 0, 0, .078],
-  ], moss, 14);
+  bough(s, [[-.082, .357, .001, .02], [-.112, .334, .004, .029], [-.14, .298, .022, .026], [-.146, .266, .068, .023],
+    [-.127, .247, .105, .021], [-.113, .243, .123, .018], [-.108, .242, .133, 0]], moss, 12, 12);
+  bough(s, [[.082, .357, 0, .02], [.112, .334, 0, .029], [.138, .297, -.008, .027], [.153, .255, -.004, .023],
+    [.158, .218, .012, .025], [.153, .188, .031, .019], [.15, .172, .039, 0]], moss, 12, 12);
+  // T runs along the pole and up points away from the ground. Fingers circle that same axis.
+  const pole = (along: number, x: number, z: number): Point =>
+    [-.17 + .885 * along + .466 * x, .209 + .466 * along - .885 * x, .137 + z];
   for (const i of [-1, 0, 1]) {
-    s.curl([[.15 + i * .013, .191, .035, .011], [.149 + i * .013, .171, .052, .009],
-      [.142 + i * .012, .153 + .006 * i * i, .06, .009], [.142 + i * .012, .147 + .006 * i * i, .06, 0]], moss, 6);
-    const x = -.116 + .012 * i, y = .238 + .006 * i;
-    s.curl([[x - .005, y + .015, .139, .011], [x, y + .006, .153, .01],
-      [x + .004, y - .01, .151, .01], [x + .002, y - .014, .14, .005]], moss, 6);
+    const hold = (a: number, r: number): Bead =>
+      [...pole(.068 + .016 * i, -.0185 * Math.cos(a), .0185 * Math.sin(a)), r];
+    bough(s, [hold(-.9, .009), hold(.2, .009), hold(1.2, .0082), hold(2.1, .0095), hold(2.6, 0)], moss, 6, 6);
+    bough(s, [[.151 + .01 * i, .187, .034, .01], [.15 + .016 * i, .169, .046, .0075],
+      [.149 + .021 * i, .153 + .004 * i * i, .052, .0095], [.149 + .022 * i, .143 + .004 * i * i, .053, 0]], moss, 6, 6);
   }
-  const lace: Paint = ["#f6dfb0", 1.25];
-  s.curl([[-.11, .232, .136, .006], [-.033, .274, .126, .006],
-    [.043, .316, .09, .006], [.092, .35, .049, .006],
-    [.11, .36, -.006, .006], [.086, .349, -.061, .006],
-    [.014, .313, -.104, .006], [-.069, .273, -.099, .006],
-    [-.121, .242, -.067, .006], [-.143, .212, .009, .006],
-    [-.131, .213, .079, .006], [-.108, .232, .136, .006]], lace, 6);
-  s.taper([-.17, .209, .137], .01, .015, .186, 1, "#c38e54", [0, 0, -1.086], 12);
-  s.taper([-.231, .177, .137], .016, .016, .034, 1, lace, [0, 0, -1.086], 12);
-  s.taper([-.22, .143, .137], .003, .002, .078, 1, lace, undefined, 6);
+  bough(s, [[...pole(.056, -.012, -.014), .01], [...pole(.036, -.0175, .001), .0085],
+    [...pole(.018, -.017, .005), .0092], [...pole(.009, -.016, .005), 0]], moss, 6, 6);
+
+  s.curl([[-.11, .232, .136, .0055], [-.033, .274, .131, .0055],
+    [.043, .316, .097, .0055], [.092, .35, .066, .0055],
+    [.118, .363, -.004, .0055], [.086, .35, -.073, .0055],
+    [.014, .313, -.11, .0055], [-.069, .273, -.103, .0055],
+    [-.121, .242, -.068, .0055], [-.146, .212, .009, .0055],
+    [-.133, .213, .079, .0055], [-.108, .232, .136, .0055]], cord, 5);
+  const alongPole = (p: Dot): void => { [p.x, p.y, p.z] = pole(p.y, p.x, p.z); };
+  mould(s, [
+    [-.098, 0, 0], [-.096, .0145, .0145], [-.066, .014, .014], [-.02, .0118, .0118], [-.012, .0145, .0145],
+    [-.004, .0114, .0114], [.05, .0108, .0108], [.092, .0095, .0095], [.096, 0, 0],
+  ], "#b98a55", 10, alongPole);
+  mould(s, [[-.08, .013, .013], [-.078, .0175, .0175], [-.06, .017, .017], [-.058, .0125, .0125]], cord, 10, alongPole);
+  s.taper([-.22, .143, .137], .003, .002, .078, 1, cord, undefined, 6);
   s.loft([
     [.021, 0, 0], [.025, .018, .018], [.036, .031, .031], [.053, .035, .035],
     [.068, .032, .032], [.082, .025, .025], [.097, .013, .013],

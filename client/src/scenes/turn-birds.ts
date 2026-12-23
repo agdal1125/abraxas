@@ -1,214 +1,560 @@
-import type { Sculpt } from "./turn-rig";
+import * as THREE from "three";
+import { Surface, type Sculpt } from "./turn-rig";
 
 type Point = [number, number, number];
-const brass: [string, number] = ["#d79844", 4];
+type Paint = [string, number];
+type Tones = [root: string, tip: string];
+type Band = [along: number, width: number, depth: number];
+interface Glaze { color: THREE.Color; finish: number }
 
-function feather(s: Sculpt, side: number, from: Point, to: Point, width: number, tone: string): void {
-  const [x, y, z] = from, dx = to[0] - x, dy = to[1] - y, dz = to[2] - z;
-  const length = Math.hypot(dx, dy);
-  s.loft([
-    [0, 0, 0], [.15, .71, .42], [.34, 1, .53], [.56, .88, .42],
-    [.72, .65, .31], [.91, .27, .14], [1, 0, 0],
-  ], [tone, 28.25], 12, (p, _, u) => {
-    const t = p.y, bow = Math.sin(Math.PI * t);
-    const across = (p.x + .28 * bow) * width / length;
-    p.set(x + t * dx + across * dy, y + t * dy - across * dx,
-      z + t * dz + (p.z + .21 * bow - .24 * u * u) * width);
+const { lerp, smoothstep } = THREE.MathUtils;
+const brass: Paint = ["#d79844", 4];
+
+// Feather outlines, root to tip. A lobe carries its width further along than a pad.
+const lobe: Band[] = [[0, 0, 0], [.07, .5, .55], [.28, .86, .95], [.58, 1, 1], [.83, .8, .72], [.96, .42, .4], [1, 0, 0]];
+const pad: Band[] = [[0, 0, 0], [.14, .66, .7], [.48, 1, 1], [.8, .82, .72], [.95, .44, .4], [1, 0, 0]];
+
+function pigment(s: Sculpt, surface: Surface, paint: Paint, tint: number[]): void {
+  (s.skin(surface, paint).getAttribute("pigment").array as Float32Array).set(tint);
+}
+
+// Place every vertex by hand, with its own pigment. Rings wind like a loft, or outwards from the centre of a disc.
+function mould(s: Sculpt, sides: number, rows: number, tips: [boolean, boolean], paint: Paint,
+  place: (p: THREE.Vector3, row: number, angle: number, glaze: Glaze) => void,
+  side = 1, hole?: (p: THREE.Vector3) => boolean): void {
+  const surface = new Surface(), p = new THREE.Vector3(), base = new THREE.Color(paint[0]);
+  const glaze: Glaze = { color: new THREE.Color(), finish: paint[1] };
+  const tint: number[] = [], cut: boolean[] = [];
+  let previous: number[] = [];
+  for (let row = 0; row < rows; row++) {
+    const tip = row === 0 ? tips[0] : row === rows - 1 && tips[1];
+    const ring = Array.from({ length: tip ? 1 : sides }, (_, j) => {
+      glaze.color.copy(base);
+      glaze.finish = paint[1];
+      place(p, row, j * 2 * Math.PI / sides, glaze);
+      tint.push(glaze.color.r, glaze.color.g, glaze.color.b, glaze.finish);
+      cut.push(hole?.(p) ?? false);
+      return surface.point(side * p.x, p.y, p.z);
+    });
+    if (row) surface.join(previous, ring);
+    previous = ring;
+  }
+  if (side < 0) surface.indices.reverse();
+  if (!hole) {
+    pigment(s, surface, paint, tint);
+    return;
+  }
+  // Drop the faces inside the opening, along with the vertices that only they used.
+  const shell = new Surface(), kept = new Map<number, number>(), shellTint: number[] = [];
+  for (let i = 0; i < surface.indices.length; i += 3) {
+    const face = surface.indices.slice(i, i + 3);
+    if (face.every(j => cut[j])) continue;
+    for (const j of face) {
+      let k = kept.get(j);
+      if (k === undefined) {
+        k = shell.point(surface.vertices[3 * j]!, surface.vertices[3 * j + 1]!, surface.vertices[3 * j + 2]!);
+        kept.set(j, k);
+        shellTint.push(...tint.slice(4 * j, 4 * j + 4));
+      }
+      shell.indices.push(k);
+    }
+  }
+  pigment(s, shell, paint, shellTint);
+}
+
+interface Sweep {
+  bands: Band[]; tones: Tones; finish: number; sides: number; side?: number; cup?: number;
+  face: (t: number) => Point; swell?: (angle: number, t: number) => number; crease?: string;
+}
+
+// Carry an oval section along a curve. The face vector sets which way its broad side looks.
+function sweep(s: Sculpt, path: (t: number, p: THREE.Vector3) => void, form: Sweep): void {
+  const { bands, tones, finish, sides, side = 1, cup = 0, face, swell, crease } = form;
+  const at = new THREE.Vector3(), along = new THREE.Vector3(), across = new THREE.Vector3(), out = new THREE.Vector3();
+  const tip = new THREE.Color(tones[1]), hollow = new THREE.Color(crease ?? tones[0]);
+  mould(s, sides, bands.length, [!bands[0]![1], !bands[bands.length - 1]![1]], [tones[0], finish], (p, row, a, glaze) => {
+    const [t, width, depth] = bands[row]!;
+    path(t, at);
+    path(Math.min(1, t + .01), along);
+    path(Math.max(0, t - .01), p);
+    along.sub(p).normalize();
+    across.crossVectors(along, out.set(...face(t))).normalize();
+    out.crossVectors(across, along);
+    const r = swell?.(a, t) ?? 1, u = Math.sin(a), v = Math.cos(a);
+    p.copy(at).addScaledVector(across, width * r * u).addScaledVector(out, depth * (r * v - cup * u * u));
+    // Toes flatten against the ground. Near misses snap to it, so a planted sole stays level.
+    if (p.y < .001) p.y = 0;
+    glaze.color.lerp(tip, t);
+    if (crease) glaze.color.lerp(hollow, Math.min(1, Math.max(0, 7 * (1 - r))));
   }, side);
 }
 
-export function wisp(s: Sculpt): void {
-  // Leave the lantern's well open below the breast and carve the two facial discs into the brow.
-  s.loft([
-    [.087, 0, 0], [.091, .083, .085, -.006], [.106, .123, .116, -.008],
-    [.132, .147, .136, -.012], [.165, .166, .15, -.013], [.201, .178, .158, -.014],
-    [.241, .183, .166, -.014], [.283, .185, .171, -.013], [.307, .182, .17, -.01],
-    [.332, .178, .171, -.008], [.354, .173, .172, -.004], [.38, .175, .172, .007],
-    [.416, .179, .167, .008], [.452, .174, .159, .008], [.487, .163, .149, .004],
-    [.521, .144, .125], [.546, .11, .094], [.563, .069, .064], [.57, 0, 0],
-  ], ["#7267c6", 28], 40, (p, row, u, v) => {
-    if (v <= 0 || !row) return;
-    const disc = Math.hypot((Math.abs(p.x) - .077) / .076, (p.y - .435) / .082);
-    const well = Math.hypot(p.x, p.y - .219);
-    p.z += .029 * Math.exp(-((disc - .81) ** 2) * 7) - .013 * Math.exp(-disc * disc * 4);
-    p.z -= .051 * Math.max(0, 1 - (well / .108) ** 4);
-    p.z += .011 * Math.exp(-((well - .113) ** 2) * 1322);
-    p.z += .006 * Math.sin(u * 22) ** 2 * v * Math.exp(-((p.y - .322) ** 2) * 2367);
-  });
-  s.star([0, .521, .132], .026, true);
-  for (const d of [-1, 1]) {
-    s.eye([d * .064, .436, .164], [.033, .041, .015], "azure");
-    for (let i = 0; i < 3; i++) {
-      feather(s, d, [.075 + i * .012, .493 - i * .007, .083],
-        [.153 + i * .02, .614 - i * .034, .035], .031, i === 1 ? "#9baff9" : "#7d7edb");
-    }
-    s.limb([.165 * d, .241, 0], d, () => {
-      for (let i = 0; i < 4; i++) {
-        feather(s, d, [.142, .255 - .016 * i, .002 + .008 * i],
-          [.292 - i * i * .007, .391 - i * .054, -.021 + .015 * i],
-          .042 - i * .004, ["#8384e2", "#8c9aec", "#6c77cf", "#7776ca"][i]!);
-      }
-      for (let i = 0; i < 2; i++) {
-        feather(s, d, [.134, .232 - .011 * i, .044],
-          [.227 - i * .012, .321 - i * .04, .027], .031, i ? "#8c8be4" : "#9baff9");
-      }
-    }, "lean");
-
-    for (let i = -1; i <= 1; i++) {
-      s.loft([
-        [.093, 0, 0], [.097, .013, .017], [.11, .014, .023],
-        [.129, .012, .011], [.139, 0, 0],
-      ], "#9c9bdd", 9, p => {
-        p.x += .086 + .024 * i;
-        p.z += .111 - .006 * i * i - (p.y - .095) * .76;
-      }, d);
-    }
-  }
-  s.loft([
-    [.347, 0, 0, .192], [.365, .011, .017, .195], [.387, .021, .028, .19],
-    [.398, .014, .016, .185], [.403, 0, 0, .181],
-  ], brass, 8);
-
-  s.loft([
-    [.13, 0, 0, .143], [.138, .054, .038, .144], [.181, .085, .041, .125],
-    [.221, .094, .034, .124], [.255, .088, .038, .128], [.295, .054, .025, .14],
-    [.317, .026, .022, .132], [.334, 0, 0, .118],
-  ], ["#dc6429", 28.4375], 22);
-  // Two ribs stand proud of the blown glass. The bottom of the bell carries its clapper.
-  s.loft([
-    [-.061, .088, .088], [-.041, .114, .109], [-.013, .104, .103],
-    [0, .101, .1], [.003, .096, .095], [-.024, .091, .09], [-.054, .085, .086],
-  ], ["#d48341", 13], 30, p => {
-    p.set(p.x, .217 + .238 * p.y - .971 * p.z, .157 + .971 * p.y + .238 * p.z);
-  });
-  s.ring([0, .217, .157], .1, .004, brass, [-.24, 0, 0]);
-  s.loft([
-    [.127, 0, 0, .153], [.135, .041, .041, .155], [.146, .059, .056, .155],
-    [.156, .06, .056, .155], [.164, .052, .047, .155], [.164, 0, 0, .155],
-  ], brass, 16);
-  s.loft([
-    [.143, 0, 0], [.157, .043, .043], [.18, .05, .05],
-    [.229, .046, .046], [.248, .034, .034], [.256, 0, 0],
-  ], ["#ffdb6b", 28.375], 18, p => { p.z += .155; });
-  s.loft([
-    [.237, 0, 0], [.241, .05, .05], [.248, .053, .053],
-    [.265, .031, .032], [.273, .013, .014],
-    [.305, .008, .009], [.31, 0, 0],
-  ], brass, 16, p => { p.z += .155; });
-  for (const d of [-1, 1]) {
-    s.curl([[.042 * d, .154, .187, .004], [.043 * d, .194, .19, .004],
-      [.04 * d, .245, .184, .004]], brass, 6);
-  }
-  s.star([0, .199, .205], .022);
-  s.loft([
-    [.012, 0, 0], [.018, .012, .012], [.032, .008, .008], [.035, .038, .038],
-    [.045, .039, .039], [.049, .033, .033], [.073, .029, .029],
-    [.084, .015, .015], [.087, .007, .007], [.112, .007, .007], [.114, 0, 0],
-  ], brass, 12);
+function plume(s: Sculpt, side: number, from: Point, bend: Point, to: Point, width: number, depth: number,
+  face: Point, tones: Tones, bands = pad, sides = 8, finish = 28.25, cup = .24): void {
+  sweep(s, (t, p) => {
+    const a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t;
+    p.set(a * from[0] + b * bend[0] + c * to[0], a * from[1] + b * bend[1] + c * to[1], a * from[2] + b * bend[2] + c * to[2]);
+  }, { bands: bands.map(([t, w, d]): Band => [t, w * width, d * depth]), tones, finish, sides, side, cup, face: () => face });
 }
 
-export function hearth(s: Sculpt): void {
-  const rose: [string, number] = ["#fb8885", 28.125], copper: [string, number] = ["#ec792d", 13];
-  // Tuck the throat under the cheek feathers and let the back fall away to a short tail.
-  s.loft([
-    [.061, 0, 0, -.018], [.071, .075, .088, -.018], [.098, .121, .119, -.021],
-    [.135, .164, .149, -.038], [.177, .178, .157, -.042],
-    [.209, .176, .158, -.032], [.253, .156, .142, -.014], [.277, .14, .133, -.004],
-    [.305, .137, .127, .006], [.326, .145, .135, .031], [.351, .164, .146, .044],
-    [.385, .178, .151, .052], [.411, .169, .144, .053], [.435, .159, .143, .049],
-    [.466, .151, .141, .042], [.51, .133, .124, .037],
-    [.549, .113, .102, .033], [.57, .082, .083, .029], [.585, .042, .049, .026], [.59, 0, 0, .026],
-  ], rose, 52, (p, row, u, v) => {
-    const cheek = Math.exp(-((p.y - .406) ** 2) * 186);
-    const ruff = Math.abs(u) ** 5 * cheek;
-    p.x += u * .009 * ruff * Math.sin(97 * p.y);
-    p.y += .005 * ruff * Math.cos(88 * p.y) * (1 - Math.max(v, 0));
-    if (v > 0) {
-      const face = Math.exp(-((Math.abs(p.x) - .067) ** 2) * 557);
-      p.z += .016 * v ** 6 * cheek + face * .015 * Math.sin(40 * (p.y - .346)) * cheek;
-    } else p.z += .004 * Math.sin(row * 1.46) * v;
-  }, 1, 1);
-  // The nape overlaps the mantle in two staggered rows of rounded coverts.
-  for (let row = 0; row <= 1; row++) for (let i = -3; i <= 3; i++) {
-    const a = i * .46 + (row ? .115 : -.115), x = Math.sin(a), z = Math.cos(a);
-    s.loft([[0, 0, 0], [.19, .033, .015], [.47, .048, .021], [.78, .042, .016], [1, 0, 0]],
-      [row ? "#ff9390" : "#ed6879", 28.25], 6, p => {
-        const t = p.y, r = .158 - .027 * t * t;
-        p.set(x * (r - p.z) + z * p.x, .23 + .09 * row + .115 * t + .016 * x * x,
-          -.012 + .046 * row + .035 * t - z * (r - p.z) + x * p.x);
-      });
-  }
+// One half of a beak, built back from its blunt tip. Its edge rises to the corners, so the open halves smile.
+function mandible(s: Sculpt, tip: [y: number, z: number], root: [y: number, z: number], wide: number,
+  up: number, down: number, tones: Tones, finish: number, sides: number): void {
+  const end = new THREE.Color(tones[1]);
+  mould(s, sides, 6, [true, false], [tones[0], finish], (p, row, a, { color }) => {
+    const u = Math.sin(a), v = Math.cos(a), girth = [0, .32, .6, .85, 1, 1.02][row]!;
+    const edge = lerp(tip[0], root[0], [0, .14, .38, .7, .93, 1][row]!);
+    p.set(wide * girth * u, edge + (v > 0 ? up : down) * girth * v + .004 * (u * girth) ** 2,
+      lerp(tip[1], root[1], [0, .06, .22, .5, .8, 1][row]!));
+    color.lerp(end, 1 - row / 5);
+  });
+}
+
+const cord = (steps: number, wire: number): Band[] => Array.from({ length: steps + 1 }, (_, i): Band => [i / steps, wire, wire]);
+
+function link(s: Sculpt, y: number, z: number, radius: number, wire: number): void {
+  sweep(s, (t, p) => {
+    p.set(radius * Math.sin(2 * Math.PI * t), y + radius * Math.cos(2 * Math.PI * t), z);
+  }, { bands: cord(8, wire), tones: [brass[0], brass[0]], finish: brass[1], sides: 4, face: () => [0, 0, 1] });
+}
+
+// The same tilted plane that Sculpt.eye gives its lens, so whites, lids and lashes sit flush around it.
+function onLens(p: THREE.Vector3, centre: THREE.Vector3, x: number, y: number, lift: number): THREE.Vector3 {
+  return p.set(centre.x + .932 * x - .141 * y + .333 * lift, centre.y + .921 * y + .389 * lift,
+    centre.z - .362 * x - .363 * y + .859 * lift);
+}
+
+type Lay = (p: THREE.Vector3, x: number, y: number, lift: number) => THREE.Vector3;
+
+// A bevelled gold star that follows the curve of the shell beneath it.
+function inlay(s: Sculpt, lay: Lay, x: number, y: number, [top, wide, bottom]: Point, back = false): void {
+  mould(s, 8, 3, [true, false], ["#ebaf5b", 4], (p, row, a) => {
+    const j = Math.round(a * 4 / Math.PI);
+    const r = row === 0 ? 0 : j % 2 ? wide * .32 : j === 0 ? top : j === 4 ? bottom : wide;
+    lay(p, x + r * Math.sin(a), y + r * Math.cos(a), [.007, .002, -.004][row]!);
+    if (back) p.set(-p.x, p.y, -p.z);
+  });
+}
+
+// An egg with its weight held low. Everything on the owl is laid over this one surface.
+function eggRadius(y: number): number {
+  const h = THREE.MathUtils.clamp((y - .349) / .231, -1, 1);
+  return Math.sqrt(1 - Math.abs(h) ** (h < 0 ? 3 : 2.4)) * (1 - .06 * h);
+}
+
+const onOwl: Lay = (p, x, y, lift) => {
+  const r = eggRadius(y), k = THREE.MathUtils.clamp(x / (.186 * r + 1e-6), -.985, .985);
+  const px = .186 * r * k, pz = .17 * r * Math.sqrt(1 - k * k);
+  const nx = px / .186 ** 2, nz = pz / .17 ** 2;
+  const ny = (eggRadius(y - .002) ** 2 - eggRadius(y + .002) ** 2) / .008;
+  const scale = lift / (Math.hypot(nx, ny, nz) || 1);
+  return p.set(px + nx * scale, y + ny * scale, pz + nz * scale);
+};
+
+export function wisp(s: Sculpt): void {
+  const pale = new THREE.Color("#b4c2f7"), deep = new THREE.Color("#5166cd"), p = new THREE.Vector3();
+  const body = new THREE.Color("#6782e2");
+  const well = (x: number, y: number): number => Math.hypot(x / .087, (y - .222) / .077);
+  const laid = (x: number, y: number): Point => onOwl(p, x, y, -.004).toArray() as Point;
+
+  // A real opening below the breast. Vertices inside it slide out to the rim before their faces are cut.
+  mould(s, 36, 18, [true, true], ["#6782e2", 28], (q, row, a, { color }) => {
+    const y = .349 - .231 * Math.cos(row * Math.PI / 17), r = eggRadius(y);
+    q.set(.186 * r * Math.sin(a), y, .17 * r * Math.cos(a));
+    const inside = Math.max(1e-4, well(q.x, y));
+    if (q.z > 0 && inside < 1) onOwl(q, q.x / inside, .222 + (y - .222) / inside, 0);
+    // Milky veins drift between darker pools, as in polished lapis.
+    const vein = Math.abs(Math.sin(33 * q.x + 2.4 * Math.sin(21 * q.y + 3 * q.z)) + .6 * Math.sin(29 * q.z - 26 * q.y));
+    color.lerp(deep, .45 * smoothstep(vein, .6, 1.4)).lerp(pale, .55 * (1 - smoothstep(vein, .05, .5)));
+    if (q.z > 0) color.lerp(pale, .75 * Math.exp(-((q.x / .034) ** 2) - ((q.y - .42) / .055) ** 2));
+  }, 1, q => q.z > 0 && well(q.x, q.y) < 1.001);
+
+  // The lining deepens from lamplight at the back to lilac at the rim.
+  const lining = ["#ffc48c", "#f2a981", "#cf8a86", "#a87a9d", "#8778b4"].map(tone => new THREE.Color(tone));
+  mould(s, 28, 5, [true, false], ["#f2a981", 3], (q, row, a, { color }) => {
+    const u = Math.sin(a), v = Math.cos(a), size = [0, .55, .88, .985][row];
+    if (size === undefined) onOwl(q, .083 * u, .222 + .073 * v, -.012);
+    else q.set(.087 * size * u, .222 + .077 * size * v, [.03, .034, .052, .08][row]!);
+    color.copy(lining[row]!);
+  });
+  // The breast turns inwards at a slim edge, then spreads up to the face and out to the shoulders.
+  mould(s, 28, 6, [false, false], ["#8c9cea", 28.25], (q, row, a, { color }) => {
+    const u = Math.sin(a), v = Math.cos(a), nap = Math.round(a * 14 / Math.PI) % 2 ? .006 : 0;
+    const spread = [0, 0, 0, .15, .7, 1][row]! * (.016 * Math.max(0, v) + .012 * u * u);
+    // The shell curls away below the lantern, leaving less room for the lower edge.
+    const reach = ([-.005, -.009, -.001, .012, .03, .046 + nap][row]! + spread) * (row > 2 ? 1 - .75 * Math.max(0, -v) : 1);
+    onOwl(q, (.087 + reach) * u, .222 + (.077 + reach) * v, [-.018, -.003, .005, .008, .006, -.004][row]!);
+    if (row < 4) color.lerp(pale, [.1, .3, .6, .25][row]!);
+    else color.lerp(body, row === 4 ? .65 : 1);
+  });
+
+  inlay(s, onOwl, 0, .53, [.024, .018, .038]);
+  // Raised knots on the painted constellation. The back is laid out in a turned frame.
+  inlay(s, onOwl, .118, .362, [.027, .019, .027], true);
+  inlay(s, onOwl, .049, .483, [.014, .012, .014], true);
+  inlay(s, onOwl, -.047, .401, [.012, .01, .012], true);
+  inlay(s, onOwl, -.076, .232, [.014, .012, .014], true);
+
+  const socket = onOwl(new THREE.Vector3(), .074, .435, .004);
   for (const d of [-1, 1]) {
-    s.eye([d * .068, .456, .179], [.038, .033, .013], "honey", -.051);
-    s.curl([[.033 * d, .499, .161, 0], [.058 * d, .51, .155, .004],
-      [.079 * d, .506, .146, .004], [.097 * d, .491, .125, 0]], "#aa4250", 6);
-    for (let i = 0; i < 3; i++) {
-      feather(s, d, [.098, .219 - .012 * i, -.01],
-        [.272 - i * .031, .251 - i * .052, -.062 - .016 * i], .039, i === 1 ? "#ed5c75" : "#ff7c81");
-      s.loft([
-        [0, 0, 0], [.28, .037, .021], [.47, .038, .021], [.74, .026, .013], [1, 0, 0],
-      ], [i % 2 ? "#f46276" : "#ff947f", 28.25], 10, p => {
-        const t = p.y;
-        p.set(p.x + .014 + .012 * i + .044 * t * i, .152 + (.129 - .024 * i) * t + p.z * .37,
-          -.14 + p.z - (.106 - .012 * i) * Math.sin(t * 1.9));
-      }, d);
-    }
-    // The near pair of wings cradles the dish from below.
-    s.loft([
-      [.201, 0, 0, .13, .115], [.212, .043, .07, .123, .126],
-      [.227, .054, .088, .115, .132], [.246, .054, .092, .105, .141],
-      [.267, .039, .075, .08, .14], [.284, .031, .055, .054, .122],
-      [.29, 0, 0, .042, .098],
-    ], ["#ff9891", 28.25], 16, (p, _row, _u, v) => {
-      p.x -= .069 * Math.max(0, v) ** 2;
-      p.y += .011 * v;
+    // A wide, cool ivory eyeball, kept apart from the feathers so neither finish bleeds into the other.
+    mould(s, 24, 3, [true, false], ["#faf9ff", 28.625], (q, row, a) => {
+      const r = [0, .033, .052][row]!;
+      onLens(q, socket, r * Math.sin(a), r * Math.cos(a), .006 * (1 - (r / .052) ** 2));
     }, d);
+    // Each half of the heart wraps the eyeball in a full, downy orbit with a softly frayed edge.
+    mould(s, 28, 6, [false, false], ["#b1bff6", 28.25], (q, row, a, { color }) => {
+      const u = Math.sin(a), v = Math.cos(a), radius = [.0485, .0525, .064, .079, .091, .094][row]!;
+      const odd = Math.round(a * 14 / Math.PI) % 2;
+      if (row < 2) {
+        onLens(q, socket, radius * u, radius * v, row ? .006 : -.002);
+        color.lerp(deep, row ? .1 : .3);
+        return;
+      }
+      const fray = row < 4 ? 0 : odd ? .034 : -.014;
+      // Fuller above the bridge, so the disc does not slope into a frown from overhead.
+      const r = radius * (1 + fray + .05 * Math.max(0, .6 * u - .8 * v) + .04 * Math.max(0, .8 * v - .6 * u));
+      let x = .075 + r * u * (row === 2 ? .93 : .85);
+      // Ease the inner edges together at the bridge instead of crossing the midline.
+      if (x < .02) x = .02 * Math.exp(x / .02 - 1);
+      const y = .434 + r * v * (v < 0 ? 1 : row === 2 ? .96 : .93);
+      onOwl(q, x, y, [.016, .019, .009, -.009][row - 2]! - (odd && row < 5 ? .002 : 0));
+      if (row === 3) color.lerp(pale, .8);
+      else if (row > 3) color.lerp(deep, .12);
+    }, d);
+    // The iris hangs just below the open lid and looks slightly inwards.
+    onLens(p, socket, -.013, .006, .003);
+    const lash = s.eye([d * p.x, p.y, p.z], [.03, .036, .012], "azure");
+
+    // The folded lid unrolls over the painted white. Matte finishes from .25 to .375 encode its travel.
+    const lid = new Surface(), lidTint: number[] = [], lidTone = new THREE.Color("#8fa0ea");
+    let below: number[] = [];
+    for (let row = 0; row < 3; row++) {
+      const ring = Array.from({ length: 11 }, (_, j) => {
+        // The lens recedes outwards, so a level lid looks stern from above. Raise its inner corner to compensate.
+        const a = -1.2 + .24 * j, v = Math.cos(a), tilt = -.004 * Math.sin(a);
+        onLens(p, socket, .0525 * Math.sin(a), [.051, .053, .056][row]! * v + tilt - [.002, .001, 0][row]!, [.008, .01, .004][row]!);
+        lidTint.push(lidTone.r, lidTone.g, lidTone.b, .25 + Math.max(0, .1 * v + tilt - .002) * [1, .55, 0][row]!);
+        return lid.point(d * p.x, p.y, p.z);
+      });
+      if (row) lid.join(below, ring, false);
+      below = ring;
+    }
+    if (d < 0) lid.indices.reverse();
+    pigment(s, lid, ["#8fa0ea", .25], lidTint);
+    const rim = (x: number, y: number, r: number): [number, number, number, number] => {
+      onLens(p, socket, x, y, .011);
+      return [d * p.x, p.y, p.z, r];
+    };
+    s.curl([rim(-.046, .03, .0004), rim(-.018, .05, .0025), rim(.02, .049, .0032), rim(.054, .012, .0003)],
+      "#1c1b3d", 4, lash);
+
+    // Brows root high beside the star and spread sideways. The lowest arches over the orbit instead of pressing on it.
+    const brow: Point = [.25, .45, .85];
+    plume(s, d, laid(.094, .524), [.155, .522, .066], [.2, .506, .022], .015, .012, brow, ["#6f88e4", "#9babf2"], lobe);
+    plume(s, d, laid(.074, .534), [.15, .53, .078], [.212, .55, .03], .018, .014, brow, ["#647ddd", "#8fa2f0"], lobe);
+    plume(s, d, laid(.057, .542), [.136, .544, .08], [.206, .588, .034], .021, .016, brow, ["#728be6", "#a4b3f5"], lobe);
+    plume(s, d, laid(.045, .549), [.116, .555, .074], [.17, .612, .04], .023, .018, brow, ["#647ddd", "#94a6f1"], lobe);
+
+    s.limb([.165 * d, .241, 0], d, () => {
+      const open: Point = [0, .1, 1];
+      plume(s, d, [.16, .262, .01], [.225, .27, .02], [.29, .388, -.014], .029, .017, open, ["#6079db", "#8b9ef0"], lobe);
+      plume(s, d, [.16, .25, .012], [.228, .25, .02], [.287, .341, -.01], .025, .015, open, ["#6d86e3", "#9dadf4"], lobe);
+      plume(s, d, [.16, .238, .013], [.222, .232, .02], [.271, .299, -.006], .022, .014, open, ["#6079db", "#8b9ef0"], lobe);
+      plume(s, d, [.16, .226, .013], [.208, .214, .019], [.248, .262, -.002], .02, .013, open, ["#6d86e3", "#9dadf4"], lobe);
+      plume(s, d, [.156, .216, .012], [.195, .2, .017], [.222, .232, .002], .017, .012, open, ["#6079db", "#8b9ef0"], lobe);
+      plume(s, d, [.15, .25, .025], [.208, .25, .042], [.245, .306, .018], .026, .014, open, ["#7089e5", "#a9b8f6"]);
+      // A broad scapular drapes from the flank over the root of the wing.
+      plume(s, d, [.16, .318, .058], [.206, .288, .052], [.214, .212, .032], .031, .015, [.55, .1, .83], ["#6782e2", "#9dadf4"]);
+    }, "lean");
+
+    // Toes hook over the lower curve of the shell, narrowing as they turn down.
+    for (let i = -1; i <= 1; i++) {
+      plume(s, d, [.075 + .012 * i, .158, .066], [.078 + .021 * i, .153, .121 - .005 * i * i],
+        [.079 + .024 * i, .103 + .004 * i * i, .106], .0125, .0125, [0, .5, .87], ["#7f94ea", "#b0bdf7"], pad, 7, 28.25, 0);
+    }
+  }
+
+  // A small, broad beak, parted just enough to show the upturned corners.
+  mandible(s, [.346, .208], [.381, .163], .025, .002, .008, ["#c98a38", "#e0a850"], 4, 10);
+  mandible(s, [.35, .204], [.384, .163], .0255, .012, 0, ["#5c1c2a", "#8b343a"], 0, 8);
+  mandible(s, [.361, .222], [.384, .165], .03, .022, .003, ["#d99c45", "#f4c46c"], 4, 12);
+
+  // The lantern hangs within the well, its lowest hoop resting on the lip.
+  s.loft([
+    [.146, 0, 0, .086], [.149, .037, .037, .086], [.154, .044, .044, .086],
+    [.161, .043, .043, .086], [.168, .036, .036, .086], [.169, 0, 0, .086],
+  ], brass, 14);
+  s.loft([
+    [.164, 0, 0, .086], [.168, .034, .034, .086], [.195, .042, .042, .086],
+    [.222, .04, .04, .086], [.244, .03, .03, .086], [.249, 0, 0, .086],
+  ], ["#ffdb6b", 28.375], 14);
+  s.loft([
+    [.238, 0, 0, .086], [.24, .034, .034, .086], [.246, .036, .036, .086],
+    [.256, .028, .028, .086], [.266, .019, .019, .086], [.272, .008, .008, .086], [.276, 0, 0, .086],
+  ], brass, 14);
+  link(s, .281, .086, .009, .0026);
+  for (const a of [-1.1, -.37, .37, 1.1]) {
+    const x = Math.sin(a), z = Math.cos(a);
+    s.curl([[.036 * x, .164, .086 + .036 * z, .0026], [.0435 * x, .205, .086 + .0435 * z, .0024],
+      [.034 * x, .243, .086 + .034 * z, .0026]], brass, 3);
+  }
+
+  // The bell is cut from the same blue stone, with a gilded mouth and clapper.
+  link(s, .106, 0, .0125, .003);
+  s.loft([[.012, 0, 0], [.017, .009, .009], [.027, .009, .009], [.036, 0, 0]], brass, 8);
+  s.loft([
+    [.031, 0, 0], [.032, .035, .035], [.043, .03, .03], [.064, .025, .025],
+    [.083, .019, .019], [.092, .009, .009], [.095, 0, 0],
+  ], ["#7189e4", 28.25], 16);
+  s.loft([[.031, .03, .03], [.026, .037, .037], [.031, .041, .041], [.038, .032, .032]], brass, 16);
+}
+
+// The chick from its low, round rump to the crown. Full shoulders keep the neck short, so the back has no long waist.
+// Rows crowd at the nape, where the down of the head laps the back, and between the chin and the brows.
+const down: [height: number, halfWidth: number, halfDepth: number, forward: number][] = [
+  [.056, 0, 0, -.012], [.068, .094, .086, -.013], [.092, .142, .129, -.016], [.122, .169, .152, -.019],
+  [.156, .179, .16, -.018], [.19, .179, .158, -.014], [.222, .1775, .155, -.009], [.25, .176, .1525, -.005],
+  [.266, .1745, .1515, -.002], [.28, .174, .151, .002], [.293, .1765, .152, .0065], [.306, .181, .1535, .011],
+  [.32, .1855, .1555, .016], [.336, .19, .158, .021],
+  [.356, .1955, .161, .0235], [.376, .198, .162, .025], [.394, .1965, .162, .0255], [.412, .194, .161, .026],
+  [.43, .1895, .159, .026], [.448, .184, .156, .026], [.466, .1765, .1515, .026], [.486, .1655, .144, .026],
+  [.514, .145, .128, .025], [.541, .113, .101, .024], [.562, .07, .064, .024], [.576, 0, 0, .024],
+];
+
+const bell = (u: number, v: number): number => Math.exp(-u * u - v * v);
+// Distance from the middle of the face. The down starts to show at about one.
+const faceReach = (x: number, y: number): number => Math.hypot(x / .142, (y - .431) / .113);
+
+// Relief shared by the body and everything seated on it: a broad face, the root of the beak, the forehead and the breast.
+const contour = (x: number, y: number): number => .004 * (1 - smoothstep(faceReach(x, y), .75, 1.25))
+  + .0025 * bell(x / .045, (y - .385) / .04) + .004 * bell(x / .07, (y - .495) / .03) + .008 * bell(x / .085, (y - .296) / .03);
+
+// Cheeks turn quickly under the eye, then ease out into the down. The eyes are seated without them, so they lap the lower rim.
+const cheek = (x: number, y: number): number => {
+  const across = Math.abs(x) - .099, rise = y - .402;
+  return .011 * bell(across / (across > 0 ? .042 : .033), rise / (rise > 0 ? .025 : .034));
+};
+
+const onChick: Lay = (p, x, y, lift) => {
+  let i = 1;
+  while (i < down.length - 2 && down[i + 1]![0] < y) i++;
+  const low = down[i]!, high = down[i + 1]!, span = high[0] - low[0], t = (y - low[0]) / span;
+  const rx = low[1] + t * (high[1] - low[1]), rz = low[2] + t * (high[2] - low[2]);
+  const k = THREE.MathUtils.clamp(x / rx, -.985, .985), front = Math.sqrt(1 - k * k);
+  const ny = -(k * k * (high[1] - low[1]) / rx + front * front * (high[2] - low[2]) / rz) / span;
+  const nx = k / rx, nz = front / rz;
+  const scale = lift / Math.hypot(nx, ny, nz) + contour(k * rx, y) / Math.hypot(nx, nz);
+  return p.set(k * rx + nx * scale, y + ny * lift / Math.hypot(nx, ny, nz),
+    low[3] + t * (high[3] - low[3]) + front * rz + nz * scale);
+};
+
+export function hearth(s: Sculpt): void {
+  const p = new THREE.Vector3(), light = new THREE.Color("#ffcab8"), shade = new THREE.Color("#df6c70");
+  const peach = new THREE.Color("#ffd3b8");
+  // Face, breast and back are one skin. Columns gather towards the front, and clumps of down fade in around the cheeks.
+  mould(s, 46, down.length, [true, true], ["#f79a94", 28.125], (q, row, turn, { color }) => {
+    const a = turn - .3 * Math.sin(turn);
+    const [y, rx, rz, forward] = down[row]!, u = Math.sin(a), v = Math.cos(a), x = rx * u;
+    const front = smoothstep(v, 0, .3), reach = faceReach(x, y), full = Math.min(1, rx / .15);
+    // The down of the head ends in short tufts over the nape. Fainter tiers above and below carry the rhythm on.
+    const back = 1 - front, tier = (at: number, spread: number): number => back * Math.exp(-(((y - at) / spread) ** 2));
+    const hem = tier(.306, .018), under = tier(.278, .015), soft = .45 * (tier(.356, .016) + tier(.222, .016));
+    // Neighbouring columns dip in turn, and the outer tiers are staggered against the hem.
+    const frill = (Math.round(turn * 23 / Math.PI) % 2 ? 1 : -1) * (hem - soft);
+    // A rounded back of the head flows into the nape in one long curve.
+    const occiput = .012 * smoothstep(-v, 0, .7) * Math.exp(-(((y - .42) / .07) ** 2));
+    const fluff = full * lerp(1, smoothstep(reach, .95, 1.35), front) * (1 - .7 * Math.min(1, hem + under));
+    // Clumps are staggered by height rather than by row, so the denser rows of the face do not shrink them.
+    const band = Math.round(y / .058);
+    const tuft = Math.cos(8 * a + Math.PI * (band % 2)) * (.75 + .25 * Math.sin(3 * a + band));
+    // The hood is fullest at the temples and thins at the chin and crown. Its uneven swell never closes into a rim.
+    const upright = (y - .431) / .113 / Math.max(reach, 1e-4);
+    const hood = front * full * Math.exp(-(((reach - 1.22) / .2) ** 2)) * (1 - .45 * upright * upright);
+    const swell = front * (contour(x, y) + cheek(x, y)) + .0065 * fluff * tuft + .007 * hood * (1 + .35 * tuft)
+      + occiput + .0045 * hem + .002 * soft + .0015 * frill - .0045 * under;
+    // Push along the same level normal that onChick uses. It vanishes at the two poles.
+    const nx = u * rz, nz = v * rx, scale = swell / (Math.hypot(nx, nz) || 1);
+    q.set(x + nx * scale, y - .007 * fluff * Math.max(0, tuft) - .005 * frill, forward + rz * v + nz * scale);
+    color.lerp(tuft > 0 ? light : shade, .24 * Math.abs(tuft) * fluff);
+    // Pale tips over a warm hollow separate the head from the back, even at village scale.
+    color.lerp(shade, .5 * under);
+    color.lerp(light, .3 * hem + .22 * Math.max(0, frill));
+    color.lerp(light, .3 * hood);
+    color.lerp(peach, .9 * front * (1 - smoothstep(reach + .06 * tuft, .78, 1.22)));
+  });
+
+  const socket = onChick(new THREE.Vector3(), .071, .446, .001), skin = new THREE.Vector3();
+  // The lens plane is flat but the face curves away. Grip draws a point back towards a set height above the skin.
+  const seat = (q: THREE.Vector3, x: number, y: number, lift: number, height: number, grip: number): void => {
+    onLens(q, socket, x, y, lift);
+    const rest = onChick(skin, q.x, q.y, 0).z + height;
+    q.z = rest + Math.max(0, q.z - rest) * (1 - grip);
+  };
+  // Everything in the eye travels between these two lines, in the plane of the lens. The outer corner recedes and climbs
+  // on screen from overhead, so the upper one crests towards the beak to read as a level, round arch instead of a frown.
+  // The lower one falls outwards for the same reason, which keeps a half blink gentle.
+  const open = (x: number): number => .0388 - (x < -.007 ? 24 : 11) * (x + .007) ** 2;
+  const shut = (x: number): number => -.0285 + 7 * (x - .004) ** 2 - .1 * (x - .004);
+  const lower = (x: number): number => -.0354 * Math.sqrt(Math.max(0, 1 - ((x - .004) / .03744) ** 2));
+  // Read a seated point back in lens coordinates. The blink moves along the second of them.
+  const onPlane = (q: THREE.Vector3, d = 1): [x: number, y: number] => {
+    const dx = d * q.x - socket.x, dy = q.y - socket.y, dz = q.z - socket.z;
+    return [.932 * dx - .362 * dz, -.141 * dx + .921 * dy - .363 * dz];
+  };
+  for (const d of [-1, 1]) {
+    // The white closes with the lid but never leaves its own outline.
+    mould(s, 18, 4, [true, false], ["#fff2e2", .25], (q, row, a, glaze) => {
+      const r = [0, .62, 1, 1.04][row]!, u = Math.sin(a), v = Math.cos(a), x = .004 + .036 * r * u;
+      // The inner shoulder is filled out to meet the raised lid, so no skin shows between them.
+      const y = .034 * r * v + .015 * r * Math.max(0, -u) * Math.max(0, v);
+      // The last ring tucks under the face all the way round, leaving no gap in profile.
+      if (row === 3) seat(q, x, y, 0, -.005, 1);
+      else seat(q, x, y, [.006, .004, 0][row]!, .003, .7 * r * r * Math.max(0, u));
+      glaze.finish = .25 + Math.max(0, y - Math.max(shut(x), lower(x)));
+    }, d);
+    // Only the front of the honey lens is cut. Sculpt.eye would close it at its middle, baring the white below.
+    // Red and green hold iris coordinates. Finish 25.0625 marks blue as the signed closing distance, offset by .5.
+    mould(s, 18, 5, [true, false], ["#ffffff", 25.0625], (q, row, a, { color }) => {
+      const r = [0, .42, .72, .92, 1][row]!, u = r * Math.sin(a), v = row ? r * Math.cos(a) : .05;
+      const bow = 1 - .18 * u * u, x = -.004 + .027 * u;
+      // The top of the lens domes up after the lid. Its lower half stays seated on the cheek.
+      const y = .001 + .032 * (v * bow - .02 * u + .15 * u * u) + .002 * Math.max(0, v);
+      onLens(q, socket, x, y, .001 + .011 * Math.sqrt(1 - r * r));
+      color.setRGB(.5 + .5 * d * u, .5 + .5 * v, .5 + y - shut(x));
+    }, d);
+    const lash = (q: THREE.Vector3): number => {
+      const [x, y] = onPlane(q, d);
+      return Math.max(0, y - shut(x));
+    };
+
+    // A thin lid is folded above the eye and unrolls over the white, covering the skin shaded by the open eye.
+    // Its hem sits just below the lashes, and its ends stay under the skin so no edge floats beside a closed eye.
+    const lid = new Surface(), lidTint: number[] = [], lidTone = new THREE.Color("#ffd5bd");
+    let hemline: number[] = [];
+    for (let row = 0; row < 3; row++) {
+      const ring = Array.from({ length: 11 }, (_, j) => {
+        const across = .043 * Math.sin((j / 10 - .5) * Math.PI), x = .005 + across;
+        const end = smoothstep(Math.abs(across), .034, .043);
+        seat(p, x, open(x) + [-.002, .0025, .008][row]!, .004, [.0045, .0035, -.0015][row]! - .0125 * end,
+          Math.max(end, .85 * smoothstep(Math.abs(x), .01, .045)));
+        const travel = onPlane(p)[1] - Math.min(shut(x), lower(x) + .002);
+        lidTint.push(lidTone.r, lidTone.g, lidTone.b, .25 + Math.max(0, travel) * [1, .5, 0][row]!);
+        return lid.point(d * p.x, p.y, p.z);
+      });
+      if (row) lid.join(hemline, ring, false);
+      hemline = ring;
+    }
+    if (d < 0) lid.indices.reverse();
+    pigment(s, lid, ["#ffd5bd", .25], lidTint);
+    // Lashes clear the lens at the middle of the lid. Their fine tips settle onto the skin.
+    const rim = (x: number, y: number, r: number): [number, number, number, number] => {
+      seat(p, x, y, .004, .0004 + 1.8 * r, .85 * smoothstep(Math.abs(x), .01, .045));
+      return [d * p.x, p.y, p.z, r];
+    };
+    s.curl([rim(-.032, open(-.032), .0004), rim(-.012, open(-.012), .002), rim(.018, open(.018), .0028),
+      rim(.048, open(.048), .0002)], "#48232a", 4, lash);
+    s.curl([rim(.021, open(.021), .0021), rim(.034, .042, .0002)], "#48232a", 4, lash);
+    s.curl([rim(.032, open(.032), .0021), rim(.047, .031, .0002)], "#48232a", 4, lash);
+    // The cheek rises over the lower rim and flattens it into a smile.
+    s.curl([rim(-.03, -.024, .0005), rim(.003, -.0325, .0046), rim(.037, -.018, .0005)], "#ffdcc5", 4);
+    // The brow is sunk to a third of its thickness and follows the forehead at four points, so it never lifts in profile.
+    const brow = (x: number, y: number, r: number): [number, number, number, number] => {
+      onChick(p, x, y, .0004 - .3 * r);
+      return [d * p.x, p.y, p.z, r];
+    };
+    // Its inner end stays high, because a dip towards the beak reads as a frown from overhead.
+    s.curl([brow(.049, .5085, .0004), brow(.066, .5135, .0029), brow(.086, .5085, .0031), brow(.104, .492, .0004)], "#a6503f", 4);
+
+    // Small wings hang from behind the shoulders. Each feather leaves the back, then droops, the shortest against the flank.
+    const fan: Point = [.45, .15, .88];
+    plume(s, d, [.142, .244, -.036], [.18, .212, -.054], [.188, .15, -.068], .019, .012, fan, ["#e9747e", "#fb9992"]);
+    plume(s, d, [.143, .254, -.037], [.195, .23, -.058], [.213, .162, -.076], .021, .013, fan, ["#f08087", "#ffaca2"]);
+    plume(s, d, [.144, .263, -.038], [.21, .25, -.062], [.236, .183, -.084], .022, .014, fan, ["#e9747e", "#fb9992"]);
+    plume(s, d, [.144, .272, -.038], [.214, .278, -.063], [.252, .212, -.09], .023, .015, fan, ["#f28a8d", "#ffb3a7"]);
+
+    // Plump forearms come around the breast. Two feather tips fold up over the dish.
+    sweep(s, (t, q) => {
+      const a = (1 - t) ** 2, b = 2 * t * (1 - t), c = t * t;
+      q.set(.136 * a + .21 * b + .066 * c, .268 * a + .205 * b + .222 * c, .02 * a + .105 * b + .196 * c);
+    }, {
+      bands: [[0, 0, 0], [.08, .024, .02], [.26, .04, .032], [.5, .043, .034], [.72, .036, .029],
+        [.9, .025, .02], [.97, .015, .012], [1, 0, 0]],
+      tones: ["#f5898b", "#ffc0ae"], finish: 28.25, sides: 10, side: d,
+      face: t => [.71 - .23 * t, 0, -.49 + 1.36 * t], swell: (a, t) => 1 + .05 * Math.cos(5 * a + 9 * t),
+    });
+    plume(s, d, [.088, .208, .184], [.072, .205, .228], [.036, .226, .238], .014, .01, [.4, -.3, .87], ["#fba19a", "#ffc9b8"], pad, 6);
+    plume(s, d, [.092, .22, .183], [.083, .222, .234], [.051, .245, .245], .014, .01, [.4, -.3, .87], ["#ffaea3", "#ffd2c1"], pad, 6);
+
     s.limb([d * .058, .123, 0], d, () => {
       s.loft([
-        [.002, 0, 0, .008, .059], [.007, .023, .024, .001, .059],
-        [.023, .016, .02, -.006, .059], [.04, .011, .013, -.005, .059],
-        [.071, .014, .016, 0, .058], [.099, .021, .02, .006, .058], [.118, 0, 0, .006, .058],
-      ], copper, 10, undefined, d);
+        [.007, 0, 0, .002, .059], [.013, .01, .011, .002, .059], [.034, .0085, .009, -.002, .059],
+        [.06, .011, .012, 0, .058], [.112, .017, .017, .002, .058], [.12, 0, 0, .002, .058],
+      ], ["#e87c38", 13], 8, undefined, d);
+      const claw: Tones = ["#ec8440", "#c9602c"];
       for (let i = -1; i <= 1; i++) {
-        s.loft([[0, 0, 0], [0, .008, .022], [.01, .011, .03], [.018, .009, .023], [.024, 0, 0]], copper, 8,
-          p => { p.set(.059 + i * (.015 + .38 * p.z), p.y, p.z + .027 - .008 * i * i - .7 * p.y); }, d);
+        plume(s, d, [.059, .008, -.004], [.059 + .012 * i, .011, .03], [.059 + .032 * i, .002, .064 - .01 * i * i],
+          .0095, .008, [0, 1, 0], claw, pad, 6, 13, 0);
       }
+      plume(s, d, [.059, .008, .004], [.06, .011, -.018], [.061, .002, -.034], .008, .008, [0, 1, 0], claw, pad, 6, 13, 0);
     });
-    feather(s, d, [.005, .543, .103], [.085, .584, .07], .026, "#ff7841");
-    feather(s, d, [.034, .546, .095], [.055, .601, .049], .021, "#ffab44");
-  }
-  s.loft([
-    [.382, 0, 0, .21], [.39, .016, .021, .217],
-    [.404, .032, .031, .216], [.407, .028, .024, .216], [.41, 0, 0, .216],
-  ], ["#d35a23", 13], 12);
-  s.loft([
-    [.407, 0, 0, .212], [.408, .038, .039, .216], [.414, .037, .036, .217],
-    [.426, .022, .024, .215], [.433, 0, 0, .206],
-  ], ["#ffab31", 13], 12, (p, _, u) => { p.y += .011 * u * u; });
-  s.limb([0, .559, .035], 1, () => {
-    s.loft([
-      [.551, 0, 0], [.567, .029, .026], [.59, .041, .039], [.614, .037, .031],
-      [.627, .027, .027, 0, -.013], [.643, .017, .018, 0, -.011],
-      [.661, .018, .012, -.002, .017], [.682, .008, .009, -.003, .022],
-      [.695, 0, 0, -.006, .008],
-    ], ["#ff9a2d", 28.5], 18, p => { p.z += .039; });
-    s.loft([[.57, 0, 0, .05], [.582, .018, .011, .067], [.601, .02, .014, .07],
-      [.618, .007, .009, .066, -.007], [.637, 0, 0, .055, -.004]], ["#fff7a9", 3], 12);
-  }, "lean");
-  s.star([0, .551, .135], .021, true);
 
+    // Crest feathers part around the flame and leave a small peak over the forehead.
+    plume(s, d, [.02, .57, .03], [.062, .584, .032], [.099, .545, .038], .024, .012, [.3, .95, .1], ["#c95a4e", "#ee8a74"], pad, 6);
+    plume(s, d, [.018, .57, .05], [.052, .59, .078], [.086, .547, .086], .024, .012, [.2, .9, .4], ["#d4664f", "#f79c7c"], pad, 6);
+    plume(s, d, [.01, .572, .06], [.024, .588, .114], [.007, .528, .147], .021, .011, [.2, .6, .77], ["#cb5c4c", "#f08d73"], pad, 6);
+
+    // The tail lifts in a loose tuft instead of closing into a ball.
+    plume(s, d, [.02, .108, -.146], [.066, .1, -.21], [.078, .142, -.208], .024, .016, [0, -.5, -.87], ["#e8757f", "#fa9a94"], pad, 6);
+    plume(s, d, [.015, .116, -.148], [.045, .122, -.224], [.042, .18, -.226], .028, .019, [0, -.5, -.87], ["#ee7f86", "#ffada3"], pad, 6);
+  }
+  plume(s, 1, [0, .12, -.148], [0, .13, -.23], [0, .198, -.234], .032, .022, [0, -.5, -.87], ["#f38a8d", "#ffbcae"], pad, 6);
+
+  // The lower beak drops well clear of a short, shallow upper one. The cherry mouth climbs behind it to fill the gap.
+  mandible(s, [.35, .225], [.391, .174], .0285, .002, .008, ["#e08a2c", "#f6ac42"], 13, 10);
+  mandible(s, [.355, .2205], [.394, .174], .026, .023, 0, ["#5a1020", "#a02a3b"], 0, 8);
+  mandible(s, [.386, .228], [.401, .176], .032, .018, .002, ["#f0a035", "#ffc858"], 13, 12);
+
+  s.limb([0, .559, .035], 1, () => {
+    // Translucent amber twists up from a full bud. Its folds deepen while the body stays lit from within.
+    const flame = new THREE.CatmullRomCurve3(([
+      // One slow S: out over the bud, back across the middle, then a tip that turns home.
+      [0, .545, .036], [-.007, .584, .038], [-.012, .62, .035], [.005, .647, .029], [.017, .668, .026], [.011, .69, .029],
+    ] as Point[]).map(at => new THREE.Vector3(...at)));
+    sweep(s, (t, q) => { flame.getPoint(t, q); }, {
+      bands: [[0, 0, 0], [.06, .026, .024], [.16, .043, .039], [.27, .042, .037], [.38, .03, .027], [.48, .02, .018],
+        [.59, .014, .014], [.7, .011, .011], [.84, .008, .008], [.94, .0048, .0048], [1, 0, 0]],
+      tones: ["#ffd466", "#ffb53c"], finish: 11.375, sides: 12, face: () => [0, 0, 1], crease: "#e88424",
+      swell: (a, t) => 1 + .14 * (1 - .6 * t) * Math.cos(3 * a + 9 * t),
+    });
+    // Outer tongues hug the bud and lean with its twist instead of standing apart like petals.
+    plume(s, -1, [.014, .55, .042], [.064, .582, .05], [.012, .64, .042], .019, .012, [.6, 0, .8], ["#f59a30", "#ffc850"], pad, 8, 11.375, .3);
+    plume(s, 1, [.016, .55, .042], [.066, .588, .046], [.006, .654, .038], .019, .012, [.6, 0, .8], ["#f59a30", "#ffc850"], pad, 8, 11.375, .3);
+    plume(s, 1, [.002, .55, .06], [.012, .58, .102], [-.012, .634, .054], .024, .012, [0, .2, 1], ["#ffe48c", "#ffc24a"], pad, 8, 11.375, .2);
+  }, "lean");
+
+  // Two cords twist around the rim of a shallow gold nest.
   s.loft([
-    [.213, 0, 0], [.216, .048, .035], [.229, .071, .056],
-    [.254, .103, .079], [.264, .104, .082], [.264, .097, .073],
-    [.25, .087, .063], [.241, 0, 0],
-  ], brass, 22, p => { p.z += .168; });
+    [.216, 0, 0, .185], [.22, .038, .026, .185], [.236, .069, .047, .185], [.26, .088, .061, .185],
+    [.254, .076, .051, .185], [.246, .045, .03, .185], [.246, 0, 0, .185],
+  ], brass, 18);
+  for (const turn of [0, Math.PI]) {
+    const tone = turn ? "#c58433" : "#e8ac50";
+    sweep(s, (t, q) => {
+      const a = 2 * Math.PI * t, twist = 4 * a + turn, r = .005 * Math.cos(twist);
+      q.set((.088 + r) * Math.sin(a), .261 + .005 * Math.sin(twist), .185 + (.061 + r) * Math.cos(a));
+    }, { bands: cord(20, .0055), tones: [tone, tone], finish: 4, sides: 3, face: () => [0, 1, 0] });
+  }
+  // Warm translucent buds and pebbles, set at different heights.
   for (let i = -1; i <= 1; i++) {
-    s.loft([[.236, 0, 0], [.265, .032, .024], [.278, .028, .024],
-      [.297, .015, .013], [.301, 0, 0]], ["#fa6090", 1], 6, p => {
-        p.x += i * (.045 + .32 * (p.y - .265));
-        p.z += .186 + i * i * .005;
-        p.y -= .012 * i * i;
+    s.loft([[.244, 0, 0], [.257, .02, .016], [.272, .021, .017], [.291, .01, .009], [.308, 0, 0]],
+      [i ? "#ffc9a4" : "#ffe0c0", 11.375], 6, q => {
+        q.x += i * (.034 + .3 * (q.y - .257));
+        q.z += .194 - .006 * i * i;
+        q.y -= .22 * i * i * (q.y - .244);
       });
-    s.star([.049 * i, .274 - .012 * i * i, .209 + .004 * i * i], .013);
+  }
+  for (const [x, z, r] of [[-.056, .204, .009], [.058, .2, .008], [.017, .227, .0085]] as Point[]) {
+    s.loft([[.247, 0, 0, z, x], [.253, r, .8 * r, z, x], [.26, .8 * r, .65 * r, z, x], [.264, 0, 0, z, x]], ["#ffb98c", 11.375], 6);
   }
 }

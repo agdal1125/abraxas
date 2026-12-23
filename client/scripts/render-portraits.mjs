@@ -9,19 +9,19 @@ import { PORTRAIT_FILES } from "../src/ui/speaker-portrait.ts";
 // Frame for the eyes and the identifying outline (antlers, ears, leaf or hood) at 64 CSS pixels.
 const framing = {
   "player": [0.5, 0.434, 15],
-  "demi": [0.376, 0.299, 21],
-  "wisp": [0.484, 0.337, 23],
-  "sola": [0.66, 0.562, 20],
-  "pomu": [0.653, 0.396, 17],
-  "selen": [0.512, 0.517, 17],
-  "tors": [0.533, 0.431, 17],
-  "garland": [0.618, 0.379, 19],
-  "hearth": [0.594, 0.407, 14],
-  "archive": [0.524, 0.474, 19],
-  "anvil": [0.552, 0.368, 15],
-  "shore": [0.465, 0.406, 15],
-  "little-a": [0.56, 0.367, 6],
-  "little-b": [0.539, 0.375, 16],
+  "demi": [0.411, 0.28, 21],
+  "wisp": [0.442, 0.363, 21],
+  "sola": [0.638, 0.567, 20],
+  "pomu": [0.59, 0.413, 17],
+  "selen": [0.501, 0.522, 17],
+  "tors": [0.549, 0.423, 17],
+  "garland": [0.592, 0.411, 19],
+  "hearth": [0.522, 0.429, 14],
+  "archive": [0.495, 0.488, 19],
+  "anvil": [0.414, 0.425, 17],
+  "shore": [0.423, 0.412, 17],
+  "little-a": [0.529, 0.351, 8],
+  "little-b": [0.511, 0.383, 17],
 };
 
 // A scaled drawImage from WebGL can sample just the middle texel of each block.

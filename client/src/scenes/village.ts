@@ -79,6 +79,13 @@ function shown(object: THREE.Object3D): boolean {
 // Errand walk-ons stand on zones, not in the map's actor list, so their models are named here.
 const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-villager-a", "lumi-neighbor-2": "resident-villager-b", "echo-borrower": "resident-villager-b", "or-fisher": "resident-fisher", "or-merchant": "resident-merchant" };
 
+// Limit the turn from the camera so a brim, cheek or crescent does not hide the far eye.
+const DIALOGUE_TURN: Partial<Record<string, number>> = {
+  B: .81, s1j2: .665, v1j2: .69, t1p2: .71, s2j2: .66,
+  "lumi-neighbor-1": .525, "lumi-neighbor-2": .56, "echo-borrower": .56,
+  "or-fisher": .49, "or-merchant": .74,
+};
+
 // Collision radii stay with the manifest, independent of the rotating silhouette.
 type Character = { object: THREE.Object3D; figure: TurnFigure; current?: string; far?: boolean; pending?: number };
 
@@ -212,7 +219,7 @@ export class Village {
     this.player.position.set(map.spawn.x, 0, map.spawn.z); this.cameraTarget.copy(this.player.position); this.scene.add(this.player, this.demi.object, this.postman);
     this.postman.visible = false;
     this.postman.position.set(4.04, 0, 8.36);
-    this.postman.rotation.y = 1.75;
+    this.postman.rotation.y = Math.PI / 4 + .64;
     this.character("resident-postman", this.postman);
     this.blobs.add(this.demi.object, .64, .93);
     this.playerCharacter = this.character("player", this.player);
@@ -1060,10 +1067,7 @@ export class Village {
         ? Math.PI / 4 + THREE.MathUtils.clamp(Math.atan2(x - z, x + z), -turn, turn)
         : Math.atan2(x, z);
       this.player.rotation.y = facing(dx, dz, .83);
-      if (actor?.character) {
-        // Keep the crescent clear of Pomu's cheek and both eyes on the jelly's broad face.
-        actor.object.rotation.y = facing(-dx, -dz, id === "lumi-neighbor-2" ? .56 : id === "B" ? .81 : 1.08);
-      }
+      if (actor?.character) actor.object.rotation.y = facing(-dx, -dz, DIALOGUE_TURN[id]);
     }
     this.talking = id; this.focusSpeaker(id);
     const examining = prop && !this.activeTargets(id);

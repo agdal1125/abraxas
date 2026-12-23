@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>성소에서 만난 얼굴들 · Abraxas</title>
+<style>
+:root{color-scheme:dark;--gold:#ffdda1;--line:#e6d5ff32;--soft:#d7cfea}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 66% 28%,#322743,transparent 63%),#121226;color:#fff3df;font:16px/1.5 system-ui,sans-serif;word-break:keep-all}
+main{max-width:1400px;padding:clamp(14px,2vw,32px);margin:auto}
+header{display:flex;align-items:center;gap:20px;padding-bottom:20px}
+header b{font:18px/1 Georgia,serif;letter-spacing:.25em;color:var(--gold)}
+h1,h2{margin:0;font:600 26px/1.4 "Noto Serif KR",Batang,serif;letter-spacing:-.04em}
+header h1{font-size:18px;color:var(--soft);border-left:1px solid var(--line);padding-left:20px}
+.layout{display:grid;grid-template-columns:212px minmax(0,1fr);gap:clamp(14px,2vw,28px)}
+nav{display:grid;gap:3px;align-content:start;overflow:auto;max-height:calc(100svh - 88px);padding:4px;overscroll-behavior:contain}
+button{font:inherit;color:var(--soft);border:1px solid var(--line);background:#29243e;border-radius:14px;min-height:46px;cursor:pointer;touch-action:manipulation;padding:8px 14px}
+@media(hover:hover){button:hover{border-color:var(--gold);color:white}}
+button:focus-visible,canvas:focus-visible,a:focus-visible{outline:3px solid #92f3ec;outline-offset:3px}
+button[aria-pressed=true]{color:#211931;background:var(--gold);border-color:transparent;font-weight:700}
+nav button{display:flex;align-items:center;text-align:left;padding:3px 10px;gap:13px;border-color:transparent;background:none;min-height:48px}
+nav button[aria-pressed=true]{background:#42344c;border-color:#f4cb8b77;color:var(--gold)}
+nav img,nav i{width:44px;height:44px;text-align:center;line-height:44px;font-style:normal;font-size:21px}
+article{min-width:0}
+.stage{border-radius:24px;border:1px solid var(--line);overflow:hidden;background:radial-gradient(ellipse at 48% 46%,#65567a,#393056 65%,#25213f);position:relative;isolation:isolate}
+.stage:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(1px 1px at 12% 18%,#fff6d980,transparent),radial-gradient(2px 2px at 87% 74%,#ffeed360,transparent);background-size:293px 229px,377px 191px}
+.heading,.actions,.references,.versions,.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.heading{justify-content:space-between;padding:16px 20px 0}
+#scene{width:100%;height:clamp(312px,54vh,660px);touch-action:none;cursor:grab;display:block;outline-offset:-4px}
+#scene:active{cursor:grabbing}
+.actions{justify-content:space-between;gap:14px;padding:0 16px 16px}
+#portraits{display:none}
+#hint{margin:0 0 10px;text-align:center;color:#ded5eb;font-size:14px;word-break:keep-all;text-wrap:balance}
+.references{margin-top:15px;gap:18px;align-items:center}
+figure{margin:0;text-align:center}
+figcaption{font-size:14px;color:#eee1fc}
+figure img{display:block;width:clamp(100px,11vw,152px);background:#332c4d;border-radius:16px;border:1px solid var(--line);margin-bottom:4px}
+.references p{flex:1;min-width:180px;color:var(--soft);margin:0;max-width:440px;font-size:15px}
+.references b{display:block;color:var(--gold);margin-bottom:4px;font-weight:600}
+#notice{padding:12px;background:#453044}
+[hidden]{display:none!important}
+@media(min-width:981px){
+ #scene{height:clamp(290px,calc(100svh - 425px),660px)}
+}
+@media(max-width:980px){
+ .layout{display:block}
+ nav{display:flex;overflow-x:auto;max-height:none;gap:6px;padding:5px 2px 10px;margin-bottom:6px}
+ nav button{min-width:max-content;padding:3px 9px;gap:7px;background:#272340}
+ .actions{justify-content:center;gap:8px}
+}
+@media(max-width:600px){
+ main{padding:10px}header{padding:8px 4px;justify-content:space-between;gap:6px}header b{font-size:14px}header h1{font-size:15px;padding-left:10px}
+ button{font-size:14px;padding:7px 11px}h2{font-size:22px}.heading{padding:12px 12px 0}
+ #scene{height:clamp(230px,42svh,440px)}
+ #hint{font-size:12px}.actions{padding:0 8px 12px}.references{justify-content:center;gap:14px}.references p{min-width:100%;padding:0 7px 12px}
+ figure img{width:122px}
+}
+@media(max-width:360px){
+ #scene{height:clamp(195px,38svh,285px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ main{padding:6px}header,#hint{display:none}.layout{display:grid;grid-template-columns:130px 1fr;gap:8px}
+ nav{display:grid;overflow:auto;max-height:calc(100svh - 12px);padding:0 5px 0 0;margin:0;gap:2px}
+ nav button{padding:2px 5px;gap:6px;font-size:13px}nav img,nav i{width:34px;height:34px}
+ h2{font-size:19px}.heading{padding:6px 10px 0}
+ button{font-size:13px;padding:4px 8px;min-height:44px}
+ .actions{padding:0 5px 6px;gap:16px}.group{gap:8px;justify-content:center}
+ .heading>div:first-child{display:flex;align-items:center;gap:10px}
+ #portraits{display:flex;align-items:center;min-height:44px;color:var(--gold);font-size:13px;text-decoration:none}
+ #scene{height:max(136px,calc(100svh - 118px))}
+}
+@media(orientation:landscape) and (max-height:520px) and (max-width:690px){
+ .layout{grid-template-columns:116px minmax(0,1fr);gap:4px}
+ nav button{font-size:12px;padding:1px 3px;min-width:0;gap:3px;white-space:nowrap}
+ nav img,nav i{width:26px;height:26px}
+ .actions button{font-size:12px;padding:4px 6px;min-width:44px}
+}
+</style>
+<main>
+ <header><b>ABRAXAS</b><h1>성소에서 만난 얼굴들</h1></header>
+ <div class="layout">
+  <nav aria-label="인물 고르기"></nav>
+  <article>
+   <div class="stage">
+    <div class="heading">
+     <div><h2 id="name" aria-live="polite"></h2><button id="portraits">초상 보기 ↓</button></div>
+     <div class="versions" role="group" aria-label="모델 비교">
+      <button id="before">수정 전</button><button id="after">새 모델</button>
+     </div>
+    </div>
+    <canvas id="scene" tabindex="0" aria-label="3D 인물. 끌거나 방향키를 눌러 회전"></canvas>
+    <div id="notice" hidden role="alert"></div>
+    <p id="hint">인물을 돌려 보세요. 같은 각도에서 두 모델을 비교할 수 있어요.</p>
+    <div class="actions">
+     <div class="group" aria-label="카메라" role="group">
+      <button id="front">정면</button><button id="field">마을 시점</button><button id="zoom">확대</button>
+     </div>
+     <div class="group" aria-label="인물 동작" role="group">
+      <button id="spin">회전</button><button id="walk">걷기</button><button id="pose" hidden></button>
+     </div>
+    </div>
+   </div>
+   <section class="references" aria-label="초상 비교">
+    <figure><img id="old" alt=""><figcaption>이전 일러스트</figcaption></figure>
+    <figure><img id="face" alt=""><figcaption>기본 초상</figcaption></figure>
+    <p><b id="label"></b><span id="story"></span></p>
+   </section>
+  </article>
+ </div>
+</main>
+<!-- source -->
+</html>

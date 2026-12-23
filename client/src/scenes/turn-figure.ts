@@ -211,7 +211,8 @@ export class TurnFigure {
     const tucked = this.seedPose === "hidden" || this.seedPose === "tuck";
     this.mesh.geometry.setDrawRange(0, tucked ? this.toolStart : Infinity);
     this.rimLight = tucked ? -1 : this.seedPose === "rest" ? 0 : 1;
-    const target = this.seedPose === "peek" ? .32 : this.seedPose === "tuck" ? .22 : 0;
+    // At the 35° village camera a deeper nod hides the smile behind the lower fleece.
+    const target = this.seedPose === "peek" ? .26 : this.seedPose === "tuck" ? .21 : 0;
     const angle = still ? target : this.bow + THREE.MathUtils.clamp(target - this.bow, -1.24 * dt, 1.24 * dt);
     if (angle === this.bow) return;
     this.bow = angle;

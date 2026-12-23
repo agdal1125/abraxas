@@ -848,6 +848,29 @@ it("steps clear of a guardian at the camera angle and still greets if both sides
   }
 });
 
+it.each([
+  "A", "B", "C", "D", "s1j2", "v1j2", "t1p2", "s2j2",
+  "lumi-neighbor-1", "lumi-neighbor-2", "echo-borrower", "or-fisher", "or-merchant",
+])("keeps %s facing across the gap on either side of the player", id => {
+  const object = new THREE.Group(), player = new THREE.Group();
+  const village = Object.assign(Object.create(Village.prototype), {
+    player, ready: true, enabled: true, tapMarker: new THREE.Group(), props: new Map(), available: new Set([id]),
+    actors: new Map([[id, { object, character: { object } }]]),
+    colliders: [], colliderOwners: [], onInteract: vi.fn(), focusSpeaker: vi.fn(),
+  });
+  for (const side of [-1, 1]) {
+    village.talking = undefined;
+    player.position.set(.55 * side, 0, -.55 * side);
+    village.interactTarget(id);
+    expect(village.talking).toBe(id);
+    const turn = (object.rotation.y - Math.PI / 4) * side;
+    expect(turn).toBeGreaterThan(.4);
+    expect(turn).toBeLessThanOrEqual(1.08);
+    if (["or-fisher", "lumi-neighbor-1", "s1j2"].includes(id)) expect(Math.cos(turn)).toBeGreaterThan(.75);
+    expect((player.rotation.y - Math.PI / 4) * side).toBeLessThan(0);
+  }
+});
+
 it("finds a clear oblique step when the oven customer and basket frame Pomu", () => {
   const at = map.actors.find(a => a.id === "B")!, guardian = new THREE.Group(), player = new THREE.Group();
   guardian.position.set(at.x, 0, at.z);

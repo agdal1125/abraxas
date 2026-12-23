@@ -65,11 +65,28 @@ try {
   const evaluate = async expression => { const r = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
   const shot = async name => { const { data } = await send("Page.captureScreenshot", { format: "png" }); writeFileSync(join(out, `${name}.png`), Buffer.from(data, "base64")); };
   await send("Page.enable");
+  // Do not evaluate in the previous page while Chrome is replacing its execution context.
+  async function navigate(url) {
+    let timer, listener;
+    const ready = new Promise((resolve, reject) => {
+      timer = setTimeout(() => reject(Error("Page load timeout")), 60000);
+      listener = event => { if (JSON.parse(event.data).method === "Page.loadEventFired") resolve(); };
+      socket.addEventListener("message", listener);
+    });
+    try {
+      await Promise.all([ready, send("Page.navigate", { url }).then(({ errorText }) => {
+        if (errorText) throw Error(errorText);
+      })]);
+    } finally {
+      clearTimeout(timer);
+      socket.removeEventListener("message", listener);
+    }
+  }
   const report = [];
   for (const [width, height, label] of picked ? viewports.slice(0, 2) : viewports) for (const lang of ["ko", "en"]) for (const large of picked ? [false] : [false, true]) {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 2, mobile: label !== "desktop", screenOrientation: { type: "landscapePrimary", angle: label !== "desktop" ? 90 : 0 } });
     await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: large ? "reduce" : "no-preference" }] });
-    await send("Page.navigate", { url: `${origin}/` });
+    await navigate(`${origin}/`);
     await evaluate(`(async () => { for (let i = 0; i < 300 && !window.__abraxas; i++) await new Promise(d => setTimeout(d, 100)); })()`);
     await sleep(2500);
     await evaluate(`(() => { const { game, village } = window.__abraxas; game.state.lang = ${JSON.stringify(lang)}; document.documentElement.style.setProperty('--body-size', '${large ? 20 : 17}px'); village.setStoryScene?.('interlude'); })()`);
@@ -100,16 +117,7 @@ try {
   if (render) {
     // Start on the module itself to avoid booting a game or sharing its light uniforms.
     const url = new URL("/scripts/render-portraits.mjs", origin).href;
-    const ready = new Promise(resolve => {
-      const listener = event => {
-        if (JSON.parse(event.data).method !== "Page.loadEventFired") return;
-        socket.removeEventListener("message", listener);
-        resolve();
-      };
-      socket.addEventListener("message", listener);
-    });
-    await send("Page.navigate", { url });
-    await ready;
+    await navigate(url);
     const images = await evaluate('import("/scripts/render-portraits.mjs").then(m => m.renderPortraits())');
     for (const [file, data] of Object.entries(images)) {
       if (!/^[a-z][a-z-]*$/.test(file) || !data.startsWith("data:image/webp;base64,")) throw new Error("Invalid portrait");

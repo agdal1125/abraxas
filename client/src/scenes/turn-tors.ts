@@ -1,8 +1,51 @@
-import { Mesh, Uint8BufferAttribute, Vector3 } from "three";
+import { Color, MathUtils, Mesh, Uint8BufferAttribute, Vector3, type BufferGeometry } from "three";
 import { Sculpt, Surface, turnMaterial } from "./turn-rig";
 
+const { lerp, smoothstep } = MathUtils;
 const brass: [string, number] = ["#df9c49", 4];
-const hide: [string, number] = ["#929fb1", 17];
+const bronze: [string, number] = ["#b5813f", 4];
+const hide: [string, number] = ["#8497a8", 17];
+
+// Join rows of points into one skin. The left side mirrors the right, including its winding.
+function weave(rows: Vector3[][], side = 1, closed = true): Surface {
+  const surface = new Surface();
+  let last: number[] = [];
+  for (const row of rows) {
+    const next = row.map(p => surface.point(side * p.x, p.y, p.z));
+    if (last.length) surface.join(last, next, closed);
+    last = next;
+  }
+  if (side < 0) surface.indices.reverse();
+  return surface;
+}
+
+// Colour each vertex without changing its finish.
+function dye(mesh: BufferGeometry, tints: Color[]): void {
+  const pigment = mesh.getAttribute("pigment");
+  for (const [i, { r, g, b }] of tints.entries()) pigment.setXYZ(i, r, g, b);
+}
+
+// Split shared corners so stone and forged metal keep flat planes and hard edges.
+function chisel(s: Sculpt, source: Surface, paint: [string, number], tone: (face: number) => number = () => 1): void {
+  const cut = new Surface(), base = new Color(paint[0]);
+  for (const i of source.indices) {
+    cut.indices.push(cut.point(source.vertices[3 * i]!, source.vertices[3 * i + 1]!, source.vertices[3 * i + 2]!));
+  }
+  dye(s.skin(cut, paint), cut.indices.map(i => base.clone().multiplyScalar(tone(Math.floor(i / 3)))));
+}
+
+// A tapered finger bends in the plane across its axis and ends in a single point.
+function digit(s: Sculpt, path: [number, number, number, number][], axis: Vector3): void {
+  const points = path.map(([x, y, z]) => new Vector3(x, y, z));
+  s.skin(weave(points.map((p, i) => {
+    const r = path[i]![3];
+    if (!r) return [p];
+    const tangent = points[Math.min(i + 1, points.length - 1)]!.clone().sub(points[Math.max(i - 1, 0)]!).normalize();
+    const side = axis.clone().cross(tangent).normalize(), up = tangent.clone().cross(side);
+    return Array.from({ length: 6 }, (_, j) => p.clone()
+      .addScaledVector(side, r * Math.cos(j * Math.PI / 3)).addScaledVector(up, r * Math.sin(j * Math.PI / 3)));
+  })), hide);
+}
 
 // Tors kept his first casting, with one side of the mouth dented inwards.
 // A dark return under the flared lip frames the little clapper, even at phone scale.
@@ -56,167 +99,349 @@ function carapace(s: Sculpt): void {
     const h = (y - .36) * scale;
     return new Vector3(x * scale, .36 + h, .25 * h - depth);
   });
-  const rim = new Surface();
-  const hoops = [[.93, .126], [.99, .112], [1.025, .081], [1.017, .044], [.969, .024],
-    [.886, .019], [.826, .029], [.63, .014], [.25, .015]] as const;
-  let row = [rim.point(0, .36, -.113)];
-  for (const [size, z] of hoops) {
-    const loop = section(size, z).map(p => rim.point(p.x, p.y, p.z));
-    rim.join(row, loop);
-    row = loop;
-  }
-  rim.join(row, [rim.point(0, .36, -.015)]);
-  s.skin(rim, ["#af7047", 13.25]);
+  // The lining carries a sliver of enamel between the stones and the shoulders.
+  s.skin(weave([section(.83, .027), section(.6, .018)]), ["#8a5a3e", 13.25]);
 
-  // Rivets pick up light where the second course meets the edge of the shell.
-  for (let i = 0; i < 16; i += 2) {
-    const [x, y] = outline[i]!;
-    const dy = y - .36;
-    s.loft([[-.009, 0, 0], [0, .011, .011], [.006, .008, .008], [.009, 0, 0]], brass, 6,
-      p => { p.set(x * .804 + p.x, .36 + dy * .804 + p.z, .201 * dy - .201 - p.y + p.z * .25); });
-  }
-
-  // Each plate has its own bevel normals. Adjacent plates share the same lower edge.
-  const enamel = new Surface(), bevel = new Surface();
-  const facet = (corners: Vector3[]) => {
-    const centre = corners.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(corners.length);
-    const axis = centre.clone().sub(new Vector3(0, .36, -.063)).normalize();
-    const upper = corners.map(p => p.clone().lerp(centre, .106).addScaledVector(axis, .0065));
-    const base = corners.map(p => bevel.point(p.x, p.y, p.z));
-    const edge = upper.map(p => bevel.point(p.x, p.y, p.z));
-    bevel.join(base, edge);
-    const surface = upper.map(p => enamel.point(p.x, p.y, p.z));
-    centre.addScaledVector(axis, .012);
-    enamel.join(surface, [enamel.point(centre.x, centre.y, centre.z)]);
-  };
-  const outer = section(.96, .109), middle = section(.775, .207), boss = section(.424, .28);
+  // Sixteen hewn stones. Neighbours meet at the same sunken joint, so there is no gap to fill.
+  const stones = new Surface();
+  const lip = [[.925, .135], [.99, .128], [1.045, .085], [1.025, .036], [.95, .012], [.8, .03]] as const;
   for (let i = 0; i < 16; i++) {
-    const j = (i + 1) % 16, k = (i + 2) % 16;
-    facet([middle[i]!, middle[j]!, outer[j]!, outer[i]!]);
-    if (i % 2 === 0) facet([boss[i]!, boss[k]!, middle[k]!, middle[j]!, middle[i]!]);
+    const a = outline[i]!, b = outline[(i + 1) % 16]!, chip = ((i * 5) % 7 - 3) * .004;
+    let last: number[] = [];
+    for (const [size, depth] of lip) {
+      const row = [0, .1, .9, 1].map(t => {
+        const joint = t === 0 || t === 1;
+        const k = joint ? .93 + (size - .93) * .74 : size > .93 ? size + chip : size;
+        const x = lerp(a[0], b[0], t) * k, h = (lerp(a[1], b[1], t) - .36) * k;
+        return stones.point(x, .36 + h, .25 * h - (joint ? .072 + (depth - .072) * .8 : depth));
+      });
+      if (last.length) stones.join(last, row, false);
+      last = row;
+    }
   }
-  facet(boss.filter((_, i) => i % 2 === 0).reverse());
-  s.skin(enamel, ["#087f79", 9]);
-  s.skin(bevel, ["#169285", 9.125]);
+  chisel(s, stones, ["#a2714e", 17.375], face => {
+    const tone = .88 + ((Math.floor(face / 30) * 5) % 7) * .035;
+    return Math.floor(face % 6 / 2) === 1 ? tone : tone * .68;
+  });
+  // A drawn bronze wire seats the glass in the stone.
+  s.skin(weave([section(.9, .15), section(.93, .16), section(.96, .128)]), bronze);
+
+  // Irregular cut glass. Broad planes and a flattened crown keep the shell from reading as a ball.
+  const dome = (x: number, y: number) => {
+    const r = Math.hypot(x / .27, (y - .36) / .242) / .97;
+    return .25 * (y - .36) - .112 - .178 * Math.sqrt(Math.max(0, 1 - r * r));
+  };
+  const node = ([degrees, r, lift]: readonly [number, number, number]) => {
+    const a = degrees * Math.PI / 180, x = .27 * r * Math.cos(a), y = .36 + .242 * r * Math.sin(a);
+    return new Vector3(x, y, dome(x, y) - lift);
+  };
+  const outer = section(.97, .118);
+  const m = ([[4, .77, .003], [41, .81, -.002], [93, .79, .004], [130, .77, -.003],
+    [181, .8, .002], [221, .84, .003], [274, .71, -.002], [322, .8, .004]] as const).map(node);
+  const b = ([[12, .39, 0], [78, .36, .005], [137, .42, -.002], [211, .37, .003], [287, .4, -.003]] as const).map(node);
+  const plates = [
+    [...b].reverse(),
+    [b[0]!, b[1]!, m[2]!, m[1]!, m[0]!], [b[1]!, b[2]!, m[3]!, m[2]!],
+    [b[2]!, b[3]!, m[5]!, m[4]!, m[3]!], [b[3]!, b[4]!, m[6]!, m[5]!],
+    [b[4]!, b[0]!, m[0]!, m[7]!, m[6]!],
+    ...m.map((p, i) => [p, m[(i + 1) % 8]!, outer[(2 * i + 2) % 16]!, outer[2 * i + 1]!, outer[2 * i]!]),
+  ];
+  const glass = new Surface(), bevel = new Surface(), tints: Color[] = [];
+  const teal = ["#087f79", "#0b6d7c", "#17948a", "#0a6468", "#3f94a0", "#0d8478", "#6a93a8"].map(c => new Color(c));
+  for (const [i, corners] of plates.entries()) {
+    // An off-centre apex breaks each plate into planes of different sizes.
+    const apex = new Vector3();
+    let total = 0;
+    for (const [k, p] of corners.entries()) {
+      const weight = 1 + ((3 * i + 2 * k) % 5) * .35;
+      apex.addScaledVector(p, weight);
+      total += weight;
+    }
+    apex.divideScalar(total);
+    apex.z = lerp(apex.z, dome(apex.x, apex.y), .55) - .003;
+    const axis = apex.clone().sub(new Vector3(0, .36, -.063)).normalize();
+    const upper = corners.map(p => p.clone().lerp(apex, .075).addScaledVector(axis, .0045));
+    bevel.join(corners.map(p => bevel.point(p.x, p.y, p.z)), upper.map(p => bevel.point(p.x, p.y, p.z)));
+    apex.addScaledVector(axis, .0045);
+    for (const [k, p] of upper.entries()) {
+      for (const q of [p, upper[(k + 1) % upper.length]!, apex]) {
+        glass.indices.push(glass.point(q.x, q.y, q.z));
+        tints.push(teal[(2 * i + 3 * k) % teal.length]!);
+      }
+    }
+  }
+  dye(s.skin(glass, ["#087f79", 9]), tints);
+  s.skin(bevel, ["#2ba294", 9.125]);
+  // Raised studs sit on the knots of the painted constellation.
+  for (const [x, y, r] of [[-.151, .244, .008], [-.092, .326, .006], [-.123, .414, .009],
+    [.002, .486, .007], [.1, .436, .006], [.15, .27, .009], [.04, .231, .006]] as const) {
+    s.loft([[-.012, r, r], [.004, r, r], [.009, 0, 0]], bronze, 6,
+      p => { p.set(x + p.x, y + p.z, dome(x, y) - p.y); });
+  }
+  for (const [x, y] of [[.2025, .485], [-.2025, .485], [.2205, .236], [-.2205, .236]] as const) {
+    s.loft([[0, .013, .015], [.004, 0, 0]], bronze, 8, (p, _, u) => {
+      const arm = Math.abs(u) > .6 && Math.abs(u) < .8 ? .34 : 1;
+      const dy = -p.z * arm;
+      p.set(x + p.x * arm, y + dy, .25 * (y + dy - .36) - .015 + p.y);
+    });
+  }
 
   for (const d of [-1, 1]) {
-    // The winding mechanism faces out along the side, above a suspended bell.
-    const axis = (p: Vector3) => { p.set(p.y, .344 - p.x, -.127 + p.z); };
-    s.loft([
-      [.218, 0, 0], [.237, .074, .071], [.251, .085, .081], [.268, .086, .081],
-      [.281, .079, .074], [.282, .069, .065], [.275, .064, .062], [.274, 0, 0],
-    ], brass, 20, axis, d);
-    s.loft([[.275, 0, 0], [.276, .066, .063], [.276, 0, 0]], ["#392630", 9.25], 20, axis, d);
-    s.loft([[.275, 0, 0], [.277, .019, .019], [.289, .018, .018], [.294, .013, .013], [.294, 0, 0]], brass, 8, axis, d);
-    s.limb([.254 * d, .246, -.099], 1, () => {
+    // The winding mechanism lies against the flank, above a suspended bell.
+    const axis = (p: Vector3) => p.set(p.y + .3 * p.z, .344 - p.x, p.z - .127);
+    s.loft([[.215, .084, .081], [.264, .086, .083]], bronze, 18, axis, d);
+    s.loft([[.264, .086, .083], [.273, .081, .078], [.273, .07, .068], [.256, .064, .062]], bronze, 18, axis, d);
+    s.loft([[.258, .066, .064], [.258, 0, 0]], ["#392630", 9.25], 18, axis, d);
+    const cog = (x: number) => Array.from({ length: 20 }, (_, j) => {
+      const a = j * Math.PI / 10, r = j % 2 ? .036 : .028;
+      return axis(new Vector3(r * Math.sin(a), x, r * Math.cos(a)));
+    });
+    chisel(s, weave([cog(.256), cog(.267), [axis(new Vector3(0, .267, 0))]], d), bronze);
+    s.loft([[.266, .014, .014], [.277, .011, .011], [.28, 0, 0]], brass, 6, axis, d);
+    s.limb([.262 * d, .246, -.092], 1, () => {
+      const hang = (p: Vector3) => { p.x += .262; p.z -= .092; };
       s.loft([
-        [.137, 0, 0], [.14, .013, .013], [.152, .011, .011],
-        [.155, .035, .035], [.164, .035, .035], [.17, .03, .03],
-        [.2, .024, .024], [.211, .011, .011], [.213, .006, .006],
-        [.267, .006, .006], [.269, 0, 0],
-      ], brass, 10, p => { p.x += .253; p.z -= .092; }, d);
+        [.121, 0, 0], [.126, .011, .011], [.138, .007, .007], [.146, .026, .026],
+        [.137, .037, .037], [.15, .032, .032], [.176, .025, .025], [.193, .018, .018],
+        [.199, .007, .007], [.21, .006, .006],
+      ], bronze, 12, hang, d);
+      // The strap runs up between the stones and holds the crown of the bell.
+      s.loft([[.2, .011, .007], [.262, .011, .007]], "#6a4530", 6, hang, d);
     }, "lean");
   }
 }
 
+// The grip, the haft and the head share one axis.
+const haft = new Vector3(.371, .929, 0), across = new Vector3(.929, -.371, 0);
+const grip = (along: number, side: number, forward: number) => new Vector3(-.134, .222, .211 + forward)
+  .addScaledVector(haft, along).addScaledVector(across, side);
+
 function hammer(s: Sculpt): void {
-  s.taper([-.134, .222, .211], .012, .016, .225, 1, "#7f4935", [0, 0, -.38], 8);
-  s.loft([
-    [-.069, 0, 0], [-.069, .036, .036], [-.06, .045, .045], [-.043, .045, .045],
-    [-.038, .041, .041], [.035, .041, .041], [.045, .047, .047],
-    [.061, .047, .047], [.069, .038, .038], [.069, 0, 0],
-  ], ["#895448", 13.125], 8, p => {
-    p.set(-.102 + .372 * p.x - .929 * p.y, .309 + .929 * p.x + .372 * p.y, .211 + p.z);
-  });
-  s.taper([-.141, .325, .211], .047, .047, .011, 1, brass, [0, 0, 1.19], 8);
-  s.taper([-.065, .294, .211], .046, .046, .01, 1, brass, [0, 0, 1.19], 8);
+  s.taper([-.1303, .2313, .211], .0115, .0155, .245, 1, "#76462f", [0, 0, -.38], 8);
+  // A squared block with chamfers and flared striking faces.
+  const slab = (t: number, k: number) => ([[-.026, .034], [.026, .034], [.034, .026], [.034, -.026],
+    [.026, -.034], [-.026, -.034], [-.034, -.026], [-.034, .026]] as const)
+    .map(([a, z]) => grip(.0927 + a * k, -t, z * k));
+  chisel(s, weave([
+    [grip(.0927, .066, 0)], slab(-.066, .88), slab(-.057, 1.04), slab(-.04, .96),
+    slab(.04, .96), slab(.057, 1.04), slab(.066, .88), [grip(.0927, -.066, 0)],
+  ]), ["#86644f", 13]);
+  s.loft([[-.004, .012, .012], [.004, .011, .011], [.009, 0, 0]], bronze, 8,
+    p => { p.set(-.102 + p.x, .309 - p.z, .243 + p.y); });
+}
+
+// Height, half width, then the depth in front of and behind the ear line.
+const skull = [
+  [.424, .07, .07, .075], [.44, .118, .106, .098], [.462, .146, .126, .108],
+  [.484, .161, .136, .113], [.5, .1665, .139, .115], [.514, .169, .14, .117],
+  [.527, .17, .14, .119], [.538, .17, .1395, .12], [.548, .1692, .139, .121],
+  [.558, .168, .1375, .122], [.57, .166, .1355, .123], [.584, .163, .131, .123],
+  [.6, .159, .124, .122], [.618, .152, .114, .12], [.638, .139, .099, .113],
+  [.658, .117, .078, .098], [.674, .082, .05, .072], [.683, .04, .022, .036],
+] as const;
+const swell = (v: number, centre: number, width: number) => Math.exp(-(((v - centre) / width) ** 2));
+
+// A blunt beak, full cheeks and a level brow, modelled in the skin of the head.
+function relief(x: number, y: number): number {
+  const socket = Math.max(0, 1 - ((x - .077) / .042) ** 2 - ((y - .577) / .034) ** 2);
+  return .02 * swell(x, 0, .052) * swell(y, .522, .027)
+    + .012 * swell(x, 0, .026) * swell(y, .548, .0125)
+    + .006 * swell(x, 0, .045) * swell(y, .478, .014)
+    + .009 * swell(x, .095, .042) * swell(y, .538, .022)
+    + .006 * swell(x, .078, .046) * swell(y, .618, .014)
+    - .0045 * swell(y, .514, .0065) * (1 - smoothstep(x, .045, .075))
+    - .012 * socket;
+}
+
+// Find the skin between two courses, so the mouth and nostrils lie on it.
+function skin(x: number, y: number): number {
+  const k = Math.max(1, skull.findIndex(row => row[0] >= y));
+  const low = skull[k - 1]!, high = skull[k]!, t = (y - low[0]) / (high[0] - low[0]);
+  const width = lerp(low[1], high[1], t), depth = lerp(low[2], high[2], t);
+  return .13 + depth * Math.max(0, 1 - (x / width) ** 2) ** .4 + relief(Math.abs(x), y);
+}
+
+function head(s: Sculpt): void {
+  // Two thirds of the columns describe the face. The nape needs far fewer.
+  const angles = Array.from({ length: 40 }, (_, j) => Math.PI / 180
+    * (j < 14 ? j * 84 / 13 : j < 27 ? 84 + (j - 13) * 192 / 14 : 360 - (40 - j) * 84 / 13));
+  const surface = weave([[new Vector3(0, .416, .14)], ...skull.map(([y, width, front, back]) => angles.map(a => {
+    const x = width * Math.sin(a), c = Math.cos(a);
+    const z = Math.sign(c) * Math.abs(c) ** .8 * (c > 0 ? front : back);
+    return new Vector3(x, y, .13 + z + relief(Math.abs(x), y) * Math.min(1, Math.max(0, 3 * c)));
+  })), [new Vector3(0, .687, .127)]]);
+  const slate = new Color(hide[0]), pale = new Color("#b4ada3"), dusk = new Color("#56617a"), crown = new Color("#75889c");
+  const tints: Color[] = [];
+  for (let i = 0; i < surface.vertices.length; i += 3) {
+    const x = Math.abs(surface.vertices[i]!), y = surface.vertices[i + 1]!, z = surface.vertices[i + 2]!;
+    tints.push(slate.clone().lerp(crown, .45 * smoothstep(y, .6, .68))
+      .lerp(pale, .5 * swell(x, 0, .062) * swell(y, .522, .032) * smoothstep(z, .19, .25))
+      .lerp(dusk, .45 * swell(x, .077, .05) * swell(y, .582, .032) * smoothstep(z, .16, .22)));
+  }
+  dye(s.skin(surface, hide), tints);
+
+  // The closed mouth stays level, with a small dip at the beak.
+  const mouth = [-1, 1].map(edge => Array.from({ length: 13 }, (_, i) => {
+    const x = (i - 6) * .0095;
+    const y = .5125 + .003 * (1 - swell(x, 0, .014)) + edge * (.0022 - .0014 * (x / .057) ** 2);
+    return new Vector3(x, y, skin(x, y) + .0016);
+  }));
+  s.skin(weave(mouth, 1, false), "#2b232b");
+  for (const d of [-1, 1]) {
+    const nostril = Array.from({ length: 6 }, (_, j) => {
+      const a = j * Math.PI / 3, x = .0155 + .0042 * Math.cos(a), y = .5485 + .0027 * Math.sin(a) + .0012 * Math.cos(a);
+      return new Vector3(x, y, skin(x, y) + .0014);
+    });
+    s.skin(weave([nostril, [new Vector3(.0155, .5485, skin(.0155, .5485) + .0014)]], d), "#2b232b");
+    gaze(s, d);
+
+    // Weathered mineral horns, broken into flat planes and rooted in the brow.
+    const horn = ([[.622, .036, .036, .15, .084], [.646, .044, .044, .158, .088], [.672, .045, .043, .163, .091],
+      [.695, .036, .034, .163, .092], [.71, .019, .019, .161, .091]] as const).map(([y, rx, rz, z, x], row) =>
+      Array.from({ length: 11 }, (_, j) => {
+        const a = j * 2 * Math.PI / 11, k = .93 + .013 * ((7 * j + 5 * row) % 11);
+        return new Vector3(x + k * rx * Math.sin(a), y + .0013 * ((5 * j + 3 * row) % 7 - 3), z + k * rz * Math.cos(a));
+      }));
+    chisel(s, weave([...horn, [new Vector3(.089, .717, .16)]], d), ["#8f8984", 17.375],
+      face => .86 + .035 * ((face * 5) % 8));
+  }
+}
+
+// Only the visible cap of the eye is modelled. The iris stays round inside a wider opening.
+function gaze(s: Sculpt, d: number): void {
+  // These axes match the direction in which the shared blink closes a lens.
+  const place = (e: number, f: number, h: number) => new Vector3(
+    .077 + .932 * e - .141 * f + .333 * h, .577 + .921 * f + .389 * h, .2507 - .3616 * e - .363 * f + .859 * h);
+  const opening = (degrees: number) => {
+    const c = Math.cos(degrees * Math.PI / 180), n = Math.sin(degrees * Math.PI / 180);
+    return { c, n, e: .042 * c, f: .0015 * c + (n > 0 ? .0255 * n ** .9 : -.0285 * (-n) ** 1.05) };
+  };
+  // Horizontal iris coordinates slow down over the white of the eye.
+  const stops = [[0, 0], [.0139, .38], [.026, .72], [.0378, .86], [.0421, .97]] as const;
+  const spread = (e: number) => {
+    const k = Math.max(1, stops.findIndex(stop => stop[0] >= Math.abs(e)));
+    const low = stops[k - 1]!, high = stops[k]!;
+    return Math.sign(e) * lerp(low[1], high[1], (Math.abs(e) - low[0]) / (high[0] - low[0]));
+  };
+  const iris: [number, number][] = [];
+  const lens = weave([0, .33, .62, .9, 1].map(r => Array.from({ length: r ? 18 : 1 }, (_, j) => {
+    const { e, f } = opening(-20 * j);
+    iris.push([.5 + .5 * d * spread(r * e), .5 + .5 * r * f / .0305]);
+    return place(r * e, r * f, .008 - .0115 * r * r);
+  })), d);
+  const glass = s.skin(lens, ["#ffffff", 23]).getAttribute("pigment");
+  for (const [i, [x, y]] of iris.entries()) glass.setXYZW(i, x, y, .0305, 23);
+
+  // A weighted upper lid. Its free edge travels with the lens and its root stays in the brow.
+  const lids = ["#28242d", "#4b5462", "#7c8d9e", "#7a8b9d"].map(c => new Color(c));
+  const tints: Color[] = [], drops: number[] = [];
+  const upper = weave(([[-.001, -.0035, .0035, .004, 1], [.001, .001, .006, .006, 1],
+    [.007, .007, .0065, .011, .55], [.014, .017, -.004, .012, 0]] as const).map(([out, up, h, fall, close], row) =>
+    Array.from({ length: 13 }, (_, j) => {
+      const { c, n, e, f } = opening(190 - j * 200 / 12), y = f + n * up;
+      tints.push(lids[row]!);
+      drops.push(close * Math.max(0, y));
+      return place(e + c * out, y, h - fall * c * c);
+    })), d, false);
+  const lid = s.skin(upper, ["#7c8d9e", .25]);
+  dye(lid, tints);
+  // Matte codes from .25 carry the distance to the line of closure.
+  for (const [i, drop] of drops.entries()) lid.getAttribute("pigment").setW(i, .25 + drop);
+
+  const shades: Color[] = [];
+  const lower = weave(([[0, -.0015, .001, .003], [.004, .005, .003, .008], [.012, .015, -.012, .006]] as const)
+    .map(([out, down, h, fall], row) => Array.from({ length: 11 }, (_, j) => {
+      const { c, n, e, f } = opening(-8 - j * 16.4);
+      shades.push(lids[row + 1]!);
+      return place(e + c * out, f + n * down, h - fall * c * c);
+    })), d, false);
+  dye(s.skin(lower, "#7c8d9e"), shades);
+}
+
+// Cushioned plates follow the same rising seams as the plastron finish.
+function plastron(s: Sculpt): void {
+  const courses = [
+    [.116, .062, .128, 1], [.132, .088, .15, 0], [.158, .118, .172, 0], [.19, .14, .181, 1],
+    [.222, .153, .193, 0], [.255, .16, .191, 1], [.287, .163, .197, 0], [.32, .162, .191, 1],
+    [.352, .156, .191, 0], [.385, .145, .18, 1], [.405, .132, .172, 0], [.418, .118, .15, 1],
+  ] as const;
+  const ivory = new Color("#ddb47c"), seam = new Color("#bd8f5c"), tints: Color[] = [];
+  const arc = 78 * Math.PI / 180, end = Math.cos(arc);
+  // The sheet tucks under the arms at both edges.
+  const sheet = weave(courses.map(([y, width, front, groove]) =>
+    [-1, -.87, -.62, -.34, -.08, 0, .08, .34, .62, .87, 1].map(t => {
+      const x = width * Math.sin(t * arc) / Math.sin(arc);
+      const bulge = (Math.cos(t * arc) - end) / (1 - end);
+      tints.push(groove || t === 0 ? seam : ivory);
+      return new Vector3(x, y + .29 * Math.abs(x), .07 + (front - .07) * bulge - (t === 0 ? .003 : 0));
+    })), 1, false);
+  dye(s.skin(sheet, ["#ddb47c", 17.25]), tints);
 }
 
 export function tors(s: Sculpt): void {
   carapace(s);
   s.loft([
-    [.124, 0, 0], [.153, .112, .098, .02], [.217, .171, .133, .02],
-    [.318, .18, .126, .014], [.396, .161, .124, .03],
-    [.425, .11, .095, .065], [.464, .105, .101, .105],
-    [.498, .119, .106, .119], [.523, 0, 0, .119],
-  ], hide, 22);
+    [.118, 0, 0, .02], [.14, .118, .104, .02], [.2, .17, .132, .02], [.31, .18, .127, .016],
+    [.39, .162, .122, .03], [.43, .112, .098, .066], [.472, .104, .1, .105],
+  ], hide, 20);
   s.loft([
-    [.073, 0, 0, -.172], [.102, .026, .027, -.163],
-    [.143, .048, .048, -.135], [.18, .044, .046, -.114], [.196, 0, 0, -.105],
-  ], hide, 14);
-  s.loft([
-    [.127, 0, 0, .065], [.145, .067, .052, .077], [.179, .115, .064, .091],
-    [.216, .139, .073, .099], [.27, .153, .084, .101],
-    [.341, .153, .077, .104], [.392, .139, .076, .102],
-    [.413, .124, .051, .094], [.419, .106, .036, .075], [.421, 0, 0, .074],
-  ], ["#e5b775", 17.25], 18, (p, row, u, v) => {
-    p.y -= Math.max(0, v) * (row > 5 ? .035 : .012) * (1 - Math.abs(u));
-  });
+    [.073, 0, 0, -.172], [.102, .024, .026, -.163], [.143, .046, .047, -.135], [.185, .044, .046, -.112],
+  ], hide, 10);
+  plastron(s);
+  head(s);
 
-  // A wide, shallow jaw and an angled brow grow out of the neck.
-  s.loft([
-    [.418, 0, 0, .134], [.433, .081, .086, .132], [.453, .122, .113, .141],
-    [.48, .144, .119, .154], [.501, .165, .124, .162],
-    [.526, .171, .128, .157], [.546, .169, .13, .147],
-    [.568, .166, .126, .137], [.591, .164, .124, .131],
-    [.614, .156, .13, .122], [.636, .145, .122, .117],
-    [.656, .121, .106, .114], [.677, .084, .076, .112], [.685, 0, 0, .109],
-  ], ["#909cac", 17.125], 38, (p, row, u, v) => {
-    if (v <= 0) {
-      p.z += v * .026 * Math.exp(-((p.y - .553) ** 2) * 135);
-      return;
-    }
-    const brow = v * Math.exp(-((Math.abs(u) - .52) ** 2) * 20);
-    const chin = Math.max(0, 1 - Math.abs(row - 5) / 3);
-    p.z += .017 * v ** 6 * chin + (row === 7 || row === 8 ? -.008 : row === 9 ? .003 : 0) * brow;
-    p.y += .011 * v ** 4 * chin;
-  });
   for (const d of [-1, 1]) {
-    s.eye([.078 * d, .576, .243], [.043, .025, .011], "bronze", .002);
-    s.curl([[.031 * d, .61, .246, 0], [.055 * d, .612, .245, .008],
-      [.085 * d, .606, .235, .011], [.115 * d, .6, .217, .008], [.131 * d, .589, .194, 0]], ["#8895a2", 17], 6);
-    s.loft([
-      [.639, 0, 0, .138, .082], [.653, .047, .051, .136, .082],
-      [.679, .044, .044, .137, .086], [.7, .035, .03, .128, .09],
-      [.711, .015, .019, .122, .085], [.715, 0, 0, .119, .083],
-    ], ["#8d7e77", 17.375], 11, (p, row, u, v) => { p.y += .004 * Math.sin(8 * u + v + row) * v; }, d);
+    // Heavy pillars. The front of the sole divides into three toes that carry the weight.
     s.limb([d * .11, .204, .023], d, () => {
       s.loft([
-        [0, 0, 0, .034, .123], [0, .073, .083, .04, .123],
-        [.013, .085, .099, .042, .123], [.04, .083, .096, .038, .123],
-        [.074, .069, .071, .028, .119], [.108, .067, .068, .015, .118],
-        [.145, .076, .088, .026, .11], [.175, .083, .09, .018, .101],
-        [.209, .079, .09, .016, .092], [.24, .066, .073, .012, .082], [.249, 0, 0, .013, .065],
-      ], hide, 16, undefined, d);
-      for (let toe = -1; toe <= 1; toe++) {
-        s.loft([
-          [.001, 0, 0], [.006, .02, .027], [.021, .022, .022],
-          [.037, .016, .015], [.049, 0, 0],
-        ], "#e0c49b", 7, p => { p.x += .122 + toe * .043; p.z += .137 - .013 * toe * toe - .31 * p.y; }, d);
+        [0, .074, .082, .044, .122], [.01, .084, .094, .046, .122], [.03, .085, .094, .045, .122],
+        [.054, .076, .08, .034, .12], [.085, .071, .071, .022, .118], [.125, .075, .078, .018, .113],
+        [.165, .083, .088, .016, .104], [.205, .082, .09, .014, .094], [.242, .066, .074, .012, .082],
+      ], hide, 20, (p, row, u, v) => {
+        const step = Math.abs(Math.round(Math.atan2(u, v) * 10 / Math.PI));
+        if (row > 2 || step > 3) return;
+        const lobe = (step % 2 ? -.007 : .008) * (row === 2 ? .6 : 1);
+        p.x += u * lobe;
+        p.z += v * lobe;
+      }, d);
+      for (const a of [-Math.PI / 5, 0, Math.PI / 5]) {
+        s.loft([[.002, .012, .01], [.015, .013, .011], [.028, .009, .007], [.035, 0, 0]], "#a99e98", 5,
+          p => { p.x += .122 + .09 * Math.sin(a); p.z += .043 + .1 * Math.cos(a) - .3 * p.y; }, d);
       }
     });
     const arm = () => {
+      // The empty hand hangs forward. The other closes behind the haft of the hammer.
       s.loft([
-        [.181, 0, 0, .181, .133], [.198, .041, .041, .177, .146],
-        [.225, .054, .061, .163, .154], [.254, .061, .07, .143, .168],
-        [.287, .059, .069, .108, .181], [.314, .056, .068, .084, .183], [.348, .062, .066, .077, .172],
-        [.384, .058, .065, .066, .157], [.404, .046, .054, .063, .146],
-        [.416, .034, .047, .062, .128], [.421, 0, 0, .057, .098],
+        ...(d > 0 ? [
+          [.178, 0, 0, .178, .134], [.19, .033, .025, .178, .139], [.212, .046, .038, .171, .147],
+          [.24, .048, .052, .158, .158], [.268, .047, .053, .136, .172],
+        ] : [
+          [.18, 0, 0, .15, .14], [.188, .03, .03, .153, .142], [.208, .042, .042, .156, .147],
+          [.234, .045, .045, .154, .153], [.264, .045, .049, .138, .167],
+        ]) as [number, number, number, number, number][],
+        [.298, .053, .06, .108, .182], [.328, .059, .065, .088, .184], [.36, .062, .068, .077, .174],
+        [.392, .058, .066, .068, .158], [.414, .045, .058, .067, .141], [.43, 0, 0, .064, .118],
       ], hide, 16, undefined, d);
-      if (d > 0) for (let i = -1; i <= 1; i++) {
-        s.loft([[.178, 0, 0], [.186, .012, .015], [.198, .014, .021], [.216, .013, .021], [.229, 0, 0]], hide, 8,
-          p => { p.x += .139 + i * .024; p.z += .194 - .006 * i * i; });
+      if (d < 0) return;
+      for (let i = -1; i <= 1; i++) {
+        const x = .139 + .024 * i, z = -.006 * i * i;
+        digit(s, [[x, .222, .196 + z, .014], [x, .202, .208 + z, .0145],
+          [x, .185, .205 + z, .0125], [x, .176, .194 + z, 0]], new Vector3(1, 0, 0));
       }
+      digit(s, [[.11, .228, .18, .014], [.101, .207, .192, .0125], [.107, .19, .199, 0]], new Vector3(0, 0, 1));
     };
     if (d > 0) s.limb([.157, .406, .116], 1.07, arm, "offer");
     else arm();
   }
-  s.loft([
-    [.192, 0, 0, .187, -.119], [.203, .019, .022, .189, -.118],
-    [.221, .02, .024, .192, -.117], [.236, .014, .017, .197, -.115], [.244, 0, 0, .196, -.113],
-  ], hide, 10);
-  for (let i = -1; i <= 1; i++) {
-    s.ball([-.14 + i * .007, .219 + .016 * i, .213], [.026, .011, .017], hide, [0, 0, -.27], 8);
+  // Three fingers wrap in front of the haft, and the thumb closes over them.
+  const wrap = (along: number, path: [number, number, number][]) => digit(s, path.map(([side, forward, r]) => {
+    const p = grip(along, side, forward);
+    return [p.x, p.y, p.z, r];
+  }), haft);
+  for (const along of [-.021, 0, .021]) {
+    wrap(along, [[-.03, -.022, .013], [-.0255, .004, .013], [-.013, .022, .0125],
+      [.007, .025, .0115], [.022, .012, .009], [.024, -.003, 0]]);
   }
+  wrap(.04, [[-.015, -.045, .013], [.018, -.024, .0135], [.0245, 0, .0125], [.012, .02, .011], [-.006, .025, 0]]);
   s.tool(() => hammer(s));
 }
