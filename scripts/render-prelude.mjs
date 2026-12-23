@@ -1,5 +1,5 @@
 // Renders prelude-v6 by default. Use --version 5 to reproduce the previous film.
-// Both versions use the title wordmark and the sound track from prelude-v4.
+// Both films use the v4 titles. Only v5 still uses the earlier music.
 // See assets/source/cinematics/provenance.md.
 //   node scripts/render-prelude.mjs frames [--t 2.2,7.1,12.6,16.3,22.0] [--draft] [--version 5|6] [--cpu] [--start N] [--end N] [--samples N]
 //   node scripts/render-prelude.mjs encode [--version 5|6]
@@ -17,7 +17,7 @@ const film = `prelude-v${version}`;
 const out = join(source, film, 'out');
 const frames = join(out, 'frames');
 const title = join(source, 'prelude-v4/title');
-const audio = join(source, 'prelude-audio-v4.m4a');
+const audio = version === '6' ? join(out, 'still-water.wav') : join(source, 'prelude-audio-v4.m4a');
 const output = join(out, `${film}.mp4`);
 const DURATION = '24.00';
 const TITLE_AT = '20.40';
@@ -72,7 +72,9 @@ function encode() {
   if (!existsSync(join(title, '000000.png'))) {
     run(process.execPath, [join(source, 'prelude-v4/render_title.mjs')]);
   }
-  if (!existsSync(audio)) {
+  if (version === '6') {
+    run(process.execPath, [join(source, '../marketing/first-light/score.mjs'), audio, 'prelude']);
+  } else if (!existsSync(audio)) {
     run(process.execPath, [join(source, 'prelude-v4/build_audio.mjs')]);
   }
   const graph = '[1:v]format=rgba[title];[0:v][title]overlay=0:0:eof_action=repeat,format=yuv420p[v]';
@@ -85,7 +87,8 @@ function encode() {
   ];
   const log = join(out, 'x264-pass');
   run(ffmpeg, [...input, '-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', join(out, 'pass1.mp4')]);
-  run(ffmpeg, [...input, '-pass', '2', '-passlogfile', log, '-map', '2:a', '-c:a', 'copy', '-movflags', '+faststart', output]);
+  const soundtrack = version === '6' ? ['-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-af', 'volume=-2.5dB'] : ['-c:a', 'copy'];
+  run(ffmpeg, [...input, '-pass', '2', '-passlogfile', log, '-map', '2:a', ...soundtrack, '-movflags', '+faststart', output]);
   rmSync(join(out, 'pass1.mp4'), { force: true });
   if (version === '6') {
     run(ffmpeg, ['-y', '-i', join(frames, '0053.png'), '-vf',

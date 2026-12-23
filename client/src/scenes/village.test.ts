@@ -470,6 +470,22 @@ it("leads with Demi, stays clear of village colliders and settles by each openin
   expect(resumed).toBe(false);
 });
 
+it("holds an errand confirmation without extending the previous answer's silence", () => {
+  const village = Object.assign(Object.create(Village.prototype), { demi: { holdForChoice: vi.fn() } });
+  const now = vi.spyOn(performance, "now").mockReturnValue(-4000);
+  try {
+    village.setChoicesTop(123);
+    village.setChoicesTop(null, true);
+    village.setChoicesTop(null);
+    now.mockReturnValue(-1000);
+    village.setChoicesTop(120, false, "finish-errand");
+    expect(village.choiceHeld).toBe(true);
+    village.setChoicesTop(null);
+    expect(measureQuiet(-1)).toBe(true);
+    expect(measureQuiet(0)).toBe(false);
+  } finally { now.mockRestore(); }
+});
+
 it("stays neutral while a choice is saving without a choices box", () => {
   const holdForChoice = vi.fn();
   const village = Object.assign(Object.create(Village.prototype), { demi: { holdForChoice } });

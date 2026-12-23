@@ -45,6 +45,8 @@ figure video{aspect-ratio:740/360;background:var(--night)}
 #film figure{max-width:960px;max-width:min(960px,calc((100svh - 60px) * 16 / 9));margin:auto}
 #film video{aspect-ratio:16/9}
 #film p{max-width:75ch;margin:12px auto 0}
+#film .film-links{display:flex;gap:8px 24px;flex-wrap:wrap;justify-content:center}
+#film .film-links a{display:inline-flex;min-height:48px;align-items:center}
 figure video,figure img{width:100%;display:block;object-fit:contain;border-radius:7px}
 a img:hover{box-shadow:0 0 0 2px var(--rim)}
 figcaption{font-size:14px;margin:6px 0}
@@ -94,7 +96,7 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
 <main id="top">
 <nav aria-label="검수 화면">
   <a href="#top"><img src="../../../client/src/ui/wordmark.svg" alt="Abraxas"></a>
-  <div class="sub"><a href="#film">영상</a><a href="#cast">인물</a><a href="#cargo">소품</a><a href="#errands">심부름</a><a href="#walk">걸음</a><a href="#play">조작과 결과</a><a href="#map">지도와 설정</a><a href="#review">검수</a></div>
+  <div class="sub"><a href="#film">영상</a><a href="film/index.html">장면 비교</a><a href="sound/index.html">소리 듣기</a><a href="#cast">인물</a><a href="#cargo">소품</a><a href="#errands">심부름</a><a href="#walk">걸음</a><a href="#play">조작과 결과</a><a href="#map">지도와 설정</a><a href="#review">검수</a></div>
 </nav>
 <header>
   <div><p>성소 미술 기록　·　2026. 12. 22 – 23</p><h1>별아이와 성소의 이웃들</h1></div>
@@ -115,8 +117,9 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
     <summary>별아이의 첫걸음 · 30초 소개 영상</summary>
     <figure>
       <video aria-label="알에서 깨어난 별아이가 데미와 성소를 찾아가는 이야기" controls playsinline preload="none" poster="first-light.webp" src="abraxas-30s.mp4"></video>
-      <figcaption>한국어 자막 · 음악과 효과음 · 1920 × 1080<a href="abraxas-30s.mp4" download>영상 내려받기 ↓</a></figcaption>
+      <figcaption>한국어 자막 · 〈고요한 물결〉 · 1920 × 1080<a href="abraxas-30s.mp4" download>영상 내려받기 ↓</a></figcaption>
     </figure>
+    <div class="film-links"><a href="film/index.html#player">4.63초 별아이 비교</a><a href="film/index.html#demi">8.23초 데미 비교</a><a href="sound/index.html">발소리와 음악 비교</a></div>
     <p>“…여긴 어디지? 이름도 떠오르지 않아.” 거울 바다 위에서 알이 열립니다. 강아지 한 마리가 다가옵니다. “따라오라는 거야?”</p>
     <p>별아이와 데미가 경계의 성소에 닿습니다. 솔라가 고개를 돌리고 포무가 꿈씨앗을 품에 안습니다. 셀렌의 외알안경과 토르스의 등껍질에 빛이 흐릅니다.</p>
     <p>“네 마음이 향한 곳도 기억의 한 조각이란다.” 문지기령의 말에 이어 광장의 불이 켜집니다. “나의 우주는 어떤 모양일까?” 별아이가 데미 곁에서 미소 짓습니다.</p>

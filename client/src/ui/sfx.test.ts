@@ -8,6 +8,15 @@ it("gives each ground its own footfall outside measurement quiet", () => {
   expect(new Set(voices).size).toBe(3);
 });
 
+it("keeps both feet low and soft on every surface", () => {
+  for (const ground of grounds) for (const foot of [0, 1] as const) {
+    const { center, gain, length } = stepVoice(ground, foot, false);
+    expect(center).toBeLessThan(300);
+    expect(gain).toBeLessThan(.55);
+    expect(length).toBeGreaterThan(.09);
+  }
+});
+
 it("plays one fixed footfall whatever the ground while measurement is quiet", () => {
   for (const side of [0, 1] as const) {
     const voices = grounds.map(ground => JSON.stringify(stepVoice(ground, side, true)));

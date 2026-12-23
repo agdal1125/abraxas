@@ -1,36 +1,13 @@
 ﻿Abraxas · 오프닝 소리 출처 / Opening audio credits
 
-음악 / Music
-“The Day We Smiled (60s Edit)” — HoneyTune
-Internet Archive · CC BY 3.0
-https://creativecommons.org/licenses/by/3.0/
+〈고요한 물결〉 / Still Water
 
-첫 오프닝 음원에서 마지막 14초를 잘라 썼습니다.
-영상 10초부터 24초까지 소리가 서서히 커졌다가 작아지도록 편집했습니다.
-We used the last 14 seconds of the original mix, fading it in and out
-between 10 and 24 seconds into the opening.
+오프닝과 성소의 선율을 아브락사스에 맞춰 새로 만들었습니다.
+부드럽게 울리는 건반과 천천히 커지는 화음으로 거울 바다를 그렸습니다.
+알이 갈라지는 소리와 잔물결, 작은 발걸음도 직접 합성했습니다.
 
-직접 만든 소리 / Original sound design
-바다의 낮은 울림, 알이 갈라지는 소리, 연꽃이 피는 화음, 물결과 인사 종소리를 합성했습니다.
-The low sea drone, cracking shell, lotus chord, ripples and greeting
-chime were synthesized for Abraxas.
+The music was composed for Abraxas. A felt keyboard and slowly
+swelling chords carry the same theme from the opening to the Sanctum.
+The shell cracks, ripples and soft footsteps were synthesized for the game.
 
-첫 믹스의 녹음 자료 / Recordings credited in the original mix
-CC0 1.0
-https://creativecommons.org/publicdomain/zero/1.0/
-
-아래는 첫 믹스 전체의 출처입니다. 지금 쓰는 구간에는 일부 녹음이 들리지 않을 수 있습니다.
-These credits cover the full original mix. Some recordings may not
-be audible in the excerpt used here.
-
-"wind_long_grass_24_96_mono.wav" — dhi67540
-"Meadow.wav" — PuzzleAudio
-"egg - crack 02.wav" — Anthousai
-"Egg Crack" — davdud101
-"Breaking Glass #2.wav" — abstraktgeneriert
-"6 footsteps grass" — whothefuckisjojo
-"Dog Sniffing (Near Distance)" — ralph.whitehead
-"Small dog bark" — giddster
-"HEAVY BAG DROP DIRT.wav" — burbujafilms
-"Light Wing Flap" — TurboFool
-"Clothing rustles" — trettfilms
+2026-12-23 · 24초 / 24 seconds · 48 kHz stereo

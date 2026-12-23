@@ -126,7 +126,7 @@ export class Game {
   private settingsMenu = document.createElement("div");
   private exploring = false;
   private targets: string[] = [];
-  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null, saving?: boolean) => void; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
+  private get worldApi() { return this.village as Village & { focusSpeaker?: (id: string | null) => void; setChoicesTop?: (top: number | null, saving?: boolean, action?: "finish-errand") => void; setLumiView: (view: ResidentView<"lumi"> | null) => void; setEchoView: (view: ResidentView<"echo"> | null) => void; setOrView: (view: ResidentView<"or"> | null) => void; resumeLumi: () => Promise<void>; resumeEcho: () => Promise<void>; resumeOr: () => Promise<void> }; }
   constructor(private readonly app: HTMLElement, private village: Village) {
     const syncVisibility = () => { app.toggleAttribute("data-background", document.hidden); this.resumeAuto(); };
     document.addEventListener("visibilitychange", syncVisibility);
@@ -306,7 +306,6 @@ export class Game {
         body.append(steps);
       } else {
         const music = document.createElement("p"); music.textContent = hud.creditsMusic; body.append(music);
-        const license = document.createElement("a"); license.href = "https://creativecommons.org/licenses/by/3.0/"; license.target = "_blank"; license.rel = "noopener noreferrer"; license.textContent = "CC BY 3.0"; body.append(license);
         const sounds = document.createElement("p"); sounds.textContent = hud.creditsSounds; body.append(sounds);
         const list = document.createElement("a"); list.href = "cinematics/prelude-v6-credits.txt"; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = hud.creditsList; body.append(list);
       }
@@ -551,7 +550,7 @@ export class Game {
     if (this.fragmentNotice) this.clearNotice();
     const waiting = kind === "checking" || kind === "saving" || kind === "savingProgress" ? kind : null;
     if (waiting) kind = "dialogue";
-    this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.worldApi.setChoicesTop?.(null, waiting === "saving"); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
+    this.exploring = false; this.updateHud(); this.token++; const token = this.token; this.clearAuto(); this.controls.setActive(false, this.state.lang); this.village.setEnabled(false); this.choicesBox = null; this.confirmingErrand = false; this.worldApi.setChoicesTop?.(null, waiting === "saving"); this.overlay.replaceChildren(); if (this.overlay.dataset) delete this.overlay.dataset.scene; this.overlay.className = `overlay ${kind}`;
     this.village.setTitleView?.(kind === "title");
     if (kind === "dialogue" && !text && !buttons.length) {
       this.lastPortrait = null; this.portraitFrame = null;
@@ -636,16 +635,29 @@ export class Game {
     this.portraitFrame = portrait ? portraitElement(portrait, portrait !== this.lastPortrait && !hasChoices) : null;
     if (this.portraitFrame) { preloadPortraits(); this.overlay.append(this.portraitFrame); }
     this.lastPortrait = portrait;
-    if (hasChoices) { this.overlay.classList.add("has-choices"); const choices = document.createElement("div"); choices.className = buttons.length === 4 ? "choices four" : "choices"; for (const entry of buttons) choices.append(button(entry)); this.overlay.append(choices); this.choicesBox = choices; }
+    if (hasChoices) {
+      this.confirmingErrand = buttons.length === 1 && !measuredId && buttons[0]![0] === this.ui.finishErrand;
+      this.overlay.classList.add("has-choices");
+      const choices = document.createElement("div");
+      choices.className = buttons.length === 4 ? "choices four" : "choices";
+      for (const entry of buttons) choices.append(button(entry));
+      this.overlay.append(choices);
+      this.choicesBox = choices;
+    }
     this.fitDialogue();
   }
   private lastPortrait: PortraitFile | null = null;
   private portraitFrame: HTMLElement | null = null;
   /** Tells the camera where the choices box starts so the speaking pair stays above it. */
   private choicesBox: HTMLElement | null = null;
+  private confirmingErrand = false;
   private fitDialogue(): void {
     const box = this.choicesBox;
-    if (box?.isConnected) this.worldApi.setChoicesTop?.(box.getBoundingClientRect().top);
+    if (box?.isConnected) {
+      const top = box.getBoundingClientRect().top;
+      if (this.confirmingErrand) this.worldApi.setChoicesTop?.(top, false, "finish-errand");
+      else this.worldApi.setChoicesTop?.(top);
+    }
     const board = this.activeBoard?.board;
     if (board?.isConnected) this.village.setBoardTop?.(board.getBoundingClientRect().top);
     fitPortrait(this.portraitFrame, this.overlay);

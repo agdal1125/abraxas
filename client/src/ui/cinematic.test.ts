@@ -61,6 +61,7 @@ it("keeps the poster until manual playback and hides sound until the film starts
   const overlay = host.children[0]!;
   const sound = overlay.children.find(child => child.textContent === "Unmute")!;
   expect(video.poster).toContain("cinematics/prelude-v6.png");
+  expect(video.src).toContain("cinematics/prelude-v6.mp4?mix=still-water");
   expect(overlay.className).toContain("waiting");
   expect(sound.hidden).toBe(true);
   overlay.children.find(child => child.textContent === "Play")!.click();
@@ -84,6 +85,26 @@ it("offers replay after autoplay rejection and falls back after ten seconds", as
   expect(video.play).toHaveBeenCalledTimes(2);
   await vi.advanceTimersByTimeAsync(10_000);
   expect(overlay.children.some(child => child.textContent === "Awake")).toBe(true);
+  overlay.children.find(child => child.textContent === "Skip")!.click();
+  await done;
+});
+
+it("keeps a manually paused film when resuming is still buffering", async () => {
+  vi.useFakeTimers();
+  const host = new Element(), video = new Element();
+  mockDocument(video);
+  video.play.mockImplementationOnce(async () => { video.paused = false; video.dispatchEvent(new Event("playing")); });
+  video.pause.mockImplementation(() => { video.paused = true; video.dispatchEvent(new Event("pause")); });
+  const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
+  const overlay = host.children[0]!, toggle = overlay.children[2]!;
+  toggle.click();
+  video.play.mockImplementationOnce(async () => { video.paused = false; throw new DOMException("Paused", "AbortError"); });
+  toggle.click();
+  toggle.click();
+  await vi.advanceTimersByTimeAsync(10_001);
+  expect(overlay.className).toBe("cinematic");
+  expect(video.paused).toBe(true);
+  expect(toggle.textContent).toBe(copy.play);
   overlay.children.find(child => child.textContent === "Skip")!.click();
   await done;
 });

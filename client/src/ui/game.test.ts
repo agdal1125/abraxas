@@ -617,6 +617,27 @@ test("dialogue focuses the actor named by the speaker", () => {
   } finally { vi.unstubAllGlobals(); }
 });
 
+test.each(["ko", "en"] as const)("only the single errand confirmation skips a fresh answer cooldown in %s", lang => {
+  const element = () => ({
+    style: {}, dataset: {}, classList: { add: vi.fn() }, isConnected: true,
+    append: vi.fn(), replaceChildren: vi.fn(), addEventListener: vi.fn(), getBoundingClientRect: () => ({ top: 140 }),
+  });
+  vi.stubGlobal("document", { createElement: element });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const setChoicesTop = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang }, token: 0, overlay: element(), controls: { setActive: vi.fn() },
+    village: { setEnabled: vi.fn(), setChoicesTop }, updateHud: vi.fn(),
+  });
+  const finish = game.ui.finishErrand;
+  game.panel("", [[finish, vi.fn()]]);
+  expect(setChoicesTop).toHaveBeenLastCalledWith(140, false, "finish-errand");
+  game.panel("", [[finish, vi.fn(), "lumi_04"]]);
+  expect(setChoicesTop).toHaveBeenLastCalledWith(140);
+  game.panel("", [[finish, vi.fn()], ["…", vi.fn()]]);
+  expect(setChoicesTop).toHaveBeenLastCalledWith(140);
+});
+
 test("episode completion displays the neutral resonance chime without hearts", () => {
   const snapshot = structuredClone(fixture.initial) as PlaySnapshot;
   snapshot.segment = "ep_lumi";
@@ -951,8 +972,8 @@ test("settings preserves toggle focus and returns from credits to the same contr
     expect(auto.textContent).toBe("자동 넘김: 켜짐");
     expect(focused).not.toHaveBeenCalled();
     nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
-    expect(nodes.some(node => node.textContent.includes("The Day We Smiled (60s Edit)"))).toBe(true);
-    expect(nodes.find(node => node.textContent === "CC BY 3.0")).toMatchObject({ href: "https://creativecommons.org/licenses/by/3.0/", target: "_blank", rel: "noopener noreferrer" });
+    expect(nodes.some(node => node.textContent.includes("〈고요한 물결〉"))).toBe(true);
+    expect(nodes.some(node => node.textContent === "CC BY 3.0")).toBe(false);
     expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "cinematics/prelude-v6-credits.txt", target: "_blank", rel: "noopener noreferrer" });
     nodes.find(node => node.tag === "button" && node.textContent === "뒤로")!.listeners.click!();
     expect(focused).toHaveBeenLastCalledWith("만든 자료");

@@ -1,0 +1,51 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>별아이의 첫걸음 · 같은 순간 나란히 보기</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#f4f0fb;background:radial-gradient(90% 80% at 70% 0,#2f2947,transparent),#121021;font:16px/1.6 "Malgun Gothic",sans-serif;word-break:keep-all}main{width:min(1550px,94%);margin:auto;padding:clamp(12px,3vh,36px) 0 38px}
+header,.line,figcaption,.nav{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+small,figcaption,footer{color:#c7bfdc}small{font:600 13px/1.4 sans-serif;letter-spacing:.09em;color:#fcd693}h1{font-size:clamp(24px,3vw,37px);letter-spacing:-.06em;margin:0 0 6px}p{margin:4px 0;color:#ece5f4;max-width:86ch}em{font-style:normal;color:#ffdaa0}figcaption{padding:4px 0 10px;font-size:14px}figcaption strong{font-size:17px;color:#fff}figcaption .current{color:#ffdb93}
+button{font:inherit;font-weight:600;border-radius:13px;border:1px solid #5e5279;color:#f5f0ff;background:#2a2441;min-height:48px;cursor:pointer;padding:0 15px}button:hover{background:#463962}button[aria-pressed=true]{color:#281b26;background:#ffde9c;border-color:#ffefc8}button:focus-visible{outline:3px solid #f4edff;outline-offset:3px}.nav{gap:8px;justify-content:flex-start;margin:22px 0 8px}.nav button{flex:1 0 auto;font-size:15px}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}figure{margin:0;min-width:0}figure div{position:relative;overflow:hidden;border-radius:12px;border:1px solid #534368;background:#16112b}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain}#second{display:none}.solo .pair{grid-template-columns:minmax(0,1fr);max-width:min(1240px,142vh);margin:auto}.solo #second{display:block;position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut,50%))}.solo figure+figure{display:none}.solo figure div:after{content:"";position:absolute;inset:0 auto 0 var(--cut,50%);width:2px;background:#fff6d7}.solo figcaption strong:last-child{display:inline}figcaption strong:last-child{display:none}
+#rail{display:none}.solo #rail{display:flex;justify-content:center;align-items:center;gap:10px;color:#ffdfa2;font-size:14px}input{height:46px;flex:0 1 64%;accent-color:#ffe2a5;min-width:0}.line{margin-top:13px;align-items:baseline}.line b{color:#ffd997;font-size:17px;line-height:1.5;font-variant-numeric:tabular-nums}footer{margin-top:24px;border-top:1px solid #493e62;padding-top:13px;font-size:13px;overflow-wrap:anywhere}
+@media(max-height:540px){main{padding-top:6px}h1{font-size:22px;margin:0}header small{display:none}.nav{margin:4px 0;flex-wrap:nowrap;overflow:auto;padding-bottom:10px}.nav button{font-size:14px}.line{margin-top:5px}figcaption{padding:1px 0 4px}}@media(max-width:760px) and (orientation:portrait){.pair{grid-template-columns:1fr;gap:5px}.nav{flex-wrap:nowrap;overflow:auto;margin-top:12px;padding-bottom:10px}header{gap:3px}figcaption{padding:4px 0}button{font-size:14px}.line{margin-top:8px}.solo figcaption{font-size:13px}}
+a{display:inline-flex;align-items:center;margin-right:21px;min-height:48px;color:#ffdf9e;font-size:16px;text-underline-offset:4px}
+a:focus-visible{outline:3px solid white;outline-offset:3px}
+</style>
+<main><header><div><small>ABRAXAS　/　30초 소개 영상</small><h1>같은 순간, 두 번의 촬영</h1></div><button id="mode" type="button" aria-pressed="false">겹쳐서 비교</button></header>
+<nav class="nav" aria-label="같은 시점 고르기"></nav>
+<div class="pair"><figure><figcaption><strong>12월 21일</strong><span>이전</span><strong class="current">23일</strong></figcaption><div><img alt="이전 장면" id="old"><img alt="수정한 장면" id="second"></div></figure><figure><figcaption><strong class="current">12월 23일</strong><span>수정 후</span></figcaption><div><img alt="수정한 장면" id="recent"></div></figure></div>
+<label id="rail">21일<input type="range" min="0" max="100" step="0.2" value="50" aria-label="이전과 현재의 경계">23일</label>
+<div aria-live="polite"><div class="line"><b></b></div><p></p></div>
+<footer>21일과 23일에 각각 촬영한 고화질 영상에서 같은 번호의 프레임을 1920 × 1080으로 꺼냈습니다. 첫 장은 0번입니다. 두 장면의 색이나 위치를 따로 보정하지 않았습니다. 23일에 음악을 교체한 뒤에도 그림은 같습니다. 게임에서 재생되는 24초 오프닝은 별도 영상입니다.<br>
+<a href="../index.html#film">30초 영상</a><a href="../index.html#cast">인물의 여덟 방향</a><a href="../sound/index.html">소리 전후 비교</a>
+</footer></main>
+<script>const frames=[
+  [3,247,"데미가 앉을 때","왼쪽의 데미를 보세요. 네 발로 선 채로 꼬리를 말고 있던 자세에서, 뒷다리를 접고 꼬리를 바닥으로 내리는 자세로 바뀝니다. 별아이의 옆모습은 망토 끝의 금실과 작은 별이 달라졌습니다.","demi"],
+  [2,139,"별아이 정면","후드 윤곽과 눈의 크기, 몸 비율은 유지했습니다. 볼에 옅은 자줏빛이 들어오고 입선이 보입니다. 어깨에서 내려오는 망토 주름과 금색 끝단, 팔의 형태를 다듬었습니다.","player"],
+  [10,866,"마지막 인사","별아이의 입꼬리와 볼, 허리의 빛을 비교하세요. 데미는 발을 모아 앉고 오른쪽으로 꼬리를 내립니다. 별아이의 바깥 윤곽은 거의 같습니다.","farewell"],
+  [8,597,"토르스","얼굴과 망치 자세는 비슷합니다. 왼쪽으로 드러난 등갑에서 갈색 덩어리 위에 청록 판이 층을 이루고, 금속과 가죽의 경계가 잘 보입니다.","tors"],
+  [6,465,"포무","꿈씨앗이 손과 턱에 비추는 주황빛이 커졌습니다. 눈꺼풀 움직임과 씨앗을 꺼냈다 넣는 동작은 이 한 장으로 비교하기 어렵습니다.","pomu"],
+  [5,398,"솔라","목 갈기와 얼굴의 비례는 비슷합니다. 목과 앞발 근처의 명암, 바닥에 떠 있는 먼지의 끝을 비교하세요.","sola"],
+  [7,531,"셀렌","이 프레임의 얼굴·외곽선은 거의 같습니다. 눈을 감을 때 속눈썹과 눈꺼풀이 함께 움직이도록 고쳤습니다.","selen"],
+  [0,78,"알 아래의 발","기존 영상에는 알이 열리기 전에 별아이의 발과 머리 위 일부가 나옵니다. 새 영상에서는 껍질이 벌어질 때까지 몸을 가립니다.","shell"],
+  [1,96,"눈 뜨기","껍질에 안쪽 면과 두께가 생겼습니다. 앞쪽 파편이 몸 앞을 지나가고, 별아이는 눈을 감았다가 서서히 뜹니다.","waking"],
+  [4,323,"성소로 가는 길","뒷모습의 보라색 망토 음영과 가장자리를 보세요. 나무와 길의 배치, 인물이 차지하는 크기는 비슷합니다.","walk"],
+  [9,693,"문지기령","문지기령의 등불과 별아이 망토의 모서리를 보세요. 왼쪽의 해시계가 비켜 있고 데미는 옆에 앉아 있습니다.","wisp"]
+],one=q=>document.querySelector(q)
+const show=(n)=>{const [index,frame,title,note]=frames[n]
+const id=String(index).padStart(2,"0")
+one('#old').src='a'+id+'.webp'
+one('#second').src=one('#recent').src='b'+id+'.webp'
+one('.line b').textContent=(frame/30).toFixed(2)+'초　/　'+frame+'번　·　'+title;one('p').textContent=note
+for(const el of one('nav').children)el.setAttribute('aria-pressed',el.dataset.shot==n)
+}
+frames.forEach(([,f,title],i)=>{const el=document.createElement('button');el.type='button';el.dataset.shot=i;el.textContent=title;el.onclick=()=>show(i);one('nav').append(el)})
+one('#mode').onclick=()=>{const solo=document.body.classList.toggle('solo');one('#mode').setAttribute('aria-pressed',solo);one('#mode').textContent=solo?'나란히 보기':'겹쳐서 비교';one('figure span').textContent=solo?'↔':'이전'}
+one('input').oninput=e=>document.body.style.setProperty('--cut',e.target.value+'%')
+function focusFrame(){
+  const n=frames.findIndex(entry=>location.hash==='#'+entry[4])
+  show(Math.max(0,n))
+  if(n>0)one('[data-shot="'+n+'"]').scrollIntoView({inline:"center",block:"nearest"})
+}
+window.addEventListener("hashchange",focusFrame)
+focusFrame()
+</script></html>

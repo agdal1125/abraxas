@@ -92,7 +92,7 @@ export function playPrelude(
     const togglePlayback = () => {
       if (fallback) finish();
       else if (sound.hidden || video.paused) start();
-      else video.pause();
+      else { clearTimeout(timer); video.pause(); }
     };
     const toggleSound = () => {
       video.muted = !video.muted;
@@ -109,7 +109,8 @@ export function playPrelude(
     if (typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches) {
       showFallback();
     } else {
-      video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v6.mp4`;
+      // The film is cached for a year. Give the new score its own URL.
+      video.src = `${import.meta.env.BASE_URL}cinematics/prelude-v6.mp4?mix=still-water`;
       document.addEventListener("visibilitychange", syncVisibility);
       window.addEventListener("abraxas:viewport", syncVisibility);
       syncVisibility();

@@ -440,7 +440,7 @@ export class Village {
   setSpeechTop(top?: number): void {
     this.speechTop = top === undefined ? undefined : top - this.renderer.domElement.getBoundingClientRect().top;
   }
-  setChoicesTop(top: number | null, saving = false): void {
+  setChoicesTop(top: number | null, saving = false, action?: "finish-errand"): void {
     if (top !== null && !this.choiceHeld) {
       if (this.demiMode === "follow" && this.talking) this.setDemiMode("sit");
       this.demi.holdForChoice();
@@ -449,7 +449,8 @@ export class Village {
     }
     if (!saving) this.panelTop = top;
     this.choiceHeld = saving || top !== null;
-    setMeasureQuiet(this.choiceHeld);
+    // The single errand confirmation holds the pose but does not start a new answer cooldown.
+    setMeasureQuiet(saving || (top !== null && action !== "finish-errand"));
   }
   async prepareCrossing(): Promise<void> {
     if (this.crossing) return;

@@ -1,6 +1,6 @@
 # 오프닝 영상 출처 (`prelude-v6`)
 
-2026-12-18 T035 작업 브랜치의 오프닝은 [v6 영상](../../../client/public/cinematics/prelude-v6.mp4)과 [대기 화면](../../../client/public/cinematics/prelude-v6.png), [소리 출처](../../../client/public/cinematics/prelude-v6-credits.txt)를 함께 쓴다. MP4는 캐시가 1년인 파일이므로 이름을 바꿨다. [v6 재현 절차](#오프닝-v6-제작과-재현)와 [여섯 장면 비교](../../../docs/reviews/2026-12-13-prelude-v6/README.md)를 참고한다.
+2026-12-23 T042 오프닝은 [v6 영상](../../../client/public/cinematics/prelude-v6.mp4)과 [대기 화면](../../../client/public/cinematics/prelude-v6.png), [소리 출처](../../../client/public/cinematics/prelude-v6-credits.txt)를 함께 쓴다. MP4는 캐시가 1년인 파일이므로 이름을 바꿨다. [v6 재현 절차](#오프닝-v6-제작과-재현)와 [여섯 장면 비교](../../../docs/reviews/2026-12-13-prelude-v6/README.md)를 참고한다.
 
 ## v5 제작 기록
 
@@ -32,17 +32,25 @@ node scripts/render-prelude.mjs encode --version 5                        # prel
 
 제목 프레임(`prelude-v4/title/`)과 소리(`prelude-audio-v4.m4a`, `prelude-v4/build_audio.mjs`)는 v4 것을 그대로 쓴다. `prelude-v4/build_film.py`는 이전 판 기록으로 남겨 둔다.
 
-## 소리
+## 고요한 물결
 
-[합성 스크립트](prelude-v4/build_audio.mjs)가 거울 바다의 울림과 균열음, 연꽃이 피는 화음, 물결과 인사 종소리를 만든다. `prelude-audio-v1.m4a`의 37.41~51.41초를 잘라 영상의 10~24초에 섞었다. 시작 3.6초 동안 원본 소리를 키우고 끝 1.4초 동안 줄인다. `prelude-audio-v4.m4a`와 v6 MP4에서 각각 AAC를 복사해 대조했다. 48kHz, 24초, 1,126프레임과 스트림 해시가 일치한다.
+12월 23일 T042부터 [공통 악보](../marketing/first-light/score.mjs)의 `prelude` 편곡을 쓴다. 부화 9.4초와 데미를 만나는 16.2초를 중심으로 마디와 효과음을 배치했다. 48kHz 스테레오 WAV를 새로 만들고 2.5dB 낮춰 AAC 160kbps로 인코딩한다. 아래 5판까지의 음원은 제작 이력이다.
 
-첫 믹스의 출처 파일(`b24dcc2`의 `prelude-v1-credits.txt`, `3add52b`의 v3 파일과 동일)은 HoneyTune의 〈The Day We Smiled (60s Edit)〉를 Internet Archive, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)으로 기재했다. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 기재된 녹음 11건의 제목과 제작자도 [공개 목록](../../../client/public/cinematics/prelude-v6-credits.txt)에 옮겼다. 14초에 어떤 녹음이 포함됐는지 트랙별로 구분할 수 없어 원본 전체의 목록이라고 밝혔다.
+```sh
+node assets/source/marketing/first-light/score.mjs .staging/prelude.wav prelude
+```
 
-출시 전에는 당시 받은 파일, 내려받은 페이지와 사용 조건을 대조한다. 현재 보관한 자료만으로는 곡의 원래 배포 페이지 주소와 각 녹음의 개별 배포 기록을 확인하지 못했다.
+## 이전 소리와 이용 조건
+
+[합성 스크립트](prelude-v4/build_audio.mjs)가 거울 바다의 울림과 균열음, 연꽃이 피는 화음, 물결과 인사 종소리를 만든다. `prelude-audio-v1.m4a`의 37.41~51.41초를 잘라 영상의 10~24초에 섞었다. 시작 3.6초 동안 원본 소리를 키우고 끝 1.4초 동안 줄인다. `prelude-audio-v4.m4a`와 T035 당시의 v6 MP4에서 각각 AAC를 복사해 대조했다. 48kHz, 24초, 1,126프레임과 스트림 해시가 일치한다.
+
+첫 믹스의 출처 파일(`b24dcc2`의 `prelude-v1-credits.txt`, `3add52b`의 v3 파일과 동일)은 HoneyTune의 〈The Day We Smiled (60s Edit)〉를 Internet Archive, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/)으로 기재했다. [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 기재된 녹음 11건의 제목과 제작자도 [당시의 출처 목록](prelude-v4/credits.txt)에 옮겼다. 14초에 어떤 녹음이 포함됐는지 트랙별로 구분할 수 없어 원본 전체의 목록이라고 밝혔다.
+
+이전 음원을 다시 쓰려면 당시 받은 파일, 내려받은 페이지와 사용 조건을 대조한다. 현재 보관한 자료만으로는 곡의 원래 배포 페이지 주소와 각 녹음의 개별 배포 기록을 확인하지 못했다.
 
 ## 오프닝 v6 제작과 재현
 
-T035 영상은 `prelude-v6/build_film.py`에서 렌더한다. 황혼 물빛과 진주 알의 반사를 구분하고, 금빛 균열 안쪽의 빛이 박동에 맞춰 퍼지게 했다. 별아이 후드와 별자리 망토, 데미의 늘어진 귀와 둥근 꼬리, 두 인물에 비치는 조명을 다시 만들었다. 성소의 가로등과 빛의 꽃에 조명을 추가하고, 신수의 빛기둥은 제목 아래에 맺히도록 짧게 했다. v4의 제목 프레임과 24초 오디오를 재사용한다.
+T035 영상은 `prelude-v6/build_film.py`에서 렌더한다. 황혼 물빛과 진주 알의 반사를 구분하고, 금빛 균열 안쪽의 빛이 박동에 맞춰 퍼지게 했다. 별아이 후드와 별자리 망토, 데미의 늘어진 귀와 둥근 꼬리, 두 인물에 비치는 조명을 다시 만들었다. 성소의 가로등과 빛의 꽃에 조명을 추가하고, 신수의 빛기둥은 제목 아래에 맺히도록 짧게 했다. 당시에는 v4의 제목 프레임과 24초 오디오를 재사용했다. T042에서는 제목을 유지하고 악보를 교체했다.
 
 ```bash
 node scripts/render-prelude.mjs frames --version 6 --draft --cpu --samples 2 --t 2.2,7.3,10.2,16.25,18.6,23.9
@@ -55,4 +63,5 @@ node scripts/render-prelude.mjs encode --version 6
 - 0000~0575 중 한 장이라도 없으면 인코딩 전에 중단한다. 결과는 `prelude-v6/out/` 안의 MP4와 PNG다. 포스터는 53번 프레임에서 만든다. 작업 폴더는 Git과 게임 배포에서 제외된다.
 - 기본 판은 v6다. v5와 v6 모두 각 판의 `out/`에 인코딩한다. 검수한 MP4와 PNG를 `client/public/cinematics/`에 복사하고 같은 판의 출처 파일을 둔다.
 - 꽃잎이 잠길 때 안쪽이 검게 비던 부분을 줄이려고 잠기기 직전부터 접었다. 데미가 코를 대는 장면에서 눈과 볼은 머리의 움직임을 따르고 작은 섬광은 두 인물의 접점에 놓았다.
-- 완성본은 1280×720, 24fps, 576프레임, 24초, H.264 High yuv420p, AAC LC, faststart다. 영상은 8,131,602바이트, 포스터는 800×450에 128,772바이트다. 영상과 소리의 길이가 같고 v4 음원과 v6의 AAC 스트림 해시가 일치한다.
+- T035 첫 완성본은 1280×720, 24fps, 576프레임, 24초, H.264 High yuv420p, AAC LC, faststart다. 영상은 8,131,602바이트, 포스터는 800×450에 128,772바이트다. 영상과 소리의 길이가 같고 v4 음원과 당시 v6의 AAC 스트림 해시가 일치한다.
+- T042의 24초 v6 영상은 8,221,501바이트다. T041의 영상 스트림은 같고 AAC는 새 악보로 재현했다. [세 파일 검증](../../../docs/qa/2026-12-23-sound.md)에서 확인한다.

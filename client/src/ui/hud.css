@@ -130,6 +130,10 @@
   display:grid;gap:8px;overflow-y:auto;overscroll-behavior:contain;scrollbar-color:var(--astral-rim) transparent;
 }
 .hud-menu-card h2 {text-wrap:balance;word-break:keep-all;white-space:pre-line}
+.settings-reading p:first-child {font-weight:700;text-wrap:balance;word-break:keep-all}
+@media (max-height:320px) {
+  .settings-reading > div:has(> a) {gap:4px;padding-block:2px;line-height:1.35}
+}
 .settings-reading>div:focus-visible {outline:2px solid var(--focus-ink);outline-offset:2px}
 .settings-main button[aria-pressed="true"] {
   --hi: #a8ddd3;
