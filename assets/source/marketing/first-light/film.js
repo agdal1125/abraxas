@@ -1,5 +1,5 @@
 // Rendered on the local game page, never loaded by the player.
-async ({width = 1920, quality = .978}) => {
+async ({width = 1920, quality = .978, outroOnly = false}) => {
   const v = window.__abraxas.village;
   const { TurnFigure } = await import('/src/scenes/turn-figure.ts');
   const src = await (await fetch('/src/scenes/turn-figure.ts')).text();
@@ -578,7 +578,7 @@ async ({width = 1920, quality = .978}) => {
         gradient(x,y,4*s,4*s,'#ffb3389f','#ffb23700');star(x,y,s);
       }
     }
-    c.globalAlpha=.58*bell(t,9,.161)+.68*bell(t,26.6,.197);
+    c.globalAlpha=outroOnly ? 0 : .58*bell(t,9,.161)+.68*bell(t,26.6,.197);
     if(c.globalAlpha>.002)gradient(960,428,1641,467,'#fbdbb2b9','#d67cff00');
     if(t<3.63){
       c.globalAlpha=bell(t,2.928,.21);
@@ -661,7 +661,7 @@ async ({width = 1920, quality = .978}) => {
   window.draw = index => {
     const t=index/30;
     // The two crossings of the waterline overlap. Guardian entrances fall on the beat.
-    const night=1-ramp(t,8.825,9.175)+ramp(t,26.385,26.815);
+    const night=outroOnly ? 1 : 1-ramp(t,8.825,9.175)+ramp(t,26.385,26.815);
     if(night<1) {
       village(t);
       c.drawImage(r.domElement,0,0);

@@ -79,7 +79,7 @@ def material(actor, finish):
     shader = nodes["Principled BSDF"]
     color = nodes.new("ShaderNodeTexImage")
     color.image = dye
-    if finish == 6:
+    if finish == 6 or finish == 19.2:
         actor.face = color
     square = nodes.new("ShaderNodeVectorMath")
     square.operation = "MULTIPLY"
@@ -111,6 +111,16 @@ def material(actor, finish):
         link(rgb, bump.inputs["Height"])
         link(bump.outputs["Normal"], shader.inputs["Normal"])
         sea.add_rim(mat, "#CEB2FF", .36 if fur else .23, 3.4)
+    if finish == 19.1:
+        # Feather the first locks into the scalp without thinning the hanging part of the ear.
+        edge = nodes.new("ShaderNodeAttribute")
+        edge.attribute_name = "ear_fringe"
+        layer = nodes.new("ShaderNodeMixShader")
+        surface = nodes["Material Output"].inputs["Surface"]
+        link(edge.outputs["Fac"], layer.inputs[0])
+        link(nodes.new("ShaderNodeBsdfTransparent").outputs[0], layer.inputs[1])
+        link(surface.links[0].from_socket, layer.inputs[2])
+        link(layer.outputs[0], surface)
     return mat
 
 
@@ -199,7 +209,8 @@ class StarChild(Figure):
         self.moods = {k: texture("player-" + k + ".png") for k in ("rest", "opening", "drowsy", "sleep", "smile", "gaze", "fond")}
 
     def update(self, t):
-        self.actor.hide_render = t < sea.BURST - .1
+        # Keep the cloak inside the pearl until the petals clear its hem.
+        self.actor.hide_render = t < sea.BURST + .11
         if self.actor.hide_render:
             return
         phase, walk = self.gait(t, STRIDE, .55)
@@ -244,6 +255,10 @@ class StarChild(Figure):
 class Puppy(Figure):
     def __init__(self):
         super().__init__("demi", 1.38, PUPPY_PATH)
+        self.closed = texture("demi-blink.png")
+        density = 1. - ease(.353, .412, self.rest[:, 2])
+        fringe = self.mesh.attributes.new("ear_fringe", "FLOAT", "POINT")
+        fringe.data.foreach_set("value", density.astype(np.float32))
         self.head = (self.kind != 19.) & (self.kind != 19.3)
 
     def update(self, t):
@@ -258,7 +273,12 @@ class Puppy(Figure):
         glance = curve(t, [(18.27, 0.), (19.05, 1.), (19.38, .97), (20.14, 0.)])
         yaw += .102 * glance
         p = self.rest * (1.-sit) + self.seated * sit
-        blink = curve(t, [(15.18, 0.), (15.25, 1.), (15.35, 0.), (16.62, 0.), (16.71, 1.), (16.85, 0.)])
+        listen = curve(t, [(16.21, 0.), (16.44, 1.), (16.70, .63), (17.08, 0.)])
+        blink = curve(t, [(15.18, 0.), (15.25, 1.), (15.35, 0.), (16.85, 0.), (16.94, 1.), (17.07, 0.)])
+        # Exchange the open socket for the closed arc on the fur as the lenses flatten.
+        dye = self.closed if blink > .68 else self.image
+        if self.face.image != dye:
+            self.face.image = dye
         eye = self.kind == 21
         q = self.paint[eye]
         dy = (q[:,1]*2.-1.) * (1.-.18*(q[:,0]*2.-1.)**2) * q[:,2] * blink
@@ -271,37 +291,71 @@ class Puppy(Figure):
                     # Bend at the hock, then reach along the floor to the toes.
                     z = paw[:,2]
                     heel = np.exp(-((z-.054)/.024)**2)
-                    knee = np.exp(-((z-.086)/.037)**2) * sit
-                    paw[:,1] += .032*sit*(1 - ease(.019, .055, z)) + .026*knee - .016*heel
-                    paw[:,0] += np.sign(pivot[0]) * (.014*sit*lift + .008*heel + .014*knee)
-                    paw[:,2] += .029*knee
+                    # The seated model already has the folded thigh. Add only a small transition at the hock.
+                    knee = np.exp(-((z-.076)/.057)**2) * sit
+                    toes = ease(-.166, -.056, paw[:,1]) * (1 - ease(.019, .055, z))
+                    paw[:,1] += .018*sit*toes + .003*knee - .016*(1.-sit)*heel
+                    paw[:,0] += np.sign(pivot[0]) * (.005*sit*lift + .007*heel*(1.-sit))
+                    # Roll the back of the heel towards the sole, leaving the pads on the waterline.
+                    paw[:,1] += .029*sit*(1 - ease(.001, .043, z))*(1 - ease(-.145, -.098, paw[:,1]))
+                    # Compress the haunch into the waterline while keeping the toes flat.
+                    haunch = (1 - ease(-.177, -.104, paw[:,1])) * (1 - ease(.036, .105, z))
+                    paw[:,2] = np.maximum(0., z + .004*knee - .002*sit*haunch)
                 paw[:,1] += .081 * side * sin(phase) * trot * lift
                 paw[:,2] += .042 * max(0., side*cos(phase)) * trot * lift
             elif motion == "lean":
                 center = pivot + np.array((0., -.074*sit, .005*sit))
-                rotate(p[ids], center, (.16*trot*sin(phase*2-.62) + .085*sit, -side*.061*trot, 0.))
+                # Let the lower fringe lift while the broad fold on the crown stays in place.
+                free = ease(.01, .139, center[2] - p[ids, 2])
+                angles = (.16*trot*sin(phase*2-.62) + .085*sit + .293*listen, -side*(.061*trot + .123*listen), 0.)
+                rotate(p[ids], center, angles, 1. - (1. - free) * sit)
             elif motion == "wag":
                 # Carry the curl down with the sacrum without flattening the arc.
                 delta = (self.seated[ids.start] - self.rest[ids.start]) * sit
                 p[ids] = self.rest[ids] + delta
                 fan = curve(t, [(17.17, 0.), (17.53, .04), (17.89, 0.), (18.55, -.83), (20.46, -.97)])
                 drop = curve(t, [(17.08, 0.), (17.48, 1.12), (17.58, 1.12), (18.04, 0.)])
-                rotate(p[ids], pivot+delta, (.63*sit + drop, .25*cos(t*9.3)*(1.-.65*sit), fan + .24*sin(t*10.2)))
+                rotate(p[ids], pivot+delta, (.63*sit + drop - .27*listen, .25*cos(t*9.3)*(1.-.65*sit), fan + (.24 + .21*listen)*sin(t*10.2)))
         pivot = (0., .096-.074*sit, .334+.005*sit)
         turn = curve(t, [(15., .14), (15.91, -.082), (16.63, -.096), (17.17, -.34), (17.61, -.52), (18.09, 0.)])
-        rotate(p, pivot, (look + .037*trot*sin(2*phase) + .12*glance, .065*sin(t*4.7), turn + 1.06*glance),
+        rotate(p, pivot, (look + .037*trot*sin(2*phase) + .12*glance - .045*listen, .065*sin(t*4.7) - .112*listen, turn + 1.06*glance - .165*listen),
                self.head.astype(float))
         p[:, 2] += ease(.035, .18, p[:,2]) * (.003*sin(t*3.2) + .012*trot*sin(phase)**2)
         self.place(t, p, yaw)
 
 
 class Greeting(sea.Greeting):
+    def __init__(self):
+        super().__init__()
+        light = bpy.data.lights.new("Star at the nose", "POINT")
+        light.color = sea.linear("#FFD181")
+        light.shadow_soft_size = .096
+        self.warmth = sea.link(bpy.data.objects.new("Star at the nose", light))
+        self.warmth.location = (-.076, 1.931, .55)
+        # Keep the flare inside the space between their faces, with a real light on the coat.
+        glow, self.opacity = sea.glow_card("Reflected starlight", "#FFDDA3", 2.1)
+        circle = np.linspace(0, 2*pi, 48, endpoint=False)
+        vertices = [(0., 0., 0.)] + [(.064*cos(a), .076*sin(a), .0001) for a in circle]
+        faces = [(0, i+1, (i+1)%48+1) for i in range(48)]
+        self.halo = sea.make_mesh("Greeting veil", np.array(vertices), tris=faces, material=glow)
+        self.halo.visible_glossy = self.halo.visible_shadow = self.halo.visible_diffuse = False
+        self.halo.rotation_mode = "QUATERNION"
+
     def update(self, t, camera):
         super().update(t, camera)
+        # Carry the chime onto both faces, then fade before the nose leaves the glint.
+        response = sea.pulse(t, sea.DEMI_TOUCH - .026, .132, 2.57) * (1. - ease(16.73, 16.94, t))
+        self.warmth.data.energy = 1.86 * response
+        self.halo.hide_render = bool(response < .011)
+        self.opacity.default_value = .31 * response
+        self.glint.hide_render = bool(response < .011)
         if not self.glint.hide_render:
             self.glint.location = (-.062, 1.926, .551)
-            self.glint.scale *= .56
-            self.strength.default_value *= .55
+            direction = (camera.location - self.glint.location).normalized()
+            self.halo.location = self.glint.location + .27 * direction
+            self.halo.rotation_quaternion = direction.to_track_quat("Z", "Y")
+            self.glint.scale = (.10 + .65 * response ** .62,) * 3
+            self.strength.default_value = 13.6 * response
 
 
 class FirstLight(sea.PortraitLights):
@@ -386,8 +440,30 @@ class Sanctuary(sea.Sanctum):
 
 
 class Shell(sea.CosmicEgg):
+    # Leave the joints sealed until the bloom. Lift the gold only radially:
+    # at the crown both edges converge on the very same vertex as the shell.
+    CRACK_TILT = 0.
+    SEAM_SCALE = np.array((1.0013, 1.0013, 1.))
+
     def __init__(self):
         super().__init__()
+        # Both sides of each widening gap share one smooth pool of light.
+        for glow in (self.core_strength.node, self.inner_glow.node):
+            tree = glow.id_data
+            space = tree.nodes.new("ShaderNodeTexCoord")
+            space.object = self.root
+            radius = tree.nodes.new("ShaderNodeVectorMath")
+            radius.operation = "DISTANCE"
+            radius.inputs[1].default_value = (0., .37, .61)
+            tree.links.new(space.outputs["Object"], radius.inputs[0])
+            light = tree.nodes.new("ShaderNodeValToRGB")
+            ramp = light.color_ramp
+            ramp.interpolation = "B_SPLINE"
+            ramp.elements[0].color = sea.rgba("#FFEFBD")
+            ramp.elements.new(.47).color = sea.rgba("#FFAA5A")
+            ramp.elements[-1].color = sea.rgba("#95365A")
+            tree.links.new(radius.outputs["Value"], light.inputs[0])
+            tree.links.new(light.outputs[0], glow.inputs["Color"])
         # A narrow meniscus follows the *actual* cross-section of all six pieces.
         nodes = self.shell.node_tree.nodes
         link = self.shell.node_tree.links.new
@@ -427,8 +503,17 @@ class Shell(sea.CosmicEgg):
         self.contact.default_value = 1.85 * sea.ease(9.47, 9.79, t) * (1. - sea.ease(10.52, 10.91, t))
         if t >= sea.SHOT_REVEAL:
             return
+        # The camera crosses to the far side of the pearl at the bloom.
+        self.glow_center.default_value = (0., .47 if t >= sea.BURST else -.48, .63)
+        self.shell_glow.default_value += 1.86 * sea.ease(8.86, sea.BURST, t) * (1 - sea.ease(sea.BURST, 9.72, t))
         if t >= sea.BURST:
-            self.core.hide_render = True
+            # Carry the pearl's light through the first opening, then reveal the face.
+            self.core.hide_render = t >= 9.58
+            if not self.core.hide_render:
+                scale = 1 - sea.ease(9.47, 9.58, t)
+                self.core.scale = (1.55*scale, 1.55*scale, 1.77*scale)
+                self.core_strength.default_value = 6.9*scale
+            self.inner_glow.default_value += 4.1 * (1 - sea.ease(sea.BURST, 9.86, t))
             for seam, _ in self.seams:
                 seam.hide_render = True
             # Sink the intact petals with their reflection. Open the rear one
@@ -447,6 +532,8 @@ class Shell(sea.CosmicEgg):
 
 
 class Dawn(sea.AwakeningLight):
+    MOTE_DETAIL = 2
+
     def __init__(self, rng):
         super().__init__(rng)
         for ray, amount, _ in self.rays:
@@ -480,6 +567,24 @@ class Dawn(sea.AwakeningLight):
             link(fade.outputs[0], mixer.inputs[0])
         for cloud, _ in self.motes:
             cloud.visible_diffuse = cloud.visible_glossy = False
+            cloud.data.polygons.foreach_set("use_smooth", np.ones(len(cloud.data.polygons), dtype=np.bool_))
+            tree = cloud.active_material.node_tree
+            mixer = tree.nodes.new("ShaderNodeMixShader")
+            falloff = tree.nodes.new("ShaderNodeLayerWeight")
+            tree.links.new(falloff.outputs["Facing"], mixer.inputs[0])
+            tree.links.new(tree.nodes["Emission"].outputs[0], mixer.inputs[1])
+            tree.links.new(tree.nodes.new("ShaderNodeBsdfTransparent").outputs[0], mixer.inputs[2])
+            tree.links.new(mixer.outputs[0], tree.nodes["Material Output"].inputs["Surface"])
+
+    def mote(self, i, t):
+        position, radius = super().mote(i, t)
+        # Split the foreground spray around the face before the eyes open.
+        x, y, _ = position
+        lateral = x + .12*y
+        if y > 0 and abs(lateral) < 1.1:
+            offset = .40 * (1 - abs(lateral) / 1.1) * sea.ease(0., .36, y)
+            position[0] += math.copysign(offset, lateral)
+        return position, radius
 
     def update(self, t):
         super().update(t)
@@ -519,7 +624,7 @@ class Waves(sea.StarRipples):
             intensity.default_value = 3.6 if i < 2 else 2.1 if i == 2 else 1.6
             self.rings[i] = ring, mix.inputs[0]
             if 3 <= i <= 6:
-                ring.location.xy = ((.103,.19),(-.067,.72),(-.107,1.39),(-.083,2.065))[i-3]
+                ring.location.xy = ((.103,.19),(-.067,.72),(-.107,1.39),(0.,1.926))[i-3]
 
     def update(self, t):
         super().update(t)
@@ -530,6 +635,10 @@ class Waves(sea.StarRipples):
             if i >= 7:
                 age = t - self.events[i][0]
                 fade.default_value *= .44 * sea.ease(0., .14, age) * (1. - sea.ease(.36, 1.12, age))
+            elif i == 6:
+                # The last glimmer spreads from the shared reflection, after the two faces have lit.
+                ring.scale *= .47
+                fade.default_value *= .204 * sea.ease(.09, .42, t - sea.DEMI_TOUCH) * (1. - sea.ease(16.74, 17.19, t))
             elif i >= 3:
                 ring.scale *= .78
 
@@ -566,6 +675,8 @@ class Walkway:
     def update(self, t):
         for i, (stone, mark) in enumerate(self.stones):
             rise = sea.ease(16.8 + .108*i, 17.18 + .103*i, t)
+            if i == 1:
+                rise = sea.ease(16.84, 17.11, t)
             stone.hide_render = mark.hide_render = rise <= 0.
             stone.scale = (rise, rise / cos(stone.rotation_euler.x), rise)
             stone.location.z = surface(t, stone.location.y) - (.13 if i > 1 else .015) * (1 - rise)
@@ -624,7 +735,7 @@ def build_stage(rng):
     veil = sea.Veil(camera)
     return [sky.update, lights.update, stars.update, mist.update, path.update, sanctum.update,
             egg.update, light.update, ripples.update, hero.update, demi.update,
-            update_camera, lambda t: greeting.update(t, camera), veil.update]
+            update_camera, lambda t: greeting.update(t, camera), lambda t: veil.update(min(t, 1.))]
 
 
 if __name__ == "__main__":

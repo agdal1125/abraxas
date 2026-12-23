@@ -1,9 +1,17 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+
+test('the packaged v7 opening declares its colour matrix before playback', () => {
+  const movie = readFileSync(new URL('../client/public/cinematics/prelude-v7.mp4', import.meta.url));
+  const tag = movie.indexOf('colrnclx');
+  assert.ok(tag > 0 && tag < movie.indexOf('mdat'));
+  // BT.709 primaries, sRGB transfer, BT.601 matrix and limited range.
+  assert.deepEqual([...movie.subarray(tag + 8, tag + 15)], [0, 1, 0, 13, 0, 6, 0]);
+});
 
 test('prelude encoding checks every frame of the selected version before invoking FFmpeg', t => {
   const root = mkdtempSync(join(tmpdir(), 'prelude-test-'));

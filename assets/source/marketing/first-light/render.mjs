@@ -3,11 +3,12 @@
 import { spawn, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
-const [, , url, out] = process.argv;
-if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url) || !out)
-  throw new Error("Usage: node render.mjs http://127.0.0.1:5292 .staging/frames");
+const [, , url, out, mode] = process.argv;
+const memory = mode === "--memory";
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url) || !out || (mode && !memory))
+  throw new Error("Usage: node render.mjs http://127.0.0.1:5292 .staging/frames [--memory]");
 mkdirSync(resolve(out), {recursive:true});
 
 const browser = process.env.ABRAXAS_BROWSER || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find(existsSync);
@@ -46,17 +47,29 @@ try {
   };
   await send("Page.enable"); await send("Runtime.enable"); await send("Page.bringToFront");
 
-  await send("Emulation.setDeviceMetricsOverride", { width: 960, height: 540, deviceScaleFactor: 2, mobile: true });
-  await send("Page.navigate", { url: url + '/?quality=0' });
-  // The title already loads the full village. Never start a playthrough for a capture.
-  await until("window.__abraxas?.village?.ready && document.querySelector('.title .is-primary') !== null", "village ready")
-  await evaluate("document.fonts.ready.then(() => true)")
-  await evaluate('cancelAnimationFrame(window.__abraxas.village.frame)')
+  async function title(width, height, deviceScaleFactor) {
+    await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile:true });
+    await send("Page.navigate", { url: url + '/?quality=0' });
+    // The title already loads the full village. Never start a playthrough for a capture.
+    await until("window.__abraxas?.village?.ready && document.querySelector('.title .is-primary') !== null", "village ready");
+    await evaluate("document.fonts.ready.then(() => true)");
+    await evaluate('cancelAnimationFrame(window.__abraxas.village.frame)');
+  }
+  if (memory) {
+    const {capture} = await import("../first-memory/capture.mjs");
+    await title(768, 432, 2.5);
+    await capture({evaluate, send, out});
+    await send("Page.navigate", {url:"about:blank"});
+    await until("location.href === 'about:blank'", "village closed");
+  }
+  await title(960, 540, 2);
+  const frames = memory ? join(out, "title") : out;
+  mkdirSync(frames, {recursive:true});
   const film = readFileSync(new URL("./film.js", import.meta.url),"utf8");
-  const dimensions = await evaluate("("+film+")({width:1920})");
+  const dimensions = await evaluate("("+film+")({width:1920,outroOnly:" + memory + "})");
   if (dimensions.width !== 1920 || dimensions.height !== 1080) throw new Error("Wrong canvas size");
-  for (let i=0; i<900; i++) {
-    const file = join(out, String(i).padStart(4, "0") + ".jpg");
+  for (let i = memory ? 798 : 0; i < 900; i++) {
+    const file = join(frames, String(i).padStart(4, "0") + ".jpg");
     for (let attempt = 0; ; attempt++) {
       const img = await evaluate("draw(" + i + ")");
       if (!img.startsWith("data:image/jpeg;base64,")) throw new Error("Invalid frame " + i);
@@ -75,5 +88,8 @@ try {
 } finally {
   try { socket?.close(); } catch { /* closing */ }
   stopBrowser();
-  try { rmSync(profile,{recursive:true,force:true,maxRetries:4}); } catch { console.warn('Browser profile still open:', profile); }
+  const owned = resolve(profile);
+  if (dirname(owned) === resolve(tmpdir()) && /^abraxas-capture-[a-zA-Z0-9]{6}$/.test(basename(owned))) {
+    try { rmSync(owned,{recursive:true,force:true,maxRetries:4}); } catch { console.warn('Browser profile still open:', owned); }
+  }
 }

@@ -33,7 +33,6 @@ p,small,figcaption,footer{color:var(--muted)}
 p{max-width:70ch}
 section{padding:40px 0;border-top:1px solid var(--edge);scroll-margin-top:8px}
 section:first-of-type{padding-top:0;border-top:0}
-header .sub{gap:4px}
 .strip{gap:6px;margin:15px 0}
 .sub{gap:8px}
 .pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -53,13 +52,15 @@ figcaption{font-size:14px;margin:6px 0}
 figcaption b{color:var(--star)}
 #scene-note,#model-note{color:var(--pale);margin-top:12px}
 #cast-list{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:7px}
-#cast-list button{padding:4px 2px 6px;font-size:13px;line-height:1.35;min-width:0}
+#cast-list button{padding:4px 2px 6px;letter-spacing:normal;font-size:13px;line-height:1.35;min-width:0}
 #cast-list i{display:block;width:min(100%,84px);margin:auto;aspect-ratio:1;background-size:contain;background-position:center}
 #likeness{display:grid;grid-template-columns:clamp(130px,21%,192px) minmax(0,940px);gap:20px;align-items:start}
 #likeness.solo{display:block;max-width:940px;margin:auto}
 #stills{display:flex;flex-wrap:wrap;justify-content:center;gap:16px}
 #stills figure{flex:1 1 228px;max-width:600px}
 #stills img{aspect-ratio:16/9}
+#cast-extra,header .sub{display:flex;flex-wrap:wrap;gap:0 18px}
+#cast-extra a,header .sub a{display:inline-flex;align-items:center;min-height:48px}
 #stills:not(:empty){margin-top:16px}
 #angles{min-width:0}
 #face figcaption{gap:0 6px}
@@ -70,6 +71,7 @@ figcaption b{color:var(--star)}
 @media(max-width:540px){
   #likeness{grid-template-columns:1fr;gap:8px}
   #likeness>div:first-child{display:flex;align-items:center;gap:16px}
+  #likeness.solo>div:first-child{display:block}
   #face:not(:empty){flex:0 0 31%}
 }
 #model-card img,#closing.faces img{background:#30294e}
@@ -112,25 +114,32 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
 <main id="top">
 <nav aria-label="검수 화면">
   <a href="#top"><img src="../../../client/src/ui/wordmark.svg" alt="Abraxas"></a>
-  <div class="sub"><a href="#film">소개 영상</a><a href="#opening">오프닝</a><a href="film/index.html">장면 비교</a><a href="sound/index.html">소리 듣기</a><a href="#cast">인물</a><a href="#cargo">소품</a><a href="#errands">심부름</a><a href="#walk">걸음</a><a href="#play">조작과 결과</a><a href="#map">지도와 설정</a><a href="#review">검수</a></div>
+  <div class="sub"><a href="#memory">소개 영상</a><a href="#cast">인물</a><a href="#opening">오프닝</a><a href="film/index.html">장면 비교</a><a href="sound/index.html">소리 듣기</a><a href="#village">대화</a><a href="#cargo">소품</a><a href="#errands">심부름</a><a href="#walk">걸음</a><a href="#play">조작과 결과</a><a href="#map">지도와 설정</a><a href="#review">검수</a></div>
 </nav>
 <header>
-  <div><p>성소 미술 기록　·　2026. 12. 22 – 23</p><h1>별아이와 성소의 이웃들</h1></div>
-  <div class="sub">
-    <select id="viewport" aria-label="대화와 조작 화면 크기"></select>
-    <select id="layout" aria-label="화면 비교 방식">
-      <option value="both">나란히 보기</option><option value="after">수정 후만</option><option value="before">수정 전만</option>
-    </select>
-  </div>
+  <div><p>성소 미술 기록　·　2026. 12. 22 – 24</p><h1>별아이와 성소의 이웃들</h1></div>
+  <div class="sub"><a href="#cast">인물별 사진</a><a href="../2026-12-24-cast/index.html">수정 전후 비교 ↗</a></div>
 </header>
-<noscript>이전과 현재를 바꿔 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
-<section id="village" aria-label="대화와 마을 전후 비교">
-  <div id="place-list" class="strip"></div>
-  <div class="pair" id="scene"></div>
-  <p id="scene-note" aria-live="polite"></p>
-  <small>같은 대화와 조작 상태를 불러와 촬영했습니다. 그림을 누르면 원본이 열립니다.</small>
+<noscript>인물과 장면을 바꿔 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
+<section aria-label="소개 영상과 오프닝">
+  <details class="feature" id="memory">
+    <summary>마을에 온 별아이 · 새 소개 영상 30초</summary>
+    <figure>
+      <video aria-label="알에서 깨어난 별아이와 데미가 함께 걷고 셀렌, 포무, 토르스, 솔라를 만나는 이야기" controls playsinline preload="metadata" poster="first-memory/lantern.webp" src="first-memory/trailer.mp4"></video>
+      <figcaption>한국어 · 〈고요한 물결〉 · 1920 × 1080<a href="first-memory/trailer.mp4" download="Abraxas-First-Memory.mp4">영상 내려받기 ↓</a></figcaption>
+    </figure>
+    <p>눈을 뜬 별아이 앞에 하얀 강아지가 앉습니다. “…여긴 어디지? 이름도 떠오르지 않아.” 둘이 마을로 걸어들어가자 신수들이 한마디씩 건넵니다.</p>
+    <p>거울 바다와 마을, 대화 초상에 같은 인물을 썼습니다. 9초부터는 마을의 카메라와 소품 위치를 촬영용으로 바꿨습니다. 아래 장면을 누르면 큰 그림이 열립니다.</p>
+    <div class="film-links">
+      <a href="first-memory/awakening.webp">4.57초 별아이</a><a href="first-memory/greeting.webp">8.23초 데미</a>
+      <a href="first-memory/footstep.webp">10.47초 첫걸음</a><a href="first-memory/selen.webp">13.17초 셀렌</a>
+      <a href="first-memory/pomu.webp">15.80초 포무</a><a href="first-memory/tors.webp">18.50초 토르스</a>
+      <a href="first-memory/sola.webp">20.70초 솔라</a><a href="first-memory/evening.webp">24.37초 문지기령</a>
+    </div>
+    <div class="film-links"><a href="#cast">게임 모델과 초상 비교</a><a href="sound/index.html">걸음과 음악 바꿔 듣기</a><a href="#opening">게임 오프닝 보기</a></div>
+  </details>
   <details class="feature" id="film">
-    <summary>별아이의 첫걸음 · 30초 소개 영상</summary>
+    <summary>별아이의 첫걸음 · 이전 소개 영상 30초</summary>
     <figure>
       <video aria-label="알에서 깨어난 별아이가 데미와 성소를 찾아가는 이야기" controls playsinline preload="none" poster="first-light.webp" src="abraxas-30s.mp4"></video>
       <figcaption>한국어 자막 · 〈고요한 물결〉 · 1920 × 1080<a href="abraxas-30s.mp4" download>영상 내려받기 ↓</a></figcaption>
@@ -147,24 +156,41 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
       <figcaption>게임 오프닝 · 〈고요한 물결〉 · 1280 × 720<a href="../../../client/public/cinematics/prelude-v7.mp4" download>영상 내려받기 ↓</a></figcaption>
     </figure>
     <div class="film-links"><a href="film/index.html#born">10.79초 별아이</a><a href="film/index.html#meeting">16.21초 첫인사</a><a href="film/index.html#bridge">19.21초 별길</a><a href="sound/index.html">소리 비교</a></div>
-    <p>마을과 초상화에 쓰는 두 인물을 거울 바다에 세웠습니다. 데미가 앉아 올려다보자 별아이가 고개를 숙입니다. 둘 사이에 별 하나가 맺힙니다.</p>
+    <p>12월 24일에 마을과 초상화에 쓰는 두 인물을 거울 바다에 세웠습니다. 데미가 앉아 올려다보자 별아이가 고개를 숙입니다. 둘 사이에 별 하나가 맺힙니다.</p>
   </details>
 </section>
 <section id="cast">
-  <div class="row"><h2>초상화 속 얼굴을 마을에서 만날 때</h2><a href="portraits.png">화자 14명 모아 보기 ↗</a></div>
-  <p>인물을 누르면 게임 모델과 대화 초상화를 나란히 볼 수 있습니다. 위는 13°, 아래는 마을의 35° 시점입니다. 세 번째 칸은 위에서 옆모습을, 아래에서 비스듬한 뒷모습을 보여 줍니다. 사진을 누르면 크게 열립니다.</p>
-  <p><a href="portraits-edge.png">별아이·데미·솔라의 초상화 윤곽 비교 ↗</a>　밝은 바탕과 어두운 바탕에서 귀 끝과 뿔, 후드의 금빛 선을 비교해 보세요.</p>
+  <div class="row"><h2>초상화 속 얼굴을 마을에서 만날 때</h2><a href="../2026-12-24-cast/index.html">12월 16일 초상과 비교 ↗</a></div>
+  <p>별아이의 모습은 유지하고, 데미와 네 신수, 아홉 정령은 다시 빚었습니다. 인물을 누르면 12월 24일의 게임 모델과 그 모델로 찍은 초상을 볼 수 있습니다. 위는 13°, 아래는 마을의 35° 시점입니다. 사진을 누르면 원본이 열립니다.</p>
   <div id="cast-list" class="strip"></div>
   <div id="model-card">
     <div id="likeness">
       <div><div id="face"></div><p id="model-note" aria-live="polite"></p></div>
       <div id="angles"></div>
     </div>
+    <div id="cast-extra"></div>
     <div id="stills"></div>
   </div>
-  <details><summary>주민과 나누는 대화와 소품 연출</summary>
+  <details><summary>12월 23일 대화와 소품 연출</summary>
+    <div class="row"><a href="portraits.png">이전 초상 모음 ↗</a><a href="portraits-edge.png">이전 초상의 밝고 어두운 배경 비교 ↗</a></div>
     <div id="voice-list" class="strip"></div><div id="voice" class="lone"></div>
   </details>
+</section>
+<section id="village">
+  <div class="row">
+    <h2>12월 22~23일의 대화와 조작 화면</h2>
+    <div class="sub">
+      <select id="viewport" aria-label="대화와 조작 화면 크기"></select>
+      <select id="layout" aria-label="화면 비교 방식">
+        <option value="both">나란히 보기</option><option value="after">수정 후만</option><option value="before">수정 전만</option>
+      </select>
+    </div>
+  </div>
+  <div id="place-list" class="strip"></div>
+  <div class="pair" id="scene"></div>
+  <p id="scene-note" aria-live="polite"></p>
+  <small>여기서부터는 인물을 다시 빚기 전까지의 기록입니다. 대사와 조작 상태를 맞춰 촬영했습니다.</small>
+
 </section>
 <section id="cargo">
   <div class="row"><h2>두 손에 든 작은 물건들</h2><small>정면과 옆모습 · 740 × 360</small></div>
@@ -262,26 +288,26 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
   <p style="margin-top:12px">Claude CLI의 Opus 5.6이 인물·소품·조작 화면·영상 갈무리 36개 묶음을 검수했습니다. 실제 휴대전화 성능과 처음 플레이한 사람의 인상은 별도로 확인해야 합니다.</p>
   <div class="strip"><a href="review.md">검수 의견</a> · <a href="../../qa/2026-12-22-asset-review.md">측정과 검증 범위</a></div>
 </section>
-<footer><span>Abraxas　·　12월 21일 기준판과 22~23일 수정판</span><a href="#top">처음으로 ↑</a></footer>
+<footer><span>Abraxas　·　12월 21일 기준판과 22~24일 수정판</span><a href="#top">처음으로 ↑</a></footer>
 </main>
 <script>
 const cast = [
-  ["별아이","player","player","별 모양 눈과 짧은 입을 남겼습니다. 망토는 처음의 크림색에 마을의 연보랏빛을 더하고 끝에 금실을 둘렀습니다."],
-  ["데미","demi","demi","머리에서 뺨으로 흐르는 귀와 턱에서 목으로 꺾이는 선을 보세요. 게임 화면과 소개 영상에서는 앉아 있습니다."],
-  ["데미 앉기","sit","demi","앞발과 엉덩이가 바닥에 닿고 꼬리는 몸 옆으로 내려옵니다. 오프닝에서는 꼬리 끝을 말아 올렸습니다."],
+  ["별아이","player","player","첫 대화에서 ‘주인공’으로 나오는 별아이입니다. 별 모양 눈과 작은 입, 크림색 망토 끝의 금실을 보세요."],
+  ["데미","demi","demi","머리에서 뺨으로 흐르는 귀와 턱에서 목으로 꺾이는 선을 보세요. 마을 입구에서는 별아이 곁을 걷습니다."],
+  ["데미 앉기","sit","demi","마을에서는 꼬리를 옆으로 내립니다. 아래 오프닝 사진에는 별아이를 올려다보며 꼬리 끝을 말아 올린 순간이 담겼습니다."],
   ["솔라","char-a","sola","사슴뿔과 귀가 서로 다른 방향으로 뻗습니다. 턱 아래에서 갈기가 불꽃처럼 퍼집니다."],
   ["포무","char-b","pomu","뿔이 양털 사이에서 바깥쪽으로 휘어 나옵니다. 두 손으로 꿈씨앗을 받치고 있습니다."],
   ["셀렌","char-c","selen","한쪽 눈에 걸린 금테와 이마의 초승달이 얼굴을 따라 회전합니다."],
-  ["토르스","char-d","tors","청록색 등갑 양옆의 둥근 시계와 황동 테, 손에 쥔 망치를 보세요."],
+  ["토르스","char-d","tors","등갑 양옆에 톱니와 종이 달려 있습니다. 동작 사진 맨 아래 줄에서 종을 내미는 손을 볼 수 있습니다."],
   ["문지기령","resident-postman","wisp","두 날개를 펼친 문지기령의 가슴에 등불이 켜져 있습니다. 등에는 별자리가 이어집니다."],
   ["빛줄 정령","resident-stage","garland","넓은 잎사귀가 귀를 이룹니다. 등에는 사다리를 메고 가슴에는 금빛 줄을 둘렀습니다."],
-  ["온기 정령","resident-tasting","hearth","솜털의 결이 뺨과 날개에서 다르게 흐릅니다. 날개 두 끝이 접시를 받칩니다."],
+  ["온기 정령","resident-tasting","hearth","복숭앗빛 볼 사이로 작은 부리가 보입니다. 두 팔 뒤로 등날개가 따로 펼쳐집니다."],
   ["서고 정령","resident-books","archive","수염과 갈라진 뿔이 얼굴을 둘러쌉니다. 두 손에 든 기록석과 등 위의 별자리를 보세요."],
   ["모루 정령","resident-workshop","anvil","얼굴 주위의 털에서 각진 숯빛 광석으로 이어집니다. 손가락이 집게를 감쌉니다."],
   ["물가 정령","resident-fisher","shore","연잎 앞을 들어 눈이 보이도록 했습니다. 손에 쥔 낚싯대와 잎 가장자리의 두께를 보세요."],
   ["유랑 정령","resident-merchant","","나선형 껍질 양옆에 등불을 달고 다닙니다. 단독 대사가 없어 별도 초상화가 없습니다."],
-  ["작은 정령 · 씨앗","resident-villager-a","little-a","새싹이 두 귀 사이로 올라옵니다. 입 옆 수염이 둥근 볼의 실루엣을 가릅니다."],
-  ["작은 정령 · 물방울","resident-villager-b","little-b","별빛이 맺힌 뺨과 머리 위의 짧은 지느러미, 몸 아래로 떨어지는 작은 물방울을 보세요."]
+  ["씨앗 정령","resident-villager-a","little-a","게임에서는 ‘작은 정령’으로 나옵니다. 두 귀 사이에 새싹이 자라 이곳에서는 씨앗 정령으로 구분합니다."],
+  ["물방울 정령","resident-villager-b","little-b","게임에서는 ‘작은 정령’으로 나옵니다. 몸 아래로 방울이 맺혀 이곳에서는 물방울 정령으로 구분합니다."]
 ]
 const places = [
   ["토르스","talk-or","데미가 두 화자 사이를 비우고, 토르스의 망치와 등갑이 드러납니다."],
@@ -477,40 +503,53 @@ choices('gate-list', gateviews, ([name, key]) => {
 choices('halt-list', halting, ([name,key]) => {
   get('halt-compare').replaceChildren(photo('halt/'+key+'-a.webp', '작업 중', name), photo('halt/'+key+'-b.webp', '보완 후', name))
 })
-const trailer = {player:'02', demi:'03', sola:'05', pomu:'06', selen:'07', tors:'08', wisp:'09'}
-const opening = {player:'01', demi:'03', sit:'00'}
-const inTown = {
-  player:'town/first-thought.webp', demi:'town/demi-halo.png', sit:'after/740x360-ko-talk-echo.webp',
-  'char-a':'after/740x360-ko-talk-lumi.webp', 'char-b':'after/740x360-ko-talk-moka.webp',
-  'char-c':'after/740x360-ko-talk-echo.webp', 'char-d':'after/740x360-ko-talk-or.webp',
-  'resident-postman':'town/postman.webp', 'resident-stage':'town/s1j2.webp',
-  'resident-tasting':'town/v1j2.webp', 'resident-books':'town/t1p2.webp',
-  'resident-workshop':'town/anvil-talk.png', 'resident-fisher':'town/or-fisher.webp',
-  'resident-merchant':'town/lantern-link.png', 'resident-villager-a':'town/lumi-neighbor-1.webp',
-  'resident-villager-b':'town/lumi-neighbor-2.webp'
+const trailer = {
+  player:'awakening', demi:'footstep', sit:'greeting', 'char-c':'selen',
+  'char-b':'pomu', 'char-d':'tors', 'char-a':'sola', 'resident-postman':'evening'
 }
+const opening = {player:'01', demi:'03', sit:'00'}
+const latest = '../2026-12-24-cast/'
+const portraits = '../../../client/public/assets/abraxas/portraits/'
 const castButtons = choices('cast-list', cast, ([name,key,file,note]) => {
   const stage = get('likeness'), stills = get('stills'), face = get('face')
+  const id = file || 'drifter', mesh = key === 'sit' ? 'demi-sit' : id
+  const pale = id === 'selen' || id === 'archive'
+  const extra = get('cast-extra')
+  extra.replaceChildren()
+  if (key !== 'player') {
+    const links = [['motion/'+id+'.webp',id === 'tors' ? '종 건네기 · 동작 12컷' : '동작 12컷'],['play/'+id+'-en.webp','영어 큰 글씨 568px']]
+    if (pale) links.push(['model/'+mesh+'.webp','어두운 바탕으로 보기'])
+    for (const [address, title] of links) {
+      const a = document.createElement('a')
+      a.href = latest + address
+      a.textContent = title
+      extra.append(a)
+    }
+  }
   stage.classList.toggle('solo', !file)
   face.replaceChildren()
-  if(file) face.append(photo('faces/'+file+'.webp', file === 'demi' ? '데미' : name, '대화 초상화'))
+  if(file) face.append(photo(portraits+file+'.webp', file === 'demi' ? '데미' : name, '대화 초상화'))
   get('model-note').textContent = note
-  get('angles').replaceChildren(photo('model/'+key+'.webp', name, '게임 모델'))
+  const sheet = key === 'player' ? 'model/player.webp' : (pale ? 'model/light/' : latest+'model/') + mesh+'.webp'
+  get('angles').replaceChildren(photo(sheet, name, pale ? '게임 모델 · 밝은 바탕' : '게임 모델'))
   stills.replaceChildren()
   if(key === 'player') stills.append(photo('../2026-12-20-silhouette/star/original.jpg', '별아이', '최초 기획 시트'))
-  if(opening[key]) stills.append(photo('film/opening-b'+opening[key]+'.webp', name, '게임 오프닝'))
-  stills.append(photo(inTown[key], name, key === 'player' ? '게임 대화창' : '게임 화면'))
-  if(trailer[file]) stills.append(photo('film/b'+trailer[file]+'.webp', name, '30초 소개 영상'))
+  if(opening[key]) stills.append(photo('film/opening-b'+opening[key]+'.webp', name, key === 'sit' ? '오프닝 · 꼬리를 말고 앉을 때' : '게임 오프닝'))
+  const town = key === 'player' ? 'town/first-thought.webp' : latest+'play/'+(key === 'sit' ? 'wisp' : id)+'-ko.webp'
+  stills.append(photo(town, name, key === 'player' ? '별아이의 첫 대화' : ['hearth','shore'].includes(id) ? '검사용 인사말' : '게임 화면'))
+  if(trailer[key]) stills.append(photo('first-memory/'+trailer[key]+'.webp', name, '소개 영상 〈마을에 온 별아이〉'))
 })
 castButtons.forEach((b,i)=>{
   const [,key,file] = cast[i]
   const icon = document.createElement('i')
   icon.setAttribute('aria-hidden','true')
-  if(file) icon.style.backgroundImage = 'url(faces/'+file+'.webp)'
+  if(file && key !== 'sit') icon.style.backgroundImage = 'url('+portraits+file+'.webp)'
   else {
-    icon.style.backgroundImage = 'url(model/'+key+'.webp)'
+    const sample = key === 'sit' ? 'demi-sit' : 'drifter'
+    icon.style.backgroundImage = 'url('+latest+'model/'+sample+'.webp)'
     icon.style.backgroundSize = '400% 200%'
-    icon.style.backgroundPosition = '0 0'
+    icon.style.backgroundPosition = '33.3333% 0'
+    icon.style.borderRadius = '50%'
   }
   b.prepend(icon)
 })
@@ -564,10 +603,10 @@ choices('finale-list', [
 })
 get('shared').append(photo('share/ko.png','첫 거울','한국어'), photo('share/en.png','첫 거울','영어'))
 function openSection() {
-  const section = get(location.hash.slice(1))
+  const section = get(location.hash.slice(1) || 'memory')
   if (section instanceof HTMLDetailsElement) {
     section.open = true
-    section.scrollIntoView()
+    if (location.hash) section.scrollIntoView()
   }
 }
 const films = document.querySelectorAll('.feature video')

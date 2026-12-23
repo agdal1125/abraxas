@@ -107,6 +107,8 @@
     capture("smile",0,1);
     capture("gaze",0,0,0,1);
     capture("fond",0,1,0,1);
+  } else {
+    capture("blink",1);
   }
   return files;
 }

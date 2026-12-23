@@ -4,8 +4,8 @@ import { writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 
 const mode = process.argv[3] ?? 'film'
-assert.ok(['film', 'prelude', 'village'].includes(mode))
-const bank = mode === 'village', opening = mode === 'prelude'
+assert.ok(['film', 'prelude', 'village', 'memory'].includes(mode))
+const bank = mode === 'village', opening = mode === 'prelude', memory = mode === 'memory'
 const seconds = bank ? 18 : opening ? 24 : 30
 const rate = 48000, frames = seconds * rate
 const L = new Float32Array(frames), R = new Float32Array(frames)
@@ -125,21 +125,26 @@ if (bank) {
     air(greeting-1.8,3.44,.057,side*.76,.063,.58)
     air(seconds-7,7,.047,side*.8,.094,.47)
   }
-  for (const t of opening ? [2.2,4.01] : [.47,1.73]) pulse(t,.041,84)
+  for (const t of opening ? [2.2,4.01] : [.47,memory ? .92 : 1.73]) pulse(t,.041,84)
   for (const [i,t] of (opening ? [5.81,7.1,8.43] : [1.32,1.88,2.34]).entries()) {
     const pan = i%2 ? .35 : -.33
-    for (let k=0;k<3;k++) air(t+rand()*.066,.085+rand()*.074,.035-.006*k,pan,.46,.15)
+    for (let k=0;k<3;k++) air(t+rand()*.066,.085+rand()*.074,(.035-.006*k)*(memory ? .73 : 1),pan,.46,.15)
     felt(t+.02,[76,71,72][i],.017,pan,1.57)
   }
   pulse(bloom,.084,65.41)
   veil(bloom-.78,72,.028,-.14,5.4)
   felt(greeting,76,.025,.23,4.4)
   // Water under a paw, with the weight below the rustle. No pitched chime per stride.
-  const steps = opening ? [11.4,12.6,13.8,18.06,18.74,19.43] : [6.36,6.57,6.79,7.01,7.24,7.55,9.61,10.17,10.75,11.3]
+  // The new cut moves onto moss at nine seconds. Its landings there come from the game.
+  const steps = memory ? [5.01,5.283,5.947,6.194,6.386,6.56,6.737,6.928,7.18]
+    : opening ? [11.4,12.6,13.8,18.06,18.74,19.43]
+    : [6.36,6.57,6.79,7.01,7.24,7.55,9.61,10.17,10.75,11.3]
   for (const [i,t] of steps.entries()) {
-    const pan = opening ? .06 : t<8 ? -.36+.035*i : .09
-    air(t,.238,.074,pan,.036,.27)
-    air(t+.041,.184,.018,pan,.132,.28)
+    const pan = memory ? (t<6 ? 0 : -.43+.055*(i-3)) : opening ? .06 : t<8 ? -.36+.035*i : .09
+    // The puppy takes six quick steps over the same water as the child.
+    const weight = memory && t>6 ? .57 : 1
+    air(t,.238,.074*weight,pan,.036,.27)
+    air(t+.041,.184,.018*weight,pan,.132,.28)
   }
 }
 

@@ -72,6 +72,9 @@ function choose(next) {
   el("story").textContent = reference
     ? "왼쪽은 12월 16일 대화에 쓰인 그림입니다. 오른쪽은 새 모델을 성소의 빛에서 촬영한 초상입니다."
     : "별도 대사가 없는 유랑 정령은 초상 없이 마을에 나타납니다. 옆으로 돌려 등불과 나선 껍질을 확인해 보세요.";
+  if (id === "little-a" || id === "little-b") {
+    el("story").textContent = "게임에서 둘의 이름표는 모두 ‘작은 정령’입니다. 여기서는 생김새를 따라 씨앗과 물방울로 구분합니다.";
+  }
   el("portraits").hidden = !reference;
   el("old").parentElement.hidden = el("face").parentElement.hidden = !reference;
   if (reference) {

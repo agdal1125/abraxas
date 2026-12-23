@@ -768,6 +768,8 @@ class Stars:
 # ---------------------------------------------------------------- cosmic egg, kintsugi cracks and the awakening light
 class CosmicEgg:
     PETALS = 6
+    CRACK_TILT = .012
+    SEAM_SCALE = 1.012
     HEIGHT = 1.32
     RADIUS = 0.52
     CUP = 0.17  # the bottom cup below this latitude stays whole and cradles the hatchling
@@ -794,7 +796,8 @@ class CosmicEgg:
         links.new(nacre.outputs["Color"], nodes["Principled BSDF"].inputs["Base Color"])
         radius = nodes.new("ShaderNodeVectorMath")
         radius.operation = "DISTANCE"
-        radius.inputs[1].default_value = (0, -0.48, 0.63)
+        self.glow_center = radius.inputs[1]
+        self.glow_center.default_value = (0, -0.48, 0.63)
         links.new(coord.outputs["Object"], radius.inputs[0])
         halo = nodes.new("ShaderNodeValToRGB")
         halo.color_ramp.elements[0].color = rgba("#FFF6AC")
@@ -920,7 +923,7 @@ class CosmicEgg:
         sink = -1.1 * ease(FIRST_STEPS[0] + 0.35, FIRST_STEPS[1] + 0.4, t)
         self.root.location = (0.0, 0.0, SEA_Z + bob + sink)
 
-        crack_kick = sum(0.012 * (i + 1) * pulse(t, hit, 0.04, 6.0) for i, hit in enumerate(CRACK_HITS))
+        crack_kick = sum(self.CRACK_TILT * (i + 1) * pulse(t, hit, 0.04, 6.0) for i, hit in enumerate(CRACK_HITS))
         open_k = ease_out(BURST, BURST + 1.1, t)
         for i, hinge in enumerate(self.petals):
             tilt = crack_kick * (1.0 - open_k) + open_k * (1.075 + 0.035 * math.sin(i * 1.9))
@@ -938,8 +941,8 @@ class CosmicEgg:
                 v = mix(0.55, v, reveal)
                 a = self.seam(s, v)
                 width = (0.006 + 0.011 * hash01(r, s)) * reveal
-                p0 = self.point(v, a - width) * 1.012
-                p1 = self.point(v, a + width) * 1.012
+                p0 = self.point(v, a - width) * self.SEAM_SCALE
+                p1 = self.point(v, a + width) * self.SEAM_SCALE
                 coords.extend((p0, p1))
             mesh.data.vertices.foreach_set("co", np.array(coords, dtype=np.float32).ravel())
             mesh.data.update()
@@ -962,6 +965,7 @@ class AwakeningLight:
 
     RAYS = 13
     MOTES = 150
+    MOTE_DETAIL = 0
 
     def __init__(self, rng):
         self.rays = []
@@ -986,7 +990,7 @@ class AwakeningLight:
             up = rng.uniform(0.8, 3.4)
             self.seeds.append((az, speed, up, rng.uniform(0.004, 0.012), rng.uniform(0.0, 0.35), rng.uniform(0, math.tau)))
         tmpl = bmesh.new()
-        bmesh.ops.create_icosphere(tmpl, subdivisions=0, radius=1.0)
+        bmesh.ops.create_icosphere(tmpl, subdivisions=self.MOTE_DETAIL, radius=1.0)
         self.tv = np.array([v.co[:] for v in tmpl.verts])
         tt = np.array([[v.index for v in f.verts] for f in tmpl.faces], dtype=np.int32)
         tmpl.free()

@@ -57,7 +57,7 @@ for (const key of keys) {
   if (!content.startsWith("{")) throw Error(content.slice(0, 450));
   const files = JSON.parse(content);
   assert.deepEqual(Object.keys(files), key === "player"
-    ? ["rest", "mask", "sleep", "drowsy", "opening", "smile", "gaze", "fond"] : ["rest"]);
+    ? ["rest", "mask", "sleep", "drowsy", "opening", "smile", "gaze", "fond"] : ["rest", "blink"]);
   for (const [name, image] of Object.entries(files)) {
     const bytes = Buffer.from(image.split(",")[1], "base64");
     assert.ok(bytes.length > 60000 && bytes.readUInt32BE(0) === 0x89504e47);

@@ -1,13 +1,15 @@
 # 오프닝 영상 출처 (`prelude-v7`)
 
-2026-12-23 · [24초 오프닝](../../../client/public/cinematics/prelude-v7.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v7.png) · [첫인사](../../../client/public/cinematics/prelude-v7-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v7-credits.txt) · [두 판 나란히 보기](../../../docs/reviews/2026-12-22-assets/film/index.html#meeting) · [검사 기록](../../../docs/qa/2026-12-23-opening.md)
+2026-12-24 · [24초 오프닝](../../../client/public/cinematics/prelude-v7.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v7.png) · [첫인사](../../../client/public/cinematics/prelude-v7-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v7-credits.txt) · [두 판 나란히 보기](../../../docs/reviews/2026-12-22-assets/film/index.html#meeting) · [첫 촬영](../../../docs/qa/2026-12-23-opening.md) · [새 데미와 재촬영](../../../docs/qa/2026-12-23-first-memory.md)
 
 ## 게임 안의 인물로 다시 찍은 v7
 
 - 이전에는 거울 바다에서만 쓰는 별아이와 데미가 따로 있었다. 이제 [게임 인물](../../../client/src/scenes/turn-figures.ts)을 [촬영 준비 단계](prelude-v7/bake.mjs)에서 불러온다. 데미의 선 자세와 앉은 자세는 삼각형 순서까지 일치해야 한다. 마을에서 보는 인물의 정점을 움직이고, 초상화를 그리는 셰이더에서 색과 무늬를 받는다.
 - [펼친 표면](prelude-v7/unwrap.py)에 [무늬를 입힌다](prelude-v7/paint.js). 2048×2048 이미지에 별아이 표정 일곱 가지와 발광 영역, 데미의 털을 따로 기록한다. 중립광에서 무늬를 꺼낸 뒤 실제 장면에서 빛과 접합부의 그늘을 다시 계산한다. 렌더 결과는 장소의 빛, 재질, 카메라와 동작에 따라 달라진다.
 - 껍질은 조각 크기를 유지한 채 기울어져 잠긴다. 거울 바다에 비친 면과 수면 위에 남은 가장자리만 보인다. 껍질이 잠긴 자리에 금빛 물결이 퍼지고 별아이의 발 아래에 하늘빛 물결이 생긴다.
-- [촬영](prelude-v7/build_film.py)은 v6의 거울 바다와 성소를 이어 쓴다. 별아이가 잠에서 깨고 걸음마다 얕은 물결이 돈다. 데미가 뒷다리를 접으면 별아이의 고개와 시선이 내려간다. 30초 소개 영상의 데미는 앉을 때 꼬리를 낮게 늘어뜨리고 여기서는 끝의 말린 모양을 남긴다. 둘이 별길을 따라 걸을 때는 옆에서 찍는다. v4의 제목과 T042의 [〈고요한 물결〉](../marketing/first-light/score.mjs)은 유지한다.
+- [촬영](prelude-v7/build_film.py)은 v6의 거울 바다와 성소를 이어 쓴다. 별아이가 잠에서 깨고 걸음마다 얕은 물결이 돈다. 데미가 뒷다리를 접으면 별아이의 고개와 시선이 내려간다. [새 30초 소개 영상](../marketing/first-memory/README.md)에서도 데미가 앉으면 꼬리 끝이 말린다. 둘이 별길을 따라 걸을 때는 옆에서 찍는다. v4의 제목과 T042의 [〈고요한 물결〉](../marketing/first-light/score.mjs)은 유지한다.
+
+- 24일에 [데미의 새 조형](../../../docs/qa/2026-12-24-claude-cast.md)을 적용했다. 귀가 시작되는 곳의 털을 머리에 섞고, 알을 비추던 빛이 줄어드는 시점을 눈이 뜨이는 순간에 맞췄다. 별아이의 조형과 무늬는 유지했다. 두 영상은 마을에서 별아이와 데미를 만드는 같은 코드에서 출발하며 프레임 속도와 장면 전환이 다르다.
 
 ### 다시 만드는 법
 
@@ -21,6 +23,7 @@ node scripts/render-prelude.mjs encode
 
 - 전체 촬영은 기존 중간 프레임 폴더를 새로 만들고 1280×720, 초당 24장, 48샘플로 시작한다. 중간부터 이어 찍을 때는 `--start`에 첫 프레임 번호를 준다. `--end`는 포함하지 않는다. 같은 모델과 재질, Blender 버전으로 이어 찍는다.
 - `prelude-v7/out/frames/0000.png`부터 `0575.png`까지 있어야 한다. 20.4초부터 제목을 합성하고 H.264 두 패스와 48kHz AAC 스테레오를 묶는다. 대기 화면은 59번을 800×450으로 줄인 트루컬러 PNG다. 대체 화면은 388번을 1280×720 WebP 품질 94로 저장한다.
+- v7은 알과 두 인물이 보이는 원본 PNG의 sRGB 전달 특성과 BT.709 원색을 유지한다. 합성 때 사용한 BT.601 색 변환 행렬을 MP4에 명시한다. 이 정보가 빠지면 Chrome이 흰 털과 달빛을 더 푸른 녹색으로 표시했다. [같은 시점의 색 비교](../../../docs/qa/2026-12-23-first-memory.md)와 [파일 검사](../../../scripts/render-prelude.test.mjs)를 함께 확인한다.
 - 촬영 뒤 `prelude-v7/out/`에서 MP4와 PNG, WebP를 확인한다. 세 파일과 소리 출처를 `client/public/cinematics`에 함께 둔다. 교체 시 네 파일의 판 번호와 `client/src/ui/intro-hints.ts`의 경로를 함께 바꾼다. 오프닝을 캐시한 사용자도 새 파일을 받게 한다. 이전 [v6 여섯 장면](../../../docs/reviews/2026-12-13-prelude-v6/README.md)과 [제작 절차](#오프닝-v6-제작과-재현)는 아래에 보존했다.
 
 ## v5 제작 기록

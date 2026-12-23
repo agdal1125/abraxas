@@ -86,13 +86,13 @@ figure div::after{pointer-events:none}
   .solo .line b,.solo .note p,.solo #rail{font-size:14px}
 }
 </style>
-<main><header><div><small>ABRAXAS　/　30초 소개 영상</small><h1>같은 순간, 두 번의 촬영</h1></div><div class="tools"><a id="other" href="#meeting">24초 오프닝</a><div class="switch" role="group" aria-label="두 장면의 크기"><button id="full" type="button" aria-pressed="true">전체</button><button id="detail" type="button" aria-pressed="false">확대</button></div><div class="switch" role="group" aria-label="비교 방식"><button id="side" type="button" aria-pressed="true">나란히</button><button id="mode" type="button" aria-pressed="false">겹치기</button></div></div></header>
+<main><header><div><small>ABRAXAS　/　이전 소개 영상 30초</small><h1>같은 순간, 두 번의 촬영</h1></div><div class="tools"><a id="other" href="#meeting">24초 오프닝</a><div class="switch" role="group" aria-label="두 장면의 크기"><button id="full" type="button" aria-pressed="true">전체</button><button id="detail" type="button" aria-pressed="false">확대</button></div><div class="switch" role="group" aria-label="비교 방식"><button id="side" type="button" aria-pressed="true">나란히</button><button id="mode" type="button" aria-pressed="false">겹치기</button></div></div></header>
 <nav class="nav" aria-label="같은 시점 고르기"></nav>
 <div class="view"><div class="pair"><figure><figcaption><strong>12월 21일</strong><span>이전</span><strong class="current">12월 23일</strong></figcaption><div><img alt="이전 장면" id="old"><span class="over"><img alt="수정한 장면" id="second"></span></div></figure><figure><figcaption><strong class="current">12월 23일</strong><span>수정 후</span></figcaption><div><img alt="수정한 장면" id="recent"></div></figure></div>
 <label id="rail"><span>이전 50%</span><input type="range" min="0" max="100" step="0.2" value="50" aria-label="이전과 현재의 경계"><span>수정 후 50%</span></label>
 <div class="note" aria-live="polite"><div class="line"><b></b></div><p></p></div></div>
 <footer><span id="source">21일과 23일에 각각 촬영한 고화질 영상에서 같은 번호의 프레임을 1920 × 1080으로 꺼냈습니다. 첫 장은 0번입니다. 두 장면의 색이나 위치를 따로 보정하지 않았습니다. 23일에 음악을 교체한 뒤에도 그림은 같습니다. 게임에서 재생되는 24초 오프닝은 별도 영상입니다.</span><br>
-<a href="../index.html#film">30초 소개 영상</a><a href="../index.html#opening">24초 게임 오프닝</a><a href="../index.html#cast">인물의 여덟 방향</a><a href="../sound/index.html">소리 전후 비교</a>
+<a href="../index.html#memory">새 소개 영상 30초</a><a href="../index.html#film">23일 소개 영상</a><a href="../index.html#opening">24초 게임 오프닝</a><a href="../index.html#cast">인물의 여덟 방향</a><a href="../sound/index.html">소리 전후 비교</a>
 </footer></main>
 <script>const promo=[
   [3,247,"데미가 앉을 때","두 영상 모두 데미는 앉습니다. 23일판에서 뒷다리가 더 분명하게 접히고 꼬리는 낮아졌습니다. “따라오라는 거야?”는 별아이의 말입니다.","demi"],
@@ -192,10 +192,10 @@ function focusFrame(){
   const list=intro?opening:promo
   if(frames!==list){
     frames=list
-    one('header small').textContent='ABRAXAS　/　'+(intro?'24초 게임 오프닝':'30초 소개 영상')
-    one('#other').textContent=intro?'30초 소개 영상':'24초 오프닝'
+    one('header small').textContent='ABRAXAS　/　'+(intro?'24초 게임 오프닝':'이전 소개 영상 30초')
+    one('#other').textContent=intro?'이전 소개 영상':'24초 오프닝'
     one('#other').href=intro?'#demi':'#meeting'
-    one('#source').textContent=intro?'같은 번호의 프레임을 1280 × 720으로 꺼냈습니다. 첫 장은 0번입니다. 이전 오프닝은 별개의 조형으로 제작했습니다. 이번에는 마을과 초상화에 쓰는 인물의 모양과 무늬를 가져와 장면에 맞게 다시 움직이고 조명도 바꿨습니다.':promoSource
+    one('#source').textContent=intro?'같은 번호의 프레임을 1280 × 720으로 꺼냈습니다. 첫 장은 0번입니다. 이전 오프닝은 별개의 조형으로 제작했습니다. 24일에는 마을과 초상화에 쓰는 인물의 모양과 무늬를 가져와 장면에 맞게 다시 움직이고 조명도 바꿨습니다.':promoSource
     one('figure strong').textContent=intro?'이전 오프닝':'12월 21일'
     one('figure+figure strong').textContent=intro?'새 오프닝':'12월 23일'
     one('figure .current').textContent=intro?'새 오프닝':'12월 23일'

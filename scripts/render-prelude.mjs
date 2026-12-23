@@ -85,6 +85,8 @@ function encode() {
     '-filter_complex', graph, '-map', '[v]', '-t', DURATION,
     '-c:v', 'libx264', '-profile:v', 'high', '-preset', 'slow', '-b:v', VIDEO_BITRATE,
   ];
+  // The overlay uses the BT.601 matrix. Chrome assumes BT.709 for untagged HD video.
+  if (version === '7') input.push('-colorspace', 'smpte170m');
   const log = join(out, 'x264-pass');
   run(ffmpeg, [...input, '-pass', '1', '-passlogfile', log, '-an', '-f', 'mp4', join(out, 'pass1.mp4')]);
   const soundtrack = version !== '5' ? ['-c:a', 'aac', '-b:a', '160k', '-ar', '48000', '-af', 'volume=-2.5dB'] : ['-c:a', 'copy'];
