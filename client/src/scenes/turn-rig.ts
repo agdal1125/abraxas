@@ -795,9 +795,6 @@ export const turnMaterial = new THREE.ShaderMaterial({
             chest += vec3(.29, .21, .08) * water * constellation(q.xy, vec2(.021, .196), vec2(.059, .219));
             color = mix(color, chest, face * ivory);
             color *= 1. - .846 * face * (1. - smoothstep(.0016, .0053, abs(lip)));
-            float orbit = length((q.xy - vec2(.095, .499)) / vec2(.045, .042));
-            float rim = 1. - smoothstep(.92, 1.043, orbit);
-            color = mix(color, vec3(.898, .546, .144) * (.53 + diffuse), rim * smoothstep(.09, .121, q.z));
             color += vec3(.33, .24, .109) * face * (1. - smoothstep(.0, .009, abs(lip - .009)));
             if (vPoint.z < -.068) color = embroider(color, vec2(vPoint.x * 1.23, q.y - .211));
             color += vec3(1., .689, .118) * face * sparkle(vec2(q.x, q.y - .506) * 91.);
@@ -1325,6 +1322,10 @@ export const turnMaterial = new THREE.ShaderMaterial({
       if (abs(kind - 11.125) < .01 && vPoint.z > .165) {
         float orbit = length(vec2(abs(vPoint.x), vPoint.y) - vec2(.072, .588));
         cavity *= 1. - uBlink * (1. - smoothstep(.039, .069, orbit));
+      }
+      if (abs(kind - 15.25) < .01 && vPoint.z > .09) {
+        float socket = length(vec2(abs(vPoint.x), vPoint.y) - vec2(.096, .504));
+        cavity *= 1. - smoothstep(.08, .9, uBlink) * (1. - smoothstep(.042, .058, socket));
       }
       if (kind > 11.32 && kind < 11.5) cavity *= .38;
       if (kind > 7.31 && kind < 7.5) cavity *= .085;

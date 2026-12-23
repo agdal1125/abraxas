@@ -14,14 +14,16 @@ const brass: Paint = ["#d79844", 4];
 const lobe: Band[] = [[0, 0, 0], [.07, .5, .55], [.28, .86, .95], [.58, 1, 1], [.83, .8, .72], [.96, .42, .4], [1, 0, 0]];
 const pad: Band[] = [[0, 0, 0], [.14, .66, .7], [.48, 1, 1], [.8, .82, .72], [.95, .44, .4], [1, 0, 0]];
 
-function pigment(s: Sculpt, surface: Surface, paint: Paint, tint: number[]): void {
-  (s.skin(surface, paint).getAttribute("pigment").array as Float32Array).set(tint);
+function pigment(s: Sculpt, surface: Surface, paint: Paint, tint: number[]): THREE.BufferGeometry {
+  const mesh = s.skin(surface, paint);
+  (mesh.getAttribute("pigment").array as Float32Array).set(tint);
+  return mesh;
 }
 
 // Place every vertex by hand, with its own pigment. Rings wind like a loft, or outwards from the centre of a disc.
 function mould(s: Sculpt, sides: number, rows: number, tips: [boolean, boolean], paint: Paint,
   place: (p: THREE.Vector3, row: number, angle: number, glaze: Glaze) => void,
-  side = 1, hole?: (p: THREE.Vector3) => boolean): void {
+  side = 1, hole?: (p: THREE.Vector3) => boolean): THREE.BufferGeometry {
   const surface = new Surface(), p = new THREE.Vector3(), base = new THREE.Color(paint[0]);
   const glaze: Glaze = { color: new THREE.Color(), finish: paint[1] };
   const tint: number[] = [], cut: boolean[] = [];
@@ -40,10 +42,7 @@ function mould(s: Sculpt, sides: number, rows: number, tips: [boolean, boolean],
     previous = ring;
   }
   if (side < 0) surface.indices.reverse();
-  if (!hole) {
-    pigment(s, surface, paint, tint);
-    return;
-  }
+  if (!hole) return pigment(s, surface, paint, tint);
   // Drop the faces inside the opening, along with the vertices that only they used.
   const shell = new Surface(), kept = new Map<number, number>(), shellTint: number[] = [];
   for (let i = 0; i < surface.indices.length; i += 3) {
@@ -59,7 +58,7 @@ function mould(s: Sculpt, sides: number, rows: number, tips: [boolean, boolean],
       shell.indices.push(k);
     }
   }
-  pigment(s, shell, paint, shellTint);
+  return pigment(s, shell, paint, shellTint);
 }
 
 interface Sweep {
@@ -151,42 +150,82 @@ const onOwl: Lay = (p, x, y, lift) => {
   return p.set(px + nx * scale, y + ny * scale, pz + nz * scale);
 };
 
+// The front of the owl. Low jowls fill the step between the facial discs and the breast. The bare egg still carries the back.
+const onFace: Lay = (p, x, y, lift) => onOwl(p, x, y, lift + .006 * bell((Math.abs(x) - .07) / .05, (y - .35) / .045));
+
+// Turn normals towards those of the bare face, so light crosses the edge of a feathered skin without a break.
+function settle(mesh: THREE.BufferGeometry, weight: (i: number, x: number, y: number, z: number) => number, side = 1): void {
+  const at = mesh.getAttribute("position"), normal = mesh.getAttribute("normal"), step = .002;
+  const across = new THREE.Vector3(), up = new THREE.Vector3(), from = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < at.count; i++) {
+    const x = side * at.getX(i), y = at.getY(i), w = weight(i, x, y, at.getZ(i));
+    if (w <= 0) continue;
+    onFace(across, x + step, y, 0).sub(onFace(from, x - step, y, 0));
+    onFace(up, x, y + step, 0).sub(onFace(from, x, y - step, 0));
+    across.cross(up).normalize();
+    across.x *= side;
+    n.set(normal.getX(i), normal.getY(i), normal.getZ(i)).lerp(across, w).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+}
+
 export function wisp(s: Sculpt): void {
   const pale = new THREE.Color("#b4c2f7"), deep = new THREE.Color("#5166cd"), p = new THREE.Vector3();
-  const body = new THREE.Color("#6782e2");
+  const body = new THREE.Color("#6782e2"), fluff = new THREE.Color("#cdd7ff"), warm = new THREE.Color("#ffbd94");
+  const blend = new THREE.Color();
   const well = (x: number, y: number): number => Math.hypot(x / .087, (y - .222) / .077);
-  const laid = (x: number, y: number): Point => onOwl(p, x, y, -.004).toArray() as Point;
+  const orbit = (x: number, y: number): number => Math.hypot((Math.abs(x) - .075) / .084, (y - .432) / .094);
+  const laid = (x: number, y: number): Point => onFace(p, x, y, -.004).toArray() as Point;
+
+  // Skins that melt into the shell share its stone, so their hidden edges have no outline.
+  // Glow repeats the lamplight that the shader casts on the shell but not on separate feathers.
+  const stone = (q: THREE.Vector3, color: THREE.Color, glow: number): THREE.Color => {
+    // Milky veins drift between darker pools, as in polished lapis.
+    const vein = Math.abs(Math.sin(33 * q.x + 2.4 * Math.sin(21 * q.y + 3 * q.z)) + .6 * Math.sin(29 * q.z - 26 * q.y));
+    // They quieten towards the face, where two skins of different density have to agree on a colour.
+    const calm = 1 - .6 * smoothstep(q.z, .03, .1);
+    color.copy(body).lerp(deep, .45 * calm * smoothstep(vein, .6, 1.4)).lerp(pale, .55 * calm * (1 - smoothstep(vein, .05, .5)));
+    if (q.z > 0) color.lerp(pale, .75 * bell(q.x / .034, (q.y - .42) / .055));
+    const k = glow * (1 - smoothstep(Math.hypot(q.x, q.y - .214), .067, .156)) * smoothstep(q.z, .049, .127);
+    return color.setRGB(color.r * (1 - .58 * k) + .912 * k, color.g * (1 - .58 * k) + .288 * k, color.b * (1 - .58 * k) + .106 * k);
+  };
 
   // A real opening below the breast. Vertices inside it slide out to the rim before their faces are cut.
-  mould(s, 36, 18, [true, true], ["#6782e2", 28], (q, row, a, { color }) => {
-    const y = .349 - .231 * Math.cos(row * Math.PI / 17), r = eggRadius(y);
+  // Columns gather gently towards the face, where the shell carries the most relief.
+  // Faces buried deep under the facial discs are dropped too, which pays for the softer edges above them.
+  const shell = mould(s, 36, 18, [true, true], ["#6782e2", 28], (q, row, turn, { color }) => {
+    const a = turn - .16 * Math.sin(turn), y = .349 - .231 * Math.cos(row * Math.PI / 17), r = eggRadius(y);
     q.set(.186 * r * Math.sin(a), y, .17 * r * Math.cos(a));
     const inside = Math.max(1e-4, well(q.x, y));
     if (q.z > 0 && inside < 1) onOwl(q, q.x / inside, .222 + (y - .222) / inside, 0);
-    // Milky veins drift between darker pools, as in polished lapis.
-    const vein = Math.abs(Math.sin(33 * q.x + 2.4 * Math.sin(21 * q.y + 3 * q.z)) + .6 * Math.sin(29 * q.z - 26 * q.y));
-    color.lerp(deep, .45 * smoothstep(vein, .6, 1.4)).lerp(pale, .55 * (1 - smoothstep(vein, .05, .5)));
-    if (q.z > 0) color.lerp(pale, .75 * Math.exp(-((q.x / .034) ** 2) - ((q.y - .42) / .055) ** 2));
-  }, 1, q => q.z > 0 && well(q.x, q.y) < 1.001);
+    else if (q.z > .05) onFace(q, q.x, y, 0);
+    stone(q, color, 0);
+  }, 1, q => q.z > 0 && (well(q.x, q.y) < 1.001 || orbit(q.x, q.y) < .88));
+  settle(shell, (_, x, y, z) => z > .02 ? 1 - smoothstep(orbit(x, y), 1.1, 1.4) : 0);
 
   // The lining deepens from lamplight at the back to lilac at the rim.
-  const lining = ["#ffc48c", "#f2a981", "#cf8a86", "#a87a9d", "#8778b4"].map(tone => new THREE.Color(tone));
-  mould(s, 28, 5, [true, false], ["#f2a981", 3], (q, row, a, { color }) => {
+  const lining = ["#ffc48c", "#f2a981", "#d8938a", "#bb8799", "#a184ae"].map(tone => new THREE.Color(tone));
+  mould(s, 24, 5, [true, false], ["#f2a981", 3], (q, row, a, { color }) => {
     const u = Math.sin(a), v = Math.cos(a), size = [0, .55, .88, .985][row];
     if (size === undefined) onOwl(q, .083 * u, .222 + .073 * v, -.012);
-    else q.set(.087 * size * u, .222 + .077 * size * v, [.03, .034, .052, .08][row]!);
+    else q.set(.087 * size * u, .222 + .077 * size * v, [.02, .025, .046, .078][row]!);
     color.copy(lining[row]!);
   });
-  // The breast turns inwards at a slim edge, then spreads up to the face and out to the shoulders.
-  mould(s, 28, 6, [false, false], ["#8c9cea", 28.25], (q, row, a, { color }) => {
-    const u = Math.sin(a), v = Math.cos(a), nap = Math.round(a * 14 / Math.PI) % 2 ? .006 : 0;
-    const spread = [0, 0, 0, .15, .7, 1][row]! * (.016 * Math.max(0, v) + .012 * u * u);
+  // The breast rolls into the well over a thin, lamplit lip. Outside, it thins to nothing along the curve of the shell.
+  // It wears plain velvet, because the plumage finish combs one diagonal grain across every soft form.
+  // Colour and normals both reach the shell one ring before the edge dives under it, so the crossing itself is never seen.
+  const breast = mould(s, 28, 7, [false, false], ["#95a5ee", 0], (q, row, a, { color }) => {
+    const u = Math.sin(a), v = Math.cos(a), tuft = Math.cos(7 * a) * (row === 3 ? 1 : row === 4 ? -.8 : 0);
     // The shell curls away below the lantern, leaving less room for the lower edge.
-    const reach = ([-.005, -.009, -.001, .012, .03, .046 + nap][row]! + spread) * (row > 2 ? 1 - .75 * Math.max(0, -v) : 1);
-    onOwl(q, (.087 + reach) * u, .222 + (.077 + reach) * v, [-.018, -.003, .005, .008, .006, -.004][row]!);
-    if (row < 4) color.lerp(pale, [.1, .3, .6, .25][row]!);
-    else color.lerp(body, row === 4 ? .65 : 1);
+    const reach = ([-.006, -.008, -.002, .014, .034, .056, .066][row]! + [0, 0, 0, .002, .006, .009, .01][row]! * u * u)
+      * (row > 2 ? 1 - .75 * Math.max(0, -v) : 1);
+    onFace(q, (.087 + reach) * u, .222 + (.077 + reach) * v,
+      [-.02, -.006, .0015, .0045, .0032, .0012, -.003][row]! + .0007 * tuft);
+    if (row > 2) color.lerp(fluff, .22 + .08 * tuft).lerp(stone(q, blend, row > 4 ? 1 : .35), [.16, .52, .96, 1][row - 3]! - .07 * tuft);
+    // The lower lip faces up into the lamp and catches more of its light.
+    else color.lerp(fluff, [0, .3, .5][row]!).lerp(warm, [.75, .48, .16][row]! * (1 - .3 * v));
   });
+  settle(breast, i => [0, 0, 0, 0, .4, 1, 1][Math.floor(i / 28)]!);
 
   inlay(s, onOwl, 0, .53, [.024, .018, .038]);
   // Raised knots on the painted constellation. The back is laid out in a turned frame.
@@ -196,32 +235,43 @@ export function wisp(s: Sculpt): void {
   inlay(s, onOwl, -.076, .232, [.014, .012, .014], true);
 
   const socket = onOwl(new THREE.Vector3(), .074, .435, .004);
+  const edge = new THREE.Vector3(), under = new THREE.Vector3();
   for (const d of [-1, 1]) {
     // A wide, cool ivory eyeball, kept apart from the feathers so neither finish bleeds into the other.
     mould(s, 24, 3, [true, false], ["#faf9ff", 28.625], (q, row, a) => {
       const r = [0, .033, .052][row]!;
       onLens(q, socket, r * Math.sin(a), r * Math.cos(a), .006 * (1 - (r / .052) ** 2));
     }, d);
-    // Each half of the heart wraps the eyeball in a full, downy orbit with a softly frayed edge.
-    mould(s, 28, 6, [false, false], ["#b1bff6", 28.25], (q, row, a, { color }) => {
-      const u = Math.sin(a), v = Math.cos(a), radius = [.0485, .0525, .064, .079, .091, .094][row]!;
-      const odd = Math.round(a * 14 / Math.PI) % 2;
+    // Each half of the heart leaves the rim of the eye, then rolls back into the head without an outer wall.
+    const disc = mould(s, 28, 7, [false, false], ["#b1bff6", 0], (q, row, a, { color }) => {
+      const u = Math.sin(a), v = Math.cos(a);
       if (row < 2) {
+        const radius = row ? .0525 : .0485;
         onLens(q, socket, radius * u, radius * v, row ? .006 : -.002);
         color.lerp(deep, row ? .1 : .3);
         return;
       }
-      const fray = row < 4 ? 0 : odd ? .034 : -.014;
       // Fuller above the bridge, so the disc does not slope into a frown from overhead.
-      const r = radius * (1 + fray + .05 * Math.max(0, .6 * u - .8 * v) + .04 * Math.max(0, .8 * v - .6 * u));
-      let x = .075 + r * u * (row === 2 ? .93 : .85);
+      const full = 1 + .05 * Math.max(0, .6 * u - .8 * v) + .04 * Math.max(0, .8 * v - .6 * u);
+      let x = .075 + .087 * full * u;
       // Ease the inner edges together at the bridge instead of crossing the midline.
       if (x < .02) x = .02 * Math.exp(x / .02 - 1);
-      const y = .434 + r * v * (v < 0 ? 1 : row === 2 ? .96 : .93);
-      onOwl(q, x, y, [.016, .019, .009, -.009][row - 2]! - (odd && row < 5 ? .002 : 0));
-      if (row === 3) color.lerp(pale, .8);
-      else if (row > 3) color.lerp(deep, .12);
+      const y = .432 + .094 * full * v;
+      // The flat lens stands off the round head by a different height at every angle. Carry that offset out from the rim
+      // and let it fade, so the cheek, temple and brow each find their own slope down to the shell.
+      onLens(edge, socket, .0525 * u, .0525 * v, .006);
+      onFace(under, edge.x, edge.y, 0);
+      const t = [.26, .5, .74, .92, 1][row - 2]!;
+      // Shallow locks of down fan out from the eye with a slight curl, and are gone before the edge.
+      const tuft = Math.cos(7 * a + 2 * t) * [.5, 1, .8, 0, 0][row - 2]!;
+      onFace(q, lerp(edge.x, x, t), lerp(edge.y, y, t), [.0032, .0038, .0024, .0012, -.003][row - 2]! + .0009 * tuft);
+      // Full beside the eye, then level with the shell where the two skins meet.
+      q.addScaledVector(edge.sub(under), 1 - smoothstep(t, 0, 1));
+      // Pale down gives way to blue stone before the edge goes under, so no outline is left to see.
+      color.lerp(fluff, [.38, .8, .72, .6, .6][row - 2]! + .1 * tuft);
+      color.lerp(stone(q, blend, 1), [0, .07, .4, .95, 1][row - 2]! - .07 * tuft * t);
     }, d);
+    settle(disc, i => [0, 0, 0, .1, .5, 1, 1][Math.floor(i / 28)]!, d);
     // The iris hangs just below the open lid and looks slightly inwards.
     onLens(p, socket, -.013, .006, .003);
     const lash = s.eye([d * p.x, p.y, p.z], [.03, .036, .012], "azure");
@@ -242,11 +292,12 @@ export function wisp(s: Sculpt): void {
     }
     if (d < 0) lid.indices.reverse();
     pigment(s, lid, ["#8fa0ea", .25], lidTint);
-    const rim = (x: number, y: number, r: number): [number, number, number, number] => {
-      onLens(p, socket, x, y, .011);
+    // The fine ends settle towards the down, which now falls away from the eye.
+    const rim = (x: number, y: number, r: number, lift = .011): [number, number, number, number] => {
+      onLens(p, socket, x, y, lift);
       return [d * p.x, p.y, p.z, r];
     };
-    s.curl([rim(-.046, .03, .0004), rim(-.018, .05, .0025), rim(.02, .049, .0032), rim(.054, .012, .0003)],
+    s.curl([rim(-.046, .03, .0004, .008), rim(-.018, .05, .0025), rim(.02, .049, .0032), rim(.054, .012, .0003, .007)],
       "#1c1b3d", 4, lash);
 
     // Brows root high beside the star and spread sideways. The lowest arches over the orbit instead of pressing on it.
@@ -280,24 +331,25 @@ export function wisp(s: Sculpt): void {
   mandible(s, [.35, .204], [.384, .163], .0255, .012, 0, ["#5c1c2a", "#8b343a"], 0, 8);
   mandible(s, [.361, .222], [.384, .165], .03, .022, .003, ["#d99c45", "#f4c46c"], 4, 12);
 
-  // The lantern hangs within the well, its lowest hoop resting on the lip.
+  // The lantern hangs far enough inside the well that its base stays within the curve of the belly.
+  // Its glass and base are open where they meet, and the base has no underside, since those ends are never seen.
+  const hang = .076;
   s.loft([
-    [.146, 0, 0, .086], [.149, .037, .037, .086], [.154, .044, .044, .086],
-    [.161, .043, .043, .086], [.168, .036, .036, .086], [.169, 0, 0, .086],
+    [.149, .037, .037, hang], [.154, .044, .044, hang],
+    [.161, .043, .043, hang], [.168, .035, .035, hang],
   ], brass, 14);
   s.loft([
-    [.164, 0, 0, .086], [.168, .034, .034, .086], [.195, .042, .042, .086],
-    [.222, .04, .04, .086], [.244, .03, .03, .086], [.249, 0, 0, .086],
+    [.164, .035, .035, hang], [.195, .042, .042, hang], [.222, .04, .04, hang], [.244, .03, .03, hang],
   ], ["#ffdb6b", 28.375], 14);
   s.loft([
-    [.238, 0, 0, .086], [.24, .034, .034, .086], [.246, .036, .036, .086],
-    [.256, .028, .028, .086], [.266, .019, .019, .086], [.272, .008, .008, .086], [.276, 0, 0, .086],
+    [.238, 0, 0, hang], [.24, .034, .034, hang], [.246, .036, .036, hang],
+    [.256, .028, .028, hang], [.266, .019, .019, hang], [.272, .008, .008, hang], [.276, 0, 0, hang],
   ], brass, 14);
-  link(s, .281, .086, .009, .0026);
+  link(s, .281, hang, .009, .0026);
   for (const a of [-1.1, -.37, .37, 1.1]) {
     const x = Math.sin(a), z = Math.cos(a);
-    s.curl([[.036 * x, .164, .086 + .036 * z, .0026], [.0435 * x, .205, .086 + .0435 * z, .0024],
-      [.034 * x, .243, .086 + .034 * z, .0026]], brass, 3);
+    s.curl([[.036 * x, .164, hang + .036 * z, .0026], [.0435 * x, .205, hang + .0435 * z, .0024],
+      [.034 * x, .243, hang + .034 * z, .0026]], brass, 3);
   }
 
   // The bell is cut from the same blue stone, with a gilded mouth and clapper.

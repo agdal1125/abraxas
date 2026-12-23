@@ -14,7 +14,7 @@ const claw: Paint = ["#6d626c", 1.25];
 // Belly, throat, jaw and brow share one skin. The throat is deep in front only. Its sides run into the shoulders.
 const hide: readonly Section[] = [
   [.078, 0, 0, .004], [.085, .062, .058, .005], [.102, .106, .101, .007], [.132, .131, .129, .01],
-  [.172, .143, .144, .013], [.218, .145, .149, .014], [.258, .139, .144, .011], [.284, .133, .137, .009],
+  [.168, .142, .143, .013], [.218, .145, .149, .014], [.258, .139, .144, .011], [.284, .133, .137, .009],
   [.308, .128, .131, .007], [.342, .122, .117, .003], [.374, .114, .098, .002], [.392, .11, .089, .006],
   [.402, .114, .106, .015], [.414, .123, .126, .021], [.43, .132, .14, .022], [.447, .137, .147, .02],
   [.464, .139, .149, .017], [.482, .138, .148, .014], [.5, .135, .145, .01], [.52, .129, .138, .006],
@@ -36,24 +36,34 @@ function tint(mesh: BufferGeometry, pick: (i: number) => Color | undefined): voi
 }
 
 // Columns gather at the front when even < 1, and thin out where the mantle hides the back.
-function pelt(s: Sculpt, profile: readonly Section[], paint: Paint, sides: number, even: number,
-  shape?: (p: Vector3, row: number, u: number, v: number, column: number) => void, side = 1): BufferGeometry {
-  const surface = new Surface(), p = new Vector3();
-  let previous: number[] = [];
+const bearing = (column: number, sides: number, even: number): number => {
+  const t = 2 * column / sides - 1;
+  return Math.PI * (even * t + (1 - even) * t ** 3);
+};
+
+// Pass a surface and its open ring to continue an existing skin.
+type Shape = (p: Vector3, row: number, u: number, v: number, column: number) => void;
+function wrap(profile: readonly Section[], sides: number, even: number, shape?: Shape, side = 1,
+  surface = new Surface(), previous: number[] = []): Surface {
+  const p = new Vector3();
   for (const [row, [y, rx, rz, z = 0, x = 0]] of profile.entries()) {
     const tip = rx === 0 && rz === 0;
     const ring = Array.from({ length: tip ? 1 : sides }, (_, j) => {
-      const t = 2 * j / sides - 1, angle = Math.PI * (even * t + (1 - even) * t ** 3);
+      const angle = bearing(j, sides, even);
       const u = tip ? 0 : Math.sin(angle), v = tip ? 0 : Math.cos(angle);
       p.set(x + rx * u, y, z + rz * v);
       shape?.(p, row, u, v, j);
       return surface.point(side * p.x, p.y, p.z);
     });
-    if (row) surface.join(previous, ring);
+    if (previous.length) surface.join(previous, ring);
     previous = ring;
   }
   if (side < 0) surface.indices.reverse();
-  return s.skin(surface, paint);
+  return surface;
+}
+
+function pelt(s: Sculpt, profile: readonly Section[], paint: Paint, sides: number, even: number, shape?: Shape, side = 1): BufferGeometry {
+  return s.skin(wrap(profile, sides, even, shape, side), paint);
 }
 
 // Sections stay square to a bent path, so elbows, knuckles and claws keep their thickness.
@@ -80,41 +90,124 @@ function branch(s: Sculpt, path: readonly Node[], reference: Vector3, paint: Pai
   return s.skin(surface, paint);
 }
 
-// The undisplaced front of the head, used to seat the small plates of the widow's peak.
-function forehead(x: number, y: number): number {
+// Half width, half depth and centre of the undisplaced skin at a height.
+function girth(y: number): [w: number, d: number, z: number] {
   const i = Math.max(1, hide.findIndex(([height]) => height >= y));
   const [y0, w0, d0, z0 = 0] = hide[i - 1]!, [y1, w1, d1, z1 = 0] = hide[i]!;
   const t = (y - y0) / (y1 - y0);
-  return z0 + t * (z1 - z0) + (d0 + t * (d1 - d0)) * Math.sqrt(Math.max(0, 1 - (x / (w0 + t * (w1 - w0))) ** 2));
+  return [w0 + t * (w1 - w0), d0 + t * (d1 - d0), z0 + t * (z1 - z0)];
 }
 
-// The front of the finished skin at a point of the face, with its shading normal.
-function touch(skin: BufferGeometry, x: number, y: number): { z: number; normal: Vector3 } {
-  const at = skin.getAttribute("position"), light = skin.getAttribute("normal"), faces = skin.index!;
-  const hit = { z: 0, normal: new Vector3(0, 0, 1) };
-  for (let i = 0; i < faces.count; i += 3) {
-    const a = faces.getX(i), b = faces.getX(i + 1), c = faces.getX(i + 2);
-    const bx = at.getX(b) - at.getX(a), by = at.getY(b) - at.getY(a);
-    const cx = at.getX(c) - at.getX(a), cy = at.getY(c) - at.getY(a);
+// The front of the head, used to seat the small plates of the widow's peak.
+function forehead(x: number, y: number): number {
+  const [w, d, z] = girth(y);
+  return z + d * Math.sqrt(Math.max(0, 1 - (x / w) ** 2));
+}
+
+// The first row of the hide above the hips. The rows below it only describe the belly for girth().
+const WAIST = 5;
+const HIDE_SIDES = 26;
+const HIDE_EVEN = .5;
+
+// The pivot lies inside the belly. The swing fades out here, just above the line where the thigh meets the hip.
+const hipJoint = (d: number): [number, number, number] => [.077 * d, .2, 0];
+
+// One leg from the sole up. Tilt raises the outer edge towards the hip and lowers the inseam.
+const LEG: readonly (readonly [y: number, tilt: number, rx: number, rz: number, z: number, x: number])[] = [
+  [0, 0, .044, .058, .04, .08], [.01, 0, .049, .064, .039, .081], [.028, 0, .0475, .058, .034, .081],
+  [.048, 0, .045, .048, .022, .08], [.076, .006, .049, .051, .014, .078], [.104, .02, .056, .06, .008, .076],
+];
+
+// Both legs grow out of the belly as one welded skin. A separate thigh slides across the belly in a stride,
+// and its rim cuts through in a ragged line. Returns the open ring below the waist.
+function haunches(surface: Surface): number[] {
+  const half = HIDE_SIDES / 2;
+  const legs = [-1, 1].map(d => {
+    const start = surface.count, sole = surface.point(.08 * d, 0, .04);
+    const rings = LEG.map(([y, tilt, rx, rz, z, x], row) => Array.from({ length: half + 5 }, (_, k) => {
+      // Points 0 to 13 run from the front around the outer thigh to the back, close to the columns of the belly.
+      // The last four return along the inseam.
+      const t = k / half;
+      const a = Math.PI * (k <= half ? 1.5 * (.65 * t + .35 * t ** 3) - .25 : 1.25 + .1 * (k - half));
+      const u = Math.sin(a), v = Math.cos(a), px = x + rx * u;
+      const toe = row < 3 && v > .3 ? .005 * Math.cos(2 * Math.PI * (px - .081) / .028) : 0;
+      return surface.point(d * px, y + tilt * u, z + rz * v + toe);
+    }));
+    // Only the leg swings. The groin and everything above it stay with the body.
+    surface.joints.push({ start, end: surface.count, joint: hipJoint(d), swing: d });
+    return { d, sole, rings };
+  });
+
+  // Rings on the belly itself, low at the midline and climbing over each hip.
+  const around = (low: number, rise: number): number[] => Array.from({ length: HIDE_SIDES }, (_, j) => {
+    const angle = bearing(j, HIDE_SIDES, HIDE_EVEN), u = Math.sin(angle);
+    const y = low + rise * u * u, [w, depth, z] = girth(y);
+    return surface.point(w * u, y, z + depth * Math.cos(angle));
+  });
+  const groin = around(.1, .07), fold = around(.128, .054), hips = around(.166, .034);
+  // The underside of the belly closes the space between the legs, from back to front.
+  const saddle = ([[.092, -.055], [.086, -.015], [.086, .03], [.092, .07]] as const).map(([y, z]) => surface.point(0, y, z));
+
+  for (const { d, sole, rings } of legs) {
+    const from = surface.indices.length;
+    const outer = Array.from({ length: half + 1 }, (_, k) => groin[(half + d * k) % HIDE_SIDES]!);
+    let previous = [sole];
+    for (const ring of [...rings, [...outer, ...saddle]]) {
+      surface.join(previous, ring);
+      previous = ring;
+    }
+    // Mirror the winding along with the points.
+    if (d < 0) surface.indices.push(...surface.indices.splice(from).reverse());
+  }
+  surface.join(groin, fold);
+  surface.join(fold, hips);
+  return hips;
+}
+
+type Face = { points: readonly number[]; faces: readonly number[] };
+
+// The front of the uncut skin at a point of the face.
+function touch({ points, faces }: Face, x: number, y: number): number {
+  let front = 0;
+  for (let i = 0; i < faces.length; i += 3) {
+    const a = 3 * faces[i]!, b = 3 * faces[i + 1]!, c = 3 * faces[i + 2]!;
+    const ax = points[a]!, ay = points[a + 1]!;
+    const bx = points[b]! - ax, by = points[b + 1]! - ay, cx = points[c]! - ax, cy = points[c + 1]! - ay;
     const area = bx * cy - by * cx;
     if (area < 1e-9) continue;
-    const px = x - at.getX(a), py = y - at.getY(a);
+    const px = x - ax, py = y - ay;
     const v = (px * cy - py * cx) / area, w = (bx * py - by * px) / area, u = 1 - v - w;
     if (Math.min(u, v, w) < -1e-5) continue;
-    const z = u * at.getZ(a) + v * at.getZ(b) + w * at.getZ(c);
-    if (z <= hit.z) continue;
-    hit.z = z;
-    hit.normal.set(
-      u * light.getX(a) + v * light.getX(b) + w * light.getX(c),
-      u * light.getY(a) + v * light.getY(b) + w * light.getY(c),
-      u * light.getZ(a) + v * light.getZ(b) + w * light.getZ(c)).normalize();
+    front = Math.max(front, u * points[a + 2]! + v * points[b + 2]! + w * points[c + 2]!);
   }
-  return hit;
+  return front;
 }
 
-function body(s: Sculpt): BufferGeometry {
-  const skin = pelt(s, hide, tan, 26, .5, (p, row, u, v, j) => {
-    const lock = j % 2, x = Math.abs(p.x);
+// Cutting a socket leaves unused points. Drop them, so every vertex has a normal and a place in the bake.
+// The order is kept, so the range of each leg stays contiguous.
+function compact(surface: Surface): Surface {
+  const out = new Surface(), used = new Set(surface.indices), moved: number[] = [], from = surface.vertices;
+  for (let i = 0; i < surface.count; i++) {
+    moved.push(out.count);
+    if (used.has(i)) out.point(from[3 * i]!, from[3 * i + 1]!, from[3 * i + 2]!);
+  }
+  moved.push(out.count);
+  for (const i of surface.indices) out.indices.push(moved[i]!);
+  for (const part of surface.joints) out.joints.push({ ...part, start: moved[part.start]!, end: moved[part.end]! });
+  return out;
+}
+
+function body(s: Sculpt): void {
+  const skin = new Surface(), waist = haunches(skin);
+  wrap(hide.slice(WAIST), HIDE_SIDES, HIDE_EVEN, (p, above, u, v, j) => {
+    const row = above + WAIST, lock = j % 2, x = Math.abs(p.x);
+    // A ruff fills the sides of the neck out to the mantle and slopes down into the shoulders.
+    // The throat keeps its depth under the chin.
+    if (row > 8 && row < 17) {
+      const ruff = bump(p.y - .4, p.y < .4 ? .07 : .032) * ease(.5, .05, v) * ease(-.95, -.6, v);
+      p.x += .04 * Math.sign(u) * ruff;
+      p.z += .012 * ruff;
+    }
     // Soft locks are pulled out of the skin itself, down the cheeks and the sides of the neck.
     if (row > 8 && row < 15) {
       const side = lock * ease(.45, .9, Math.abs(u)) * ease(-.6, -.2, v);
@@ -132,19 +225,20 @@ function body(s: Sculpt): BufferGeometry {
     p.z += .04 * bump(y - .441, .03) * bump(x, .05) + .014 * bump(y - .475, .035) * bump(x, .028)
       + .01 * bump(x - .098, .025) * bump(y - .482, .04)
       - .017 * bump(x - .058, .034) * bump(y - .485, .028);
-  });
+  }, 1, skin, waist);
+  const face: Face = { points: skin.vertices.slice(), faces: skin.indices.slice() };
+  for (const d of [-1, 1]) socket(skin, face, d);
+  s.skin(compact(skin), tan);
   // A wedge with a flat bridge, sunk into the end of the muzzle.
   pelt(s, [
     [.443, 0, 0, .205], [.447, .008, .007, .209], [.454, .016, .011, .21],
     [.462, .022, .012, .207], [.467, .018, .01, .202], [.471, 0, 0, .196],
   ], ["#4b3239", 5], 10, .8, (p, _, u) => { p.z -= .005 * u * u; });
-  return skin;
 }
 
-// A shallow lens lies in the socket. A lid of the same fur laps over its rim and settles onto the face.
-function eyes(s: Sculpt, d: number, skin: BufferGeometry): void {
+// The lens and the socket share one tilted frame. Angles run from the outer corner over the brow.
+function orbit(d: number) {
   const at = new Vector3(.062 * d, .482, .139), rx = .0295, ry = .0275, depth = .0115, slant = .03;
-  const close = s.eye([at.x, at.y, at.z], [rx, ry, depth], "amber", slant);
   const out = new Vector3(.932 * d, 0, -.362), up = new Vector3(-.141 * d, .921, -.363), normal = new Vector3(.333 * d, .389, .859);
   // The opening in lens radii. The upper lid rests lower than the full circle.
   const rim = (angle: number): number => .93 - .15 * Math.max(0, Math.sin(angle)) ** 2;
@@ -156,30 +250,89 @@ function eyes(s: Sculpt, d: number, skin: BufferGeometry): void {
     return at.clone().addScaledVector(out, rx * u).addScaledVector(up, ry * rise).addScaledVector(normal, height);
   };
 
-  const lid = new Surface(), sides = 14, settled: Vector3[] = [];
-  let previous: number[] = [];
-  for (const [row, reach] of [1.65, 1.28, .09, 0].entries()) {
-    const ring = Array.from({ length: sides }, (_, j) => {
-      const angle = 2 * Math.PI * j / sides, upper = Math.max(0, Math.sin(angle));
-      if (row < 2) {
-        const p = place(angle, reach, 0), hit = touch(skin, p.x, p.y);
-        settled.push(hit.normal);
-        return lid.point(p.x, p.y, hit.z + (row ? .0018 + .0035 * upper : .0003));
-      }
-      const p = place(angle, rim(angle) + reach, dome(angle) + (row === 2 ? .0022 + .0012 * upper : -.0008));
-      return lid.point(p.x, p.y, row === 2 ? Math.max(p.z, touch(skin, p.x, p.y).z + .0015) : p.z);
-    });
-    if (row) lid.join(previous, ring);
-    previous = ring;
-  }
-  if (d < 0) lid.indices.reverse();
-  // Borrow the light of the face at the outer edge, so the lid has no visible border.
-  const light = s.skin(lid, tan).getAttribute("normal"), n = new Vector3();
-  settled.forEach((face, i) => {
-    n.fromBufferAttribute(light, i).lerp(face, i < sides ? 1 : .4).normalize();
-    light.setXYZ(i, n.x, n.y, n.z);
-  });
+  // The inverse of place, seen along the axis of the lens.
+  const polar = (p: Vector3): { angle: number; radius: number } => {
+    const delta = p.clone().sub(at), u = delta.dot(out) / rx, k = Math.min(1, u * u);
+    const v = (delta.dot(up) / ry - slant * u - .15 * k) / (1 - .18 * k);
+    return { angle: (Math.atan2(v, u) + 2 * Math.PI) % (2 * Math.PI), radius: Math.hypot(u, v) };
+  };
+  return { at, radii: [rx, ry, depth] as [number, number, number], slant, rim, dome, place, polar };
+}
 
+// Open the face around the lens and sew the lid to the cut. Shared vertices carry one normal and one baked
+// shadow across the seam. A lid laid over a whole face leaves dark, buried vertices around a bright patch.
+function socket(skin: Surface, face: Face, d: number): void {
+  const { rim, dome, place, polar } = orbit(d), sides = 14, p = new Vector3();
+  const polarOf = (i: number) => polar(p.fromArray(skin.vertices, 3 * i));
+  const inside = (i: number): boolean => skin.vertices[3 * i + 2]! > .05 && polarOf(i).radius < 1.36;
+
+  const kept: number[] = [], cut: [number, number][] = [], edges = new Set<string>();
+  for (let i = 0; i < skin.indices.length; i += 3) {
+    const [a, b, c] = [skin.indices[i]!, skin.indices[i + 1]!, skin.indices[i + 2]!];
+    if (![a, b, c].some(inside)) {
+      kept.push(a, b, c);
+      continue;
+    }
+    for (const [from, to] of [[a, b], [b, c], [c, a]] as const) {
+      cut.push([from, to]);
+      edges.add(`${from},${to}`);
+    }
+  }
+  // Only the border of the opening has edges without a twin. Walk it in the direction of the lens angles.
+  const next = new Map<number, number>();
+  for (const [from, to] of cut) {
+    if (edges.has(`${to},${from}`)) continue;
+    if (d > 0) next.set(from, to);
+    else next.set(to, from);
+  }
+  const angles = new Map([...next.keys()].map(i => [i, polarOf(i).angle] as const));
+  const loop = [[...next.keys()].reduce((a, b) => angles.get(b)! < angles.get(a)! ? b : a)];
+  while (loop.length < next.size) loop.push(next.get(loop[loop.length - 1]!)!);
+
+  const lid = new Surface();
+  // Append to the skin itself, but keep the new faces apart until their winding is settled.
+  const ring = (point: (angle: number, upper: number) => Vector3): number[] => Array.from({ length: sides }, (_, j) => {
+    const angle = 2 * Math.PI * j / sides, q = point(angle, Math.max(0, Math.sin(angle)));
+    return skin.point(q.x, q.y, q.z);
+  });
+  const outer = ring((angle, upper) => {
+    const q = place(angle, 1.18, 0);
+    return q.setZ(touch(face, q.x, q.y) + .0012 + .003 * upper);
+  });
+  const lip = ring((angle, upper) => {
+    const q = place(angle, rim(angle) + .09, dome(angle) + .0022 + .0012 * upper);
+    return q.setZ(Math.max(q.z, touch(face, q.x, q.y) + .0015));
+  });
+  const under = (angle: number): Vector3 => place(angle, rim(angle), dome(angle) - .0008);
+
+  // The cut and the lid have different counts. Advance whichever side has the nearer next angle.
+  for (let i = 0, j = 0; i < loop.length || j < sides;) {
+    const a = loop[i % loop.length]!, c = outer[j % sides]!;
+    const b = loop[(i + 1) % loop.length]!, e = outer[(j + 1) % sides]!;
+    const onCut = i === loop.length ? Infinity : angles.get(b)! + (i + 1 === loop.length ? 2 * Math.PI : 0);
+    const onLid = j === sides ? Infinity : 2 * Math.PI * (j + 1) / sides;
+    if (onCut < onLid) {
+      lid.indices.push(a, b, c);
+      i++;
+    } else {
+      lid.indices.push(a, e, c);
+      j++;
+    }
+  }
+  lid.join(outer, lip);
+  lid.join(lip, ring(under));
+  // The closed lid lies just under the lens. All its vertices are at the rim, where light still reaches them.
+  const closed = ring(under);
+  for (let j = 1; j < sides - 1; j++) lid.indices.push(closed[0]!, closed[j]!, closed[j + 1]!);
+  if (d < 0) lid.indices.reverse();
+  skin.indices.length = 0;
+  skin.indices.push(...kept, ...lid.indices);
+}
+
+// A shallow lens lies in the socket, with a fine lash along the upper lid.
+function eyes(s: Sculpt, d: number): void {
+  const { at, radii, slant, rim, dome, place } = orbit(d);
+  const close = s.eye([at.x, at.y, at.z], radii, "amber", slant);
   const lash = ([[2.9, 0], [2, .0026], [1.1, .0036], [.2, 0]] as const).map(([angle, r]): [number, number, number, number] => {
     const p = place(angle, rim(angle) + .01, dome(angle) + .0022);
     return [p.x, p.y, p.z, r];
@@ -209,15 +362,9 @@ function ear(s: Sculpt, d: number): void {
   tint(mesh, i => inside[Math.floor((i - 1) / 14) - 4]);
 }
 
-function leg(s: Sculpt, d: number): void {
-  s.limb([.077 * d, .236, 0], d, () => {
-    pelt(s, [
-      [0, 0, 0, .04, .08], [0, .044, .058, .04, .08], [.01, .049, .064, .039, .081],
-      [.028, .0475, .058, .034, .081], [.048, .045, .048, .022, .08], [.085, .051, .053, .012, .078],
-      [.13, .061, .066, .006, .074], [.18, .056, .066, .002, .07], [.222, 0, 0, 0, .07],
-    ], tan, 14, .55, (p, row, _, v) => {
-      if (row > 0 && row < 4 && v > .3) p.z += .005 * Math.cos(2 * Math.PI * (p.x - .081) / .028);
-    }, d);
+// The claws share the pivot of the leg, so they stay seated in the toes.
+function claws(s: Sculpt, d: number): void {
+  s.limb(hipJoint(d), d, () => {
     for (let i = -1; i <= 1; i++) {
       const x = .081 + .027 * i, z = -.01 * Math.abs(i);
       branch(s, [
@@ -302,18 +449,27 @@ function armour(s: Sculpt): void {
     [.48, .156, .147, -.019], [.53, .144, .138, -.017], [.572, .117, .117, -.015], [.6, .075, .08, -.014],
     [.613, 0, 0, -.013],
   ], ["#d9642c", 3], 20, 1, (p, _, __, v) => {
-    if (v <= .35) return;
-    const depth = (p.z + .02) / v, folded = p.z - .75 * depth * (v - .35);
-    p.z = folded + (p.z - folded) * ease(.55, .59, p.y);
+    if (v > .35) {
+      const depth = (p.z + .02) / v, folded = p.z - .75 * depth * (v - .35);
+      p.z = folded + (p.z - folded) * ease(.55, .59, p.y);
+    }
+    // The bed takes no light. Keep its front edge inside the fur, beside the neck and over the hip.
+    if (v > .2) {
+      const tuck = 1 - ease(.44, .5, p.y);
+      p.x *= 1 - .18 * tuck;
+      p.z -= .02 * tuck;
+    } else if (v > -.1) p.x *= 1 - .14 * (1 - ease(.25, .3, p.y));
   });
   const place = bed.getAttribute("position");
-  const lining = new Color("#392a30"), dim = new Color("#8c3519"), hot = new Color("#ee7c38"), flank = new Color("#5e3b2e");
+  const lining = new Color("#392a30"), dim = new Color("#8c3519"), hot = new Color("#ee7c38"), flank = new Color("#7a513b");
+  const nape = new Color("#80563f");
   tint(bed, i => {
-    const y = place.getY(i);
-    if (y < .135 || (y < .565 && place.getZ(i) > 0)) return lining;
+    const y = place.getY(i), turn = Math.PI * (1 - Math.abs(((i - 1) % 20) / 10 - 1));
+    if (y < .135) return lining;
     // Beyond the last plates of the skirt the bed is shaded hide. Embers glow only between stones.
-    const turn = Math.PI * (1 - Math.abs(((i - 1) % 20) / 10 - 1));
     if (y < .33 && turn > 1.5) return flank;
+    // The bed is unlit, so the lining warms towards shaded fur where it could show beside the neck.
+    if (y < .565 && turn > 1.6) return lining.clone().lerp(nape, bump(y - .4, .08));
     return dim.clone().lerp(hot, (.5 + .5 * Math.sin(i * 2.4)) * (.55 + .45 * ease(.2, .4, y)));
   });
 
@@ -420,11 +576,11 @@ function tongs(s: Sculpt): void {
 }
 
 export function anvil(s: Sculpt): void {
-  const skin = body(s);
+  body(s);
   for (const d of [-1, 1]) {
-    eyes(s, d, skin);
+    eyes(s, d);
     ear(s, d);
-    leg(s, d);
+    claws(s, d);
     arm(s, d);
   }
   armour(s);

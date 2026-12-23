@@ -391,10 +391,16 @@ it.each(["char-b", "char-c"])("moves each upper lash with the closing eye on %s"
     const code = paint.getW(i);
     if (code >= .25 && code < .375) drops.push(code - .25);
   }
-  // Each eye has ten rings, each with six sides and a duplicate vertex at the seam.
-  expect(drops).toHaveLength(2 * 10 * 7);
-  for (let i = 0; i < drops.length; i += 7) expect(new Set(drops.slice(i, i + 7)).size).toBe(1);
-  expect(drops.slice(0, 70)).toEqual(drops.slice(70));
+  // Each ring repeats the seam vertex. Pomu also has a shorter outer lash.
+  const main = 10 * 7, perEye = main + (key === "char-b" ? 4 * 5 : 0);
+  expect(drops).toHaveLength(2 * perEye);
+  expect(drops.slice(0, perEye)).toEqual(drops.slice(perEye));
+  for (let i = 0; i < perEye;) {
+    const ring = i < main ? 7 : 5;
+    expect(new Set(drops.slice(i, i + ring)).size).toBe(1);
+    i += ring;
+  }
+  if (key === "char-b") expect(Math.min(...drops.slice(main, perEye))).toBeGreaterThan(0);
   expect(Math.max(...drops)).toBeGreaterThan(.022);
   expect(Math.max(...drops)).toBeLessThan(.04);
 });

@@ -79,15 +79,20 @@ function leaflet(s: Sculpt, base: Point, reach: Point, width: number, paint: Pai
 }
 
 // A small five-pointed charm with a raised centre, turned to follow the body beneath it.
-function charm(s: Sculpt, at: Point, size: number, yaw = 0, paint: Paint = ["#ffdc82", 1.25]): void {
-  const mesh = new Surface(), nx = Math.sin(yaw), nz = Math.cos(yaw);
-  const back = [mesh.point(at[0] - .3 * size * nx, at[1], at[2] - .3 * size * nz)];
+function charm(s: Sculpt, at: Point, size: number, yaw = 0, paint: Paint = ["#ffdc82", 1.25], lean = 0): void {
+  const mesh = new Surface(), nx = Math.sin(yaw), nz = Math.cos(yaw), c = Math.cos(lean), k = Math.sin(lean);
+  // Right, up and outwards in the plane of the star. A positive lean tips its face to the sky.
+  const place = (u: number, v: number, out: number): number => {
+    const flat = out * c - v * k;
+    return mesh.point(at[0] + u * nz + flat * nx, at[1] + v * c + out * k, at[2] - u * nx + flat * nz);
+  };
+  const back = [place(0, 0, -.3 * size)];
   const ring = Array.from({ length: 10 }, (_, j) => {
-    const a = j * Math.PI / 5, r = size * (j % 2 ? 1 : .53), u = r * Math.sin(a);
-    return mesh.point(at[0] + u * nz, at[1] - r * Math.cos(a), at[2] - u * nx);
+    const a = j * Math.PI / 5, r = size * (j % 2 ? 1 : .53);
+    return place(r * Math.sin(a), -r * Math.cos(a), 0);
   });
   mesh.join(back, ring);
-  mesh.join(ring, [mesh.point(at[0] + .43 * size * nx, at[1], at[2] + .43 * size * nz)]);
+  mesh.join(ring, [place(0, 0, .43 * size)]);
   s.skin(mesh, paint);
 }
 
@@ -183,6 +188,20 @@ export function garland(s: Sculpt): void {
   skin.relax(.046, 1);
   s.skin(skin, moss);
 
+  // Seat straps, cord and stars on the chest itself, lifted along its normal.
+  const front = (x: number, y: number): number =>
+    chest(torso, x, y) + .006 * (1 - (x / .124) ** 2) * bell(y - .186, .04);
+  const rest = (x: number, y: number, lift: number): { at: Point; yaw: number; lean: number } => {
+    const h = .008;
+    const nx = (front(x - h, y) - front(x + h, y)) / (2 * h), ny = (front(x, y - h) - front(x, y + h)) / (2 * h);
+    const n = Math.hypot(nx, ny, 1);
+    return { at: [x + lift * nx / n, y + lift * ny / n, front(x, y) + lift / n], yaw: Math.atan2(nx, 1), lean: Math.asin(ny / n) };
+  };
+  const pin = (x: number, y: number, size: number, lift = .007): void => {
+    const { at, yaw, lean } = rest(x, y, lift);
+    charm(s, at, size, yaw, undefined, lean);
+  };
+
   // Low, wide cheeks and a short muzzle. The forehead rolls back above shallow sockets.
   mould(s, [
     [.349, 0, 0, .032], [.354, .052, .05, .034], [.366, .098, .084, .034],
@@ -246,22 +265,30 @@ export function garland(s: Sculpt): void {
     }, d);
     mould(s, [[.334, .009, .011], [.338, .0145, .0165], [.37, .014, .016], [.374, .009, .011]], cord, 8,
       p => { p.x += .057 + .002 * Math.sin(p.y * 21); p.z += tilt(p.y); }, d);
-    bough(s, [[.057 * d, .31, -.108, .008], [.077 * d, .331, -.05, .0075], [.082 * d, .337, .004, .0075],
-      [.071 * d, .309, .057, .007], [.091 * d, .262, .054, .006]], "#7c4a2c", 6, 10);
+    // Each strap is a whole loop: over the shoulder, down the chest, under the sleeve and back to the rail.
+    const strap = ([[.071, .3], [.074, .268], [.086, .24], [.104, .222]] as const).map(([x, y]): Bead => {
+      const { at } = rest(x, y, .003);
+      return [d * at[0], at[1], at[2], .007];
+    });
+    bough(s, [[.057 * d, .31, -.108, .008], [.07 * d, .326, -.052, .0075], [.08 * d, .328, -.004, .0075],
+      [.078 * d, .316, .031, .0072], ...strap, [.122 * d, .213, .012, .007], [.111 * d, .208, -.045, .007],
+      [.082 * d, .203, -.08, .007], [.057 * d, .197, -.119, .007]], "#7c4a2c", 6, 16);
 
-    charm(s, [.083 * d, .322, .036], .014, .9 * d);
-    charm(s, [.05 * d, .284, .085], .016, .5 * d);
-    charm(s, [.158 * d, .258, .018], .013, 1.25 * d);
-    charm(s, [.126 * d, .245, .059], .015, .5 * d);
-    charm(s, [.06 * d, .227, .105], .015, .4 * d);
+    // The outer stars button both cords to the strap, so they ride above the leather.
+    pin(.071 * d, .3, .014, .0115);
+    pin(.037 * d, .27, .016);
+    pin(.086 * d, .24, .0135, .0115);
+    pin(.056 * d, .22, .015);
   }
-  // Two loose swags. The lower one goes around both sleeves before returning to the back.
-  s.curl([[-.086, .33, .022, .003], [-.05, .285, .081, .003], [0, .258, .107, .003],
-    [.05, .285, .081, .003], [.086, .33, .022, .003]], brass, 4);
-  s.curl([[-.132, .273, -.03, .003], [-.16, .262, .006, .003], [-.126, .248, .055, .003], [-.06, .23, .101, .003],
-    [0, .218, .122, .003], [.06, .23, .101, .003], [.126, .248, .055, .003], [.16, .262, .006, .003], [.132, .273, -.03, .003]], brass, 4);
-  charm(s, [0, .256, .111], .02);
-  charm(s, [0, .213, .126], .017);
+  // Two loose swags hang between the straps, inside both sleeves. Their ends are buried in the leather.
+  const swag = (half: readonly (readonly [number, number])[]): void => {
+    const span = [...half.map(([x, y]) => [-x, y] as const), ...half.slice(0, -1).reverse()];
+    s.curl(span.map(([x, y]): Bead => [...rest(x, y, .0035).at, .003]), brass, 4);
+  };
+  swag([[.071, .3], [.037, .27], [0, .258]]);
+  swag([[.086, .24], [.056, .22], [.029, .209], [0, .205]]);
+  pin(0, .257, .02);
+  pin(0, .203, .017);
 
   const shoot: Paint = ["#a3bd4c", 0];
   bough(s, [[0, .572, .012, .006], [.002, .6, .015, .0045], [.001, .622, .016, .003]], shoot, 5, 4);
@@ -481,6 +508,156 @@ export function archive(s: Sculpt): void {
   charm(s, [.002, .219, .187], .011, 0, glow);
 }
 
+// Remove every face that touches a covered vertex. Returns the boundary, the vertices left unused,
+// and the depth of the surface that was there.
+function cutOpening(skin: Surface, covered: (i: number) => boolean): {
+  loop: number[]; spare: number[]; depth: (x: number, y: number) => number | undefined;
+} {
+  const patch: number[] = [], shell: number[] = [], edges = new Set<string>(), next = new Map<number, number>();
+  for (let i = 0; i < skin.indices.length; i += 3) {
+    const face = skin.indices.slice(i, i + 3);
+    (face.some(covered) ? patch : shell).push(...face);
+  }
+  const follow = (i: number): number => patch[i % 3 === 2 ? i - 2 : i + 1]!;
+  patch.forEach((a, i) => edges.add(`${a}/${follow(i)}`));
+  patch.forEach((a, i) => { if (!edges.has(`${follow(i)}/${a}`)) next.set(a, follow(i)); });
+  const loop = [...next.keys()].slice(0, 1);
+  while (loop.length < next.size) loop.push(next.get(loop[loop.length - 1]!)!);
+  const spare = [...new Set(patch)].filter(covered);
+  // Copy the points, because the spare vertices are placed again elsewhere.
+  const old = patch.map((i): Point => [skin.vertices[3 * i]!, skin.vertices[3 * i + 1]!, skin.vertices[3 * i + 2]!]);
+  skin.indices.length = 0;
+  skin.indices.push(...shell);
+  const depth = (x: number, y: number): number | undefined => {
+    for (let i = 0; i < old.length; i += 3) {
+      const a = old[i]!, b = old[i + 1]!, c = old[i + 2]!;
+      const bx = b[0] - a[0], by = b[1] - a[1], cx = c[0] - a[0], cy = c[1] - a[1], area = bx * cy - cx * by;
+      const u = ((x - a[0]) * cy - cx * (y - a[1])) / area, v = (bx * (y - a[1]) - (x - a[0]) * by) / area;
+      if (u > -1e-6 && v > -1e-6 && u + v < 1.000001) return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+    }
+    return undefined;
+  };
+  return { loop, spare, depth };
+}
+
+// The tilted space of Sculpt.eye: across and up in lens radii, and depth along the axis of the lens.
+// The height above the line of closure is lidRise, which the shader removes during a blink.
+function eyeSpace(d: number, at: Point, lens: Point, slant: number): (a: number, b: number, z: number) => Point {
+  return (a, b, z) => {
+    const x = lens[0] * a, y = lens[1] * (b * (1 - .18 * a * a) + slant * a + .15 * a * a);
+    const out = -.389 * y + .921 * z;
+    return [d * (at[0] + .932 * x + .362 * out), at[1] + .921 * y + .389 * z, at[2] - .362 * x + .932 * out];
+  };
+}
+const lidRise = (lens: Point, a: number, b: number): number => lens[1] * b * (1 - .18 * a * a);
+
+// A dark chestnut lens without a sclera, seated in a thin gold rim that rolls out of the head.
+function darkEye(s: Sculpt, d: number, at: Point, lens: Point, slant: number): void {
+  const place = eyeSpace(d, at, lens, slant), sides = 18;
+  // Ten steps round the open lower half and eight under the lid put a vertex exactly on each corner.
+  const circle = (r: number): [number, number][] => Array.from({ length: r ? sides : 1 }, (_, j) => {
+    const t = Math.PI * (j <= 5 ? j / 10 : j < 13 ? .5 + (j - 5) / 8 : 1.5 + (j - 13) / 10);
+    return [r * Math.sin(t), -r * Math.cos(t)];
+  });
+
+  // Depth, radius and colour from the root of the socket, over the gold rim, to a full lower lid.
+  // The green dome lies just beneath the open lens, so a blink uncovers rounded skin and no hollow.
+  const socket = new Surface(), tone: THREE.Color[] = [];
+  let previous: number[] = [];
+  for (const [row, [z, r, colour]] of ([
+    [-.046, 1.1, "#789860"], [-.012, 1.12, "#789860"], [-.005, 1.1, "#b98237"],
+    [.0015, 1.045, "#c48d3c"], [.0008, .97, "#7f9a5e"], [.0062, .84, "#86a56c"],
+    [.0145, .46, "#86a56c"], [.0172, 0, "#86a56c"],
+  ] as const).entries()) {
+    const ring = circle(r).map(([a, b]) => {
+      const ink = new THREE.Color(colour);
+      tone.push(ink);
+      // The upper half of the dome sits deeper, clear of the heavy lid as it comes down.
+      if (r < 1) return socket.point(...place(a, b, r < .9 ? z - .003 * Math.max(0, b) : z));
+      // Past the corners the rim and its wall draw in beneath the lid, inside its lowest position in a blink.
+      // The gold melts into olive on the way, so only the lower U remains.
+      const up = b / r, tuck = THREE.MathUtils.smoothstep(up, 0, .38), k = 1 + (1 / r - 1) * tuck;
+      ink.lerp(new THREE.Color("#789860"), THREE.MathUtils.smoothstep(up, -.2, .38));
+      return socket.point(...place(a * k, b * k, z - .004 * tuck));
+    });
+    if (row) socket.join(previous, ring);
+    previous = ring;
+  }
+  if (d < 0) socket.indices.reverse();
+  const rim = s.skin(socket, ["#789860", 15.25]).getAttribute("pigment");
+  for (const [i, c] of tone.entries()) rim.setXYZ(i, c.r, c.g, c.b);
+
+  // Only the front of the lens is built. Its iris coordinates stay inside the broad black pupil,
+  // reach the chestnut ring near the lower edge, then turn back to black where the lens meets the rim.
+  // The honey iris has no ivory, and its own large reflections fall outside these coordinates.
+  // Finish 25.0625 shades like honey, but reads blue as the signed closing distance, offset by .5.
+  const dome = new Surface(), iris: [number, number, number][] = [];
+  previous = [];
+  for (const [row, r] of [1, .9, .7, .38, 0].entries()) {
+    const ring = circle(r).map(([a, b]) => {
+      const inward = r === 1 ? .55 : 1, u = inward * .4 * d * a, v = inward * (.4 * b - .1);
+      iris.push([.5 + .5 * u, .5 + .5 * v, .5 + lidRise(lens, a, b)]);
+      return dome.point(...place(a, b, r === 1 ? -.002 : lens[2] * Math.sqrt(1 - r * r)));
+    });
+    if (row) dome.join(previous, ring);
+    previous = ring;
+  }
+  if (d < 0) dome.indices.reverse();
+  const glass = s.skin(dome, ["#ffffff", 25.0625]).getAttribute("pigment");
+  for (const [i, [u, v, fall]] of iris.entries()) glass.setXYZ(i, u, v, fall);
+
+  // One small catchlight, on the same side of both eyes. It folds away behind the lid with the lens.
+  const spark = new Surface(), falls: number[] = [];
+  const dab = (x: number, y: number): number => {
+    const a = d * (-.3 + x), b = .11 + y;
+    falls.push(lidRise(lens, a, b));
+    return spark.point(...place(a, b, lens[2] * Math.sqrt(1 - a * a - b * b) + .0004));
+  };
+  const edge = Array.from({ length: 8 }, (_, j) => dab(.09 * Math.sin(j * Math.PI / 4), -.085 * Math.cos(j * Math.PI / 4)));
+  spark.join(edge, [dab(0, 0)]);
+  const light = s.skin(spark, ["#fff3dc", .25]).getAttribute("pigment");
+  for (const [i, fall] of falls.entries()) light.setW(i, .25 + fall);
+}
+
+// A heavy upper lid over darkEye. It follows a slightly larger lens from its soft lower edge to the brow.
+// Both ends curl round the lens and dive under the gold rim, so no corner stands clear of the head.
+function heavyLid(s: Sculpt, d: number, at: Point, lens: Point, slant: number): void {
+  const mesh = new Surface(), columns = 12, wide = 1.1, sink: number[] = [], tone: THREE.Color[] = [];
+  const place = eyeSpace(d, at, lens, slant);
+  const point = (a: number, b: number, z: number, fall: number, extra: number, colour: string): number => {
+    sink.push(fall * lidRise(lens, a, b) + extra);
+    tone.push(new THREE.Color(colour));
+    return mesh.point(...place(a, b, z));
+  };
+  const corners = [-wide, wide].map(a => point(a, 0, -.012, 0, 0, "#789860"));
+  // Height and depth over the lens, the share of the blink, and any extra fall that shows the lash when shut.
+  const rows = [
+    [.25, .0178, 1, .003, "#29261a"], [.26, .0222, 1, 0, "#5f7a48"], [.575, .0194, .6, 0, "#66824e"],
+    [.926, .0123, .3, 0, "#6f8d58"], [1.09, .0028, .1, 0, "#76955e"], [1.2, -.018, 0, 0, "#789860"],
+    [1.1, -.046, 0, 0, "#789860"],
+  ] as const;
+  let previous: number[] = [];
+  for (const [row, [b, z, fall, extra, colour]] of rows.entries()) {
+    const ring = [corners[0]!];
+    for (let k = 1; k < columns; k++) {
+      const a = -wide * Math.cos(Math.PI * k / columns), r = Math.sin(Math.PI * k / columns);
+      // The front thins towards both ends and passes under the gold one column before each corner.
+      // Behind the equator the lid keeps its depth in the head.
+      ring.push(point(a, b * r, z > 0 ? z * r - .019 * (1 - r) ** 3 : z, fall, extra * r, colour));
+    }
+    ring.push(corners[1]!);
+    if (row) for (let j = 0; j < columns; j++) {
+      if (j) mesh.indices.push(previous[j]!, previous[j + 1]!, ring[j]!);
+      if (j < columns - 1) mesh.indices.push(previous[j + 1]!, ring[j + 1]!, ring[j]!);
+    }
+    previous = ring;
+  }
+  if (d < 0) mesh.indices.reverse();
+  // Matte pigment codes from .25 carry the fall of each vertex during a blink.
+  const ink = s.skin(mesh, ["#789860", .25]).getAttribute("pigment");
+  for (const [i, c] of tone.entries()) ink.setXYZW(i, c.r, c.g, c.b, .25 + sink[i]!);
+}
+
 export function shore(s: Sculpt): void {
   const moss: Paint = ["#7f9c62", 15.25];
   // Join both thighs to the belly across a common seam. The membrane lies flat on the floor.
@@ -500,8 +677,9 @@ export function shore(s: Sculpt): void {
     [.423, .156, .131, .035], [.432, .156, .131, .036], [.438, .152, .124, .036],
     [.445, .154, .136, .033], [.46, .153, .139, .029], [.481, .15, .135, .024],
     [.503, .145, .127, .019], [.521, .138, .118, .013], [.548, .114, .098, .002],
-    [.58, .072, .064, -.01], [.606, 0, 0, -.017],
+    [.606, 0, 0, -.017],
   ];
+  const girdle = skin.count;
   trunk(skin, waist, body, (p, u, v, row) => {
     const front = Math.max(0, v);
     const lip = Math.max(0, 1 - Math.abs(row - 12) / 4) * front ** 7;
@@ -513,34 +691,137 @@ export function shore(s: Sculpt): void {
     if (row === 13) p.z += .004 * Math.sqrt(front);
   });
   skin.relax(.039, 1);
-  s.skin(skin, ["#789860", 15.125]);
 
-  // The drop below the skin seals the edge of the pool. Its face swells like held water.
-  const pool = (x: number, y: number): number =>
-    chest(body, x, y) - .004 + .024 * Math.sqrt(Math.max(0, 1 - (x / .092) ** 2 - ((y - .218) / .08) ** 2));
-  mould(s, [[0, 1, 1], [0, .96, .96], [0, .8, .8], [0, .5, .5], [0, 0, 0]], ["#8fd2d3", 15.375], 28, p => {
-    p.x *= .092;
-    p.y = .218 - .08 * p.z;
+  // The water is set into an opening in the belly. Skin and water meet at the same points,
+  // so neither surface cuts through the other and no hidden vertex darkens the skin around the rim.
+  const middle = .223, wide = .092, tall = .077, shores = 40;
+  const spot = (i: number): Point => [skin.vertices[3 * i]!, skin.vertices[3 * i + 1]!, skin.vertices[3 * i + 2]!];
+  const covered = (i: number): boolean => {
+    const [x, y, z] = spot(i);
+    return i >= girdle && z > 0 && Math.hypot(x / wide, (y - middle) / tall) < 1.09;
+  };
+  const opening = cutOpening(skin, covered);
+  const cradle: Row[] = [[.135, .129, .072], ...body];
+  // Average the belly over one row of the trunk, so its breaks never show in the profile of the water.
+  const calm = (x: number, y: number): number =>
+    [-2, -1, 0, 1, 2].reduce((sum, i) => sum + chest(cradle, x, y + .0075 * i), 0) / 5;
+  const pool = (x: number, y: number): number => {
+    const r = Math.hypot(x / wide, (y - middle) / tall), k = 1 / Math.max(r, 1e-6);
+    const ex = x * k, ey = middle + (y - middle) * k;
+    // Settle onto the true depth of the skin towards the rim.
+    const settle = r ** 3 * ((opening.depth(ex, ey) ?? calm(ex, ey)) - calm(ex, ey));
+    return calm(x, y) + settle + .022 * Math.max(0, 1 - r * r) ** .7;
+  };
+
+  // The shader paints a pale, blue-tinged bib on finish 15.125. End it in the crease under the jaw,
+  // on a doubled row, and keep the plain moss finish on the chest around the water.
+  const crease = girdle + 36 * 8, plain = new Set<number>();
+  const place = (x: number, y: number, z: number): number => {
+    const i = opening.spare.pop();
+    if (i === undefined) return skin.point(x, y, z);
+    skin.vertices[3 * i] = x; skin.vertices[3 * i + 1] = y; skin.vertices[3 * i + 2] = z;
+    return i;
+  };
+  const jaw = Array.from({ length: 36 }, (_, j) => place(...spot(crease + j)));
+  for (let i = 0; i < skin.indices.length; i += 3) {
+    const face = skin.indices.slice(i, i + 3);
+    if (face.some(v => v >= crease + 36)) {
+      face.forEach((v, j) => { if (v >= crease && v < crease + 36) skin.indices[i + j] = jaw[v - crease]!; });
+    } else if (face.some(v => spot(v)[2] > .018)) face.forEach(v => plain.add(v));
+  }
+
+  // Zip the opening to the rim by angle. Both loops run anticlockwise from the right.
+  const bearing = (i: number): number => {
+    const [x, y] = spot(i), a = Math.atan2((y - middle) / tall, x / wide);
+    return a < 0 ? a + 2 * Math.PI : a;
+  };
+  const start = opening.loop.reduce((best, i, j, all) => bearing(i) < bearing(all[best]!) ? j : best, 0);
+  const bank = [...opening.loop.slice(start), ...opening.loop.slice(0, start)];
+  const rim = Array.from({ length: shores }, (_, k) => {
+    // The same expression as the rings of mould, a quarter turn on, so both rims match exactly.
+    const a = ((k + shores / 4) % shores) * 2 * Math.PI / shores;
+    const x = Math.sin(a) * wide, y = middle - tall * Math.cos(a);
+    return place(x, y, pool(x, y));
+  });
+  for (let i = 0, k = 0; i < bank.length || k < shores;) {
+    const outer = bank[i % bank.length]!, inner = rim[k % shores]!;
+    const ahead = i + 1 < bank.length ? bearing(bank[i + 1]!) : bearing(bank[0]!) + 2 * Math.PI;
+    if (k === shores || (i < bank.length && ahead < (k + 1) * 2 * Math.PI / shores)) {
+      skin.indices.push(outer, bank[++i % bank.length]!, inner);
+    } else skin.indices.push(rim[++k % shores]!, inner, outer);
+  }
+  for (const i of [...bank, ...rim]) plain.add(i);
+
+  const hide = s.skin(skin, ["#789860", 15.125]);
+  // A paler throat eases the ivory jaw into the moss of the chest.
+  dye(hide, "#789860", "#b4bd8c", i => {
+    const [, y, z] = spot(i);
+    return plain.has(i) ? .7 * THREE.MathUtils.smoothstep(z, .03, .1) * THREE.MathUtils.smoothstep(y, .3, .39) : 0;
+  });
+  const finish = hide.getAttribute("pigment"), facing = hide.getAttribute("normal");
+  for (const i of plain) finish.setW(i, 15.25);
+  // Only the paint changes at the doubled row. Its two sides share their normals.
+  for (const [j, upper] of jaw.entries()) {
+    const lower = crease + j;
+    const n = new THREE.Vector3(facing.getX(lower) + facing.getX(upper), facing.getY(lower) + facing.getY(upper),
+      facing.getZ(lower) + facing.getZ(upper)).normalize();
+    facing.setXYZ(lower, n.x, n.y, n.z);
+    facing.setXYZ(upper, n.x, n.y, n.z);
+  }
+
+  // Rings are even in angle across the dome. The outermost one is the rim of the opening.
+  mould(s, [
+    [0, 1, 1], [0, .95, .95], [0, .81, .81], [0, .59, .59], [0, .31, .31], [0, 0, 0],
+  ], ["#8fd2d3", 15.375], shores, p => {
+    p.x *= wide;
+    p.y = middle - tall * p.z;
     p.z = pool(p.x, p.y);
   });
   const stars = [[-.05, .204], [-.016, .184], [.018, .197], [.043, .232]] as const;
-  bough(s, stars.map(([x, y]): Bead => [x, y, pool(x, y) + .001, .0014]), brass, 3, 6);
-  for (const [x, y] of stars) s.star([x, y, pool(x, y) + .001], .0085, true);
+  // Midpoints keep the thread on the curve of the water between its stars.
+  const trail = stars.flatMap(([x, y], i): Bead[] => {
+    const next = stars[i + 1], knot: Bead = [x, y, pool(x, y) + .0008, .0014];
+    if (!next) return [knot];
+    const mx = (x + next[0]) / 2, my = (y + next[1]) / 2;
+    return [knot, [mx, my, pool(mx, my) + .0008, .0014]];
+  });
+  bough(s, trail, brass, 3, 10);
+  // Every point of a star takes its depth from the pool, so no arm lifts off in profile.
+  for (const [x, y] of stars) {
+    mould(s, [[-.0004, 1, 1], [.003, 0, 0]], brass, 8, (p, u) => {
+      const lift = p.y, arm = Math.abs(u) > .6 && Math.abs(u) < .8 ? .31 : 1;
+      p.x = x + .0085 * p.x * arm;
+      p.y = y - .0099 * p.z * arm;
+      p.z = pool(p.x, p.y) + lift;
+    });
+  }
 
   for (const d of [-1, 1]) {
-    const at: Point = [.096, .499, .143], lens: Point = [.04, .042, .02];
-    s.eye([d * at[0], at[1], at[2]], lens, "hazel", -.09);
-    // A fleshy fold rests on the lens. The coloured lid below it still closes with each blink.
-    bough(s, lidArc(d, at, lens, -.09, .0085), moss, 6, 7);
-    // Swept fins leave the rump and forearms as thin, tapering membranes.
-    leaflet(s, [.012 * d, .178, -.098], [.05 * d, -.052, -.112], .027, moss, 10, .012);
+    // The lower inner rim clears the bulge of the muzzle, and its lowest point stays above the lip.
+    const at: Point = [.096, .504, .149], lens: Point = [.04, .0355, .02], slant = -.09;
+    darkEye(s, d, at, lens, slant);
+    heavyLid(s, d, at, lens, slant);
   }
-  leaflet(s, [.15, .262, -.012], [.03, -.034, -.05], .015, moss, 10, .005);
-  leaflet(s, [-.143, .29, .012], [-.032, -.02, -.052], .015, moss, 10, .005);
+
+  // One solid leaf grows out of the rump, narrows at its stem and droops to a thin tip.
+  // Height, depth, half width and half thickness along its spine. The first ring is inside the body.
+  const tail = [
+    [.166, -.07, .025, .022], [.163, -.103, .0225, .0185], [.155, -.127, .021, .0135], [.142, -.148, .025, .0105],
+    [.126, -.164, .025, .0082], [.111, -.175, .018, .006], [.1, -.182, .009, .0035], [.093, -.186, 0, 0],
+  ] as const;
+  mould(s, tail.map(([, , width, thick], i): Row => [i, width, thick]), ["#789860", 15.25], 11, (p, u, v, row) => {
+    const [y, z, width, thick] = tail[row]!;
+    const from = tail[Math.max(0, row - 1)]!, to = tail[Math.min(tail.length - 1, row + 1)]!;
+    const ty = to[0] - from[0], tz = to[1] - from[1], n = Math.hypot(ty, tz);
+    // A low midrib and drooping edges, measured along the normal of the spine.
+    const lift = p.z + .12 * thick * Math.max(0, v) ** 6 - .2 * width * u * u;
+    p.y = y - tz / n * lift;
+    p.z = z + ty / n * lift;
+  });
 
   // Bend the angular grid along the painted veins, so relief and colour share each ridge.
   mould(s, [
-    [-.005, 0, 0], [-.006, .36, .36], [-.006, .7, .7], [-.005, .9, .9],
+    [-.005, 0, 0], [-.006, .7, .7], [-.005, .9, .9],
     [-.003, .985, .985], [0, 1, 1], [.004, .975, .975], [.005, .88, .88],
     [.006, .7, .7], [.006, .47, .47], [.006, .22, .22], [.007, 0, 0],
   ], ["#56845a", 15], 48, (p, _u, _v, row) => {
@@ -549,7 +830,7 @@ export function shore(s: Sculpt): void {
     const edge = r ** 3, curl = Math.max(0, (r - .82) / .18) ** 2;
     const notch = Math.max(0, Math.cos(a - 2.68)) ** 95;
     const brim = 1 + (.032 * Math.sin(5 * a + .6) + .016 * Math.sin(9 * a)) * edge - .15 * notch * edge;
-    const vein = row > 5 && row < 11 ? .0048 * Math.max(0, 1 - 2 * Math.abs(Math.sin(6 * around))) * (1 - .35 * r) : 0;
+    const vein = row > 4 && row < 10 ? .0048 * Math.max(0, 1 - 2 * Math.abs(Math.sin(6 * around))) * (1 - .35 * r) : 0;
     // The rim rolls upwards by uneven amounts. The front stays clear of the village camera.
     p.y += .624 + vein - .088 * r * r + (.017 + .014 * Math.sin(4 * a + .8)) * curl
       + .012 * Math.sin(5 * a + .45) * edge + .01 * (r * Math.max(0, Math.sin(a))) ** 2;
@@ -559,21 +840,21 @@ export function shore(s: Sculpt): void {
 
   // The right arm bends around the pole, the left arm hangs clear of the hip.
   bough(s, [[-.082, .357, .001, .02], [-.112, .334, .004, .029], [-.14, .298, .022, .026], [-.146, .266, .068, .023],
-    [-.127, .247, .105, .021], [-.113, .243, .123, .018], [-.108, .242, .133, 0]], moss, 12, 12);
+    [-.127, .247, .105, .021], [-.113, .243, .123, .018], [-.108, .242, .133, 0]], moss, 11, 12);
   bough(s, [[.082, .357, 0, .02], [.112, .334, 0, .029], [.138, .297, -.008, .027], [.153, .255, -.004, .023],
-    [.158, .218, .012, .025], [.153, .188, .031, .019], [.15, .172, .039, 0]], moss, 12, 12);
+    [.158, .218, .012, .025], [.153, .188, .031, .019], [.15, .172, .039, 0]], moss, 11, 10);
   // T runs along the pole and up points away from the ground. Fingers circle that same axis.
   const pole = (along: number, x: number, z: number): Point =>
     [-.17 + .885 * along + .466 * x, .209 + .466 * along - .885 * x, .137 + z];
   for (const i of [-1, 0, 1]) {
     const hold = (a: number, r: number): Bead =>
       [...pole(.068 + .016 * i, -.0185 * Math.cos(a), .0185 * Math.sin(a)), r];
-    bough(s, [hold(-.9, .009), hold(.2, .009), hold(1.2, .0082), hold(2.1, .0095), hold(2.6, 0)], moss, 6, 6);
+    bough(s, [hold(-.9, .009), hold(.2, .009), hold(1.2, .0082), hold(2.1, .0095), hold(2.6, 0)], moss, 6, 5);
     bough(s, [[.151 + .01 * i, .187, .034, .01], [.15 + .016 * i, .169, .046, .0075],
-      [.149 + .021 * i, .153 + .004 * i * i, .052, .0095], [.149 + .022 * i, .143 + .004 * i * i, .053, 0]], moss, 6, 6);
+      [.149 + .021 * i, .153 + .004 * i * i, .052, .0095], [.149 + .022 * i, .143 + .004 * i * i, .053, 0]], moss, 6, 5);
   }
   bough(s, [[...pole(.056, -.012, -.014), .01], [...pole(.036, -.0175, .001), .0085],
-    [...pole(.018, -.017, .005), .0092], [...pole(.009, -.016, .005), 0]], moss, 6, 6);
+    [...pole(.018, -.017, .005), .0092], [...pole(.009, -.016, .005), 0]], moss, 6, 5);
 
   s.curl([[-.11, .232, .136, .0055], [-.033, .274, .131, .0055],
     [.043, .316, .097, .0055], [.092, .35, .066, .0055],
@@ -585,12 +866,14 @@ export function shore(s: Sculpt): void {
   mould(s, [
     [-.098, 0, 0], [-.096, .0145, .0145], [-.066, .014, .014], [-.02, .0118, .0118], [-.012, .0145, .0145],
     [-.004, .0114, .0114], [.05, .0108, .0108], [.092, .0095, .0095], [.096, 0, 0],
-  ], "#b98a55", 10, alongPole);
+  ], "#b98a55", 9, alongPole);
   mould(s, [[-.08, .013, .013], [-.078, .0175, .0175], [-.06, .017, .017], [-.058, .0125, .0125]], cord, 10, alongPole);
-  s.taper([-.22, .143, .137], .003, .002, .078, 1, cord, undefined, 6);
+  // Both ends of the line are hidden, in the pole and in the neck of the drop.
+  mould(s, [[.104, .002, .002, .137, -.22], [.182, .003, .003, .137, -.22]], cord, 6);
+  // The lower half is a true round, with its rings closer together towards the pole.
   s.loft([
-    [.021, 0, 0], [.025, .018, .018], [.036, .031, .031], [.053, .035, .035],
-    [.068, .032, .032], [.082, .025, .025], [.097, .013, .013],
-    [.115, .005, .005], [.127, 0, 0],
+    [.021, 0, 0], [.0235, .0134, .0134], [.0305, .0247, .0247], [.041, .0324, .0324],
+    [.054, .0352, .0352], [.067, .0328, .0328], [.08, .0262, .0262], [.093, .0168, .0168],
+    [.106, .0085, .0085], [.118, .0035, .0035], [.127, 0, 0],
   ], ["#6cbbe7", 15.375], 18, p => { p.x -= .22; p.z += .137; });
 }

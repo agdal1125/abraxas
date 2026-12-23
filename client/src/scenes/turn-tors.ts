@@ -1,7 +1,7 @@
 import { Color, MathUtils, Mesh, Uint8BufferAttribute, Vector3, type BufferGeometry } from "three";
 import { Sculpt, Surface, turnMaterial } from "./turn-rig";
 
-const { lerp, smoothstep } = MathUtils;
+const { clamp, lerp, smoothstep } = MathUtils;
 const brass: [string, number] = ["#df9c49", 4];
 const bronze: [string, number] = ["#b5813f", 4];
 const hide: [string, number] = ["#8497a8", 17];
@@ -99,6 +99,11 @@ function carapace(s: Sculpt): void {
     const h = (y - .36) * scale;
     return new Vector3(x * scale, .36 + h, .25 * h - depth);
   });
+  // Both flanks are cut to the plane of the winding mechanism, so no stone or wire can rise through its dial.
+  const seat = (p: Vector3, inset = .004) => {
+    const face = .27 + .3 * (p.z + .127) - inset;
+    return p.setX(clamp(p.x, -face, face));
+  };
   // The lining carries a sliver of enamel between the stones and the shoulders.
   // It then rolls forward into a stiff neck guard, whose inner edge ends inside the nape and closes the shell.
   // The outer row ends inside the hollow stones, past the sunken joints, so no background shows between them.
@@ -117,7 +122,8 @@ function carapace(s: Sculpt): void {
         const joint = t === 0 || t === 1;
         const k = joint ? .93 + (size - .93) * .74 : size > .93 ? size + chip : size;
         const x = lerp(a[0], b[0], t) * k, h = (lerp(a[1], b[1], t) - .36) * k;
-        return stones.point(x, .36 + h, .25 * h - (joint ? .072 + (depth - .072) * .8 : depth));
+        const p = seat(new Vector3(x, .36 + h, .25 * h - (joint ? .072 + (depth - .072) * .8 : depth)), joint ? .004 : 0);
+        return stones.point(p.x, p.y, p.z);
       });
       if (last.length) stones.join(last, row, false);
       last = row;
@@ -128,7 +134,7 @@ function carapace(s: Sculpt): void {
     return Math.floor(face % 6 / 2) === 1 ? tone : tone * .68;
   });
   // A drawn bronze wire seats the glass in the stone.
-  s.skin(weave([section(.9, .15), section(.93, .16), section(.96, .128)]), bronze);
+  s.skin(weave([section(.9, .15), section(.93, .16), section(.96, .128)].map(row => row.map(p => seat(p)))), bronze);
 
   // Irregular cut glass. Broad planes and a flattened crown keep the shell from reading as a ball.
   const dome = (x: number, y: number) => {
@@ -139,7 +145,7 @@ function carapace(s: Sculpt): void {
     const a = degrees * Math.PI / 180, x = .27 * r * Math.cos(a), y = .36 + .242 * r * Math.sin(a);
     return new Vector3(x, y, dome(x, y) - lift);
   };
-  const outer = section(.97, .118);
+  const outer = section(.97, .118).map(p => seat(p));
   const m = ([[4, .77, .003], [41, .81, -.002], [93, .79, .004], [130, .77, -.003],
     [181, .8, .002], [221, .84, .003], [274, .71, -.002], [322, .8, .004]] as const).map(node);
   const b = ([[12, .39, 0], [78, .36, .005], [137, .42, -.002], [211, .37, .003], [287, .4, -.003]] as const).map(node);
@@ -191,17 +197,18 @@ function carapace(s: Sculpt): void {
   }
 
   for (const d of [-1, 1]) {
-    // The winding mechanism lies against the flank, above a suspended bell.
+    // The winding mechanism sits on the cut stones, above a suspended bell. Its drum runs down into stone and glass.
+    // The painted teeth are fixed to this centre. A shallow well keeps them in view from the raised camera.
     const axis = (p: Vector3) => p.set(p.y + .3 * p.z, .344 - p.x, p.z - .127);
-    s.loft([[.215, .084, .081], [.264, .086, .083]], bronze, 18, axis, d);
-    s.loft([[.264, .086, .083], [.273, .081, .078], [.273, .07, .068], [.256, .064, .062]], bronze, 18, axis, d);
-    s.loft([[.258, .066, .064], [.258, 0, 0]], ["#392630", 9.25], 18, axis, d);
+    s.loft([[.215, .084, .081], [.281, .086, .083]], bronze, 18, axis, d);
+    s.loft([[.281, .086, .083], [.291, .081, .078], [.291, .071, .069], [.278, .065, .063]], bronze, 18, axis, d);
+    s.loft([[.28, .067, .065], [.28, 0, 0]], ["#392630", 9.25], 18, axis, d);
     const cog = (x: number) => Array.from({ length: 20 }, (_, j) => {
       const a = j * Math.PI / 10, r = j % 2 ? .036 : .028;
       return axis(new Vector3(r * Math.sin(a), x, r * Math.cos(a)));
     });
-    chisel(s, weave([cog(.256), cog(.267), [axis(new Vector3(0, .267, 0))]], d), bronze);
-    s.loft([[.266, .014, .014], [.277, .011, .011], [.28, 0, 0]], brass, 6, axis, d);
+    chisel(s, weave([cog(.278), cog(.288), [axis(new Vector3(0, .288, 0))]], d), bronze);
+    s.loft([[.287, .014, .014], [.297, .011, .011], [.3, 0, 0]], brass, 6, axis, d);
     s.limb([.262 * d, .246, -.092], 1, () => {
       const hang = (p: Vector3) => { p.x += .262; p.z -= .092; };
       s.loft([

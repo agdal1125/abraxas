@@ -101,7 +101,9 @@ function section(n: number, hold = 1, pleat = 1): XYZ[] {
   }
   // The front is fuller than an ellipse, so the shell reaches the shoulders as well as the nape.
   for (const a of [.42, .84, 1.19, 1.52]) {
-    points.push([.0735 + (edge - .0735 - fold) * Math.cos(a) ** .72, middle + (.022 - middle - fold) * Math.sin(a) ** .8,
+    // The gathers ease out towards the mouth, so no sharp pleat opens beside the shoulders.
+    const ease = fold * Math.sqrt(Math.cos(a));
+    points.push([.0735 + (edge - .0735 - ease) * Math.cos(a) ** .72, middle + (.022 - middle - ease) * Math.sin(a) ** .8,
       .12 * Math.sin(a) ** 2]);
   }
   return points.map(([radius, z, sweep]) => {
@@ -146,7 +148,7 @@ function shell(s: Sculpt): void {
   for (let i = 0; i <= 36; i++) rows.push([i / 36, 1]);
   for (let i = 1; i <= 24; i++) rows.push([1 + i / 24, 1]);
   for (let i = 1; i <= 9; i++) rows.push([2 + i * .85 / 9, 1]);
-  const shade = [.42, .62, .86, 1.06, 1.12, 1.08, 1.02, 1, .98, .94, .86, .76];
+  const shade = [.42, .62, .86, 1.06, 1.12, 1.08, 1.02, 1, .99, .97, .95, .93];
   let previous: number[] = [];
   for (const [n, hold] of rows) {
     // Only the last turn is seen from the front.
@@ -162,8 +164,9 @@ function shell(s: Sculpt): void {
   tones.forEach((tone, i) => {
     pigment.setXYZ(i, pigment.getX(i) * tone, pigment.getY(i) * tone, pigment.getZ(i) * (.18 + .82 * tone));
   });
-  // A dark quilted pad closes the coil against the nape.
-  s.loft([[-.03, .104, .104], [.02, .1, .1], [.036, .07, .07], [.044, 0, 0]], "#542941", 12,
+  // A pale, rolled lining covers the open edge of the coil, then dips softly towards the nape.
+  // Its rim stands proud of the shell and its centre ends inside the body.
+  s.loft([[.004, .127, .127], [.024, .121, .121], [.032, .106, .106], [.026, .084, .084], [.012, 0, 0]], "#a8627a", 20,
     p => { p.set(p.x, .338 - p.z, p.y); });
 
   // Couched gold threads join some of the stars.
@@ -263,9 +266,9 @@ function shell(s: Sculpt): void {
 }
 
 // A low, broad face over a narrow neck and a belly that settles onto the hips.
+// The first row is the pelvis. Below it, figure() divides the same skin into two legs.
 const BODY: Row[] = [
-  [.108, 0, 0, .062], [.12, .066, .06, .062], [.146, .096, .084, .063], [.18, .109, .095, .067],
-  [.212, .111, .097, .07], [.246, .102, .09, .071], [.282, .086, .077, .073], [.314, .069, .063, .078],
+  [.18, .109, .095, .067], [.212, .111, .097, .07], [.246, .102, .09, .071], [.282, .086, .077, .073], [.314, .069, .063, .078],
   [.342, .057, .054, .09], [.36, .062, .058, .105], [.376, .093, .081, .115], [.398, .119, .101, .122],
   [.426, .1335, .113, .1255], [.456, .135, .1165, .1255], [.488, .127, .112, .122], [.52, .109, .099, .117],
   [.547, .077, .071, .112], [.562, .04, .037, .109], [.567, 0, 0, .108],
@@ -298,13 +301,101 @@ function front(x: number, y: number): number {
   return below + (cut(upper) - below) * (y - lower[0]) / (upper[0] - lower[0]);
 }
 
+// The back is one skin with the belly. It swells into the shell from the hips to the nape,
+// and fades out under the seat and behind the head.
+function mantle(y: number): number {
+  const ease = (from: number, to: number): number => {
+    const t = Math.max(0, Math.min(1, (y - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+  };
+  return .048 * ease(.1, .16) * (1 - ease(.36, .43));
+}
+
+// Rows of one leg, from the sole up. Tilt raises the outer edge towards the hip and lowers the inseam.
+const LEG: [height: number, tilt: number, halfWidth: number, halfDepth: number, forward: number, right: number][] = [
+  [0, 0, .031, .045, .072, .065], [.007, 0, .036, .051, .073, .066], [.02, 0, .0345, .046, .07, .066],
+  [.045, 0, .0285, .033, .058, .064], [.074, .006, .034, .0365, .0555, .0625], [.104, .017, .042, .046, .055, .0585],
+];
+
+// Head, belly, hips and legs are one welded skin. Separate shells would cross in a ragged line at the hip,
+// and their buried vertices would drag baked occlusion into the visible flank.
+function figure(s: Sculpt): void {
+  const surface = new Surface();
+  const legs = [-1, 1].map(d => {
+    const start = surface.count, sole = surface.point(.066 * d, 0, .071);
+    const rings = LEG.map(([y, tilt, rx, rz, z, x], row) => Array.from({ length: 16 }, (_, k) => {
+      // Points 0 and 12 face the midline in front and behind, 6 is the outer thigh, and 14 the inseam.
+      const a = (k - 2) * Math.PI / 8, u = Math.sin(a), v = Math.cos(a);
+      let toe = 0;
+      // A blunt front with three low swells. The lower rows share them, so the sole never splits.
+      if (row < 3 && v > .6) toe = v < .8 ? .006 : v < .95 ? (row === 1 ? -.0045 : -.003) : 0;
+      return surface.point(d * (x + rx * u), y + tilt * u, z + rz * v + toe);
+    }));
+    // Only these vertices swing. The weight is almost zero where they meet the outer hip.
+    surface.joints.push({ start, end: surface.count, joint: [.059 * d, .162, .055], swing: d });
+    return { d, sole, rings };
+  });
+
+  const around = (row: (side: number) => Row): number[] => Array.from({ length: BODY_SIDES }, (_, j) => {
+    const a = j * 2 * Math.PI / BODY_SIDES, u = Math.sin(a), v = Math.cos(a), [y, rx, rz, z] = row(u * u);
+    const swell = v < 0 ? mantle(y) * v * v : 0, x = rx * u;
+    return surface.point(x * (1 + 4 * swell), y, z + rz * v - swell + (v > 0 ? relief(x, y) * v * v : 0));
+  });
+  // The leg line is low at the midline and climbs over each hip, like a fold in soft flesh.
+  const groin = around(side => [.12 + .032 * side, .105, .07, .062]);
+  const hips = around(side => [.15 + .016 * side, .108, .086, .065]);
+  // Three points under the seat close the space between the legs.
+  const saddle = ([[.112, .012], [.109, .055], [.113, .1]] as [number, number][]).map(([y, z]) => surface.point(0, y, z));
+
+  for (const { d, sole, rings } of legs) {
+    const from = surface.indices.length;
+    const outer = Array.from({ length: 13 }, (_, j) => groin[(d * j + BODY_SIDES) % BODY_SIDES]!);
+    let previous = [sole];
+    for (const ring of [...rings, [...outer, ...saddle]]) {
+      surface.join(previous, ring);
+      previous = ring;
+    }
+    // Mirror the winding along with the points.
+    if (d < 0) surface.indices.push(...surface.indices.splice(from).reverse());
+  }
+  surface.join(groin, hips);
+  let previous = hips;
+  for (const row of BODY) {
+    const ring = row[1] ? around(() => row) : [surface.point(0, row[0], row[3])];
+    surface.join(previous, ring);
+    previous = ring;
+  }
+
+  // One finish runs from crown to toe, so no material boundary crosses the thigh.
+  const pigment = s.skin(surface, [flesh, 7.125]).getAttribute("pigment");
+  const ease = (from: number, to: number, value: number): number => {
+    const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
+    return t * t * (3 - 2 * t);
+  };
+  for (let i = 0; i < surface.count; i++) {
+    const x = Math.abs(surface.vertices[3 * i]!), y = surface.vertices[3 * i + 1]!, z = surface.vertices[3 * i + 2]!;
+    // Match the warm feet of finish 7.25, and cancel this finish's pale chest where it would reach the toes.
+    const warm = 1 - ease(0, .142, y);
+    const chest = (1 - ease(.042, .095, x)) * ease(.088, .148, z) * (1 - ease(.085, .125, y));
+    // Light returned by the thigh softens the occlusion under the shell and arm.
+    const bounce = 1 + .16 * Math.exp(-(((y - .165) / .05) ** 2)) * ease(.05, .1, x) * (1 - ease(.06, .11, z));
+    pigment.setXYZ(i, pigment.getX(i) * bounce + .357 * warm - .49 * chest,
+      pigment.getY(i) * bounce + .123 * warm - .198 * chest, pigment.getZ(i) * bounce + .081 * warm - .144 * chest);
+  }
+}
+
 // A place on the torso, at an angle measured from the front towards one side.
 function rib(y: number, degrees: number, d: number): { at: XYZ; out: XYZ } {
   const i = BODY.findIndex(row => row[0] > y), a = BODY[i - 1]!, b = BODY[i]!, t = (y - a[0]) / (b[0] - a[0]);
-  const rx = a[1] + (b[1] - a[1]) * t, rz = a[2] + (b[2] - a[2]) * t, z = a[3] + (b[3] - a[3]) * t;
-  const u = Math.sin(degrees * Math.PI / 180), v = Math.cos(degrees * Math.PI / 180);
-  const out = unit([d * u / rx, 0, v / rz]);
-  return { at: along([d * rx * u, y, z + rz * v], out, .002), out };
+  const u = Math.sin(degrees * Math.PI / 180), v = Math.cos(degrees * Math.PI / 180), rear = Math.min(0, v);
+  // Interpolate between finished rows, as the mesh does.
+  const on = ([height, rx, rz, z]: Row): XYZ => {
+    const swell = mantle(height) * rear * rear;
+    return [d * rx * u * (1 + 4 * swell), height, z + rz * v - swell];
+  };
+  const low = on(a), rx = a[1] + (b[1] - a[1]) * t, rz = a[2] + (b[2] - a[2]) * t;
+  const out = unit([d * u / rx, 0, v / (rz - 2 * mantle(y) * rear)]);
+  return { at: along(along(low, along(on(b), low, -1), t), out, .002), out };
 }
 
 // Each feeler flares from the crown, thins, then swells into its eye.
@@ -351,17 +442,10 @@ function feelerEye(s: Sculpt, d: number): void {
 
 export function drifter(s: Sculpt): void {
   shell(s);
-  // A padded leather back carries the shell. It overlaps both the coil and the torso.
+  figure(s);
+  // The tail carries the line of the back out beneath the coil. Its root narrows to stay above the saddle.
   s.loft([
-    [.156, 0, 0, 0], [.162, .07, .03, 0], [.185, .108, .04, .004], [.235, .116, .042, .004],
-    [.285, .102, .039, .008], [.325, .08, .034, .014], [.345, .05, .022, .018], [.35, 0, 0, .018],
-  ], leather, 10);
-  s.loft(BODY, [flesh, 7.125], BODY_SIDES, (p, _, _u, v) => {
-    if (v > 0) p.z += relief(p.x, p.y) * v * v;
-  });
-  // The tail tapers out beneath the coil.
-  s.loft([
-    [0, 0, 0], [.07, .015, .011], [.3, .031, .021], [.52, .038, .026], [.75, .048, .033], [.95, .05, .036], [1, 0, 0],
+    [0, 0, 0], [.07, .016, .012], [.3, .035, .025], [.52, .045, .031], [.75, .054, .036], [.95, .046, .029], [1, 0, 0],
   ], skin, 8, p => {
     p.set(p.x, .07 + .078 * p.y ** 1.3 - .9 * p.z, -.15 + .168 * p.y + .42 * p.z);
   });
@@ -380,19 +464,6 @@ export function drifter(s: Sculpt): void {
     s.loft(FEELER, skin, 12, undefined, d);
     feelerEye(s, d);
 
-    s.limb([.059 * d, .162, .055], d, () => {
-      s.loft([
-        [0, 0, 0, .071, .066], [0, .031, .045, .072, .065], [.007, .036, .051, .073, .066],
-        [.02, .0345, .046, .07, .066], [.045, .0285, .033, .058, .064], [.092, .038, .04, .054, .061],
-        // The thigh slips under the hip at a shallow angle, without a ledge.
-        [.14, .044, .05, .057, .057], [.178, .036, .046, .058, .05], [.21, 0, 0, .06, .045],
-      ], skin, 16, (p, row, _, v) => {
-        // A blunt front with three low swells. Every row shares them, so the sole never splits.
-        if (row > 3 || v < .6) return;
-        if (v < .8) p.z += .006;
-        else if (v < .95) p.z -= row === 2 ? .0045 : .003;
-      }, d);
-    });
     s.loft([
       [.162, 0, 0, .123, .15], [.17, .017, .017, .121, .151], [.19, .023, .0225, .113, .149],
       [.216, .0225, .0235, .104, .139], [.246, .026, .027, .095, .123], [.278, .0295, .03, .087, .104],
@@ -403,9 +474,11 @@ export function drifter(s: Sculpt): void {
     s.curl([[.158 * d, .178, .121, .0105], [.16 * d, .157, .125, .009], [.16 * d, .149, .125, 0]], skin, 4);
     s.curl([[.137 * d, .195, .125, .0095], [.127 * d, .18, .14, .008], [.126 * d, .173, .142, 0]], skin, 4);
 
-    // Each strap leaves the leather back at the waist, passes under the arm and returns over the shoulder.
+    // Each strap leaves the shell at the waist, passes under the arm and returns over the shoulder.
+    // Close stations keep it on the curve of the ribs. The first two are hidden inside the shell.
     strap(s, [
-      ...([[.205, 120], [.222, 92], [.246, 66], [.272, 48], [.3, 45], [.326, 48]] as [number, number][])
+      ...([[.192, 146], [.197, 132], [.204, 118], [.212, 105], [.222, 92], [.234, 79], [.247, 66], [.259, 56],
+        [.272, 48], [.3, 45], [.326, 48]] as [number, number][])
         .map(([y, degrees]) => rib(y, degrees, d)),
       { at: [.066 * d, .341, .078], out: unit([.5 * d, .85, .15]) },
       { at: [.071 * d, .338, .04], out: unit([.35 * d, .92, -.15]) },

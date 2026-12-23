@@ -6,15 +6,15 @@ type Station = [x: number, y: number, z: number, width: number, depth: number];
 
 const hill = (x: number, w: number, y: number, h: number): number => Math.exp(-((x / w) ** 2) - (y / h) ** 2);
 
-// A closed skin between two poles. `crowd` gathers columns towards the face.
+// A closed skin between two poles.
 function shell(rows: number, sides: number,
-  place: (p: THREE.Vector3, row: number, u: number, v: number) => void, side = 1, crowd = 0): Surface {
+  place: (p: THREE.Vector3, row: number, u: number, v: number) => void, side = 1): Surface {
   const skin = new Surface(), p = new THREE.Vector3();
   let previous: number[] = [];
   for (let row = 0; row < rows; row++) {
     const tip = row === 0 || row === rows - 1;
     const ring = Array.from({ length: tip ? 1 : sides }, (_, j) => {
-      const t = j * 2 * Math.PI / sides, a = t - crowd * Math.sin(t);
+      const a = j * 2 * Math.PI / sides;
       place(p, row, tip ? 0 : Math.sin(a), tip ? 0 : Math.cos(a));
       return skin.point(side * p.x, p.y, p.z);
     });
@@ -41,21 +41,21 @@ function bough(path: Station[], out: [number, number, number], sides: number, si
 }
 
 // Finish IDs cannot blend across a triangle. Split the skin along an edge loop and keep its shared normals.
-function split(s: Sculpt, skin: Surface, back: Finish, front: Finish,
-  facing: (x: number, y: number, z: number, vertex: number) => boolean): THREE.BufferGeometry[] {
+function split(s: Sculpt, skin: Surface, paints: Finish[],
+  pick: (x: number, y: number, z: number, vertex: number) => number): THREE.BufferGeometry[] {
   const whole = new THREE.BufferGeometry(), at = skin.vertices;
   whole.setAttribute("position", new THREE.Float32BufferAttribute(at, 3));
   whole.setIndex(skin.indices);
   whole.computeVertexNormals();
   const normal = whole.getAttribute("normal");
-  return [back, front].map((paint, half) => {
+  return paints.map((paint, region) => {
     const part = new Surface(), used = new Map<number, number>();
     for (let i = 0; i < skin.indices.length; i += 3) {
       const face = skin.indices.slice(i, i + 3);
       const x = face.reduce((sum, k) => sum + at[3 * k]!, 0) / 3;
       const y = face.reduce((sum, k) => sum + at[3 * k + 1]!, 0) / 3;
       const z = face.reduce((sum, k) => sum + at[3 * k + 2]!, 0) / 3;
-      if (facing(x, y, z, Math.min(...face)) !== (half === 1)) continue;
+      if (pick(x, y, z, Math.min(...face)) !== region) continue;
       for (const k of face) {
         let copy = used.get(k);
         if (copy === undefined) {
@@ -99,81 +99,180 @@ function coat(p: THREE.Vector3, c: THREE.Color): void {
   c.multiplyScalar(1 - .2 * socket - .24 * whorl);
 }
 
+// A settled, low-slung seed. Soft muzzle, full cheeks and a dimple at the root of the shoot.
+// `angle` climbs from the belly to the crown, u and v point right and forward.
+function pelt(p: THREE.Vector3, angle: number, u: number, v: number): THREE.Vector3 {
+  const c = Math.cos(angle), r = Math.max(0, Math.sin(angle)) ** .94 * (1 + .03 * c);
+  p.set(.2235 * r * u, .262 - .229 * c, .207 * r * v);
+  const x = Math.abs(p.x), y = p.y;
+  if (v > 0) {
+    const cheek = .015 * hill(x - .118, .052, y - .25, .05);
+    p.x += cheek * u;
+    p.z += cheek * v + Math.min(1, 3 * v) * (.027 * hill(x, .056, y - .262, .044)
+      - .008 * hill(x - .078, .03, y - .306, .028) + .009 * hill(x, .13, y - .375, .06)
+      // The coat itself carries the forearm as a low swell and closes over the wrist.
+      + .011 * hill(x - .078, .034, y - .222, .025));
+  } else p.z -= .014 * v * v * Math.exp(-(((y - .16) / .07) ** 2));
+  if (c < 0) p.y -= .011 * Math.exp(-((r / .16) ** 2));
+  p.z -= .014;
+  return p;
+}
+
+// Height of the underside of the belly above a point on the ground.
+function belly(x: number, z: number): number {
+  const r = Math.hypot(x / .2235, (z + .014) / .207);
+  let low = 0, high = Math.PI / 2;
+  for (let i = 0; i < 24; i++) {
+    const angle = (low + high) / 2;
+    if (Math.sin(angle) ** .94 * (1 + .03 * Math.cos(angle)) < r) low = angle;
+    else high = angle;
+  }
+  return .262 - .229 * Math.cos(low);
+}
+
+// Ease a point forward until it clears the coat. Moving only in z keeps it in place under the inner-ear tint.
+function clearCoat(p: THREE.Vector3, gap: number): void {
+  const angle = Math.acos(THREE.MathUtils.clamp((.262 - p.y) / .229, -1, 1));
+  const a = Math.atan2(p.x / .2235, (p.z + .014) / .207);
+  const q = pelt(new THREE.Vector3(), angle, Math.sin(a), Math.cos(a));
+  // The floor on the slope keeps the top of the ear, level with the crown, from counting as buried.
+  const short = gap - (Math.hypot(p.x, p.z + .014) - Math.hypot(q.x, q.z + .014)) * Math.max(.3, Math.sin(angle));
+  p.z += .5 * (short + Math.hypot(short, .004)) / .65;
+}
+
 export function sprout(s: Sculpt): void {
-  // A settled, low-slung seed. Soft muzzle, full cheeks and a dimple at the root of the shoot.
-  const slices = [0, 9, 19, 30, 41, 51, 60, 68, 75, 81, 87, 93, 99, 105, 112, 120, 127, 134, 141, 150, 161, 171, 180];
-  const body = shell(slices.length, 56, (p, row, u, v) => {
-    const angle = slices[row]! * Math.PI / 180, c = Math.cos(angle);
-    const r = Math.max(0, Math.sin(angle)) ** .94 * (1 + .03 * c);
-    p.set(.2235 * r * u, .262 - .229 * c, .207 * r * v);
-    const x = Math.abs(p.x), y = p.y;
-    if (v > 0) {
-      const cheek = .015 * hill(x - .118, .052, y - .25, .05);
-      p.x += cheek * u;
-      p.z += cheek * v + Math.min(1, 3 * v) * (.027 * hill(x, .056, y - .262, .044)
-        - .008 * hill(x - .078, .03, y - .306, .028) + .009 * hill(x, .13, y - .375, .06)
-        // The buried forearm only lifts the down of the lower cheek, so the wrist has no hard edge to rest on.
-        + .005 * hill(x - .084, .034, y - .22, .026)
-        // A shallow seat behind each ear keeps the brow from surfacing through the cup.
-        - .013 * hill(x - .15, .028, y - .404, .026));
-    } else p.z -= .014 * v * v * Math.exp(-(((y - .16) / .07) ** 2));
-    if (row > 15) p.y -= .011 * Math.exp(-((r / .16) ** 2));
-    p.z -= .014;
-  }, 1, .35);
+  // Body and ears are one skin. A vertex buried in another part bakes to black and bleeds along its triangles,
+  // so the ears grow out of openings in the coat, and small rings hold the contact shade around each ankle.
+  const slices = [0, 6, 20, 34, 46, 57, 67, 73, 78, 83, 88, 93, 99, 105, 111, 117, 123, 129, 135, 141, 148, 156, 165, 173, 180];
+  const sides = 56, body = new Surface(), p = new THREE.Vector3();
+  const rings = slices.map((slice, row) => {
+    const tip = row === 0 || row === slices.length - 1;
+    return Array.from({ length: tip ? 1 : sides }, (_, j) => {
+      const t = Math.min(j, sides - j) * 2 * Math.PI / sides, side = j > sides / 2 ? -1 : 1;
+      // Columns gather towards the face.
+      let a = t - .35 * Math.sin(t), angle = slice * Math.PI / 180;
+      const across = (Math.min(j, sides - j) - 11) / 4, up = (row - 17.5) / 2.5;
+      if (Math.max(Math.abs(across), Math.abs(up)) === 1) {
+        // Round the rectangular opening in the grid into an oval ear root.
+        a = (53.7 + 22.9 * across * Math.sqrt(1 - up * up / 2)) * Math.PI / 180;
+        angle = (132.5 + 15.5 * up * Math.sqrt(1 - across * across / 2)) * Math.PI / 180;
+      }
+      pelt(p, angle, tip ? 0 : side * Math.sin(a), tip ? 0 : Math.cos(a));
+      return body.point(p.x, p.y, p.z);
+    });
+  });
+  for (let row = 0; row < rings.length - 1; row++) {
+    const lower = rings[row]!, upper = rings[row + 1]!;
+    for (let j = 0; j < sides; j++) {
+      const column = Math.min(j, sides - 1 - j), next = (j + 1) % sides;
+      if (row >= 15 && row < 20 && column >= 7 && column < 15) continue;
+      if (row >= 1 && row < 3 && column >= 8 && column < 20) continue;
+      body.join([lower[j] ?? lower[0]!, lower[next] ?? lower[0]!], [upper[j] ?? upper[0]!, upper[next] ?? upper[0]!], false);
+    }
+  }
+  // Walk around an opening, anticlockwise from its lower front corner on the right-hand side.
+  const opening = (d: number, bottom: number, top: number, front: number, back: number): number[] => {
+    const at = (row: number, column: number): number => rings[row]![d > 0 ? column : sides - column]!;
+    const loop: number[] = [];
+    for (let j = front; j < back; j++) loop.push(at(bottom, j));
+    for (let i = bottom; i < top; i++) loop.push(at(i, back));
+    for (let j = back; j > front; j--) loop.push(at(top, j));
+    for (let i = top; i > bottom; i--) loop.push(at(i, front));
+    return loop;
+  };
+  const onRight = (vertex: number): THREE.Vector3 =>
+    new THREE.Vector3(Math.abs(body.vertices[3 * vertex]!), body.vertices[3 * vertex + 1]!, body.vertices[3 * vertex + 2]!);
+
+  // A thick furred rim, heavier above and outside, opening down towards the cheek. The last column clears the coat.
+  const cup = [
+    [.01, .058, .063, .009], [.022, .052, .058, .011], [.027, .044, .051, .0115], [.021, .038, .045, .007],
+    [.008, .031, .038, 0], [.003, .019, .023, 0], [.001, 0, 0, 0],
+  ] as const;
+  const cups: [number, number][] = [];
+  for (const d of [-1, 1]) {
+    const firstFace = body.indices.length;
+    const root = opening(d, 15, 20, 7, 15), from = root.map(onRight);
+    const bowl = cup.map(([axis, rx, rz, gap], row) => Array.from({ length: rx ? root.length : 1 }, (_, k) => {
+      const t = (k - 4) * 2 * Math.PI / root.length, u = Math.sin(t), v = Math.cos(t);
+      const lobe = 1 + .1 * Math.max(0, -v) * (1 + .5 * u) + .05 * Math.max(0, u) - .08 * Math.max(0, v) ** 2;
+      const x = rx * u * lobe, z = rz * v * lobe, edge = x - .18 * z;
+      // Only the lip falls back towards the cheek. The floor stays full, within the depth the inner-ear finish tints.
+      const fall = !rx ? 0 : row < 4 ? .012 : row === 4 ? .006 : .001;
+      const open = fall * Math.max(0, v) ** 2 - (rx ? .005 * Math.max(0, -v) * Math.max(0, u) : 0);
+      const point = new THREE.Vector3(.162 + edge, .43 - z + .051 * edge, .067 + axis - open - .405 * edge + .24 * z);
+      if (gap) clearCoat(point, gap);
+      return point;
+    }));
+    // The back of the ear flares out of the coat and arrives at the rim along the axis of the cup.
+    const neck = ([[.3, .001], [.58, .004], [.82, .007]] as const).map(([t, gap]) => from.map((start, k) => {
+      const end = bowl[0]![k]!;
+      const bend = end.clone().addScaledVector(new THREE.Vector3(.367, .218, .907), -.4 * start.distanceTo(end));
+      const point = start.clone().lerp(bend, t).lerp(bend.clone().lerp(end, t), t);
+      clearCoat(point, gap);
+      return point;
+    }));
+    let previous = root;
+    for (const [row, ring] of [...neck, ...bowl].entries()) {
+      if (row === neck.length) cups.push([body.count, Infinity]);
+      const next = ring.map(point => body.point(d * point.x, point.y, point.z));
+      body.join(previous, next);
+      previous = next;
+    }
+    cups[cups.length - 1]![1] = body.count;
+
+    // Concentric rings under the hip keep the contact shade round, close to the ankle and off the belly.
+    let edge = opening(d, 1, 3, 8, 20);
+    const turns = edge.map((vertex, k) => {
+      const at = onRight(vertex), start = 2.44;
+      const angle = start + THREE.MathUtils.euclideanModulo(Math.atan2(at.z - .007, at.x - .072) - start, 2 * Math.PI);
+      // Even out the spacing, since the columns converge under the belly.
+      return .5 * (angle + 3.44 + (k - 6) * 2 * Math.PI / edge.length);
+    });
+    for (const radius of [.036, .022, 0]) {
+      const ring = (radius ? turns : [0]).map(turn => {
+        const x = .072 + radius * Math.cos(turn), z = .007 + 1.08 * radius * Math.sin(turn);
+        return body.point(d * x, belly(x, z), z);
+      });
+      body.join(edge, ring);
+      edge = ring;
+    }
+    if (d < 0) {
+      const mirrored = body.indices.splice(firstFace).reverse();
+      body.indices.push(...mirrored);
+    }
+  }
   // The front is dyed per vertex. The back, and a patch on each flank, keep the finish that carries the stars.
   // Finish 27 paints its own bib, so its edge must stay clear of the belly.
   const starred = (x: number, y: number, z: number): boolean => Math.abs(x) > .13 && y > .095 && y < .17 && z < .115;
-  for (const mesh of split(s, body, [sage, 27], [sage, 27.25], (x, y, z) => z > .03 && !starred(x, y, z))) dye(mesh, coat);
+  const grid = rings[rings.length - 1]![0]!;
+  for (const mesh of split(s, body, [[sage, 27], [sage, 27.25], ["#93b1a1", 27.125]], (x, y, z, vertex) => {
+    if (cups.some(([start, end]) => vertex >= start && vertex < end)) return 2;
+    return (vertex > grid && y > .3) || (z > .03 && !starred(x, y, z)) ? 1 : 0;
+  })) dye(mesh, coat);
 
   for (const d of [-1, 1]) {
     s.eye([.075 * d, .302, .178], [.0205, .0235, .013], "onyx", -.08);
 
-    // A thick furred rim, heavier above and outside, opening down towards the cheek.
-    const cup = [
-      [-.04, 0, 0], [-.035, .03, .034], [-.024, .047, .051], [-.007, .057, .061], [.01, .058, .063],
-      [.022, .052, .058], [.027, .044, .051], [.021, .038, .045], [.008, .031, .038], [.003, .019, .023], [.001, 0, 0],
-    ] as const;
-    const ear = shell(cup.length, 24, (p, row, u, v) => {
-      const [axis, rx, rz] = cup[row]!;
-      const lobe = 1 + .1 * Math.max(0, -v) * (1 + .5 * u) + .05 * Math.max(0, u) - .08 * Math.max(0, v) ** 2;
-      const x = rx * u * lobe, z = rz * v * lobe, edge = x - .18 * z;
-      // Only the lip falls back towards the cheek. The floor stays full, within the depth the inner-ear finish tints.
-      const fall = row < 8 ? .012 : row === 8 ? .006 : .001;
-      const open = row > 3 ? fall * Math.max(0, v) ** 2 - .005 * Math.max(0, -v) * Math.max(0, u) : 0;
-      // The root narrows into a neck well below the crown. Its flat end must never reach the surface.
-      const tuck = .034 * Math.max(0, 1 - row / 4) ** 1.5;
-      // Behind the inner rim, one ring reaches towards the crown and fills the step between head and ear.
-      const web = row === 3 ? Math.max(0, -u) ** 2 : 0;
-      p.set(.162 + edge - tuck - .007 * web, .43 - z + .051 * edge - tuck,
-        .067 + axis - open - .405 * edge + .24 * z + .015 * web);
-    }, d);
-    split(s, ear, [sage, 27.25], ["#93b1a1", 27.125], (_x, _y, _z, vertex) => vertex >= 1 + 24 * 3);
-
     s.limb([.062 * d, .102, 0], d, () => {
       // A narrow furred ankle runs into one flat paw. The toes are only a ripple in its front edge.
+      // Two rings follow the slope of the belly, one just below the coat and one well inside it.
+      // The ankle then crosses the coat at the same height all round, without a jagged dark edge.
       const slab = [
         [0, 0, 0, .02], [0, .024, .031, .02], [.007, .0285, .037, .021], [.016, .028, .036, .019],
-        [.028, .0255, .031, .013], [.044, .026, .029, .006], [.066, .032, .034, 0], [.09, .034, .036, -.002], [.108, 0, 0, 0],
+        [.028, .0255, .031, .013], [-.004, .026, .029, .006], [.02, .029, .031, .002], [.09, .03, .032, -.002], [.108, 0, 0, 0],
       ] as const;
       const foot = shell(slab.length, 20, (p, row, u, v) => {
         const [y, rx, rz, z] = slab[row]!;
         const toes = row < 4 ? .0035 * Math.max(0, v) * Math.cos(2 * Math.PI * rx * u / .022) : 0;
-        const depth = z + rz * v + toes;
-        p.set(.071 + rx * u + .147 * depth, y, depth);
+        const depth = z + rz * v + toes, x = .071 + rx * u + .147 * depth;
+        p.set(x, row === 5 || row === 6 ? belly(x, depth) + y : y, depth);
       }, d);
       dye(s.skin(foot, pink), (p, c) => { c.lerp(moss, THREE.MathUtils.smoothstep(p.y - .16 * p.z, .016, .034)); });
     });
 
-    // A grooming pose. Elbow and forearm stay deep in the cheek. Only a short, plump wrist surfaces behind the paw.
-    const arm = bough([
-      [.122, .2, .118, 0, 0], [.108, .208, .142, .013, .011], [.095, .2155, .162, .0175, .0155],
-      [.083, .2225, .174, .019, .0175], [.072, .2285, .1825, .0185, .0175], [.062, .234, .1895, .0158, .0155],
-      [.0555, .2375, .1945, .011, .0105], [.051, .24, .1975, 0, 0],
-    // `out` follows the cheek normal. The section spreads like a bell, so its edge sinks into the coat without an undercut.
-    ], [.31, -.33, .89], 16, d, (_row, u, v) => [u * (1 + .45 * (1 - Math.max(0, v))), v]);
-    dye(s.skin(arm, [sage, 27.25]), coat);
+    // A grooming pose. The forearm is part of the coat, so only the pink paw surfaces from the down.
     s.skin(bough([
-      [.061, .2355, .1905, 0, 0], [.055, .238, .1965, .0115, .0115], [.047, .2425, .2035, .0145, .0118],
+      [.062, .235, .187, 0, 0], [.055, .238, .193, .0105, .0105], [.047, .2425, .2035, .0145, .0118],
       [.039, .247, .2085, .014, .0099], [.033, .25, .211, .0098, .0067], [.03, .2515, .211, 0, 0],
     ], [.3, .1, .95], 12, d), pink);
     // Three short fingers curl over the muzzle. The middle one leads, so the tips form one rounded edge.
@@ -206,7 +305,7 @@ export function sprout(s: Sculpt): void {
       -.2 - .028 * THREE.MathUtils.smoothstep(t, 0, .4) - .01 * t, thick, thick * .95]);
   }
   tail.push([.001, .121, -.238, 0, 0]);
-  s.skin(bough(tail, [0, 0, -1], 14), [sage, 27.25]);
+  s.skin(bough(tail, [0, 0, -1], 12), [sage, 27.25]);
 
   s.limb([0, .474, -.025], 1, () => {
     s.curl([[0, .459, -.025, .0085], [0, .5, -.024, .0065], [-.002, .539, -.021, .0048], [-.002, .545, -.021, 0]], "#75825a", 8);
@@ -233,11 +332,14 @@ const water: Finish = ["#85c7e4", 16.25];
 export function drop(s: Sculpt): void {
   const skin = new Surface(), bell: number[] = [];
   // Each lobe of the skirt shares both radial seams with its neighbours. The narrow inner ring closes the underside.
+  // Finish 16 fixes the chest star at x -.036, y + .28z = .231, right on a front seam.
+  // The two front seams hang lower, so the whole star lies on unbroken skin above the fork.
+  const hang = (i: number): number => .012 + .022 * THREE.MathUtils.smoothstep(Math.cos((i - .5) * Math.PI / 4), .3, .9);
   const cuts = Array.from({ length: 8 }, (_, i) => {
     const a = (i - .5) * Math.PI / 4;
     return Array.from({ length: 5 }, (_, j) => {
       const r = .021 + .021 * j;
-      return skin.point(r * Math.sin(a), .186 + .022 * (j / 4) ** 2, r * Math.cos(a));
+      return skin.point(r * Math.sin(a), .186 + (.022 - hang(i)) * (j / 4) ** 2, r * Math.cos(a));
     });
   });
   skin.join([skin.point(0, .182, 0)], cuts.map(row => row[0]!));
@@ -275,7 +377,9 @@ export function drop(s: Sculpt): void {
     for (let j = 1; j < 6; j++) {
       const b = a + (j - 3) * Math.PI / 24;
       const radius = .108 + .008 * Math.sin(j * Math.PI / 6);
-      outer.push(skin.point(radius * Math.sin(b), .206, radius * Math.cos(b)));
+      // Points beside a seam follow it down, rounding the web between two arms.
+      const web = j === 1 ? hang(i) : j === 5 ? hang(i + 1) : 0;
+      outer.push(skin.point(radius * Math.sin(b), .206 - .24 * web, radius * Math.cos(b)));
     }
     bell.push(...outer);
     skin.join(lower, [...outer, ...right.slice().reverse(), ...left.slice(0, 4)]);

@@ -18,7 +18,7 @@ export const SELEN_LENS: [number, number, number] = [-.071, .529, .106];
 type XYZ = [number, number, number];
 type Paint = string | [string, number];
 type Table = readonly (readonly number[])[];
-type Skin = { side?: number; ends?: [boolean, boolean]; tone?: string; relax?: number };
+type Skin = { side?: number; ends?: [boolean, boolean]; tone?: string | undefined; relax?: number };
 
 // Place every vertex of a skin directly. The optional fourth value blends in a second pigment.
 // Points are given for the right side; a mirrored skin turns its faces back out.
@@ -74,14 +74,15 @@ const sleek: Taper = [[0, 0], [.1, 1], [.42, .84], [.76, .44], [1, 0]];
 
 // One flattened lock of fur. The root is buried and the tip lifts off the coat.
 // A sleek lock is fullest at the root, so neighbours merge there and part only at their points.
+// An optional second tone stains the root with the colour of the coat it grows from.
 function lock(s: Sculpt, paint: Paint, root: XYZ, tip: XYZ, outward: XYZ, width: number, depth: number, side = 1,
-  shape: Taper = leafy): void {
+  shape: Taper = leafy, tone?: string): void {
   const length = Math.hypot(tip[0] - root[0], tip[1] - root[1], tip[2] - root[2]);
   sweep(s, paint, shape.map(([t, w]) => {
     const lift = .3 * length * t * (1 - t);
     return [MathUtils.lerp(root[0], tip[0], t) + outward[0] * lift, MathUtils.lerp(root[1], tip[1], t) + outward[1] * lift,
       MathUtils.lerp(root[2], tip[2], t) + outward[2] * lift, w * width, w * depth];
-  }), outward, 5, { side });
+  }), outward, 5, { side, tone }, undefined, row => (1 - shape[row]![0]) ** 2);
 }
 
 // Interpolate the later columns of a profile by its first.
@@ -117,7 +118,7 @@ type Eye = { at: XYZ; half: number; top: number; bottom: number; ball: number; c
 
 // An almond opening cut from the front of the eye. The heavy lid crops the iris instead of squashing it.
 // Pigment keeps the iris coordinates and closing distance expected by the blink in turn-rig.
-// A drowsy eye has a rounder, fuller upper lid, one lash stroke that thins past the outer corner and hardly any ivory.
+// A drowsy eye has a rounder opening, a slim upper lid, a lash that thins past the outer corner and a dark rim without ivory.
 function gaze(s: Sculpt, d: number, { at, half, top, bottom, ball, cant }: Eye,
   look: { violet: boolean; lash: string; weight: number; wing: number; lid: Paint; drowsy?: boolean }): void {
   const droop = look.drowsy ? 1 : 0, square = droop ? .2 : .35;
@@ -135,29 +136,50 @@ function gaze(s: Sculpt, d: number, { at, half, top, bottom, ball, cant }: Eye,
       const r = radii[row]!, [x, y, z] = place(r * Math.sin(a), r * Math.cos(a), row);
       const rise = (y - shut(x / half)) / ball;
       let across = x / ball;
-      if (kind === 23) {
+      if (kind === 23 && droop) {
+        // Stop the corners inside the brown edge. Any further out, ivory mixes with the ink into grey.
+        // The limit is a tall oval, so the iris keeps its width under the raised lid.
+        across = Math.sign(x) * Math.min(Math.abs(across), .68 * Math.sqrt(Math.max(0, 1 - (rise / .95) ** 2)));
+      } else if (kind === 23) {
         // Beyond the iris, hold the ivory of the eye until the dark rim at each corner.
         const reach = Math.hypot(across, rise);
-        const held = droop ? Math.min(reach, .77) : row < end ? Math.min(reach, .83)
+        // The violet eye shades its outer corner, which turns towards the camera in profile.
+        const shaded = look.violet ? .06 * MathUtils.smoothstep(x / half, .5, .8) : 0;
+        const held = row < end ? Math.min(reach, .83 + shaded)
           : MathUtils.lerp(Math.min(reach, .99), .99, MathUtils.smoothstep(Math.abs(x) / half, .45, .85));
         across = Math.sign(x) * Math.sqrt(Math.max(0, held * held - rise * rise));
       }
-      local.push(.5 + .5 * across, .5 + .5 * rise, ball / (1 - .18 * across * across), finish);
+      // Carry the lit lower band of the violet iris up both sides of the pupil, so the ring survives foreshortening.
+      // The pupil stays in place. The closing line moves by less than the thickness of the lash.
+      const wrap = kind === 22 ? .12 * MathUtils.smoothstep(Math.abs(across), .3, .75) * MathUtils.smoothstep(rise, -.45, -.05) : 0;
+      local.push(.5 + .5 * across, .5 + .5 * (rise - wrap), ball / (1 - .18 * across * across), finish);
       return world(x, y, z);
     }, { side: d, ends: [true, false] });
     const pigment = mesh.getAttribute("pigment");
     for (let i = 0; i < pigment.count; i++) {
       pigment.setXYZW(i, local[4 * i]!, local[4 * i + 1]!, local[4 * i + 2]!, local[4 * i + 3]!);
     }
+    if (look.violet) {
+      // The rim light always comes from screen right and greys any lens that turns edge-on to it.
+      // Lean the shading normals away from that side. They are fixed to the head and keep some of the real curve.
+      const normal = mesh.getAttribute("normal"), n = new Vector3();
+      const lean = d < 0 ? new Vector3(-.72, .2, .66) : new Vector3(-.08, .2, .98);
+      for (let i = 0; i < normal.count; i++) {
+        n.fromBufferAttribute(normal, i).multiplyScalar(.3).add(lean).normalize();
+        normal.setXYZ(i, n.x, n.y, n.z);
+      }
+    }
   };
+  // A shallower violet lens turns less ivory outwards and hides less of the iris from the side.
+  const dome = look.violet ? .009 : .012;
   // The last ring is a skirt that seats the lens under the skin.
   lens(23, [0, .45, .8, 1, .97], 3, (u, v, row) =>
-    [u * half, edge(u, v), row === 4 ? -.011 : .012 * (1 - u * u - v * v)]);
+    [u * half, edge(u, v), row === 4 ? -.011 : dome * (1 - u * u - v * v)]);
   if (look.violet) lens(22, [0, .4, .75, .97], 3, (p, q) => {
     const x = p * ball, u = x / half, limit = Math.sqrt(1 - u * u);
     const y = MathUtils.clamp(shut(u) + q * ball, edge(u, -limit) + .0004, edge(u, limit) - .0004);
     const v = (y - corner(u)) / (y > corner(u) ? top * (1 + square * u * u) : bottom);
-    return [x, y, .002 + .012 * Math.max(0, 1 - u * u - v * v)];
+    return [x, y, .002 + dome * Math.max(0, 1 - u * u - v * v)];
   });
 
   const rim = (u: number, lift: number, z: number, radius: number): [number, number, number, number] => {
@@ -173,14 +195,17 @@ function gaze(s: Sculpt, d: number, { at, half, top, bottom, ball, cant }: Eye,
   const drop = .0012 * droop, front = .004 + .002 * droop;
   s.curl([rim(-.96, .0005 + .0015 * droop, .003, 0), rim(-.36, .0032 - drop, front, look.weight * (.8 - .2 * droop)),
     rim(.42, .0036 - drop, front, look.weight), rim(1.2 + .04 * droop, look.wing, .002 + .0045 * droop, 0)], look.lash, 6, fall);
-  s.curl([rim(-.85, .005, 0, .003), rim(.05, .0085 + .0012 * droop, -.001 + .002 * droop, .0075 + .002 * droop),
-    rim(1, .006, -.002, .002 + .002 * droop)], look.lid, 6);
+  // One short flick leaves the lid above the main stroke, so the outer lashes read as a pair.
+  if (droop) s.curl([rim(.66, .0025, front, .5 * look.weight), rim(1.12, .0145, .01, 0)], look.lash, 4, fall);
+  // A thick fold over the drowsy eye reads as fatigue, so its lid is the slimmer of the two.
+  s.curl([rim(-.85, .005, 0, .003), rim(.05, .0085 + .0004 * droop, -.001 + .002 * droop, .0075 - .001 * droop),
+    rim(1, .006, -.002, .002 + .001 * droop)], look.lid, 6);
 }
 
 function selen(s: Sculpt): void {
   const velvet: [string, number] = ["#3e296e", 10.125], indigo: [string, number] = ["#442679", 10.25];
   const cosmos: [string, number] = ["#251048", 10];
-  const plum = "#251839", ruff = "#cfbff0", shade = "#c0ade8";
+  const plum = "#251839", ruff = "#cfbff0", shade = "#c0ade8", nape = "#5b4296";
   // Narrow shoulders and a long waist leave the weight to the head and the tail.
   const trunk = [
     [.122, 0, 0, -.004], [.134, .042, .04, -.006], [.158, .066, .058, -.008], [.186, .074, .064, -.008],
@@ -194,21 +219,27 @@ function selen(s: Sculpt): void {
   }, { tone: "#9d86d6" });
 
   // One soft bib wraps the slender neck, spreads to the shoulders and falls to a point above the belly.
-  // Its back half is buried in the trunk, so the edge has no visible step.
-  s.loft([
-    [.244, 0, 0, .06], [.262, .016, .01, .06], [.29, .035, .016, .058], [.318, .05, .025, .05],
-    [.346, .056, .034, .037], [.37, .054, .037, .028], [.392, .046, .036, .026], [.408, .036, .034, .024], [.416, 0, 0, .024],
-  ], shade, 14);
-  // Long strands follow the bib and break its edge. They share its tone and part only near the tips.
-  lock(s, shade, [0, .318, .07], [-.002, .232, .067], [0, .1, 1], .016, .007, 1, sleek);
+  // Its top closes inside the jaw and its back half is buried in the trunk. The pale tone darkens
+  // towards the sides of the neck, so in profile the fur grows out of the coat without an outline.
+  const bib = [
+    [.244, 0, 0, .052], [.262, .016, .011, .058], [.29, .035, .016, .058], [.318, .05, .025, .05],
+    [.346, .056, .034, .037], [.37, .054, .039, .03], [.392, .048, .04, .03], [.408, .04, .04, .034], [.42, 0, 0, .04],
+  ] as const;
+  mould(s, shade, bib.length, 14, (row, a) => {
+    const [y, width, depth, forward] = bib[row]!, v = Math.cos(a);
+    return [width * Math.sin(a), y, forward + depth * v, .85 * (1 - MathUtils.smoothstep(v, .05, .5))];
+  }, { tone: nape });
+  // Long strands follow the bib and break its edge. The upper ones start under the jaw.
+  // Each root takes the tone beneath it, and the strands part only near the tips.
+  lock(s, shade, [0, .318, .068], [-.002, .232, .064], [0, .1, 1], .016, .007, 1, sleek);
   for (const d of sides) {
-    lock(s, shade, [.012, .352, .069], [.021, .267, .068], [.2, .1, .97], .016, .007, d, sleek);
-    lock(s, shade, [.03, .358, .057], [.045, .287, .057], [.5, .1, .86], .016, .007, d, sleek);
-    lock(s, shade, [.041, .398, .026], [.067, .348, .02], [.92, .1, .37], .015, .006, d, sleek);
-    lock(s, ruff, [.031, .395, .045], [.059, .328, .046], [.6, .15, .78], .016, .007, d, sleek);
-    lock(s, ruff, [.016, .397, .055], [.03, .315, .073], [.28, .15, .95], .016, .007, d, sleek);
+    lock(s, shade, [.012, .352, .067], [.021, .267, .067], [.2, .1, .97], .016, .007, d, sleek);
+    lock(s, shade, [.03, .358, .055], [.045, .287, .055], [.5, .1, .86], .016, .007, d, sleek);
+    lock(s, shade, [.037, .403, .03], [.06, .343, .035], [.85, .1, .52], .017, .006, d, sleek, nape);
+    lock(s, ruff, [.03, .404, .047], [.056, .327, .046], [.6, .15, .78], .017, .007, d, sleek, shade);
+    lock(s, ruff, [.015, .405, .06], [.03, .314, .073], [.28, .15, .95], .017, .007, d, sleek, shade);
   }
-  lock(s, ruff, [0, .378, .063], [.003, .291, .078], [0, .15, .99], .016, .007, 1, sleek);
+  lock(s, ruff, [0, .39, .064], [.003, .291, .078], [0, .15, .99], .016, .007, 1, sleek, shade);
 
   s.limb([0, .18, -.053], 1, () => {
     // The brush swings out past the hip, fills at the bend and draws out in one long turned point.
@@ -319,10 +350,11 @@ function selen(s: Sculpt): void {
 
   const brow = (x: number, y: number): number => facePlane(skull, x, y) + snout(x, y);
   for (const d of sides) {
-    // Three swept points on each cheek, shorter towards the jaw.
-    lock(s, indigo, [.108, .49, .078], [.172, .478, .05], [.45, .1, .88], .017, .011, d);
-    lock(s, indigo, [.102, .47, .086], [.158, .45, .058], [.45, 0, .89], .016, .011, d);
-    lock(s, indigo, [.084, .447, .09], [.131, .424, .07], [.4, -.1, .9], .014, .01, d);
+    // Three swept points on each cheek, shorter towards the jaw. The long roots stay under the skin and
+    // the tips trail backwards, so they rise gradually from the cheek and follow the jaw in profile.
+    lock(s, indigo, [.1, .492, .084], [.169, .477, .032], [.55, .1, .83], .018, .012, d);
+    lock(s, indigo, [.096, .47, .09], [.161, .449, .038], [.55, 0, .84], .017, .012, d);
+    lock(s, indigo, [.08, .448, .092], [.131, .425, .05], [.5, -.1, .86], .015, .01, d);
     gaze(s, d, { at: [.066, .52, .102], half: .04, top: .0175, bottom: .0155, ball: .0225, cant: .003 },
       { violet: true, lash: "#180e2b", weight: .0042, wing: .005, lid: "#7f62bd" });
     s.curl([[.04 * d, .557, brow(.04, .557), 0], [.07 * d, .5655, brow(.07, .5655), .0036],
@@ -396,6 +428,8 @@ function pomu(s: Sculpt): void {
     p.x = beside.x * across * full;
     return p;
   };
+  // The path [x, y] of the constellation that turn-rig stitches across the back.
+  const trail = [[-.129, .42], [-.033, .484], [.054, .468], [.104, .521]];
   // The first course rolls around the face: a deep fringe above, shallower curls below.
   const roll = [-.35, .5, 1.2, 2, 2.8];
   // Then come the seam behind the fringe, seven staggered courses of four rings, the hem and a closing point.
@@ -418,7 +452,7 @@ function pomu(s: Sculpt): void {
     const hem = row === 34, offset = row === 5 || hem ? .5 : offsets[(row - 6) % 4]!;
     // Seams zigzag between the curls of neighbouring courses, so no straight groove circles the head.
     const step = hem ? 8 : band + offset * (1 + .34 * (1 - 2 * q));
-    const puff = Math.sqrt(Math.max(0, (1 - q ** 2.6) * (1 - Math.abs(2 * offset) ** 2.6)));
+    const curl = Math.sqrt(Math.max(0, (1 - q ** 2.6) * (1 - Math.abs(2 * offset) ** 2.6)));
     // Uneven bends crowd some curls and stretch others. They fade out at the fringe and the hem.
     const drift = Math.sin(Math.PI * MathUtils.clamp((step - .5) / 7.3, 0, 1));
     const course = step + drift * (.1 * Math.sin(2 * around + 1.3 * step) - .07 * Math.cos(3 * around + .5 * step));
@@ -426,6 +460,10 @@ function pomu(s: Sculpt): void {
       + .08 * Math.sin(1.7 * step + .6));
     const p = hull(course, angle), along = hull(course + .04, angle).sub(hull(course - .04, angle));
     const out = hull(course, angle + .04).sub(hull(course, angle - .04)).cross(along).normalize();
+    // Creases fill in under the constellation, so no curl cuts across its stars or thread.
+    const [height = 0] = between(trail, p.x);
+    const calm = p.z < 0 ? Math.exp(-(((p.y - height) / .03) ** 2)) * (1 - MathUtils.smoothstep(Math.abs(p.x), .13, .175)) : 0;
+    const puff = MathUtils.lerp(curl, .78, .65 * calm);
     // Curls swell along the surface normal in proportion to their course, and flatten where rings gather at the chin.
     const pitch = along.length() / .08;
     const swell = Math.min(.027, .21 * pitch) * (1 + .25 * Math.sin(((near + 10) % 10) * 2.4 + band * 1.9)) * puff;
@@ -443,11 +481,11 @@ function pomu(s: Sculpt): void {
   }, { tone: crease });
 
   for (const d of sides) {
-    // The lid rests in a soft arc over a large brown iris. The lash runs out past the corner in one stroke.
+    // The lid rests in a soft arc over a large brown iris. The deeper lower edge uncovers its warm band.
     // The outer corner sits further back on the face, so a high camera lifts it on screen by about .007.
-    // The cant exceeds that lift to keep the outer corner low and the gaze gentle from every height.
-    gaze(s, d, { at: [.065, .505, .206], half: .033, top: .0172, bottom: .013, ball: .028, cant: -.01 },
-      { violet: false, lash: "#4a2430", weight: .0034, wing: .004, lid: ["#ffdcc6", 12.125], drowsy: true });
+    // The cant barely exceeds that lift: a lower corner looks weary, a higher one looks stern.
+    gaze(s, d, { at: [.065, .505, .206], half: .033, top: .0195, bottom: .0165, ball: .03, cant: -.0075 },
+      { violet: false, lash: "#35171d", weight: .0046, wing: .005, lid: ["#ffdcc6", 12.125], drowsy: true });
     // A crescent horn: the tip coils in and forward, leaving a clear hollow beside the fringe.
     sweep(s, honey, Array.from({ length: 14 }, (_, i) => {
       const t = i / 13, a = Math.PI * (13 + 17.5 * t) / 12, r = .056 - .01 * t;
@@ -474,7 +512,7 @@ function pomu(s: Sculpt): void {
       [.13, .35, .06, 0, 0], [.145, .338, .085, .038, .036], [.163, .31, .115, .054, .047],
       [.169, .278, .145, .054, .048], [.154, .253, .176, .056, .051], [.127, .24, .205, .045, .041],
       [.099, .234, .225, .039, .037], [.085, .232, .232, .02, .019], [.079, .232, .235, 0, 0],
-    ], [0, 1, 0], 14, { side: d, tone: crease }, (row, a) => 1 + .1 * Math.sin(3 * a + row * 1.9),
+    ], [0, 1, 0], 12, { side: d, tone: crease }, (row, a) => 1 + .1 * Math.sin(3 * a + row * 1.9),
     (row, a) => .3 - .3 * Math.sin(3 * a + row * 1.9));
     // The hooves close on the flame from either side, just touching the outer petals.
     sweep(s, hoof, [
