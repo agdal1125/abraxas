@@ -49,6 +49,27 @@ const context = { module: { exports: {} }, exports: {}, console, WebAssembly, Te
 vm.runInNewContext(fs.readFileSync(path.join(client, "node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.js"), "utf8"), context);
 const draco = await context.module.exports();
 const decoder = new draco.Decoder();
+// Decodes every primitive, so a truncated or mismatched stream fails here instead of in the browser.
+function countTriangles(gltf, bin) {
+  let triangles = 0;
+  for (const mesh of gltf.meshes ?? []) for (const primitive of mesh.primitives) {
+    assert((primitive.mode ?? 4) === 4, "unsupported primitive");
+    const ext = primitive.extensions?.KHR_draco_mesh_compression;
+    assert(ext, "missing Draco compression");
+    const view = gltf.bufferViews[ext.bufferView];
+    assert(view && view.buffer === 0 && (view.byteOffset ?? 0) + view.byteLength <= bin.length, "invalid Draco buffer view");
+    const bytes = bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
+    const input = new draco.DecoderBuffer(); input.Init(new Int8Array(bytes), bytes.length);
+    const geometry = new draco.Mesh();
+    try {
+      const status = decoder.DecodeBufferToMesh(input, geometry);
+      assert(status.ok(), `Draco decode failed: ${status.error_msg()}`);
+      assert(geometry.num_faces() * 3 === gltf.accessors[primitive.indices].count, "index count mismatch");
+      triangles += geometry.num_faces();
+    } finally { draco.destroy(geometry); draco.destroy(input); }
+  }
+  return triangles;
+}
 let total = 0, failures = 0;
 for (const entry of [map.terrain, ...map.actors, ...map.props]) if (!manifest[entry.asset]) throw new Error(`unknown manifest asset: ${entry.asset}`);
 // The manifest retains collision data and legacy atlases. TurnFigure draws the actors in 3D.
@@ -66,23 +87,7 @@ for (const [id, asset] of Object.entries(manifest)) {
     }
     if (id === "terrain" && !fs.existsSync(filename)) { console.warn("terrain: missing; temporary ground required"); continue; }
     const data = fs.readFileSync(filename), { gltf, bin } = parseGlb(data, asset.clips);
-    let triangles = 0;
-    for (const mesh of gltf.meshes ?? []) for (const primitive of mesh.primitives) {
-      assert((primitive.mode ?? 4) === 4, "unsupported primitive");
-      const ext = primitive.extensions?.KHR_draco_mesh_compression;
-      assert(ext, "missing Draco compression");
-      const view = gltf.bufferViews[ext.bufferView];
-      assert(view && view.buffer === 0 && (view.byteOffset ?? 0) + view.byteLength <= bin.length, "invalid Draco buffer view");
-      const bytes = bin.subarray(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
-      const input = new draco.DecoderBuffer(); input.Init(new Int8Array(bytes), bytes.length);
-      const geometry = new draco.Mesh();
-      try {
-        const status = decoder.DecodeBufferToMesh(input, geometry);
-        assert(status.ok(), `Draco decode failed: ${status.error_msg()}`);
-        assert(geometry.num_faces() * 3 === gltf.accessors[primitive.indices].count, "index count mismatch");
-        triangles += geometry.num_faces();
-      } finally { draco.destroy(geometry); draco.destroy(input); }
-    }
+    const triangles = countTriangles(gltf, bin);
     assert(triangles > 0, "empty mesh");
     const info = metadata[id]; assert(info && info.path === asset.path, "missing or mismatched metadata");
     assert(data.length === (info.measured?.bytes ?? info.bytes), "metadata byte count mismatch");
@@ -93,6 +98,28 @@ for (const [id, asset] of Object.entries(manifest)) {
     console.log(`${id}: ${triangles} triangles, ${data.length} bytes${asset.clips ? `, clips ${asset.clips.join(", ")}` : ""}`);
   } catch (error) { failures++; console.error(`${id}: ${error.message}`); }
 }
+// The textured cast. 별아이 (player) stays sculpted in code and must not gain a file here.
+const actorDir = path.join(client, "public", "assets", "abraxas", "actors");
+const ACTORS_BUDGET = 1_300_000, ACTOR_BYTES = 150 * 1024, ACTOR_TRIANGLES = 10_000;
+const spriteTable = fs.readFileSync(path.join(client, "src", "scenes", "sprite-figure.ts"), "utf8").match(/export const SPRITES[^=]*= \{([\s\S]*?)\n\};/)?.[1] ?? "";
+const cast = [...spriteTable.matchAll(/^ {2}"?([\w-]+)"?: \{ file: "([\w-]+)"/gm)].filter(match => match[1] !== "player").map(match => `${match[2]}.glb`);
+if (cast.length !== 14) { failures++; console.error(`actors: expected 14 non-player SPRITES, found ${cast.length}`); }
+const actorFiles = fs.existsSync(actorDir) ? fs.readdirSync(actorDir) : [];
+for (const name of actorFiles) if (!cast.includes(name)) { failures++; console.error(`actors: ${name} is not in SPRITES`); }
+let actorBytes = 0;
+for (const name of cast) {
+  try {
+    assert(actorFiles.includes(name), "missing file");
+    const data = fs.readFileSync(path.join(actorDir, name)), { gltf, bin } = parseGlb(data), triangles = countTriangles(gltf, bin);
+    actorBytes += data.length;
+    assert(triangles > 0 && triangles <= ACTOR_TRIANGLES, `${triangles} triangles exceed ${ACTOR_TRIANGLES}`);
+    assert(data.length <= ACTOR_BYTES, `${data.length} bytes exceed ${ACTOR_BYTES}`);
+    assert(gltf.materials?.[0]?.pbrMetallicRoughness?.baseColorTexture, "missing base colour texture");
+    console.log(`actor ${name}: ${triangles} triangles, ${data.length} bytes`);
+  } catch (error) { failures++; console.error(`actor ${name}: ${error.message}`); }
+}
+console.log(`actors: ${actorBytes} / ${ACTORS_BUDGET} bytes`);
+if (actorBytes > ACTORS_BUDGET) { failures++; console.error(`actors: ${actorBytes} bytes exceed ${ACTORS_BUDGET}`); }
 draco.destroy(decoder);
 const sprites = fs.readdirSync(spriteDir).filter(name => name.endsWith(".webp")).reduce((sum, name) => sum + fs.statSync(path.join(spriteDir, name)).size, 0);
 console.log(`sprites: ${sprites} / ${SPRITE_BUDGET} bytes`);

@@ -4,7 +4,7 @@ import { createAuthSource } from "./select-auth";
 
 const firebase = vi.hoisted(() => ({ signIn: vi.fn(), connect: vi.fn(), currentUser: null as null | { getIdToken: () => Promise<string> } }));
 const configure = vi.hoisted(() => vi.fn());
-vi.mock("../scenes/village", () => ({ Village: class { whenReady = Promise.resolve(); } }));
+vi.mock("../scenes/village", () => ({ Village: class { static async load() { return new this(); } whenReady = Promise.resolve(); } }));
 vi.mock("../ui/game", () => ({ Game: class {} }));
 vi.mock("./plays", () => ({ configurePlayTransport: configure }));
 vi.mock("firebase/app", () => ({ initializeApp: () => ({}) }));

@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getActorModel } from "./actor-models";
 import { SELEN_LENS } from "./turn-figures";
 
 // One strip follows the actual monocle and ends at the top face of the delivered stone.
@@ -58,7 +59,8 @@ export class ReadingLight {
   }
 
   update(lens: THREE.Object3D, book: THREE.Vector3, dt: number, still: boolean): void {
-    lens.localToWorld(this.source.fromArray(SELEN_LENS));
+    const socket = getActorModel("char-c")?.socket;
+    lens.localToWorld(socket ? this.source.copy(socket) : this.source.fromArray(SELEN_LENS));
     this.page.copy(book);
     this.page.y += .55; // The delivered stone ends at .51. Lift the reflection clear of its face.
     this.mesh.visible = true;

@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({ ready: undefined as Promise<void> | undefined, games: 0, noRenderer: false }));
-vi.mock("./scenes/village", () => ({ Village: class { whenReady = state.ready; constructor() { if (state.noRenderer) throw new Error("no WebGL"); } } }));
+vi.mock("./scenes/village", () => ({ Village: class { static async load() { return new this(); } whenReady = state.ready; constructor() { if (state.noRenderer) throw new Error("no WebGL"); } } }));
 vi.mock("./ui/game", () => ({ Game: class { constructor() { state.games++; } } }));
 
 class Element extends EventTarget {

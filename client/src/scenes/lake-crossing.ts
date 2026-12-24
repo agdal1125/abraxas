@@ -18,7 +18,6 @@ export class LakeCrossing {
     this.group.visible = false;
     const beam = new THREE.BoxGeometry(.036, .04, .43);
     const brass = new THREE.MeshStandardMaterial({ color: "#cf9962" });
-    const water = reflection();
     this.travelers = [1, -1].map(direction => {
       const root = new THREE.Group();
       root.rotation.y = direction > 0 ? 0 : Math.PI;
@@ -27,7 +26,7 @@ export class LakeCrossing {
       guest.rotation.y = direction > 0 ? .23 : -.47;
       guest.add(figure.object);
       figure.object.scale.setScalar(.86);
-      figure.mesh.add(new THREE.Mesh(figure.mesh.geometry, water));
+      figure.mesh.add(new THREE.Mesh(figure.mesh.geometry, reflection(figure.mesh.material.uniforms.map)));
       const cargo = dish.clone(), axle = new THREE.Group();
       cargo.scale.setScalar(.82); cargo.position.set(0, RADIUS, -.36);
       axle.position.set(0, RADIUS, -.36);
@@ -71,24 +70,43 @@ export class LakeCrossing {
 
 // Project the mirrored mesh back onto the lake along the orthographic view ray.
 // Keep it above the baked water (-.08) and below the surface ripples (-.072).
-function reflection(): THREE.ShaderMaterial {
+function reflection(map?: THREE.IUniform<THREE.Texture>): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
+    defines: map ? { TEXTURED: "" } : {}, uniforms: map ? { map } : {},
     side: THREE.BackSide, transparent: true, toneMapped: false,
     vertexShader: `
-      attribute vec4 pigment;
-      varying vec3 vTint;
+      #ifdef TEXTURED
+        varying vec2 vUv;
+      #else
+        attribute vec4 pigment;
+        varying vec3 vTint;
+      #endif
       void main() {
         vec4 world = modelMatrix * vec4(position, 1.);
         vec3 eye = vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]);
         world.xz += (world.y + .08) * eye.xz / eye.y;
         world.y = -.075 - .004 * world.y;
-        vTint = pigment.rgb;
+        #ifdef TEXTURED
+          vUv = uv;
+        #else
+          vTint = pigment.rgb;
+        #endif
         gl_Position = projectionMatrix * viewMatrix * world;
       }`,
     fragmentShader: `
-      varying vec3 vTint;
+      #ifdef TEXTURED
+        uniform sampler2D map;
+        varying vec2 vUv;
+      #else
+        varying vec3 vTint;
+      #endif
       void main() {
-        gl_FragColor = vec4(mix(vTint, vec3(.07,.20,.36), .38), .62);
+        #ifdef TEXTURED
+          vec3 tint = texture2D(map, vUv).rgb;
+        #else
+          vec3 tint = vTint;
+        #endif
+        gl_FragColor = vec4(mix(tint, vec3(.07,.20,.36), .38), .62);
         #include <colorspace_fragment>
       }`,
   });
