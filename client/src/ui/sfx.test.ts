@@ -38,8 +38,8 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function unlock(decode = vi.fn(async () => ({}))) {
   vi.resetModules();
-  const starts = vi.fn(), stops = vi.fn(), filters: { value: number }[] = [];
-  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const starts = vi.fn(), stops = vi.fn(), ramps = vi.fn(), filters: { value: number }[] = [];
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime: ramps, exponentialRampToValueAtTime() {} });
   const connect = (to: unknown) => to;
   const fetch = vi.fn(async () => new Response(new ArrayBuffer(1)));
   vi.stubGlobal("fetch", fetch);
@@ -60,7 +60,7 @@ async function unlock(decode = vi.fn(async () => ({}))) {
   });
   const m = await import("./sfx");
   window.dispatchEvent(new Event("pointerdown"));
-  return { ...m, starts, stops, filters, fetch };
+  return { ...m, starts, stops, ramps, filters, fetch };
 }
 
 it("uses synthesis immediately while loading, never plays a backlog and decodes once", async () => {
@@ -119,6 +119,18 @@ it("stops live samples on mute and tab hide, without replay on return", async ()
   }
   expect(m.starts).toHaveBeenCalledTimes(2);
   expect(m.stops).toHaveBeenCalledTimes(2);
+});
+
+it("fades cancelled voices, but cuts at once on tab hide so no tail sounds on return", async () => {
+  const m = await unlock();
+  await m.preloadFoley();
+  m.sfx.bookSwap(); m.stopFoley();
+  expect(m.ramps.mock.calls).toEqual([[0, 1.02]]);
+  expect(m.stops.mock.calls).toEqual([[1.025]]);
+  m.sfx.bookSwap();
+  Object.assign(document, { hidden: true }); document.dispatchEvent(new Event("visibilitychange"));
+  expect(m.ramps).toHaveBeenCalledTimes(1);
+  expect(m.stops.mock.calls).toEqual([[1.025], []]);
 });
 
 it("retains synthesized contacts on decode failure and allows a later preload", async () => {

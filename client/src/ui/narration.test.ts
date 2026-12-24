@@ -6,7 +6,7 @@ afterEach(() => vi.unstubAllGlobals());
 async function setup() {
   vi.resetModules();
   const store = new Map<string, string>();
-  const starts = vi.fn(), stops = vi.fn();
+  const starts = vi.fn(), stops = vi.fn(), ramps = vi.fn();
   const decode = vi.fn(async () => ({}));
   const fetch = vi.fn(async () => new Response(new ArrayBuffer(1)));
   vi.stubGlobal("fetch", fetch);
@@ -20,14 +20,14 @@ async function setup() {
     state = "running"; currentTime = 3;
     decodeAudioData = decode;
     suspend = async () => {};
-    createGain() { return { connect() {}, gain: { setValueAtTime() {}, linearRampToValueAtTime() {} } }; }
+    createGain() { return { connect() {}, gain: { setValueAtTime() {}, linearRampToValueAtTime: ramps } }; }
     createBufferSource() { return { connect() {}, start: starts, stop: stops }; }
   });
   const m = await import("./narration"), sound = await import("./sfx");
   window.dispatchEvent(new Event("pointerdown"));
   await sound.preloadFoley();
   fetch.mockClear(); decode.mockClear();
-  return { ...m, ...sound, starts, stops, decode, store, fetch };
+  return { ...m, ...sound, starts, stops, ramps, decode, store, fetch };
 }
 
 function hideAndReturn() {
@@ -99,6 +99,18 @@ it("stops active voices for mute, hiding and measurement, with no replay", async
   expect(m.stops).toHaveBeenCalledTimes(3);
 });
 
+it("fades a cancelled voice before stopping it", async () => {
+  const m = await setup();
+  m.setNarration(true);
+  m.playNarration("awakening", "en"); await flush();
+  expect(m.ramps).not.toHaveBeenCalled();
+  m.stopNarration();
+  expect(m.ramps.mock.calls).toEqual([[0, 3.02]]);
+  expect(m.stops.mock.calls).toEqual([[3.025]]);
+  m.stopNarration();
+  expect(m.stops).toHaveBeenCalledTimes(1);
+});
+
 it("stays silent on network, HTTP and decode errors without switching languages", async () => {
   const m = await setup();
   m.setNarration(true);
@@ -115,6 +127,7 @@ it("stays silent on network, HTTP and decode errors without switching languages"
 it("requests nothing for a language whose recording is not bundled", async () => {
   const m = await setup();
   const missing = (["ko", "en"] as const).filter(lang => !existsSync(new URL(`./audio/narration-${lang}.mp3`, import.meta.url)));
+  for (const lang of ["ko", "en"] as const) expect(m.narrationAvailable(lang)).toBe(!missing.includes(lang));
   m.setNarration(true);
   for (const lang of missing) { m.preloadNarration(lang); m.playNarration("awakening", lang); await flush(); }
   expect(m.fetch).not.toHaveBeenCalled();

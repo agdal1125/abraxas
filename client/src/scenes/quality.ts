@@ -32,6 +32,9 @@ export const MIN_IMPROVEMENT = 0.1;
 /** On a capped device, frames count as slow only from this share above the capped frame time. */
 export const CAPPED_SLOWDOWN = 0.15;
 
+/** A window this fast shows that the frame rate cap is gone, for example after leaving Low Power Mode. */
+export const UNCAPPED_FRAME_SECONDS = 0.022;
+
 export class QualityGovernor {
   private sum = 0;
   private count = 0;
@@ -40,7 +43,7 @@ export class QualityGovernor {
   private current = 0;
   /** Where the ongoing descent began and its mean frame time there. Null while no descent is under way. */
   private descent: { step: number; seconds: number } | null = null;
-  /** Mean frame time that lower quality failed to improve. Null until that happens. */
+  /** Mean frame time that lower quality failed to improve. Null until that happens and again once the cap is gone. */
   private cappedSeconds: number | null = null;
 
   constructor(private readonly maxStep = QUALITY_STEPS.length - 1) {}
@@ -64,6 +67,7 @@ export class QualityGovernor {
   resetWindow(): void { this.sum = 0; this.count = 0; this.windows = 0; }
 
   private stepDownWhenSlow(mean: number): number | null {
+    if (mean <= UNCAPPED_FRAME_SECONDS) this.cappedSeconds = null;
     const slow = this.cappedSeconds === null ? mean > SLOW_FRAME_SECONDS : mean >= this.cappedSeconds * (1 + CAPPED_SLOWDOWN);
     if (!slow) { this.windows = 0; this.descent = null; return null; }
     if (++this.windows < 2) return null;

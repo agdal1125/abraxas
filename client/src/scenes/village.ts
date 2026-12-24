@@ -180,7 +180,7 @@ export class Village {
   private stride = 0;
   private destinationAlpha = 0;
   private footingMap?: FootingMap;
-  /** True while any errand phase sends the player to a place chosen by an earlier answer; footsteps then keep one voice and carrying stays silent (G1). */
+  /** True while any errand phase sends the player to a place chosen by an earlier answer; footsteps then keep one voice and carrying gets no feedback (G1). */
   private answerRoute(): boolean {
     // Only one of Tors's last answers has the player carry the bell to the plaza. The routes meet again after the report.
     const bellRoute = this.orView?.phase === "bell_delivery" || this.orView?.phase === "report";
@@ -825,16 +825,18 @@ export class Village {
       }
     }
   }
-  /** A pickup or a set-down the server just confirmed gets a burst of motes, a hop from the player and a sound. */
+  /** A pickup or a set-down the server just confirmed gets a burst of motes, a hop from the player and a sound, except on an answer's own route (G1). */
   private feelCarry(): void {
     const carrying = this.mokaView?.basket === "player" || !!(this.lumiView?.carriedObjectId ?? this.echoView?.carriedObjectId ?? this.orView?.carriedObjectId);
     this.playerCharacter?.figure.carry(carrying);
     if (this.demi) this.demi.playerCarrying = carrying;
     const changed = this.carrying !== undefined && carrying !== this.carrying; this.carrying = carrying;
     if (!changed || !this.ready) return;
-    this.motes.burst(this.player.position.clone().setY(.3), carrying ? .8 : 1.2);
-    if (this.playerCharacter) this.pops.pop(this.playerCharacter.object);
     const neutral = this.answerRoute();
+    if (!neutral) {
+      this.motes.burst(this.player.position.clone().setY(.3), carrying ? .8 : 1.2);
+      if (this.playerCharacter) this.pops.pop(this.playerCharacter.object);
+    }
     if (carrying) sfx.pickup(neutral); else sfx.place(neutral);
   }
   private setResidentView(npc: "lumi" | "echo" | "or"): void {
@@ -1078,7 +1080,9 @@ export class Village {
     }
     this.talking = id; this.focusSpeaker(id);
     const examining = prop && !this.activeTargets(id);
-    if (!examining || !measureQuiet()) sfx.greet();
+    // Only one of Tors's last answers has these stops, so their chime would tell the answers apart (G1).
+    const bellStop = this.orView?.phase === "bell_delivery" && this.activeTargets(id);
+    if (!bellStop && (!examining || !measureQuiet())) sfx.greet();
     this.onInteract(examining ? `examine:${prop.zone ? `${prop.asset}.${prop.zone}` : prop.asset}` : id);
   }
   hitTargetAt(clientX: number, clientY: number): string | null {

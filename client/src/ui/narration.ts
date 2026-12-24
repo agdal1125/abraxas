@@ -1,4 +1,4 @@
-import { measureQuiet, onMeasureQuiet, onSoundOff, readyAudio, soundOn, soundOutput } from "./sfx";
+import { cancellable, measureQuiet, onMeasureQuiet, onSoundOff, readyAudio, soundOn } from "./sfx";
 
 const KEY = "abraxas-narration";
 // A language without a recording has no entry here, so it stays silent without requesting a missing file.
@@ -9,6 +9,9 @@ const cues = {
 } as const;
 type Lang = keyof typeof cues;
 export type NarrationCue = keyof typeof cues.ko;
+const recordingUrl = (lang: Lang): string | undefined => files[`./audio/narration-${lang}.mp3`];
+/** Whether this language has a recording. The saved preference stays as it is either way. */
+export function narrationAvailable(lang: Lang): boolean { return recordingUrl(lang) !== undefined; }
 
 let unsaved: boolean | undefined;
 export function narrationOn(): boolean {
@@ -22,11 +25,11 @@ export function setNarration(on: boolean): void {
 }
 
 let generation = 0;
-let voice: AudioBufferSourceNode | undefined;
+let cancelVoice: (() => void) | undefined;
 export function stopNarration(): void {
   generation++;
-  voice?.stop();
-  voice = undefined;
+  cancelVoice?.();
+  cancelVoice = undefined;
 }
 onMeasureQuiet(stopNarration);
 onSoundOff(stopNarration);
@@ -41,7 +44,7 @@ function allowed(): boolean {
 let language: Lang | undefined;
 let recording: Promise<AudioBuffer | undefined> | undefined;
 async function load(ctx: AudioContext, lang: Lang): Promise<AudioBuffer | undefined> {
-  const url = files[`./audio/narration-${lang}.mp3`];
+  const url = recordingUrl(lang);
   if (!url) return;
   try {
     const file = await fetch(url);
@@ -74,10 +77,10 @@ export function playNarration(cue: NarrationCue, lang: Lang): void {
     const ctx = readyAudio(); if (!ctx) return;
     const source = ctx.createBufferSource();
     source.buffer = buffer;
-    source.connect(soundOutput(ctx));
-    source.onended = () => { if (voice === source) voice = undefined; };
+    const cancel = cancellable(ctx, source, source);
+    source.onended = () => { if (cancelVoice === cancel) cancelVoice = undefined; };
     const [offset, duration] = cues[lang][cue];
     source.start(ctx.currentTime, offset, duration);
-    voice = source;
+    cancelVoice = cancel;
   });
 }

@@ -69,6 +69,16 @@ describe("quality governor", () => {
     expect(play(governor, heavyScene, 40)).toEqual([1]);
   });
 
+  it("reacts to ordinary slow frames again once the cap is gone", () => {
+    const slow = (step: number) => step === 0 ? .03 : .02;
+    const stillCapped = new QualityGovernor(), uncapped = new QualityGovernor();
+    for (const governor of [stillCapped, uncapped]) play(governor, () => CAPPED, FULL_CYCLE);
+    play(stillCapped, () => .025, 1);
+    expect(play(stillCapped, slow, 10)).toEqual([]);
+    play(uncapped, () => 1 / 60, 1);
+    expect(play(uncapped, slow, 10)).toEqual([1]);
+  });
+
   it("returns to the step a later descent started from", () => {
     const governor = new QualityGovernor();
     expect(play(governor, step => step === 0 ? .04 : .02, 10)).toEqual([1]);

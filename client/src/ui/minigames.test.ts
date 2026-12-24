@@ -127,7 +127,7 @@ test("ribbons move focus to the first button after intro only when focus is on t
   runCase("auto");
 });
 
-test("gears expose aria-pressed and localized alignment state in aria-label", () => {
+test("gears report alignment only through aria-pressed and keep a plain localized name", () => {
   const { elements } = boardDocument();
   vi.stubGlobal("cancelAnimationFrame", vi.fn());
   let lang: "ko" | "en" = "ko";
@@ -137,10 +137,8 @@ test("gears expose aria-pressed and localized alignment state in aria-label", ()
   const gears = elements.filter(el => el.className === "gear");
   expect(gears.length).toBeGreaterThanOrEqual(2);
   const check = (gear: typeof gears[number], index: number) => {
-    const isAligned = gear.getAttribute("aria-pressed") === "true";
-    const game = copy().game;
-    const expected = `${game.marks[index]}, ${isAligned ? (game as { aligned?: string }).aligned : (game as { unaligned?: string }).unaligned}`;
-    expect(gear.getAttribute("aria-label")).toBe(expected);
+    expect(gear.getAttribute("aria-label")).toBe(copy().game.marks[index]);
+    expect(gear.getAttribute("aria-pressed")).toBe(String(gear.dataset.solve === undefined));
   };
   gears.forEach(check);
   const target = gears.find(g => g.getAttribute("aria-pressed") === "false")!;

@@ -975,19 +975,60 @@ test("settings preserves toggle focus and returns from credits to the same contr
     await auto.listeners.click!();
     expect(auto.textContent).toBe("자동 넘김: 켜짐");
     expect(focused).not.toHaveBeenCalled();
-    const voice = nodes.find(node => node.textContent === "내레이션: 꺼짐")!;
-    await voice.listeners.click!();
-    expect(voice.textContent).toBe("내레이션: 켜짐");
-    await voice.listeners.click!();
-    expect(voice.textContent).toBe("내레이션: 꺼짐");
     nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
     expect(nodes.some(node => node.textContent.includes("〈고요한 물결〉"))).toBe(true);
-    expect(nodes.some(node => node.textContent === translations("ko").ui.hud.creditsNarration)).toBe(true);
     expect(nodes.some(node => node.textContent === "CC BY 3.0")).toBe(false);
     expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "/cinematics/prelude-v7-credits.txt", target: "_blank", rel: "noopener noreferrer" });
     nodes.find(node => node.tag === "button" && node.textContent === "뒤로")!.listeners.click!();
     expect(focused).toHaveBeenLastCalledWith("만든 자료");
   } finally { vi.unstubAllGlobals(); }
+});
+
+test("title, settings and credits offer narration only in a language with a recording and keep the preference", async () => {
+  vi.spyOn(narration, "narrationAvailable").mockImplementation(lang => lang === "en");
+  type Node = { textContent: string; className: string; children: Node[]; listeners: Record<string, () => unknown> };
+  const element = () => {
+    const node = {
+      textContent: "", className: "", children: [] as Node[], listeners: {} as Record<string, () => unknown>, dataset: {}, classList: { add: vi.fn() },
+      append: (...children: Node[]) => { node.children.push(...children); }, prepend: (...children: Node[]) => { node.children.unshift(...children); },
+      replaceChildren: (...children: Node[]) => { node.children = children; },
+      setAttribute: vi.fn(), focus: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => unknown) => { node.listeners[name] = action; },
+    };
+    return node;
+  };
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) });
+  vi.stubGlobal("document", { createElement: element, documentElement: {} });
+  vi.stubGlobal("window", {}); vi.stubGlobal("navigator", { userAgent: "" });
+  onTestFinished(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  const overlay = element(), settingsMenu = element();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, token: 0, overlay, settingsMenu, settingsButton: element(), updateHud: vi.fn(),
+    controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() },
+  });
+  const texts = (node: Node): Node[] => [node, ...node.children.flatMap(texts)];
+  const voice = (root: Node) => texts(root).find(node => node.textContent.startsWith(`${translations(game.state.lang).ui.hud.narration}:`));
+  const credit = () => { game.settings("credits"); return texts(settingsMenu).some(node => node.textContent === translations(game.state.lang).ui.hud.creditsNarration); };
+  const title = () => { game.panel("Title\n\nSubtitle", [], "title"); return voice(overlay); };
+  const settings = () => { game.settings(); return voice(settingsMenu); };
+
+  const onTitle = title()!;
+  expect(onTitle.textContent).toBe("Narration: Off");
+  await onTitle.listeners.click!();
+  expect(onTitle.textContent).toBe("Narration: On");
+  expect(settings()!.textContent).toBe("Narration: On");
+  expect(credit()).toBe(true);
+
+  game.toggleLanguage();
+  expect([title(), settings(), credit()]).toEqual([undefined, undefined, false]);
+  expect(store.get("abraxas-narration")).toBe("on");
+
+  game.toggleLanguage();
+  expect(title()!.textContent).toBe("Narration: On");
+  const inSettings = settings()!;
+  await inSettings.listeners.click!();
+  expect(inSettings.textContent).toBe("Narration: Off");
+  expect(store.get("abraxas-narration")).toBe("off");
 });
 
 test("the last confirmed placement unlocks the transition to the next board", () => {

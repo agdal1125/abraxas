@@ -15,6 +15,23 @@ export function soundOutput(ctx: AudioContext): GainNode {
   return output;
 }
 
+/**
+ * Connects `tail`, the last node of a voice, to the output through a gain of its own. Returns a stop that fades that gain
+ * out first, so a cut does not click. The voice's own envelope keeps its schedule.
+ */
+export function cancellable(ctx: AudioContext, source: AudioScheduledSourceNode, tail: AudioNode): () => void {
+  const gate = ctx.createGain();
+  tail.connect(gate); gate.connect(soundOutput(ctx));
+  return () => {
+    // Hiding the page suspends the context at once, so the rest of a fade would sound on return.
+    if (typeof document !== "undefined" && document.hidden) { source.stop(); return; }
+    const now = ctx.currentTime;
+    gate.gain.setValueAtTime(1, now);
+    gate.gain.linearRampToValueAtTime(0, now + .02);
+    source.stop(now + .025);
+  };
+}
+
 let unsavedSound: boolean | undefined;
 const offListeners = new Set<() => void>();
 export function onSoundOff(listener: () => void): void { offListeners.add(listener); }
@@ -101,8 +118,8 @@ function tone(frequency: number, { at = 0, length = .3, gain, attack = .021 }: {
   amp.gain.linearRampToValueAtTime(VOLUME * gain * .83, start + attack);
   amp.gain.linearRampToValueAtTime(VOLUME * gain * .42, start + length * .32);
   amp.gain.exponentialRampToValueAtTime(.0001, start + length);
-  osc.connect(amp).connect(soundOutput(ctx)); osc.start(start); osc.stop(start + length + .02);
-  track(osc);
+  osc.connect(amp); track(ctx, osc, amp);
+  osc.start(start); osc.stop(start + length + .02);
 }
 function noise(center: number, { at = 0, length = .06, gain = 1, q = 4, rise = .004, cutoff = 0 }: { at?: number; length?: number; gain?: number; q?: number; rise?: number; cutoff?: number } = {}): void {
   const ctx = readyAudio(); if (!ctx) return;
@@ -119,8 +136,8 @@ function noise(center: number, { at = 0, length = .06, gain = 1, q = 4, rise = .
   }
   const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), amp = ctx.createGain();
   source.buffer = buffer; filter.type = "bandpass"; filter.frequency.value = center; filter.Q.value = q; amp.gain.value = VOLUME * gain;
-  source.connect(filter).connect(amp).connect(soundOutput(ctx)); source.start(start);
-  track(source);
+  source.connect(filter).connect(amp); track(ctx, source, amp);
+  source.start(start);
 }
 
 // Measurement quiet: while a measured choice is open, and for a few seconds after one is answered, nothing may depend on where the player stands,
@@ -155,13 +172,14 @@ export async function preloadFoley(): Promise<void> {
 }
 
 // Include synthesized tails and delayed attacks so none cross a choice boundary.
-const active = new Set<AudioScheduledSourceNode>();
-function track(source: AudioScheduledSourceNode): void {
-  active.add(source);
-  source.onended = () => active.delete(source);
+const active = new Set<() => void>();
+function track(ctx: AudioContext, source: AudioScheduledSourceNode, tail: AudioNode): void {
+  const cancel = cancellable(ctx, source, tail);
+  active.add(cancel);
+  source.onended = () => active.delete(cancel);
 }
 export function stopFoley(): void {
-  for (const source of active) source.stop();
+  for (const cancel of active) cancel();
   active.clear();
 }
 onMeasureQuiet(stopFoley);
@@ -173,10 +191,9 @@ export function playFoley(id: keyof typeof FOLEY): boolean {
   const source = ctx.createBufferSource(), amp = ctx.createGain();
   source.buffer = foley;
   amp.gain.value = VOLUME;
-  source.connect(amp).connect(soundOutput(ctx));
+  source.connect(amp); track(ctx, source, amp);
   const [offset, duration] = FOLEY[id];
   source.start(ctx.currentTime, offset, duration);
-  track(source);
   return true;
 }
 

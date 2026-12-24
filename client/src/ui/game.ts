@@ -20,7 +20,7 @@ import { residentBoard, residentCommand, type Resident } from "./residents-erran
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { visibleClock } from "./visible-clock";
 import { preloadFoley, setSound, sfx, soundOn } from "./sfx";
-import { narrationOn, playNarration, preloadNarration, setNarration, stopNarration } from "./narration";
+import { narrationAvailable, narrationOn, playNarration, preloadNarration, setNarration, stopNarration } from "./narration";
 import { playMotif } from "./motifs";
 import { copyGameLink, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
@@ -314,7 +314,7 @@ export class Game {
       } else {
         const music = document.createElement("p"); music.textContent = hud.creditsMusic; body.append(music);
         const sounds = document.createElement("p"); sounds.textContent = hud.creditsSounds; body.append(sounds);
-        const voice = document.createElement("p"); voice.textContent = hud.creditsNarration; body.append(voice);
+        if (narrationAvailable(this.state.lang)) { const voice = document.createElement("p"); voice.textContent = hud.creditsNarration; body.append(voice); }
         const list = document.createElement("a"); list.href = `${PRELUDE}-credits.txt`; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = hud.creditsList; body.append(list);
       }
       card.append(body); focus = body;
@@ -331,7 +331,7 @@ export class Game {
       toggle(hud.largeText, () => this.largeText, on => this.setTextSize(on));
       toggle(hud.autoAdvance, () => this.autoAdvance, on => this.setAutoAdvance(on));
       toggle(hud.sound, soundOn, setSound);
-      toggle(hud.narration, narrationOn, on => this.setVoice(on));
+      if (narrationAvailable(this.state.lang)) toggle(hud.narration, narrationOn, on => this.setVoice(on));
       if (fullscreenSupported()) toggle(hud.fullscreen, isFullscreen, setFullscreen).className = "fullscreen-toggle";
       add(hud.howTo, () => this.settings("howTo")); add(hud.credits, () => this.settings("credits"));
       add(hud.restart, () => this.settings("confirm")); add(hud.close, back).className = "is-back";
@@ -608,10 +608,12 @@ export class Game {
         showSize();
       });
       showSize(); options.append(size);
-      const voice = document.createElement("button");
-      const showVoice = () => this.updateToggle(voice, this.ui.hud.narration, narrationOn());
-      voice.addEventListener("click", () => { this.setVoice(!narrationOn()); showVoice(); });
-      showVoice(); options.append(voice);
+      if (narrationAvailable(this.state.lang)) {
+        const voice = document.createElement("button");
+        const showVoice = () => this.updateToggle(voice, this.ui.hud.narration, narrationOn());
+        voice.addEventListener("click", () => { this.setVoice(!narrationOn()); showVoice(); });
+        showVoice(); options.append(voice);
+      }
       const guide = installGuideFor(currentDisplayEnv());
       if (guide) {
         const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button;

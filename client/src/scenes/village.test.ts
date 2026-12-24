@@ -1019,3 +1019,36 @@ it("plays carry sounds on shared errand steps and none that only one answer's ro
   show("completed", null);
   expect(village.answerRoute()).toBe(false);
 });
+
+it("gives both of Tors's last answers the same bursts, hops and greeting chimes", () => {
+  const greet = vi.spyOn(sfx, "greet").mockImplementation(() => {});
+  onTestFinished(() => { vi.restoreAllMocks(); });
+  const burst = vi.fn(), pop = vi.fn();
+  const guardian = new THREE.Group(), at = map.actors.find(actor => actor.id === "D")!;
+  guardian.position.set(at.x, 0, at.z);
+  const play = (steps: [phase: string, carried: string | null, target?: string][]) => {
+    vi.clearAllMocks();
+    const village = Object.assign(Object.create(Village.prototype), {
+      ready: true, enabled: true, player: new THREE.Group(), playerCharacter: { object: new THREE.Group(), figure: { carry: vi.fn() } },
+      motes: { burst }, pops: { pop }, tapMarker: new THREE.Group(), focusSpeaker: vi.fn(), onInteract: vi.fn(),
+      actors: new Map([["D", { object: guardian }]]), props: new Map(map.props.map(prop => [prop.id, prop])), propObjects: new Map(), colliders: [], colliderOwners: [],
+    });
+    for (const [phase, carriedObjectId, target] of steps) {
+      village.orView = { phase, carriedObjectId, branched: phase === "finish", activeTargetIds: target ? [target] : [] };
+      village.feelCarry();
+      if (!target) continue;
+      village.available = new Set([target]); village.talking = undefined;
+      const { x, z } = village.target(target);
+      village.player.position.set(x, 0, z);
+      village.interactTarget(target);
+      expect(village.onInteract).toHaveBeenLastCalledWith(target);
+    }
+    return { bursts: burst.mock.calls.length, hops: pop.mock.calls.length, greetings: greet.mock.calls.length };
+  };
+  const a = play([["choose_06", null], ["finish", null, "or-tools"], ["report", null, "D"], ["completed", null]]);
+  const b = play([["choose_06", null], ["finish", null, "or-bell"], ["bell_delivery", "bell", "or-plaza-stand"], ["report", null, "D"], ["completed", null]]);
+  expect(a).toEqual({ bursts: 0, hops: 0, greetings: 2 });
+  expect(b).toEqual(a);
+  // The bucket is delivered after either answer, so that shared step keeps its feedback.
+  expect(play([["sand_delivery", "bucket", "or-grinding-bench"], ["gears", null]])).toEqual({ bursts: 1, hops: 1, greetings: 1 });
+});

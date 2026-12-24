@@ -277,10 +277,10 @@
   "hud": {
     "goal": { "hub": "신수 찾기", "character": "기다리는 신수를 찾아가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
     "resonanceChime": "✦ 성좌에 고요한 공명이 맺혔다",
-    "settings": "설정", "close": "닫기", "language": "언어", "languageName": "한국어", "largeText": "글자 크게", "textSizeGlyph": "가", "textSizeLabel": "글자 크기 변경", "sound": "소리", "narration": "내레이션", "narrationOn": "켜짐", "narrationOff": "꺼짐", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요?\n저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
+    "settings": "설정", "close": "닫기", "language": "언어", "languageName": "한국어", "largeText": "글자 크게", "textSizeGlyph": "가", "textSizeLabel": "글자 크기 변경", "sound": "소리", "narration": "내레이션", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요?\n저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
     "loadFailed": "성소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
     "renderLost": "화면이 돌아오면 이어서 할 수 있어요. 계속 멈춰 있다면 게임을 다시 불러와 주세요.",
-    "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "오프닝과 성소 음악 〈고요한 물결〉", "creditsSounds": "잔물결과 발소리도 직접 만들었어요.", "creditsNarration": "내레이션 음성은 설정에서 켜고 끌 수 있어요.", "creditsList": "오프닝 소리 출처", "back": "뒤로",
+    "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "오프닝과 성소 음악 〈고요한 물결〉", "creditsSounds": "발소리와 손끝 효과음은 OpenAI Sound 샘플을 다듬어 썼고, 잔물결과 선율은 직접 만들었어요.", "creditsNarration": "선택형 영어 내레이션은 OpenAI Sound로 만든 AI 음성이에요. 설정에서 켜고 끌 수 있어요.", "creditsList": "오프닝 소리 출처", "back": "뒤로",
     "fragments": "기억 조각 {n}/{max}", "fragmentFound": "기억 조각을 찾았다 ({n}/{max})", "fragmentsGate": "여기까지 모은 기억 조각", "fragmentsContinue": "탭해서 계속"
   }
 }

@@ -6,7 +6,7 @@ import { aligned, gauge, inZone, scrambled, seeded, sequence, shelfHint, shuffle
 // Winning starts the save immediately. Only a confirmed round can signal success and move on.
 // The manual E2E scenario follows data-solve to operate the board.
 export type MinigameKind = "ribbons" | "oven" | "shelf" | "gears";
-export type MinigameCopy = { title: string; howto: string; watch: string; yourTurn: string; retry: string; cleared: string; action: string; early: string; late: string; stone?: string; aligned?: string; unaligned?: string; marks: string[]; marksField?: string[]; round: string };
+export type MinigameCopy = { title: string; howto: string; watch: string; yourTurn: string; retry: string; cleared: string; action: string; early: string; late: string; stone?: string; marks: string[]; marksField?: string[]; round: string };
 export type Round = { kind: MinigameKind; index: number; rounds: number; variant?: string };
 // round.variant "field" (lumi_04 = b) swaps the ribbon bows for a pinecone and leaves; order, length and tones stay the same.
 export type BoardCopy = { game: MinigameCopy; puzzle: { auto: string; close: string }; items?: Record<string, string> };
@@ -260,15 +260,6 @@ const gears: Game = (stage, _say, round, win) => {
   });
   // Rotation accumulates so a quarter turn from 270° keeps spinning forward instead of snapping back.
   const spins = rotations.map(value => value);
-  let currentCopy: MinigameCopy | undefined;
-  const label = () => {
-    if (!currentCopy) return;
-    buttons.forEach((b, i) => {
-      const name = String(currentCopy!.marks[i] ?? i + 1);
-      const state = rotations[i] === 0 ? currentCopy!.aligned : currentCopy!.unaligned;
-      b.setAttribute("aria-label", state ? `${name}, ${state}` : name);
-    });
-  };
   const paint = () => {
     buttons.forEach((b, i) => {
       const value = rotations[i]!;
@@ -278,8 +269,8 @@ const gears: Game = (stage, _say, round, win) => {
       b.setAttribute("aria-pressed", String(value === 0));
       if (value !== 0) b.dataset.solve = "1"; else delete b.dataset.solve;
     });
-    label();
   };
   paint();
-  return copy => { currentCopy = copy; label(); };
+  // aria-pressed already says whether a gear is aligned.
+  return copy => buttons.forEach((b, i) => b.setAttribute("aria-label", String(copy.marks[i] ?? i + 1)));
 };
