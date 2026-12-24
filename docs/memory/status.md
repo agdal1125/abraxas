@@ -1,8 +1,8 @@
 # 현재 상태
 
-2026-12-24 · [3D 입문 원고](../articles/3d-basics/index.html) · [개발 일지](../devlog/2026-12-24.md) · [새 인물 14명](../reviews/2026-12-24-cast/index.html) · [조형과 대화 확인](../qa/2026-12-24-december-cast.md) · [인물과 화면 모음](../reviews/2026-12-22-assets/index.html) · [30초 소개 영상](../reviews/2026-12-22-assets/index.html#memory) · [음향 전후 30초](../reviews/2026-12-24-sound-ab/index.html) · [출시 계획](../roadmap/release-plan.md)
+2026-12-24 · [인수인계와 시작점](../handoff/2026-12-24.md) · [3D 입문 원고](../articles/3d-basics/index.html) · [개발 일지](../devlog/2026-12-24.md) · [새 인물 14명](../reviews/2026-12-24-cast/index.html) · [조형과 대화 확인](../qa/2026-12-24-december-cast.md) · [인물과 화면 모음](../reviews/2026-12-22-assets/index.html) · [30초 소개 영상](../reviews/2026-12-22-assets/index.html#memory) · [음향 전후 30초](../reviews/2026-12-24-sound-ab/index.html) · [출시 계획](../roadmap/release-plan.md)
 
-[21일 통합본](../devlog/2026-12-21.md) `76f72b0` 이후 인물·화면·음향 통합본이다. [기획 시트](../reviews/2026-12-20-silhouette/star/original.jpg)를 따른 별아이는 유지했다. T046에서 12월 16일 대화 초상 13장을 복원했다. 사용자 지정 Claude CLI Opus 5.6이 전신 그림과 초상을 기준으로 14명을 다시 조형했다. Codex가 재질과 접합부 음영, 시선, 걸음과 카메라를 조정하고 오프닝과 30초 소개를 다시 촬영했다. 한 인물당 삼각형 10,000개까지 허용한다. 운영 배포는 하지 않았다.
+[21일 통합본](../devlog/2026-12-21.md) `76f72b0` 이후 인물·화면·음향과 제작 자료를 `main`에 통합했다. [기획 시트](../reviews/2026-12-20-silhouette/star/original.jpg)를 따른 별아이는 유지했다. T046에서 12월 16일 대화 초상 13장을 복원했다. 사용자 지정 Claude CLI Opus 5.6이 전신 그림과 초상을 기준으로 14명을 다시 조형했다. Codex가 재질과 접합부 음영, 시선, 걸음과 카메라를 조정하고 오프닝과 30초 소개를 다시 촬영했다. 한 인물당 삼각형 10,000개까지 허용한다. 운영 배포는 하지 않았다.
 
 ## 다음에 할 일
 

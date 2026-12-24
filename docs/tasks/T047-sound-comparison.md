@@ -2,7 +2,7 @@
 
 2026년 12월 24일 · [기존 음향 작업](T042-quiet-score.md) · [이번 소개 영상](../reviews/2026-12-22-assets/index.html#memory)
 
-[30초 적용 전후 비교](../reviews/2026-12-24-sound-ab/index.html)에서는 발소리도 바뀐다. 아래는 음악만 바꿨던 첫 검수와 당시 자료 기록이다. 현재 전달본과 검증 결과는 [T048](T048-sound-ab.md)에 있다.
+[30초 적용 전후 비교](../reviews/2026-12-24-sound-ab/index.html)에서는 발소리도 바뀐다. 아래는 음악만 바꿨던 첫 검수와 당시 자료 기록이다. 음원 편집 조건은 [T048](T048-sound-ab.md), 최종 좌우 분할판은 [T049](T049-split-sound.md)에 있다.
 
 ## 무엇으로 만들었나
 
