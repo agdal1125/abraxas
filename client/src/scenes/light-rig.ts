@@ -42,11 +42,30 @@ void main() {
   gl_FragColor = vec4(cloud * mix(vec3(1.),vec3(.68,.72,.93),dusk),1.);
 }`;
 
+// Ground at the middle of the top edge is this far into the haze. The haze starts part of the way up from the view's
+// middle, so the player, a speaker and the road beside them stay clear of it.
+const HAZE_AT_TOP = .16;
+const HAZE_START = .25;
+// Fog follows a smoothstep between near and far. This is how far along it reaches HAZE_AT_TOP.
+const HAZE_REACH = .5 - Math.sin(Math.asin(1 - 2 * HAZE_AT_TOP) / 3);
+
+/** Fog distances that give the ground at the top edge the same faint haze at any view height or camera pitch. */
+export function hazeRange(camera: THREE.OrthographicCamera): { near: number; far: number } | undefined {
+  const down = camera.matrixWorld.elements[9]!;
+  if (down <= 0) return undefined;
+  const centre = camera.matrixWorld.elements[13]! / down;
+  const edge = camera.top / camera.zoom * Math.sqrt(1 - down * down) / down;
+  const near = centre + edge * HAZE_START;
+  return { near, far: near + edge * (1 - HAZE_START) / HAZE_REACH };
+}
+
 export type LightMood = "waking" | "sanctum" | "festival" | "gate";
 
 type MoodLook = {
   sun: string; sunIntensity: number;
   sky: string; ground: string; skyIntensity: number;
+  /** Colour the far ground fades toward. Fog mixes it after tone mapping, so it reaches the screen as written. */
+  haze: string;
   /** Display-space multiplier under a drifting cloud: written straight to the canvas, so it is not a hex colour. */
   shade: [number, number, number];
   /** How the chapter reaches the shared character shader. */
@@ -54,16 +73,17 @@ type MoodLook = {
 };
 
 // A mood belongs to a chapter of the story. It never follows a choice, an answer, or who is speaking.
-// The dark ground colour keeps the wall that faces away from the sun well below the lit one, so the two visible faces
-// of every building stay apart; the sky term is strong enough that cast shadows still read on the dark moss.
+// The ground colour only reaches walls and undersides. It opens up the wall that faces away from the sun while the lit
+// wall still shows at least 1.5 times as bright, so the two visible faces of every building stay apart. The sky term is
+// strong enough that cast shadows still read on the dark moss.
 const MOODS: Record<LightMood, MoodLook> = {
-  waking: { sun: "#FFE2CF", sunIntensity: 3.15, sky: "#D2CBF4", ground: "#524A78", skyIntensity: .92, shade: [.74, .79, .96],
+  waking: { sun: "#FFE2CF", sunIntensity: 3.15, sky: "#D2CBF4", ground: "#675D96", skyIntensity: .92, haze: "#4A4078", shade: [.74, .79, .96],
     figure: { tint: "#F2DFD2", rim: "#FFC9A8", rimStrength: .35, bounce: "#FFC9A8" } },
-  sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#4A426E", skyIntensity: .85, shade: [.73, .75, .96],
+  sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#645A93", skyIntensity: .85, haze: "#3E3670", shade: [.73, .75, .96],
     figure: { tint: "#EAE2F2", rim: "#D9CBFF", rimStrength: .35, bounce: "#C9B8F5" } },
-  festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#3A3260", skyIntensity: .80, shade: [.65, .66, .93],
+  festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#544A88", skyIntensity: .80, haze: "#352B62", shade: [.65, .66, .93],
     figure: { tint: "#F0D5BC", rim: "#FFD08A", rimStrength: .4, bounce: "#FFC46B" } },
-  gate: { sun: "#F3E6FF", sunIntensity: 3.25, sky: "#B9C6F2", ground: "#3F3A6A", skyIntensity: .90, shade: [.73, .77, .97],
+  gate: { sun: "#F3E6FF", sunIntensity: 3.25, sky: "#B9C6F2", ground: "#56508E", skyIntensity: .90, haze: "#36386E", shade: [.73, .77, .97],
     figure: { tint: "#DBD9F0", rim: "#CFE0FF", rimStrength: .4, bounce: "#B9C6F2" } },
 };
 
@@ -96,11 +116,17 @@ export class LightRig {
     // walls along with the ground they stand on. It runs before sprites so markers stay bright.
     this.cloudShade.rotation.x = -Math.PI / 2; this.cloudShade.scale.setScalar(80); this.cloudShade.renderOrder = -1; this.cloudShade.frustumCulled = false;
     scene.add(this.sun, this.sun.target, this.sky, this.cloudShade);
+    // The scene's owner sets its fog, and title, walk and dialogue each frame the view differently. Reading the camera
+    // that is about to draw keeps the haze right for all of them.
+    scene.onBeforeRender = (_renderer, _scene, camera) => {
+      const range = scene.fog instanceof THREE.Fog && camera instanceof THREE.OrthographicCamera && hazeRange(camera);
+      if (range) { Object.assign(scene.fog!, range); scene.fog!.color.set(MOODS[this.current].haze); }
+    };
   }
 
   get mood(): LightMood { return this.current; }
 
-  /** Recolours the one sun, the one sky light, the cloud shade, and the character cards' tint, rim and bounce for a chapter. The sun's direction and shadows do not change. */
+  /** Recolours the one sun, the one sky light, the haze, the cloud shade, and the character cards' tint, rim and bounce for a chapter. The sun's direction and shadows do not change. */
   setMood(mood: LightMood): void {
     const look = MOODS[mood];
     this.current = mood;

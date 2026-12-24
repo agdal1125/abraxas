@@ -45,3 +45,20 @@ it("skips the flight with reduced motion and does not replay it when the setting
   expect(shards.visible).toBe(true);
   expect(shards.instanceMatrix.array).toEqual(still);
 });
+
+it("lights the threshold the same for every player, holds it still during questions and adds no light", () => {
+  const spill = (gate: GateLight) => (gate.group.getObjectByName("gate-spill") as THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial>).material.uniforms;
+  const { gate } = setup(), { gate: other } = setup();
+  const both = () => { expect(spill(other)).toEqual(spill(gate)); return spill(gate).uOpen!.value as number; };
+  for (const [target, count] of [[gate, 11], [other, 3]] as const) target.show("hold", count, hero, false);
+  const held = both();
+  gate.update(1, false); other.update(3, false);
+  expect(both()).toBe(held);
+  for (const [target, count] of [[gate, 12], [other, 4]] as const) { target.show("release", count, hero, false); target.update(.4, false); }
+  const opening = both();
+  expect(opening).toBeGreaterThan(held);
+  // Reduced motion goes straight to the open state.
+  gate.show("release", 12, hero, true);
+  expect(spill(gate).uOpen!.value).toBe(1);
+  gate.group.traverse(child => { expect(child).not.toBeInstanceOf(THREE.Light); });
+});
