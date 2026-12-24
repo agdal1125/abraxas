@@ -196,8 +196,8 @@
   .oven { width: min(146px, 37vw); }
   .oven-controls { gap: 11px; }
 }
-@media (max-height: 308px) {
-  .overlay.dialogue .panel.minigame { gap: 3px; padding: 5px 10px 8px; }
+@media (max-height: 332px) {
+  .overlay.dialogue .panel.minigame { max-height: 86dvh; gap: 3px; padding: 5px 10px 8px; }
   .minigame-heading { font-size: 15px; line-height: 1.1; }
   .dialogue .panel.minigame .minigame-status { line-height: 1.15; }
   .minigame-stage { padding-block: 2px 4px; gap: 2px; }
@@ -216,4 +216,4 @@
   .gear { width: 64px; height: 80px; padding-top: 16px !important; }
   .gear-art { width: 64px; height: 64px; }
 }
-@media (prefers-reduced-motion: reduce) { .ribbon, .pennant, .book, .gear .gear-body { transition: none; } .garland.shake, .minigame-gears.is-cleared .gear .gear-body { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ribbon, .pennant, .book, .gear .gear-body { transition: none; } .garland.shake, .minigame-gears.is-cleared .gear .gear-body { animation: none; } .minigame-stage button:active { transform: none; } }

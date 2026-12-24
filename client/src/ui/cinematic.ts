@@ -1,10 +1,11 @@
 import "./cinematic.css";
 import { FIRST_MEETING, PRELUDE, stillPrelude } from "./intro-hints";
+import { setSound } from "./sfx";
 
 export function playPrelude(
   host: HTMLElement,
   lang: "ko" | "en",
-  copy: { play: string; pause: string; skip: string; mute: string; unmute: string; fallback: string },
+  copy: { play: string; pause: string; skip: string; continue: string; mute: string; unmute: string; fallback: string },
 ): Promise<void> {
   return new Promise(resolve => {
     const overlay = document.createElement("div");
@@ -67,7 +68,7 @@ export function playPrelude(
       playback.dataset.action = "continue";
       playback.className = "is-primary";
       message.textContent = copy.fallback;
-      playback.textContent = lang === "ko" ? "계속" : "Continue";
+      playback.textContent = copy.continue;
     };
     const onPlaying = () => {
       if (fallback || finished) return;
@@ -111,6 +112,7 @@ export function playPrelude(
     };
     const toggleSound = () => {
       video.muted = !video.muted;
+      setSound(!video.muted);
       sound.textContent = video.muted ? copy.unmute : copy.mute;
     };
     video.addEventListener("playing", onPlaying);
