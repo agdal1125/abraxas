@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { MakeProp } from "./errand-prop";
 import { paintedBatch } from "./sanctuary";
+import { slab } from "./sanctuary-kit";
 
 const gold = "#ffbd53", cream = "#fff2be", ink = "#36264f", teal = "#167581";
 type Point = [number, number, number];
@@ -98,13 +99,15 @@ export function lumiDisplay(id: string, make: MakeProp): THREE.Group | undefined
       // A gilt lip frames the empty altar and stays clear of the card.
       const edge = paintedBatch();
       for (const side of [-1, 1]) {
-        edge.add(new THREE.BoxGeometry(.417, .018, .02), gold, 0, .181, side * .158 - .006);
-        edge.add(new THREE.BoxGeometry(.02, .018, .227), gold, side * .254, .181, -.006);
+        edge.add(slab(.417, .018, .02), gold, 0, .181, side * .158 - .006);
+        edge.add(slab(.02, .018, .227), gold, side * .254, .181, -.006);
         for (const end of [-1, 1]) {
-          edge.add(new THREE.BoxGeometry(.081, .018, .02), cream, side * .231, .181, end * .134 - .006, .79 * side * end);
+          edge.add(slab(.081, .018, .02), cream, side * .231, .181, end * .134 - .006, .79 * side * end);
         }
       }
-      const frame = edge.mesh(false);
+      const frame = edge.mesh();
+      if (frame.material instanceof THREE.MeshLambertMaterial) frame.material.emissive.set("#4a2f10");
+      frame.castShadow = frame.receiveShadow = true;
       frame.rotation.y = stone.rotation.y;
       display.add(frame);
     }
