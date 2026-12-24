@@ -61,6 +61,8 @@ const DEMI_SIDESTEP = .4;
 // Decoration only: the dog must never point at something an errand or a choice depends on.
 const DEMI_SNIFF_ASSETS = new Set(["bench", "barrel", "log", "bush", "tree-young", "tree-layered", "tree-round", "tree-slender", "rock-large", "rock-small", "well"]);
 const COURT = new THREE.Vector3(-.22, 0, .22);
+/** Middle of the lake's water. The `lake` zone is the spot on the shore where the player stops. */
+export const LAKE_CENTRE = { x: -4.29, z: 11.87 };
 const arch = map.props.find(prop => prop.asset === "memory-gate")!;
 const GATE_CROWN = new THREE.Vector3(arch.x, 1.9, arch.z);
 // Only the title looks closer to eye level. Walking and dialogue keep the village pitch.
@@ -178,8 +180,12 @@ export class Village {
   private stride = 0;
   private destinationAlpha = 0;
   private footingMap?: FootingMap;
-  /** True while any errand phase sends the player to a place chosen by an earlier answer; footsteps then keep one voice (G1). */
-  private answerRoute(): boolean { return !!(this.mokaView?.branched || this.lumiView?.branched || this.echoView?.branched || this.orView?.branched); }
+  /** True while any errand phase sends the player to a place chosen by an earlier answer; footsteps then keep one voice and carrying stays silent (G1). */
+  private answerRoute(): boolean {
+    // Only one of Tors's last answers has the player carry the bell to the plaza. The routes meet again after the report.
+    const bellRoute = this.orView?.phase === "bell_delivery" || this.orView?.phase === "report";
+    return !!(bellRoute || this.mokaView?.branched || this.lumiView?.branched || this.echoView?.branched || this.orView?.branched);
+  }
   /** Ground lookup for footsteps, built on first use. */
   private footing(): FootingMap {
     return this.footingMap ??= { pathDistance: (x, z) => this.nature.pathDistance(x, z), bridges: map.bounds.bridges.map(bridge => bridge.points), yards: STONE_YARD_ZONES.flatMap(id => map.zones[id] ? [map.zones[id]!] : []) };
@@ -212,7 +218,7 @@ export class Village {
     this.renderer.domElement.classList.add("sanctum-sky");
     app.append(this.renderer.domElement);
     this.sanctuary = new Sanctuary(this.scene, (x, z) => this.nature.heightAt(x, z), map.props);
-    this.effects = new DreamEffects(this.scene, map.props, map.zones.lake, this.sanctuary.halos);
+    this.effects = new DreamEffects(this.scene, map.props, LAKE_CENTRE, this.sanctuary.halos);
     for (const shape of this.sanctuary.colliders) { this.colliders.push(shape); this.colliderOwners.push(undefined); }
     const loading: Promise<unknown>[] = [this.ground()];
     this.scene.add(this.nearbyMarker, this.tapMarker, this.destinationMarker);
@@ -828,7 +834,8 @@ export class Village {
     if (!changed || !this.ready) return;
     this.motes.burst(this.player.position.clone().setY(.3), carrying ? .8 : 1.2);
     if (this.playerCharacter) this.pops.pop(this.playerCharacter.object);
-    if (carrying) sfx.pickup(); else sfx.place();
+    const neutral = this.answerRoute();
+    if (carrying) sfx.pickup(neutral); else sfx.place(neutral);
   }
   private setResidentView(npc: "lumi" | "echo" | "or"): void {
     const view = this[`${npc}View`]; this.auto = undefined;
@@ -1337,7 +1344,7 @@ export class Village {
     const point = box.getCenter(new THREE.Vector3()).addScaledVector(up, lift * pixel);
     marker.position.copy(marker.parent!.worldToLocal(point));
   }
-  /** Moves to a lower quality step chosen by the frame-time governor. */
+  /** Applies the governor's step: lower after slow frames, or back up when a 30 fps cap means drawing less saved nothing. */
   private applyQuality(step: number): void {
     this.qualityStep = step;
     this.resize(true);

@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -40,7 +41,7 @@ const flush = () => new Promise<void>(resolve => setTimeout(resolve, 0));
 it("is opt-in, honors the master switch and retains the preference when storage fails", async () => {
   const m = await setup();
   expect(m.narrationOn()).toBe(false);
-  m.preloadNarration("ko"); m.playNarration("awakening", "ko");
+  m.preloadNarration("en"); m.playNarration("awakening", "en");
   m.setNarration(true);
   expect(m.store.get("abraxas-narration")).toBe("on");
   m.setSound(false); m.playNarration("mirrors", "en");
@@ -72,14 +73,14 @@ it.each(["choice", "mute", "hidden", "language", "skip", "disable"])("discards a
   m.setNarration(true);
   let finish!: () => void;
   m.decode.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({}); }));
-  m.playNarration("awakening", "ko");
+  m.playNarration("awakening", "en");
   await flush();
   expect(m.decode).toHaveBeenCalledTimes(1);
   switch (reason) {
     case "choice": m.setMeasureQuiet(true); m.setMeasureQuiet(false, -5000); break;
     case "mute": m.setSound(false); m.setSound(true); break;
     case "hidden": hideAndReturn(); break;
-    case "language": m.preloadNarration("en"); break;
+    case "language": m.preloadNarration("ko"); break;
     case "skip": m.stopNarration(); break;
     case "disable": m.setNarration(false); m.setNarration(true); break;
   }
@@ -91,9 +92,9 @@ it("stops active voices for mute, hiding and measurement, with no replay", async
   const m = await setup();
   m.setNarration(true);
   for (const cancel of [() => { m.setSound(false); m.setSound(true); }, hideAndReturn, () => m.setMeasureQuiet(true)]) {
-    m.playNarration("threshold", "ko"); await flush(); cancel();
+    m.playNarration("threshold", "en"); await flush(); cancel();
   }
-  m.playNarration("mirrors", "ko"); await flush();
+  m.playNarration("mirrors", "en"); await flush();
   expect(m.starts).toHaveBeenCalledTimes(3);
   expect(m.stops).toHaveBeenCalledTimes(3);
 });
@@ -109,4 +110,13 @@ it("stays silent on network, HTTP and decode errors without switching languages"
   expect(m.fetch.mock.calls.every(args => String(args).includes("narration-en.mp3"))).toBe(true);
   m.playNarration("threshold", "en"); await flush();
   expect(m.starts).toHaveBeenCalledTimes(1);
+});
+
+it("requests nothing for a language whose recording is not bundled", async () => {
+  const m = await setup();
+  const missing = (["ko", "en"] as const).filter(lang => !existsSync(new URL(`./audio/narration-${lang}.mp3`, import.meta.url)));
+  m.setNarration(true);
+  for (const lang of missing) { m.preloadNarration(lang); m.playNarration("awakening", lang); await flush(); }
+  expect(m.fetch).not.toHaveBeenCalled();
+  expect(m.starts).not.toHaveBeenCalled();
 });

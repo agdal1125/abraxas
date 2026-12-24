@@ -1,8 +1,8 @@
 import { LightRig } from "./light-rig";
 import { expect, it, onTestFinished, vi } from "vitest";
 import * as THREE from "three";
-import { Village } from "./village";
-import { measureQuiet } from "../ui/sfx";
+import { LAKE_CENTRE, Village } from "./village";
+import { measureQuiet, sfx } from "../ui/sfx";
 import { Sanctuary } from "./sanctuary";
 import { lumiDisplay } from "./lumi-craft";
 import { Demi, flankSpot } from "./demi";
@@ -991,4 +991,31 @@ it("hides the current speaker marker during dialogue and restores available mark
   village.setEnabled(true);
   expect(first.marker.visible).toBe(false);
   expect(second.marker.visible).toBe(true);
+});
+
+it("keeps the lake glow and both mist sprites over water", () => {
+  const walk = walkable([], map.bounds), { x, z } = LAKE_CENTRE;
+  for (const point of [{ x, z }, { x: x - 1, z }, { x: x + 1, z: z + 1 }]) expect(walk(point, point)).toBe(false);
+  // The zone is where the player stands, so it cannot mark the water.
+  expect(walk(map.zones.lake, map.zones.lake)).toBe(true);
+});
+
+it("plays carry sounds on shared errand steps and none that only one answer's route would have", () => {
+  const pickup = vi.spyOn(sfx, "pickup").mockImplementation(() => {}), place = vi.spyOn(sfx, "place").mockImplementation(() => {});
+  onTestFinished(() => { vi.restoreAllMocks(); });
+  const village = Object.assign(Object.create(Village.prototype), { ready: true, player: new THREE.Group(), motes: { burst: vi.fn() } });
+  const show = (phase: string, carriedObjectId: string | null, branched = false) => { village.orView = { phase, carriedObjectId, branched }; village.feelCarry(); };
+  show("choose_02", null);
+  // Both answers take the bucket to the sand and deliver it.
+  show("sand", "bucket"); show("gears", null);
+  expect(pickup).toHaveBeenLastCalledWith(false); expect(place).toHaveBeenLastCalledWith(false);
+  // Putting it down on the way to an answer's own spot.
+  show("find_sand", "bucket", true); show("find_sand", null, true);
+  expect(pickup).toHaveBeenLastCalledWith(true); expect(place).toHaveBeenLastCalledWith(true);
+  // Only one answer carries the bell to the plaza.
+  show("finish", null, true); show("bell_delivery", "bell"); show("report", null);
+  expect(pickup).toHaveBeenLastCalledWith(true); expect(place).toHaveBeenLastCalledWith(true);
+  expect(pickup).toHaveBeenCalledTimes(3); expect(place).toHaveBeenCalledTimes(3);
+  show("completed", null);
+  expect(village.answerRoute()).toBe(false);
 });

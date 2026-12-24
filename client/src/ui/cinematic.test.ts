@@ -52,7 +52,7 @@ it("offers a fallback after a missing video and cleans up on continue", async ()
   expect(overlay.style.setProperty).toHaveBeenLastCalledWith("--prelude-poster", 'url("https://game.example/cinematics/prelude-v7-meeting.webp")');
   expect(overlay.children.some(child => child.textContent === "Awake")).toBe(true);
   overlay.children.find(child => child.textContent === "Continue")!.click();
-  await done;
+  expect(await done).toBe("ended");
   expect(video.pause).toHaveBeenCalled();
   expect(video.src).toBe("");
   expect(overlay.removed).toBe(true);
@@ -132,7 +132,7 @@ it("allows skipping while the video is waiting to play", async () => {
   const done = playPrelude(host as unknown as HTMLElement, "ko", { ...copy, continue: "계속" });
   const overlay = host.children[0]!;
   overlay.children.find(child => child.textContent === "Skip" && !child.hidden)!.click();
-  await done;
+  expect(await done).toBe("skipped");
   expect(overlay.removed).toBe(true);
 });
 
@@ -178,4 +178,15 @@ it("stops behind the rotate notice or a background tab without overriding manual
   await done;
   rotate(true); rotate(false);
   expect(video.play).toHaveBeenCalledTimes(2);
+});
+
+it("reports a film that plays to its end as ended, even if skip is pressed afterwards", async () => {
+  const host = new Element(), video = new Element();
+  mockDocument(video);
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const done = playPrelude(host as unknown as HTMLElement, "en", copy);
+  const skip = host.children[0]!.children.find(child => child.textContent === "Skip")!;
+  video.dispatchEvent(new Event("ended"));
+  skip.click();
+  expect(await done).toBe("ended");
 });

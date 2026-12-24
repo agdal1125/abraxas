@@ -50,7 +50,7 @@ type Turning = { part: "pinwheel" | "sun" | "cog"; at: THREE.Vector3; speed: num
 export class Sanctuary {
   readonly colliders: Collider[] = [];
   /** `ground` is the terrain height under the light. */
-  readonly halos: (Halo & { ground?: number })[] = [];
+  readonly halos: Halo[] = [];
   private turning: Turning[] = [];
   private turners: THREE.BatchedMesh;
   private lights: THREE.Mesh;

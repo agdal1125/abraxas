@@ -1,15 +1,13 @@
 import { measureQuiet, onMeasureQuiet, onSoundOff, readyAudio, soundOn, soundOutput } from "./sfx";
 
 const KEY = "abraxas-narration";
-const files = {
-  ko: new URL("./audio/narration-ko.mp3", import.meta.url),
-  en: new URL("./audio/narration-en.mp3", import.meta.url),
-};
-type Lang = keyof typeof files;
+// A language without a recording has no entry here, so it stays silent without requesting a missing file.
+const files = import.meta.glob<string>("./audio/narration-*.mp3", { eager: true, query: "?url", import: "default" });
 const cues = {
   ko: { awakening: [0, 3], threshold: [3.2, 4], mirrors: [7.4, 3] },
   en: { awakening: [0, 3.5], threshold: [3.7, 4], mirrors: [7.9, 3.2] },
 } as const;
+type Lang = keyof typeof cues;
 export type NarrationCue = keyof typeof cues.ko;
 
 let unsaved: boolean | undefined;
@@ -43,8 +41,10 @@ function allowed(): boolean {
 let language: Lang | undefined;
 let recording: Promise<AudioBuffer | undefined> | undefined;
 async function load(ctx: AudioContext, lang: Lang): Promise<AudioBuffer | undefined> {
+  const url = files[`./audio/narration-${lang}.mp3`];
+  if (!url) return;
   try {
-    const file = await fetch(files[lang]);
+    const file = await fetch(url);
     if (file.ok) return await ctx.decodeAudioData(await file.arrayBuffer());
   } catch { /* The card remains readable without audio. */ }
 }
