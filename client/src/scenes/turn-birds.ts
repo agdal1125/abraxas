@@ -435,14 +435,15 @@ export function wisp(s: Sculpt): void {
 
     // A stout little wing lifts from the flank below its middle. One smooth shoulder runs out to a raised tip, and the
     // shorter feathers step down beneath it with only shallow notches in the edge. It sweeps back far enough to show its
-    // full breadth from three quarters.
+    // full breadth from three quarters. The camera looks down, so that sweep lowers the tip on screen from behind.
+    // The whole outline climbs outwards to make up for it, and the wing still reads as raised.
     s.limb([.16 * d, .312, 0], d, () => fan(s, d, [
-      [.156, .345, 0], [.178, .366, 0], [.203, .377, 0], [.228, .388, 0], [.25, .401, 0], [.266, .41, 0], [.2755, .407, 0], [.277, .393, 0],
-      [.272, .3755, 0], [.2635, .363, .8], [.2695, .355, .45], [.268, .34, .1],
-      [.2585, .3265, 0], [.249, .3205, .8], [.2545, .3115, .45], [.252, .297, .1],
-      [.241, .2855, 0], [.232, .283, .8], [.2345, .274, .45], [.2285, .261, .1],
-      [.216, .2515, 0], [.2025, .2475, 0], [.184, .249, 0], [.166, .265, 0], [.152, .3, 0],
-    ], [.205, .318, .004], .026, .48, lapis, (q, color, t) => { stone(q, color, d).lerp(pale, .32 * t * t * t); }), "lean");
+      [.156, .345, 0], [.176, .368, 0], [.199, .386, 0], [.222, .403, 0], [.242, .422, 0], [.257, .435, 0], [.266, .434, 0], [.267, .421, 0],
+      [.262, .402, 0], [.255, .387, .8], [.26, .381, .45], [.259, .365, .1],
+      [.25, .35, 0], [.241, .341, .8], [.246, .333, .45], [.244, .318, .1],
+      [.234, .304, 0], [.226, .299, .8], [.228, .291, .45], [.222, .276, .1],
+      [.211, .263, 0], [.199, .256, 0], [.181, .253, 0], [.165, .265, 0], [.152, .3, 0],
+    ], [.2, .326, .004], .026, .44, lapis, (q, color, t) => { stone(q, color, d).lerp(pale, .32 * t * t * t); }), "lean");
 
     // Three short, round toes sit tight against the shell under the lower lip, as broad as they are long.
     for (let i = -1; i <= 1; i++) {

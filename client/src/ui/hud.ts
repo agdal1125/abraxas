@@ -12,7 +12,7 @@ export function showDiscovery(overlay: HTMLElement, text: string): void {
   tag.setAttribute("role", "status");
   const stars = document.createElement("span");
   stars.setAttribute("aria-hidden", "true");
-  stars.append(document.createElement("i"));
+  stars.append(document.createElement("i"), document.createElement("i"), document.createElement("i"));
   tag.append(stars, text);
   overlay.prepend(tag);
 }

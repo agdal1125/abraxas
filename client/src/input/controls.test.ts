@@ -58,6 +58,15 @@ it("interacts on a short tap but not a drag or a long press", () => {
   expect(village.interactTarget).toHaveBeenCalledTimes(1);
 });
 
+it("keeps the target the finger landed on when the camera moves before the lift", () => {
+  const { pointer, village } = setup();
+  village.hitTargetAt.mockReturnValue("moka-reservation-bread");
+  pointer("pointerdown", 458, 203, 0);
+  village.hitTargetAt.mockReturnValue("demi");
+  pointer("pointerup", 458, 203, 100);
+  expect(village.interactTarget).toHaveBeenCalledExactlyOnceWith("moka-reservation-bread");
+});
+
 it("accepts a stationary touch delayed by a busy rendering thread", () => {
   const { pointer, village } = setup();
   pointer("pointerdown", 890, 40, 0); pointer("pointerup", 890, 40, 890);

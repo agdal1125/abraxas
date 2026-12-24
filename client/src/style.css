@@ -372,6 +372,10 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   .title-options { gap: 6px; right: calc(10px + env(safe-area-inset-right, 0px)); }
   .title-options button { padding-inline: 8px; font-size: 14px; }
 }
+/* iPhones add a fourth option. Wrap it before the row reaches the wordmark. */
+@media (max-width: 700px) {
+  .title-options { flex-wrap: wrap; justify-content: flex-end; max-width: calc(49vw - 20px); }
+}
 @media (forced-colors: active) {
   .title h1 { font-size: var(--title-size); background: none; filter: none; }
 }

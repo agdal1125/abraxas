@@ -2,6 +2,8 @@
    Motion: the card lands with the 200ms bounce, then the emblem draws itself and its stars pop. All of it is the same
    for every archetype and both ideal outcomes, and all of it is off under reduced motion. */
 .overlay.result {
+  display: flex;
+  flex-direction: column;
   justify-content: center;
   gap: 10px;
   background: radial-gradient(ellipse 80% 90% at 50% 50%, rgb(23 20 43 / .42), rgb(23 20 43 / .8));
@@ -18,12 +20,14 @@
   display: grid;
   grid-template-columns: var(--mirror) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr) auto;
+  flex: 0 1 auto;
+  min-height: 0;
   align-items: center;
   gap: 6px 20px;
   height: min(358px, 100%);
   width: min(780px, 100%);
   max-width: none;
-  max-height: calc(100% - 58px);
+  max-height: none;
   box-sizing: border-box;
   margin: 0;
   padding: 14px 20px 16px 26px;
@@ -225,7 +229,7 @@
 }
 
 /* Actions sit under the card. The way forward is gold and visually last; the rest are night slates. */
-.overlay.result .mirror-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(780px, 100%); pointer-events: auto; animation: mirror-rise 200ms cubic-bezier(.34, 1.56, .64, 1) 220ms both; }
+.overlay.result .mirror-actions { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; width: min(780px, 100%); pointer-events: auto; animation: mirror-rise 200ms cubic-bezier(.34, 1.56, .64, 1) 220ms both; }
 .overlay.result .mirror-tools[open] {
   display: grid;
   width: min(396px, 90vw);
@@ -303,8 +307,8 @@
 }
 @media (max-width: 519px) {
   .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions { gap: 4px; }
-  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button { padding-inline: 3px; }
-  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 6px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button { padding-inline: 8px; }
+  .overlay.result .mirror-card[data-mirror="0"] + .mirror-actions button.is-primary { padding-inline: 8px; }
 }
 @media (max-height: 272px) {
   .overlay.result .mirror-crest { gap: 11px; }
@@ -340,6 +344,7 @@
 }
 @media (max-height: 336px) {
   .overlay.result .panel.mirror-card { padding-top: 10px; row-gap: 4px; }
+  .overlay.result .mirror-crest { gap: 8px; }
   .overlay.result .mirror-text { gap: 4px; }
   .overlay.result .mirror-card[data-mirror="1"] .mirror-pair.is-name { position: sticky; top: 0; z-index: 1; background: var(--slate); }
 }

@@ -3,6 +3,9 @@ import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { loadErrandProps } from "./errand-prop";
 import { ResidentProps } from "./resident-props";
+import { paintedBatch, Sanctuary } from "./sanctuary";
+import { awningStrip, crystal, lathe, slab, tiledSpire, tooth, vane } from "./sanctuary-kit";
+import { lumiDisplay } from "./lumi-craft";
 import map from "../../../content/world/village.json";
 import manifest from "../../../content/assets/manifest.json";
 import { walkable } from "../core/world/move";
@@ -197,3 +200,90 @@ it("places each resident prop outside the other physical colliders", () => {
     expect(valid(prop, prop), prop.id).toBe(true);
   }
 }, 30000);
+
+const triangles = (geometry: THREE.BufferGeometry) => (geometry.index ?? geometry.getAttribute("position")).count / 3;
+
+it.each([
+  ["lathe", lathe([[0, .1], [.05, .1], [.08, .02], [.04, -.1], [0, -.1]])], ["slab", slab(.4, .1, .2)], ["crystal", crystal(.1, 2)],
+  ["spire", tiledSpire(.1, .5, .6)], ["awning", awningStrip(.15, 1)], ["far awning", awningStrip(.15, -1)], ["vane", vane()], ["tooth", tooth(.07, .05, .08, .07)],
+])("turns every face of a %s the way its normals point, so none renders black or vanishes", (_, shape) => {
+  const geometry = shape.index ? shape.toNonIndexed() : shape;
+  const position = geometry.getAttribute("position"), normal = geometry.getAttribute("normal");
+  const [a, b, c, n] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  for (let i = 0; i < position.count; i += 3) {
+    a.fromBufferAttribute(position, i); b.fromBufferAttribute(position, i + 1).sub(a); c.fromBufferAttribute(position, i + 2).sub(a);
+    b.cross(c);
+    for (let k = 0; k < 3; k++) {
+      n.fromBufferAttribute(normal, i + k);
+      expect(n.length()).toBeCloseTo(1);
+      expect(b.dot(n)).toBeGreaterThan(-1e-9);
+    }
+  }
+});
+
+it("keeps a rounded shape smooth and a cut one faceted after baking and turning", () => {
+  const art = paintedBatch(), yaw = .7;
+  art.add(new THREE.SphereGeometry(1, 12, 8), "#ffffff", 3, 0, 0, yaw);
+  const round = art.count();
+  art.add(new THREE.BoxGeometry(1, 1, 1), "#ffffff", 0, 0, 0, yaw);
+  const { geometry } = art.mesh(), position = geometry.getAttribute("position"), normal = geometry.getAttribute("normal");
+  const p = new THREE.Vector3(), n = new THREE.Vector3();
+  for (let i = 0; i < round; i++) {
+    p.fromBufferAttribute(position, i).sub(new THREE.Vector3(3, 0, 0)).normalize();
+    expect(n.fromBufferAttribute(normal, i).dot(p)).toBeCloseTo(1);
+  }
+  for (let i = round; i < art.count(); i += 3) {
+    n.fromBufferAttribute(normal, i);
+    for (const k of [1, 2]) expect(n.distanceTo(p.fromBufferAttribute(normal, i + k))).toBeCloseTo(0);
+  }
+});
+
+it("draws the sanctuary within its budget, keeps its footprint and lights the ground below each halo", () => {
+  const scene = new THREE.Scene(), height = (x: number, z: number) => x * .01 + z * .02;
+  const { colliders, halos } = new Sanctuary(scene, height, map.props);
+  let total = 0;
+  for (const mesh of scene.children as THREE.Mesh[]) {
+    if (mesh instanceof THREE.BatchedMesh) {
+      for (let i = 0; i < mesh.instanceCount; i++) total += mesh.getGeometryRangeAt(mesh.getGeometryIdAt(i))!.count / 3;
+    } else total += triangles(mesh.geometry);
+  }
+  expect(scene.children.length).toBeLessThanOrEqual(6);
+  expect(total).toBeLessThanOrEqual(20_000);
+  expect(colliders).toEqual([
+    { type: "circle", x: 1.14, z: 4.04, radius: .49 * .56 * .5 }, { type: "circle", x: .97, z: 3.46, radius: .35 * .56 * .5 },
+    { type: "circle", x: .49, z: 2.61, radius: .72 * .56 * .5 }, { type: "box", x: 3.12, z: 1.18, halfX: .49, halfZ: .23, rot: 0 },
+  ]);
+  expect(halos).toHaveLength(12);
+  for (const { x, y, z, ground } of halos) {
+    expect(ground).toBeCloseTo(height(x, z));
+    expect(y).toBeGreaterThan(ground!);
+  }
+});
+
+it("turns the pinwheels, suns and cogs in place by elapsed time alone", () => {
+  const poses = (count: number, steps: number[]) => {
+    const scene = new THREE.Scene(), plaza = new Sanctuary(scene, () => 0, map.props);
+    const turners = scene.children.find(child => child instanceof THREE.BatchedMesh)!;
+    plaza.setFragments(count);
+    for (const dt of steps) plaza.update(dt);
+    return Array.from({ length: turners.instanceCount }, (_, i) => turners.getMatrixAt(i, new THREE.Matrix4()));
+  };
+  const still = poses(0, []), turned = poses(0, [.5, .5]), later = poses(12, [1]);
+  expect(still).toHaveLength(8);
+  still.forEach((pose, i) => {
+    const at = new THREE.Vector3().setFromMatrixPosition(pose);
+    expect(at.distanceTo(new THREE.Vector3().setFromMatrixPosition(turned[i]!))).toBeCloseTo(0);
+    expect(turned[i]!.equals(pose)).toBe(false);
+    turned[i]!.elements.forEach((value, k) => expect(value).toBeCloseTo(later[i]!.elements[k]!));
+  });
+});
+
+it.each(["lumi-card-new", "lumi-card-traditional"])("frames the %s altar in lit gold within the craft budget", id => {
+  const meshes: THREE.Mesh[] = [];
+  lumiDisplay(id, () => new THREE.Group())!.traverse(object => { if (object instanceof THREE.Mesh) meshes.push(object); });
+  expect(meshes).toHaveLength(2);
+  for (const mesh of meshes) {
+    expect(mesh.material).toBeInstanceOf(THREE.MeshLambertMaterial);
+    expect(triangles(mesh.geometry)).toBeLessThanOrEqual(800);
+  }
+});

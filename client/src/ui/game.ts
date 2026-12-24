@@ -19,7 +19,8 @@ import { residentView, type ResidentView } from "../core/residents";
 import { residentBoard, residentCommand, type Resident } from "./residents-errands";
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { visibleClock } from "./visible-clock";
-import { setSound, sfx, soundOn } from "./sfx";
+import { preloadFoley, setSound, sfx, soundOn } from "./sfx";
+import { narrationAvailable, narrationOn, playNarration, preloadNarration, setNarration, stopNarration } from "./narration";
 import { playMotif } from "./motifs";
 import { copyGameLink, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
@@ -137,6 +138,7 @@ export class Game {
     });
     syncVisibility();
     window.addEventListener("abraxas:viewport", () => {
+      if (app.inert) stopNarration();
       this.resumeAuto();
       // Keep the previous framing until the new choice layout settles.
       requestAnimationFrame(() => this.fitDialogue());
@@ -158,7 +160,9 @@ export class Game {
       const id = this.direction.dataset.target;
       if (id && this.targets.length === 1) this.visitGoal(id);
     });
-    this.settingsButton.className = "hud-settings-button"; this.settingsButton.textContent = "⚙︎"; this.settingsButton.addEventListener("click", () => this.settings());
+    this.settingsButton.className = "hud-settings-button";
+    this.settingsButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/><path stroke-linecap="round" d="M12 2.8v2.7M12 18.5v2.7M2.8 12h2.7M18.5 12h2.7M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></g><circle cx="12" cy="12" r="2" fill="var(--star)"/></svg>';
+    this.settingsButton.addEventListener("click", () => this.settings());
     this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.setAttribute("role", "status"); this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
     const lang = document.documentElement.lang === "en" ? "en" : "ko";
@@ -227,6 +231,7 @@ export class Game {
   private get ui() { return translations(this.state.lang).ui; }
   private toggleLanguage(): void {
     this.state.lang = this.state.lang === "ko" ? "en" : "ko";
+    stopNarration(); preloadNarration(this.state.lang);
     try { localStorage.setItem("abraxas-language", this.state.lang); } catch { /* Continue in memory if storage is unavailable. */ }
   }
   private setTextSize(value: boolean): void {
@@ -266,6 +271,7 @@ export class Game {
     this.title(replayOf);
     this.closeMenu(this.overlay.querySelector<HTMLElement>(".title-controls .is-primary"));
   }
+  private setVoice(on: boolean): void { setNarration(on); preloadNarration(this.state.lang); }
   private updateToggle(button: HTMLButtonElement, label: string, on: boolean): void {
     button.textContent = `${label}: ${on ? this.ui.hud.on : this.ui.hud.off}`;
     button.setAttribute("aria-label", label);
@@ -308,6 +314,7 @@ export class Game {
       } else {
         const music = document.createElement("p"); music.textContent = hud.creditsMusic; body.append(music);
         const sounds = document.createElement("p"); sounds.textContent = hud.creditsSounds; body.append(sounds);
+        if (narrationAvailable(this.state.lang)) { const voice = document.createElement("p"); voice.textContent = hud.creditsNarration; body.append(voice); }
         const list = document.createElement("a"); list.href = `${PRELUDE}-credits.txt`; list.target = "_blank"; list.rel = "noopener noreferrer"; list.textContent = hud.creditsList; body.append(list);
       }
       card.append(body); focus = body;
@@ -320,10 +327,11 @@ export class Game {
         this.updateToggle(button, label, value());
         return button;
       };
-      add(`${hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
+      add(`${hud.language}: ${hud.languageName}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
       toggle(hud.largeText, () => this.largeText, on => this.setTextSize(on));
       toggle(hud.autoAdvance, () => this.autoAdvance, on => this.setAutoAdvance(on));
       toggle(hud.sound, soundOn, setSound);
+      if (narrationAvailable(this.state.lang)) toggle(hud.narration, narrationOn, on => this.setVoice(on));
       if (fullscreenSupported()) toggle(hud.fullscreen, isFullscreen, setFullscreen).className = "fullscreen-toggle";
       add(hud.howTo, () => this.settings("howTo")); add(hud.credits, () => this.settings("credits"));
       add(hud.restart, () => this.settings("confirm")); add(hud.close, back).className = "is-back";
@@ -548,6 +556,7 @@ export class Game {
   private panel(text: string, buttons: PanelAction[], kind: "dialogue" | "title" | "result" | "checking" | "saving" | "savingProgress" = "dialogue", speaker?: string, view?: MirrorView, portraitVariant?: string): void {
     this.boardLayout?.disconnect();
     this.activeBoard = undefined;
+    stopNarration();
     if (this.fragmentNotice) this.clearNotice();
     const waiting = kind === "checking" || kind === "saving" || kind === "savingProgress" ? kind : null;
     if (waiting) kind = "dialogue";
@@ -588,19 +597,23 @@ export class Game {
         else if (label === this.ui.title.language) options.append(element);
         else local.append(element);
       }
-      const size = document.createElement("button"), ko = this.state.lang === "ko";
+      const size = document.createElement("button");
       const showSize = () => {
-        size.textContent = (ko ? "가" : "Aa") + (this.largeText ? "−" : "+");
+        size.textContent = this.ui.hud.textSizeGlyph + (this.largeText ? "−" : "+");
         size.setAttribute("aria-pressed", String(this.largeText));
       };
-      size.setAttribute("aria-label", ko ? "글자 크기 변경" : "Change text size");
+      size.setAttribute("aria-label", this.ui.hud.textSizeLabel);
       size.addEventListener("click", () => {
-        this.largeText = !this.largeText;
-        document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px");
-        try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ }
+        this.setTextSize(!this.largeText);
         showSize();
       });
       showSize(); options.append(size);
+      if (narrationAvailable(this.state.lang)) {
+        const voice = document.createElement("button");
+        const showVoice = () => this.updateToggle(voice, this.ui.hud.narration, narrationOn());
+        voice.addEventListener("click", () => { this.setVoice(!narrationOn()); showVoice(); });
+        showVoice(); options.append(voice);
+      }
       const guide = installGuideFor(currentDisplayEnv());
       if (guide) {
         const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button;
@@ -822,6 +835,8 @@ export class Game {
     this.panel(`${this.ui.title.name}\n\n${subtitle}`, buttons, "title");
   }
   private world(): void {
+    // Both keep what is already loaded, so this only retries a download that failed.
+    void preloadFoley(); preloadNarration(this.state.lang);
     const segment = this.state.segment;
     if (segment !== "hub") this.lastWorldSegment = segment;
     if (segment === "result" || segment === "confession") { void this.ending(); return; }
@@ -983,6 +998,7 @@ export class Game {
     this.openingActive = true; this.loadDisplay();
     if (this.resumed && this.display().name === undefined) await this.nameInput();
     let restore = this.resumed || this.state.log.length > 0;
+    let watched = false;
     const ask = async (id: string) => {
       if (this.state.log.some(answer => answer.id === id)) return;
       if (this.resumed || id === "prologue_03") this.overlay.replaceChildren();
@@ -997,11 +1013,13 @@ export class Game {
       prelude: async () => {
         if (this.display().introSeen) return;
         this.panel("", []);
-        await playPrelude(this.overlay, this.state.lang, this.ui.cinematic);
+        watched = await playPrelude(this.overlay, this.state.lang, this.ui.cinematic) === "ended";
         this.saveDisplay({ introSeen: true });
       },
       scene: scene => this.village.setStoryScene(scene), mode: mode => this.village.setDemiMode(mode),
-      knot: knot => this.narrative("prologue", knot), name: () => this.nameInput(),
+      knot: knot => this.narrative("prologue", knot, false, beat => {
+        if (watched && knot === "demi_follow" && beat === 1) playNarration("awakening", this.state.lang);
+      }), name: () => this.nameInput(),
       question: id => ask(id),
       questions: async () => {
         for (const item of data.items.filter(item => item.segment === "prologue")) await ask(item.id);
@@ -1039,7 +1057,11 @@ export class Game {
     }
     const items = segment === "gate" ? data.tiebreakers : data.items.filter(item => item.segment === segment);
     const pending = items.filter(item => !this.state.log.some(answer => answer.id === item.id));
-    if (segment !== "festival" || pending.length === items.length) await this.narrative(segment, `${segment}_intro`);
+    if (segment !== "festival" || pending.length === items.length) await this.narrative(segment, `${segment}_intro`, false, beat => {
+      if (segment !== "gate") return;
+      if (beat === 1) sfx.gateResonance();
+      if (beat === 2) playNarration("threshold", this.state.lang);
+    });
     if (segment === "gate") this.village.lightGate("hold", this.fragmentTotal());
     for (const item of pending) {
       if (segment === "festival" && item.id === "festival_05") {
@@ -1361,7 +1383,9 @@ export class Game {
     if (!confession) return;
     await this.narrative("confession", `confession_${confession.npcId}_${confession.outcome}`);
     await this.narrative("ending", "ending_shell");
-    await this.narrative("ending", "ending_cards");
+    await this.narrative("ending", "ending_cards", false, beat => {
+      if (beat === 1) playNarration("mirrors", this.state.lang);
+    });
     this.result(0);
   }
   private result(card = 0): void {

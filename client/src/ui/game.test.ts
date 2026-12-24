@@ -3,6 +3,10 @@ import { readFileSync } from "node:fs";
 import { Game } from "./game";
 import type { MirrorView } from "./result-card";
 import * as shareCard from "./share-card";
+import * as narration from "./narration";
+import * as cinematic from "./cinematic";
+import * as intro from "./intro-hints";
+import { sfx } from "./sfx";
 import { configurePlayTransport } from "../net/plays";
 import { clearPending, loadPending, savePending } from "../net/pending";
 import fixture from "../../../content/quests/fixtures/lumi-errand.json";
@@ -980,6 +984,53 @@ test("settings preserves toggle focus and returns from credits to the same contr
   } finally { vi.unstubAllGlobals(); }
 });
 
+test("title, settings and credits offer narration only in a language with a recording and keep the preference", async () => {
+  vi.spyOn(narration, "narrationAvailable").mockImplementation(lang => lang === "en");
+  type Node = { textContent: string; className: string; children: Node[]; listeners: Record<string, () => unknown> };
+  const element = () => {
+    const node = {
+      textContent: "", className: "", children: [] as Node[], listeners: {} as Record<string, () => unknown>, dataset: {}, classList: { add: vi.fn() },
+      append: (...children: Node[]) => { node.children.push(...children); }, prepend: (...children: Node[]) => { node.children.unshift(...children); },
+      replaceChildren: (...children: Node[]) => { node.children = children; },
+      setAttribute: vi.fn(), focus: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => unknown) => { node.listeners[name] = action; },
+    };
+    return node;
+  };
+  const store = new Map<string, string>();
+  vi.stubGlobal("localStorage", { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => store.set(key, value) });
+  vi.stubGlobal("document", { createElement: element, documentElement: {} });
+  vi.stubGlobal("window", {}); vi.stubGlobal("navigator", { userAgent: "" });
+  onTestFinished(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  const overlay = element(), settingsMenu = element();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, token: 0, overlay, settingsMenu, settingsButton: element(), updateHud: vi.fn(),
+    controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() },
+  });
+  const texts = (node: Node): Node[] => [node, ...node.children.flatMap(texts)];
+  const voice = (root: Node) => texts(root).find(node => node.textContent.startsWith(`${translations(game.state.lang).ui.hud.narration}:`));
+  const credit = () => { game.settings("credits"); return texts(settingsMenu).some(node => node.textContent === translations(game.state.lang).ui.hud.creditsNarration); };
+  const title = () => { game.panel("Title\n\nSubtitle", [], "title"); return voice(overlay); };
+  const settings = () => { game.settings(); return voice(settingsMenu); };
+
+  const onTitle = title()!;
+  expect(onTitle.textContent).toBe("Narration: Off");
+  await onTitle.listeners.click!();
+  expect(onTitle.textContent).toBe("Narration: On");
+  expect(settings()!.textContent).toBe("Narration: On");
+  expect(credit()).toBe(true);
+
+  game.toggleLanguage();
+  expect([title(), settings(), credit()]).toEqual([undefined, undefined, false]);
+  expect(store.get("abraxas-narration")).toBe("on");
+
+  game.toggleLanguage();
+  expect(title()!.textContent).toBe("Narration: On");
+  const inSettings = settings()!;
+  await inSettings.listeners.click!();
+  expect(inSettings.textContent).toBe("Narration: Off");
+  expect(store.get("abraxas-narration")).toBe("off");
+});
+
 test("the last confirmed placement unlocks the transition to the next board", () => {
   const saved: (() => void)[] = [];
   const confirm = vi.fn(), next = vi.fn();
@@ -1418,4 +1469,77 @@ test("auto-advance waits for landscape, visibility and a closed menu without res
     expect(fire).not.toHaveBeenCalled();
     vi.advanceTimersByTime(1); expect(fire).toHaveBeenCalledOnce();
   } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
+});
+
+function storyCues() {
+  vi.stubGlobal("fetch", async (url: string) => {
+    const [, lang, file] = url.match(/ink\/(ko|en)\/(\w+)\.json/)!;
+    return new Response(new Compiler(readFileSync(new URL(`../../../content/ink/${lang}/${file}.ink`, import.meta.url), "utf8")).Compile().ToJson()!);
+  });
+  const cues: string[] = [];
+  vi.spyOn(narration, "playNarration").mockImplementation((cue, lang) => { cues.push(`${cue} ${lang}`); });
+  vi.spyOn(sfx, "gateResonance").mockImplementation(() => { cues.push("resonance"); });
+  onTestFinished(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+  return cues;
+}
+
+test("the gate resonates on its first card and is narrated on the second, without a replay after a language switch", async () => {
+  const cues = storyCues(), panel = vi.fn((line: string) => { cues.push(line.slice(0, 6)); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en", segment: "gate", log: data.tiebreakers.map(item => ({ id: item.id, pick: "a" })) }, token: 0, panel,
+    fragmentsReveal: async () => {}, fragmentTotal: () => 12, finish: vi.fn(),
+    village: { setStoryScene: vi.fn(), setDemiMode: vi.fn(), lightGate: vi.fn() },
+  });
+  const next = () => (panel.mock.calls.at(-1) as unknown as [string, [string, () => void][]])[1][0]![1]();
+  void game.lateScene();
+  await vi.waitFor(() => expect(cues).toEqual(["At the", "resonance"]));
+  next();
+  expect(cues.slice(2)).toEqual(["Scatte", "threshold en"]);
+  game.toggleLanguage();
+  await game.reloadDialogue();
+  expect(cues.slice(4)).toEqual(["흩어졌던 알"]);
+  next();
+  expect(cues).toHaveLength(6);
+});
+
+test.each([["ended", ["awakening en"]], ["skipped", []]] as const)("a film that was %s decides whether the first memory is narrated", async (outcome, expected) => {
+  const cues = storyCues();
+  vi.spyOn(cinematic, "playPrelude").mockResolvedValue(outcome);
+  const lines: string[] = [];
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en", segment: "prologue", log: [] }, token: 0, resumed: false,
+    display: () => ({}), saveDisplay: vi.fn(), overlay: { querySelector: () => null },
+    panel: (line: string, buttons: [string, () => void][]) => { if (!line) return; lines.push(line); if (lines.length < 4) queueMicrotask(buttons[0]![1]); },
+    village: { setStoryScene: vi.fn(), setDemiMode: vi.fn(), walkOpening: async () => {} },
+  });
+  vi.spyOn(intro, "showIntent").mockResolvedValue(undefined);
+  void game.opening();
+  await vi.waitFor(() => expect(lines).toHaveLength(4));
+  expect(cues).toEqual(expected);
+});
+
+test("the three mirrors are narrated once, on the card where they gather", async () => {
+  const cues = storyCues();
+  vi.stubGlobal("document", { createElement: () => ({ append: vi.fn(), setAttribute: vi.fn() }) });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en", segment: "result", confession: { npcId: "lumi", outcome: "aligned" } }, demiRevealed: true, token: 0,
+    village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, overlay: { prepend: vi.fn() },
+    panel: (line: string, buttons: [string, () => void][]) => { if (/mirrors|hold onto/.test(line)) cues.push(line.slice(0, 9)); queueMicrotask(buttons[0]![1]); },
+    result: () => cues.push("result"),
+  });
+  await game.ending();
+  expect(cues).toEqual(["The scatt", "mirrors en", "You: I'll", "result"]);
+});
+
+test("every panel change and language switch ends the narration", () => {
+  const stop = vi.spyOn(narration, "stopNarration");
+  onTestFinished(() => { vi.restoreAllMocks(); });
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "en" }, overlay: { replaceChildren: vi.fn() }, village: { setEnabled: vi.fn() },
+    controls: { setActive: vi.fn() }, updateHud: vi.fn(), token: 0,
+  });
+  game.panel("", []);
+  expect(stop).toHaveBeenCalledTimes(1);
+  game.toggleLanguage();
+  expect(stop.mock.calls.length).toBeGreaterThan(1);
 });

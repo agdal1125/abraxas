@@ -71,7 +71,7 @@ function pelt(s: Sculpt, profile: readonly Section[], paint: Paint, sides: numbe
 }
 
 // Sections stay square to a bent path, so elbows, knuckles and claws keep their thickness.
-function branch(s: Sculpt, path: readonly Node[], reference: Vector3, paint: Paint, sides: number, side = 1, tuft = -1): BufferGeometry {
+function branch(s: Sculpt, path: readonly Node[], reference: Vector3, paint: Paint, sides: number, side = 1): BufferGeometry {
   const surface = new Surface();
   const centre = path.map(([x, y, z]) => new Vector3(x, y, z));
   let previous: number[] = [];
@@ -81,10 +81,9 @@ function branch(s: Sculpt, path: readonly Node[], reference: Vector3, paint: Pai
     const ez = reference.clone().addScaledVector(along, -reference.dot(along)).normalize();
     const ex = new Vector3().crossVectors(along, ez);
     const ring = Array.from({ length: ra === 0 ? 1 : sides }, (_, j) => {
-      const angle = 2 * Math.PI * j / sides, lock = row === tuft && j % 2 ? 1 : 0;
-      const swell = 1 + .13 * lock;
-      const p = c.clone().addScaledVector(ex, ra * swell * Math.sin(angle))
-        .addScaledVector(ez, rb * swell * Math.cos(angle)).addScaledVector(along, .013 * lock);
+      const angle = 2 * Math.PI * j / sides;
+      const p = c.clone().addScaledVector(ex, ra * Math.sin(angle))
+        .addScaledVector(ez, rb * Math.cos(angle));
       return surface.point(side * p.x, p.y, p.z);
     });
     if (row) surface.join(previous, ring);
@@ -92,6 +91,31 @@ function branch(s: Sculpt, path: readonly Node[], reference: Vector3, paint: Pai
   }
   if (side < 0) surface.indices.reverse();
   return s.skin(surface, paint);
+}
+
+// A layer of fur grows out of the coat and ends in uneven locks. Its first row is buried, the seams between locks sink
+// back to the skin and the edge turns under, so no lock starts as a separate pad.
+// Place receives a column, the distance towards the tips (0 at the root, 1 at the hem) and the height above the skin.
+const LOCK = [[0, 0], [.52, .8], [1, 1], [.46, .7]] as const;
+function pile(s: Sculpt, lengths: readonly number[], closed: boolean, height: number, tones: [root: Color, tip: Color], finish: number,
+  place: (column: number, along: number, lift: number) => Vector3, side: number): void {
+  const surface = new Surface(), shade: Color[] = [], columns = lengths.length * LOCK.length + (closed ? 0 : 1);
+  let previous: number[] = [];
+  for (const row of [0, 1, 2, 3, 4]) {
+    const ring = Array.from({ length: columns }, (_, j) => {
+      const [point, crest] = LOCK[j % LOCK.length]!, length = lengths[Math.floor(j / LOCK.length)] ?? 0;
+      const hem = .56 + .44 * point * length;
+      const along = [0, .26, .54, hem, hem - .2][row]!;
+      const lift = [-.008, .001 + .0015 * crest, height * (.75 * crest - .15), height * (1.1 * crest - .3), -.006][row]!;
+      shade.push(tones[0].clone().lerp(tones[1], [0, .15, .5, 1, 0][row]! * crest));
+      const p = place(j / LOCK.length, along, lift);
+      return surface.point(side * p.x, p.y, p.z);
+    });
+    if (row) surface.join(previous, ring, closed);
+    previous = ring;
+  }
+  if (side < 0) surface.indices.reverse();
+  tint(s.skin(surface, [tan[0], finish]), i => shade[i]);
 }
 
 // Half width, half depth and centre of the undisplaced skin at a height.
@@ -216,7 +240,7 @@ function compact(surface: Surface): Surface {
   return out;
 }
 
-function body(s: Sculpt): void {
+function body(s: Sculpt): Face {
   const skin = new Surface(), waist = haunches(skin);
   wrap(hide.slice(WAIST), HIDE_SIDES, HIDE_EVEN, (p, above, u, v, j) => {
     // The front column carries a lock, so the bib ends in a point on the midline.
@@ -291,6 +315,7 @@ function body(s: Sculpt): void {
     // Two shallow nostrils under the leading edge.
     if (row === 2 && v > 0) p.z -= .003 * bump(Math.abs(u) - .6, .22);
   });
+  return face;
 }
 
 // The lens and the socket share one tilted frame. Angles run from the outer corner over the brow.
@@ -426,6 +451,19 @@ function ear(s: Sculpt, d: number): void {
   tint(mesh, i => inside[Math.floor((i - 1) / sides) - 5]);
 }
 
+// The cheek ends in a fan of locks, swept back from the level of the eye to the corner of the jaw, over the hem of the stone.
+// The coat is measured on the skin itself. Seen from the side, depth runs backwards along the first axis of touch().
+function whiskers(s: Sculpt, skin: Face, d: number): void {
+  const profile: Face = { faces: skin.faces, points: skin.points.map((_, i, p) => i % 3 === 0 ? -p[i + 2]! : i % 3 === 1 ? p[i]! : p[i - 2]!) };
+  pile(s, [.7, 1, .85, .95, .6], false, .0065, [new Color("#bd7d53"), new Color("#dfa778")], tan[1], (column, along, lift) => {
+    const y = .497 - .018 * column - .018 * along * along;
+    // The root wavers, so the fan has no straight front edge.
+    const front = .05 + .007 * Math.sin(2.4 * column + .6) - .0022 * (column - 2.5) ** 2, z = front + (-.021 - front) * along;
+    // The root lies only just below the skin. Any deeper, and the bake smears its shadow over the front of the cheek.
+    return new Vector3(touch(profile, -z, y) + (along ? lift : -.0012), y, z);
+  }, d);
+}
+
 // The claws share the pivot of the leg, so they stay seated in the toes.
 function claws(s: Sculpt, d: number): void {
   s.limb(hipJoint(d), d, () => {
@@ -458,9 +496,20 @@ function arm(s: Sculpt, d: number): void {
     : [[.132, .274, .054, .0385, .039], [.126, .246, .096, .034, .034], [.108, .232, .126, .029, .029],
       [.084, .24, .143, .025, .024], [.058, .25, .147, .018, .022], [.036, .254, .148, 0, 0]];
   branch(s, [
-    // Begin inside the neck, so the shoulder slopes out of it. Its fur ends in a ring of locks over the upper arm.
+    // Begin inside the neck, so the shoulder slopes out of it.
     [.088, .376, -.008, 0, 0], [.108, .354, 0, .036, .038], [.125, .315, .02, .043, .043], ...hand,
-  ], new Vector3(1, .3, 0), sleeve, 14, d, 2);
+  ], new Vector3(1, .3, 0), sleeve, 14, d);
+
+  // A cap of fur hangs from the shoulder and breaks into locks over the upper arm. It follows the first bend of the arm.
+  const joints = [new Vector3(.104, .36, -.003), new Vector3(.125, .315, .02), new Vector3(hand[0]![0], hand[0]![1], hand[0]![2])];
+  pile(s, [.75, 1, .8, .95, .6, .5, .6], true, .01, [new Color(sleeve[0]), new Color("#ecc096")], sleeve[1], (column, along, lift) => {
+    const t = .12 + 1.38 * along, i = t < 1 ? 0 : 1, from = joints[i]!, to = joints[i + 1]!;
+    const p = from.clone().lerp(to, t - i), down = joints[2]!.clone().sub(joints[0]!).normalize();
+    const out = new Vector3(1, .3, 0).addScaledVector(down, -new Vector3(1, .3, 0).dot(down)).normalize();
+    const fore = new Vector3().crossVectors(down, out), angle = 2 * Math.PI * (column - 2) / 7;
+    const radius = .043 - .008 * Math.max(0, 1 - t) ** 2 - .004 * Math.max(0, t - 1);
+    return p.addScaledVector(out, (radius + lift) * Math.cos(angle)).addScaledVector(fore, (radius + lift) * Math.sin(angle));
+  }, d);
 
   const nail = new Color(claw[0]), sides = 8;
   const digit = (path: readonly Node[], reference: Vector3): void => {
@@ -512,6 +561,10 @@ const cape: readonly Contour[] = [
   [.12, .045, .02, .085], [.15, .08, .03, .115], [.185, .112, .034, .142], [.225, .137, .036, .163],
   [.27, .151, .038, .178], [.32, .159, .04, .186], [.37, .162, .041, .188], [.42, .161, .042, .186],
   [.47, .156, .044, .178], [.51, .147, .052, .164], [.545, .131, .07, .144], ...crown,
+];
+// The stones on top rest on a rounder dome. On the cape itself they lie level, and the head looks cut off in profile.
+const dome: readonly Contour[] = [
+  ...cape.slice(0, -2), [.6, .086, .086, .088], [.62, .06, .062, .066], [.635, .03, .032, .034],
 ];
 // Half the angle the ember bed covers, measured from the spine. The hem climbs from the tail to the shoulders,
 // then stays behind the ears. It leaves the cheeks, hips and legs free.
@@ -572,6 +625,12 @@ function outward({ level }: Shell, p: Vector3): Vector3 {
 type Outline = readonly (readonly [u: number, v: number])[];
 // A broad pentagon. The upper edge lies under the course above, wide enough to close the joints there.
 const pentagon: Outline = [[.46, .5], [.5, .1], [.46, -.16], [0, -.5], [-.46, -.16], [-.5, .1], [-.46, .5]];
+// Broken stones: one blunt at the foot, and one with a corner knocked off. Both keep the breadth of
+// the pentagon at the upper edge, so they can take its place in any course.
+const block: Outline = [[.46, .5], [.5, .02], [.37, -.38], [0, -.5], [-.37, -.38], [-.5, .02], [-.46, .5]];
+const chipped: Outline = [[.46, .5], [.5, .1], [.42, -.22], [0, -.5], [-.31, -.44], [-.5, -.06], [-.46, .5]];
+const mirrored: Outline = chipped.map(([u, v]) => [-u, v] as const).reverse();
+const stones = [block, chipped, pentagon, mirrored, block];
 // Beside the brow the point is flatter, so no tip stands out between the eye and the ear.
 const scallop: Outline = [[.46, .5], [.5, .06], [.4, -.31], [0, -.5], [-.4, -.31], [-.5, .06], [-.46, .5]];
 // The lowest plate of the brow. Straight sides run down to one sharp point between the eyes.
@@ -675,7 +734,7 @@ function armour(s: Sculpt): void {
   });
 
   // Angles run from the spine around both sides, and meet over the forehead.
-  const mantle = shell(cape), brow = shell(cap, true);
+  const mantle = shell(cape), summit = shell(dome), brow = shell(cap, true);
   const spot = (a: number, y: number): Vector3 => {
     const [w, front, back] = breadth(cape, y), c = Math.cos(a);
     return new Vector3(w * Math.sin(a), y, SPINE - c * (c < 0 ? front : back));
@@ -691,31 +750,45 @@ function armour(s: Sculpt): void {
   // The lower back turns away from the raised camera. Its stones are flatter and their ledges wider,
   // so the embers stay in sight down to the tail.
   for (const [y, height, count, step, span, flare, slab] of [
-    [.56, .128, 7, .56, .55, .008, .0135], [.5, .128, 6, .56, .53, .008, .0135],
-    [.44, .128, 7, .56, .53, .008, .0135], [.38, .128, 6, .56, .53, .009, .012], [.32, .126, 5, .56, .53, .011, .0105],
-    [.262, .122, 4, .56, .53, .014, .009], [.208, .112, 3, .56, .53, .014, .009],
+    [.56, .128, 7, .56, .54, .0095, .0135], [.5, .128, 6, .56, .52, .0095, .0135],
+    [.44, .128, 7, .56, .52, .0095, .0135], [.38, .128, 6, .56, .52, .0105, .012], [.32, .126, 5, .56, .52, .0125, .0105],
+    [.262, .122, 4, .56, .52, .0155, .009], [.208, .112, 3, .56, .52, .0155, .009],
   ] as const) {
     for (let i = 0; i < count; i++) {
       const a = step * (i - (count - 1) / 2), end = i === 0 || i === count - 1;
-      const cut: Cut = { ridge: a === 0 ? .008 : .006, hem: i === 0 ? -1 : i === count - 1 ? 1 : 0, flare, slab };
+      // The spine keeps its keeled pentagons. Beside it, outline, length, lean and thickness differ from stone to stone.
+      const k = seed + 1, spine = a === 0;
+      const cut: Cut = {
+        ridge: spine ? .0095 : .006 + .002 * Math.sin(k * 1.7), hem: i === 0 ? -1 : i === count - 1 ? 1 : 0, flare,
+        slab: slab + (spine ? .001 : .0014 * Math.sin(k * 2.9)), outline: spine ? pentagon : stones[(k * 3) % stones.length]!,
+        turn: spine || end ? 0 : .07 * Math.sin(k * 4.1),
+      };
       // Beside the face the hem is cut short from below. Long points there hang over the cheek like hair.
       const trim = !end ? 0 : y > .55 ? .012 : y > .43 && y < .45 ? .024 : 0;
       // The last course rides over the first plates of the tail.
-      scale(a, y + trim / 2, span, height - trim, { ...cut, lift: y < .21 ? .003 : 0 });
+      const grow = spine || end ? 0 : .009 * Math.sin(k * 5.3);
+      scale(a, y + trim / 2, span, height - trim + grow, { ...cut, lift: y < .21 ? .003 : 0 });
     }
   }
   // One closed ring runs around the whole crown, so the brow and the mantle overlap without a break.
   // Eleven plates put a joint over the spine, in step with the courses below, and a plate over the forehead.
   for (let i = -5; i <= 5; i++) {
     const a = Math.PI + i * 2 * Math.PI / 11, side = Math.abs(i);
-    if (side < 2) scale(a, .602, .62, .085, { ridge: i ? .006 : .01, lift: .002, gauge: .75 }, brow);
+    if (side < 2) scale(a, .602, .62, .085, { ridge: i ? .006 : .01, lift: .002, gauge: .75, outline: i ? block : pentagon }, brow);
     // The pair above the ears is short, so it ends behind the bowl.
-    else if (side === 2) scale(a, .609, .6, .084);
-    else scale(a, .602, .62, .11);
+    else if (side === 2) scale(a, .609, .6, .084, { outline: block });
+    else scale(a, .602, .62, side === 4 ? .122 : .104, { outline: i < 0 ? chipped : mirrored });
   }
-  // Two plates close the crown, one over the nape and a long, ridged one that leads into the brow.
-  shard(mantle, new Vector3(0, .62, -.055), new Vector3(1, 0, 0), .086, .08, { ridge: .008, lift: .002 });
-  shard(mantle, new Vector3(0, .62, .004), new Vector3(-1, 0, 0), .092, .116, { ridge: .009, lift: .001, stacked: true });
+  // The crown is laid from front to back like the rest of the armour, never around a centre. A pair on either side
+  // points along the head, and two broad keels part between the ears and cover every joint from the brow to the nape.
+  const plate = (x: number, z: number, tx: number, tz: number, width: number, height: number, cut: Cut): void =>
+    shard(summit, new Vector3(x, .63, z), new Vector3(-tz, 0, tx), width, height, cut);
+  for (const d of [-1, 1]) {
+    plate(.043 * d, -.066, .24 * d, -.97, .08, .092, { ridge: .006, lift: .002, outline: d < 0 ? chipped : block });
+    plate(.046 * d, .012, .3 * d, .95, .08, .086, { ridge: .006, lift: .003, outline: d < 0 ? block : mirrored });
+  }
+  plate(0, -.066, 0, -1, .078, .112, { ridge: .011, lift: .005 });
+  plate(0, .012, 0, 1, .076, .124, { ridge: .012, lift: .006, stacked: true });
 
   // Staggered scales narrow from ear to ear down to one sharp point just above the eyes.
   const peak = (x: number, y: number, width: number, height: number, cut: Cut): void => {
@@ -804,12 +877,13 @@ function tongs(s: Sculpt): void {
 }
 
 export function anvil(s: Sculpt): void {
-  body(s);
+  const skin = body(s);
   for (const d of [-1, 1]) {
     eyes(s, d);
     ear(s, d);
     claws(s, d);
     arm(s, d);
+    whiskers(s, skin, d);
   }
   armour(s);
   tongs(s);

@@ -1,11 +1,15 @@
 import "./cinematic.css";
 import { FIRST_MEETING, PRELUDE, stillPrelude } from "./intro-hints";
+import { setSound } from "./sfx";
+
+/** `skipped` only when the player pressed skip. A fallback still that was read and continued counts as `ended`. */
+export type PreludeOutcome = "ended" | "skipped";
 
 export function playPrelude(
   host: HTMLElement,
   lang: "ko" | "en",
-  copy: { play: string; pause: string; skip: string; mute: string; unmute: string; fallback: string },
-): Promise<void> {
+  copy: { play: string; pause: string; skip: string; continue: string; mute: string; unmute: string; fallback: string },
+): Promise<PreludeOutcome> {
   return new Promise(resolve => {
     const overlay = document.createElement("div");
     overlay.className = "cinematic waiting";
@@ -33,7 +37,7 @@ export function playPrelude(
     let finished = false;
     let resume = true;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const finish = () => {
+    const finish = (outcome: PreludeOutcome) => {
       if (finished) return;
       finished = true;
       clearTimeout(timer);
@@ -41,16 +45,18 @@ export function playPrelude(
       window.removeEventListener("abraxas:viewport", syncVisibility);
       video.removeEventListener("playing", onPlaying);
       video.removeEventListener("pause", onPause);
-      video.removeEventListener("ended", finish);
+      video.removeEventListener("ended", onEnded);
       video.removeEventListener("error", showFallback);
       playback.removeEventListener("click", togglePlayback);
       sound.removeEventListener("click", toggleSound);
-      skip.removeEventListener("click", finish);
+      skip.removeEventListener("click", onSkip);
       video.pause();
       video.removeAttribute("src");
       overlay.remove();
-      resolve();
+      resolve(outcome);
     };
+    const onEnded = () => finish("ended");
+    const onSkip = () => finish("skipped");
     const showFallback = () => {
       if (finished || fallback) return;
       fallback = true;
@@ -67,7 +73,7 @@ export function playPrelude(
       playback.dataset.action = "continue";
       playback.className = "is-primary";
       message.textContent = copy.fallback;
-      playback.textContent = lang === "ko" ? "계속" : "Continue";
+      playback.textContent = copy.continue;
     };
     const onPlaying = () => {
       if (fallback || finished) return;
@@ -105,21 +111,22 @@ export function playPrelude(
       }
     };
     const togglePlayback = () => {
-      if (fallback) finish();
+      if (fallback) onEnded();
       else if (sound.hidden || video.paused) start();
       else { clearTimeout(timer); video.pause(); }
     };
     const toggleSound = () => {
       video.muted = !video.muted;
+      setSound(!video.muted);
       sound.textContent = video.muted ? copy.unmute : copy.mute;
     };
     video.addEventListener("playing", onPlaying);
     video.addEventListener("pause", onPause);
-    video.addEventListener("ended", finish);
+    video.addEventListener("ended", onEnded);
     video.addEventListener("error", showFallback);
     playback.addEventListener("click", togglePlayback);
     sound.addEventListener("click", toggleSound);
-    skip.addEventListener("click", finish);
+    skip.addEventListener("click", onSkip);
     overlay.lang = lang;
     if (stillPrelude()) {
       showFallback();

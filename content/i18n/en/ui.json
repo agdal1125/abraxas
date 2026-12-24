@@ -89,6 +89,7 @@
     "play": "Play",
     "pause": "Pause",
     "skip": "Skip",
+    "continue": "Continue",
     "mute": "Mute",
     "unmute": "Unmute",
     "fallback": "You wake from an egg above the sea of mirrors. A small white puppy wags their tail beside you."
@@ -276,10 +277,10 @@
   "hud": {
     "goal": { "hub": "Find guardians", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Gate of Memory" },
     "resonanceChime": "✦ A quiet resonance settles in the stars",
-    "settings": "Settings", "close": "Close", "language": "Language", "largeText": "Large text", "sound": "Sound", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen?\nYou can continue from your last save.", "cancel": "Cancel", "share": "Share",
+    "settings": "Settings", "close": "Close", "language": "Language", "languageName": "English", "largeText": "Large text", "textSizeGlyph": "Aa", "textSizeLabel": "Change text size", "sound": "Sound", "narration": "Narration", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen?\nYou can continue from your last save.", "cancel": "Cancel", "share": "Share",
     "loadFailed": "Couldn’t load the sanctum. Please try again in a moment.",
     "renderLost": "The game will resume when the picture returns. If it stays frozen, reload the game.",
-    "howTo": "How to play", "credits": "Credits", "creditsMusic": "“Still Water” · Opening and Sanctum", "creditsSounds": "We made the ripples and footsteps.", "creditsList": "Opening audio credits", "back": "Back",
+    "howTo": "How to play", "credits": "Credits", "creditsMusic": "“Still Water” · Opening and Sanctum", "creditsSounds": "Footsteps and tactile foley use OpenAI Sound samples, alongside original Web Audio music and motifs.", "creditsNarration": "Optional English narration uses an AI-generated voice (OpenAI Sound) and can be toggled in Settings.", "creditsList": "Opening audio credits", "back": "Back",
     "fragments": "Memory fragments {n}/{max}", "fragmentFound": "Fragment found ({n}/{max})", "fragmentsGate": "Memory fragments gathered so far", "fragmentsContinue": "Tap to continue"
   }
 }

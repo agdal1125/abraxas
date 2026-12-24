@@ -11,7 +11,7 @@ export class Controls {
   private movement = new Movement();
   private active = false;
   private blocked = false;
-  private pointer: { id: number; x: number; y: number; time: number; distance: number; pad: boolean } | null = null;
+  private pointer: { id: number; x: number; y: number; time: number; distance: number; pad: boolean; target: string | null } | null = null;
 
   constructor(private app: HTMLElement, private village: VillageInput) {
     this.root.className = "game-controls"; this.pad.className = "move-pad";
@@ -25,7 +25,9 @@ export class Controls {
       if (within(document.activeElement, pressable)) (document.activeElement as HTMLElement).blur();
       const rect = app.getBoundingClientRect();
       const pad = event.pointerType !== "mouse" && event.clientX >= rect.left && event.clientX < rect.left + rect.width * .45 && event.clientY >= rect.top + rect.height * .4 && event.clientY <= rect.top + rect.height;
-      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, distance: 0, pad };
+      // The camera can still be easing after a dialogue, so another object may be under the finger by the time it lifts.
+      const target = this.village.hitTargetAt?.(event.clientX, event.clientY) ?? null;
+      this.pointer = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp, distance: 0, pad, target };
       app.setPointerCapture(event.pointerId);
       if (pad) {
         this.pad.style.setProperty("--pad-x", `${event.clientX - rect.left}px`); this.pad.style.setProperty("--pad-y", `${event.clientY - rect.top}px`);
@@ -53,8 +55,7 @@ export class Controls {
       const tap = name === "pointerup" && distance < 10 && event.timeStamp - pointer.time < 1200;
       this.releasePointer();
       if (tap && this.active && !this.blocked) {
-        const id = this.village.hitTargetAt?.(event.clientX, event.clientY);
-        if (id) this.village.interactTarget?.(id);
+        if (pointer.target) this.village.interactTarget?.(pointer.target);
         else this.village.walkToGround?.(event.clientX, event.clientY);
       }
     }, true);

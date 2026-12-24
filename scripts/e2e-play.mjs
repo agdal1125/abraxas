@@ -98,6 +98,17 @@ export function worldPointer(village, id, page = document) {
   const canvas = page.elementFromPoint(pos.x, pos.y)?.tagName === "CANVAS";
   return { id, pos, hit: canvas ? village.hitTargetAt(pos.x, pos.y) : null };
 }
+// After a dialogue the camera zooms out for about a second. A point read during that zoom is stale when the tap lands.
+export async function settledPointer(probe, wait, tries = 40) {
+  let last = null;
+  for (let i = 0; i < tries; i++) {
+    const next = await probe();
+    if (!next?.pos?.onScreen || (last?.id === next.id && Math.hypot(next.pos.x - last.pos.x, next.pos.y - last.pos.y) < 4)) return next;
+    last = next;
+    await wait();
+  }
+  throw new Error(`Target did not settle on screen: ${last?.id}`);
+}
 export function demoEnv(source = process.env) {
   return Object.fromEntries(Object.entries(source).filter(([key]) => !/^(GOOGLE_|GCLOUD_|GCP_|CLOUDSDK_|FIREBASE_|FIRESTORE_|VITE_|ABRAXAS_)/i.test(key)));
 }
@@ -256,6 +267,10 @@ try {
     pending.set(key, value => { clearTimeout(timeout); if (value.error) reject(new Error(value.error.message)); else resolve(value.result); });
     socket.send(JSON.stringify({ id: key, method, params }));
   });
+  const tap = async ({ x, y }) => {
+    await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+  };
   const evaluate = async expression => {
     const result = await send("Runtime.evaluate", { expression, returnByValue: true, awaitPromise: true });
     if (result.exceptionDetails) throw new Error(result.exceptionDetails.text);
@@ -287,6 +302,12 @@ try {
       await evaluate("[...document.querySelectorAll('.title-controls button')].find(b => /^(English|한국어)$/.test(b.textContent.trim()))?.click()");
     }
     if (await evaluate("window.__abraxas.game.state.lang") !== lang) throw new Error(`Could not select language: ${lang}`);
+    // A person's first touch is on the title screen, where it enters fullscreen and resizes the view. The harness clicks
+    // buttons without touch, so it spends one touch here. In the village the same corner can hold a prop to walk to.
+    if (pointerInput(scenario) === "touch") {
+      await tap({ x: 4, y: 4 });
+      await sleep(600);
+    }
     const clicked = await evaluate("(() => { const b = [...document.querySelectorAll('.overlay button')].find(b => /^(시작하기|Start)$/.test(b.textContent.trim())); if (!b) return false; b.click(); return true; })()");
     if (!clicked) throw new Error("Start button not found");
     for (let i = 0; i < 150 && !await evaluate("!!window.__abraxas?.game.snapshot && !localStorage.getItem('abraxas:pending-command')"); i++) await sleep(200);
@@ -345,7 +366,7 @@ try {
     recovery[npc][checkpoint] = true;
     pendingWalk = null;
   }
-  let stuck = 0, touchPrimed = false;
+  let stuck = 0;
   while (steps++ < 6000) {
     const info = await evaluate(`(() => { const { game, village: v } = window.__abraxas, snapshot = game.snapshot, npc = snapshot?.segment?.slice(3); const view = npc === 'moka' ? v.mokaView : ['lumi', 'echo', 'or'].includes(npc) ? game.residentView(npc) : null; return { snapshot, view, exploring: game.exploring, walking: !!v.auto, arrivals: window.__e2eArrivals.splice(0), pending: !!localStorage.getItem('abraxas:pending-command'), lostReport: window.__e2eLostReport }; })()`);
     const snapshot = info.snapshot, segment = snapshot?.segment ?? "unknown", npc = segment.startsWith("ep_") ? segment.slice(3) : null, key = segment + (info.view ? `:${info.view.phase}` : "");
@@ -417,24 +438,20 @@ try {
       if (action === "world") {
         const forceRest = scenario === "resume" && residents.includes(npc) && !recovery[npc].rest && Object.values(snapshot[npc].objects).includes("player");
         // A step with no dialogue sends its command without a click, so the game can move on between two browser calls. A pass that read an older revision waits and reads again.
-        const targetInfo = await evaluate(`(() => { const { game, village: v } = window.__abraxas, ids = ${JSON.stringify(info.view?.activeTargetIds ?? null)}; if ((game.snapshot?.revision ?? null) !== ${JSON.stringify(snapshot?.revision ?? null)}) return null; const list = (ids ?? [...v.available]).filter(id => v.target(id)); const id = ${forceRest ? JSON.stringify(`${npc}-rest`) : "list.find(id => !id.endsWith('-rest')) ?? list[0]"}; if (!id || !list.includes(id)) return null; return (${worldPointer.toString()})(v, id); })()`);
+        const probe = () => evaluate(`(() => { const { game, village: v } = window.__abraxas, ids = ${JSON.stringify(info.view?.activeTargetIds ?? null)}; if ((game.snapshot?.revision ?? null) !== ${JSON.stringify(snapshot?.revision ?? null)}) return null; const list = (ids ?? [...v.available]).filter(id => v.target(id)); const id = ${forceRest ? JSON.stringify(`${npc}-rest`) : "list.find(id => !id.endsWith('-rest')) ?? list[0]"}; if (!id || !list.includes(id)) return null; return (${worldPointer.toString()})(v, id); })()`);
+        let targetInfo = await probe();
+        const pointerNpc = !targetInfo ? null : allResidents.includes(npc) ? npc : segment === "hub" ? ({ A: "lumi", B: "moka", C: "echo", D: "or" })[targetInfo.id] : null;
+        const wantsPointer = pointerNpc && !pointerEvidence[pointerNpc] && targetInfo.pos?.onScreen;
+        if (wantsPointer) {
+          // Two probes inside one slow frame would look settled, so each wait also spans rendered frames.
+          targetInfo = await settledPointer(probe, async () => { await sleep(200); await frames(); });
+        }
         if (!targetInfo) action = "waiting";
         else {
-          const pointerNpc = allResidents.includes(npc) ? npc : segment === "hub" ? ({ A: "lumi", B: "moka", C: "echo", D: "or" })[targetInfo.id] : null;
-          const wantsPointer = pointerNpc && !pointerEvidence[pointerNpc] && targetInfo.pos?.onScreen;
-          if (wantsPointer && targetInfo.hit !== targetInfo.id) { const mismatch = `${targetInfo.id} -> ${targetInfo.hit ?? "none"}`; if (!pointerMismatches.includes(mismatch)) pointerMismatches.push(mismatch); }
-          const usePointer = wantsPointer && targetInfo.hit === targetInfo.id;
+          const usePointer = wantsPointer && targetInfo.pos?.onScreen && targetInfo.hit === targetInfo.id;
+          if (wantsPointer && !usePointer) { const mismatch = `${targetInfo.id} -> ${targetInfo.hit ?? "none"}`; if (!pointerMismatches.includes(mismatch)) pointerMismatches.push(mismatch); }
           pendingWalk = { id: targetInfo.id, pointer: !!usePointer, npc: pointerNpc, input: pointerInput(scenario) };
-          // A person's first touch is the title button, which enters fullscreen and resizes the view. The harness clicks
-          // buttons without touch, so it spends one touch on empty sky first; otherwise that resize moves the target mid-tap.
-          if (usePointer && pendingWalk.input === "touch" && !touchPrimed) { touchPrimed = true; await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: 4, y: 4 }] }); await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); await new Promise(resolve => setTimeout(resolve, 600)); pendingWalk.retarget = true; }
-          if (pendingWalk.retarget) {
-            const moved = await evaluate(`(${worldPointer.toString()})(window.__abraxas.village, ${JSON.stringify(targetInfo.id)})`);
-            if (moved.hit !== targetInfo.id) { pendingWalk = null; continue; }
-            targetInfo.pos = moved.pos;
-            delete pendingWalk.retarget;
-          }
-          if (usePointer && pendingWalk.input === "touch") { await send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: targetInfo.pos.x, y: targetInfo.pos.y }] }); await send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }
+          if (usePointer && pendingWalk.input === "touch") await tap(targetInfo.pos);
           else if (usePointer) { await send("Input.dispatchMouseEvent", { type: "mousePressed", x: targetInfo.pos.x, y: targetInfo.pos.y, button: "left", clickCount: 1 }); await send("Input.dispatchMouseEvent", { type: "mouseReleased", x: targetInfo.pos.x, y: targetInfo.pos.y, button: "left", clickCount: 1 }); }
           else await evaluate(`window.__abraxas.village.interactTarget(${JSON.stringify(targetInfo.id)})`);
           action = "acted";

@@ -8,15 +8,16 @@ const MAX_CINEMATIC_BYTES = 13 * 1024 * 1024; // 13 MB, the opening film is fetc
 const scriptDir = path.dirname(fileURLToPath(import.meta.url));
 const distDir = path.resolve(scriptDir, "..", "dist");
 const cinematicDir = path.join(distDir, "cinematics");
+const audioDir = path.resolve(scriptDir, "../src/ui/audio");
 
-function getDirectorySizeBytes(dirPath) {
+function getDirectorySizeBytes(dirPath, extension = "") {
   let total = 0;
   const entries = fs.readdirSync(dirPath, { withFileTypes: true });
   for (const entry of entries) {
     const fullPath = path.join(dirPath, entry.name);
     if (entry.isDirectory()) {
-      total += getDirectorySizeBytes(fullPath);
-    } else if (entry.isFile()) {
+      total += getDirectorySizeBytes(fullPath, extension);
+    } else if (entry.isFile() && entry.name.endsWith(extension)) {
       total += fs.statSync(fullPath).size;
     }
   }
@@ -33,15 +34,16 @@ const totalBytes = getDirectorySizeBytes(distDir) - cinematicBytes;
 const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);
 const cinematicMb = (cinematicBytes / (1024 * 1024)).toFixed(2);
 
-console.log(`dist size: ${totalMb} MB (limit: 10.00 MB)`);
-console.log(`cinematics size: ${cinematicMb} MB (limit: 13.00 MB)`);
+console.log(`dist size: ${totalMb} MiB (limit: 10.00 MiB)`);
+console.log(`cinematics size: ${cinematicMb} MiB (limit: 13.00 MiB)`);
+console.log(`audio assets: ${getDirectorySizeBytes(distDir, ".mp3")} B in dist, ${getDirectorySizeBytes(audioDir, ".mp3")} B in source sprites`);
 
 if (cinematicBytes > MAX_CINEMATIC_BYTES) {
-  console.error(`Cinematic size limit exceeded: ${cinematicMb} MB > 13.00 MB`);
+  console.error(`Cinematic size limit exceeded: ${cinematicMb} MiB > 13.00 MiB`);
   process.exit(1);
 }
 
 if (totalBytes > MAX_BYTES) {
-  console.error(`Bundle size limit exceeded: ${totalMb} MB > 10.00 MB`);
+  console.error(`Bundle size limit exceeded: ${totalMb} MiB > 10.00 MiB`);
   process.exit(1);
 }

@@ -7,19 +7,35 @@ const MAX_RINGS = 8;
 /** The shore field stores distance in from the shore up to this many units, at SHORE_TEXEL units per texel. */
 const SHORE_RANGE = 1.2, SHORE_TEXEL = .08;
 
+/** The largest drifting pads carry a small open lotus. */
+const BLOSSOMS = 3;
+
 const vertexShader = /* glsl */`
+#include <common>
+#include <fog_pars_vertex>
+#include <shadowmap_pars_vertex>
 varying vec2 vXZ;
 void main() {
-  vec4 world = modelMatrix * vec4(position, 1.);
-  vXZ = world.xz;
-  gl_Position = projectionMatrix * viewMatrix * world;
+  #include <beginnormal_vertex>
+  #include <defaultnormal_vertex>
+  #include <begin_vertex>
+  #include <project_vertex>
+  #include <worldpos_vertex>
+  #include <shadowmap_vertex>
+  #include <fog_vertex>
+  vXZ = (modelMatrix * vec4(position, 1.)).xz;
 }`;
 
 // A mirror at night: faint ripple lines, small diamond glints that come and go like reflected stars, a slow pale veil
 // for the nebula overhead, a deep swell, and rings spreading from the lily pads and reeds. At the shore the water turns
-// shallow and pale and a thin line laps at the stone, then deepens toward the middle. Tone-mapped like the lit scene.
+// shallow and pale and a thin line laps at the stone, then deepens toward the middle. The sun's shadows put out the
+// sparkle and pool as cool violet instead of black. Tone-mapped and fogged in the same order as the lit scene.
 const fragmentShader = /* glsl */`
-precision highp float;
+#include <common>
+#include <fog_pars_fragment>
+uniform bool receiveShadow;
+#include <shadowmap_pars_fragment>
+#include <shadowmask_pars_fragment>
 varying vec2 vXZ;
 uniform float uTime;
 uniform vec3 uRings[${MAX_RINGS}];
@@ -62,15 +78,18 @@ void main() {
     float wave = abs(d - age * .64 + .006 * ripple);
     ring += (1. - smoothstep(.002, .018, wave)) * (1. - age) * (1. - age) * smoothstep(0., .19, age);
   }
-  float lightA = glint * 1.6 + ring * .66 + max(swell, 0.) * .045 + lap * .31;
+  float shade = 1. - getShadowMask(), sunlit = 1. - .6 * shade;
+  line *= sunlit;
+  float lightA = (glint * 1.6 + ring * .66 + max(swell, 0.) * .045 + lap * .31) * sunlit;
   float darkA = max(-swell, 0.) * .32 + deep * .27;
   float reflection = veil * .37 + .085 * (swell + 1.);
   vec3 sky = mix(vec3(.16, .22, .61), vec3(.62, .28, .64), veil);
-  float a = lightA + darkA + reflection + shallow * .36 + line * .42;
-  vec3 color = uLight * lightA + uDark * darkA + sky * reflection + vec3(.17, .56, .56) * shallow * .36 + vec3(1., .8, .62) * line * .42;
+  float a = lightA + darkA + reflection + shallow * .36 + line * .42 + shade * .5;
+  vec3 color = uLight * lightA + uDark * darkA + (sky * reflection + vec3(.17, .56, .56) * shallow * .36) * sunlit + vec3(1., .8, .62) * line * .42 + uDark * .35 * shade * .5;
   gl_FragColor = vec4(color / max(a, 1e-3), min(a, .95));
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  #include <fog_fragment>
 }`;
 
 /** Distance in from the shore (0 at the shore, 1 at SHORE_RANGE or more) over the lake's box, for the shallows and lapping line. */
@@ -90,24 +109,57 @@ function shoreField(shore: Vec2[]): { texture: THREE.DataTexture; origin: THREE.
   return { texture, origin: new THREE.Vector2(minX, minZ), size: new THREE.Vector2(cols * SHORE_TEXEL, rows * SHORE_TEXEL) };
 }
 
-function padGeometry(): THREE.BufferGeometry {
-  // A cupped, notched fan. Wind the triangles upwards so the pads catch the same light as the shore.
-  const positions = [0, 0, 0], colors = [.21, .42, .34], indices: number[] = [];
-  const sides = 24;
-  for (let i = 0; i <= sides; i++) {
-    const a = .21 + (Math.PI * 2 - .42) * i / sides;
-    const fold = Math.cos(9 * a), r = .104 + .005 * fold;
-    positions.push(Math.cos(a) * r, .009 + .003 * fold, Math.sin(a) * r * .93);
-    const light = i % 3 === 0 ? 1.2 : .88;
-    colors.push(.072 * light, .32 * light, .29 * light);
-    if (i > 0) indices.push(0, i + 1, i);
-  }
+function vertexColored(positions: number[], colors: number[], indices: number[]): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
+}
+
+/** A round lily pad: a rounded notch, pale veins from the stalk, and a rippled rim that curls up. Wound upwards to catch the light. */
+function padGeometry(): THREE.BufferGeometry {
+  // Three sides per vein put one vertex on the vein and two on the leaf between.
+  const VEINS = 9, SIDES = VEINS * 3, RADIUS = .108, RINGS = [.48, .84, 1];
+  const positions = [0, .002, 0], colors = [.25, .46, .35], indices: number[] = [];
+  RINGS.forEach((t, ring) => {
+    const open = .2 + .12 * t, curl = Math.max(0, t - .6) / .4;
+    for (let i = 0; i <= SIDES; i++) {
+      const a = open + (Math.PI * 2 - open * 2) * i / SIDES, vein = i % 3 === 0 ? 1 : 0;
+      const shoulder = ring === RINGS.length - 1 && (i === 0 || i === SIDES) ? .93 : 1;
+      const r = RADIUS * t * shoulder * (1 + (vein ? .035 : -.018) * t ** 3);
+      positions.push(Math.cos(a) * r, .002 + .003 * t * t + curl * curl * (vein ? .0035 : .0015), Math.sin(a) * r * .95);
+      const light = ring === RINGS.length - 1 ? 1.3 : .86 + .2 * t, pale = vein * (1 - .6 * t);
+      colors.push((.066 + .13 * pale) * light, (.3 + .2 * pale) * light, (.27 + .1 * pale) * light);
+      if (i === 0) continue;
+      const here = 1 + ring * (SIDES + 1) + i, inner = here - SIDES - 1;
+      if (ring === 0) indices.push(0, here, here - 1); else indices.push(inner - 1, here, here - 1, inner - 1, inner, here);
+    }
+  });
+  return vertexColored(positions, colors, indices);
+}
+
+/** A lotus in the pad's own space: two whorls of cupped petals, rose at the tips, around a gold heart. */
+function blossomGeometry(): THREE.BufferGeometry {
+  const positions: number[] = [], colors: number[] = [], indices: number[] = [], BASE = .008, X = -.022;
+  const vertex = (angle: number, r: number, y: number, side: number, color: readonly number[]): number => {
+    positions.push(X + Math.cos(angle) * r - Math.sin(angle) * side, BASE + y, Math.sin(angle) * r + Math.cos(angle) * side);
+    colors.push(...color);
+    return positions.length / 3 - 1;
+  };
+  const HEART = [.62, .5, .42], PETAL = [.72, .6, .74], TIP = [.7, .36, .56], GOLD = [1, .62, .2];
+  for (const { petals, reach, rise, width, turn } of [{ petals: 8, reach: .058, rise: .02, width: .013, turn: 0 }, { petals: 6, reach: .036, rise: .038, width: .011, turn: .3 }]) {
+    for (let i = 0; i < petals; i++) {
+      const a = turn + i / petals * Math.PI * 2;
+      const base = vertex(a, .006, 0, 0, HEART), left = vertex(a, reach * .58, rise * .6, width, PETAL), right = vertex(a, reach * .58, rise * .6, -width, PETAL);
+      const fold = vertex(a, reach * .62, rise * .42, 0, PETAL), tip = vertex(a, reach, rise, 0, TIP);
+      indices.push(base, left, fold, base, fold, right, left, tip, fold, fold, tip, right);
+    }
+  }
+  const heart = vertex(0, 0, .024, 0, GOLD), ring = Array.from({ length: 6 }, (_, i) => vertex(i / 6 * Math.PI * 2, .01, .014, 0, GOLD));
+  ring.forEach((corner, i) => indices.push(heart, ring[(i + 1) % ring.length]!, corner));
+  return vertexColored(positions, colors, indices);
 }
 
 type Drifter = { object: THREE.Object3D; x: number; y: number; z: number; yaw: number; phase: number; reach: number };
@@ -119,6 +171,7 @@ export class LakeWater {
   private readonly floaters: Drifter[] = [];
   private readonly pads: Pad[] = [];
   private readonly padMesh: THREE.InstancedMesh;
+  private readonly blossomMesh: THREE.InstancedMesh;
   private readonly dummy = new THREE.Object3D();
   private readonly ringSources: Vec2[] = [];
   private time = 0;
@@ -127,10 +180,10 @@ export class LakeWater {
     const shape = new THREE.Shape(shore.map(point => new THREE.Vector2(point.x, -point.z)));
     const field = shoreField(shore);
     const film = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.ShaderMaterial({
-      uniforms: { ...this.uniforms, uShore: { value: field.texture }, uShoreOrigin: { value: field.origin }, uShoreSize: { value: field.size } },
-      vertexShader, fragmentShader, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
+      uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, THREE.UniformsLib.lights]), ...this.uniforms, uShore: { value: field.texture }, uShoreOrigin: { value: field.origin }, uShoreSize: { value: field.size } },
+      vertexShader, fragmentShader, lights: true, fog: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }));
-    film.rotation.x = -Math.PI / 2; film.position.y = WATER_Y; film.renderOrder = 1; film.name = "lake-film";
+    film.rotation.x = -Math.PI / 2; film.position.y = WATER_Y; film.renderOrder = 1; film.receiveShadow = true; film.name = "lake-film";
     scene.add(film);
     // Loose pads and leaves scattered on the open water, away from the shore.
     const random = seeded(31), inside = (x: number, z: number) => pointInside(shore, x, z) && distanceToEdge(shore, x, z) > .55;
@@ -138,9 +191,15 @@ export class LakeWater {
       const x = center.x + (random() - .5) * 8.4, z = center.z + (random() - .5) * 5.8;
       if (inside(x, z)) this.pads.push({ x, z, yaw: random() * 6.28, size: .55 + random() * .6, phase: random() * 6.28 });
     }
+    this.pads.sort((a, b) => b.size - a.size);
     this.padMesh = new THREE.InstancedMesh(padGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true }), Math.max(1, this.pads.length));
     this.padMesh.name = "lake-pads";
-    this.padMesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(center.x, WATER_Y, center.z), 6); scene.add(this.padMesh);
+    this.blossomMesh = new THREE.InstancedMesh(blossomGeometry(), new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, emissive: "#3A2F4C" }), BLOSSOMS);
+    this.blossomMesh.count = Math.min(BLOSSOMS, this.pads.length); this.blossomMesh.name = "lake-blossoms";
+    for (const mesh of [this.padMesh, this.blossomMesh]) {
+      mesh.receiveShadow = true;
+      mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(center.x, WATER_Y, center.z), 6); scene.add(mesh);
+    }
   }
 
   /** Lily and reed props placed from the map: they bob in place and each one sheds ripple rings. */
@@ -164,8 +223,9 @@ export class LakeWater {
       this.dummy.rotation.set(Math.sin(t + pad.phase) * .03, pad.yaw + Math.sin(t * .17 + pad.phase) * .25, 0);
       this.dummy.scale.setScalar(pad.size); this.dummy.updateMatrix();
       this.padMesh.setMatrixAt(i, this.dummy.matrix);
+      if (i < this.blossomMesh.count) this.blossomMesh.setMatrixAt(i, this.dummy.matrix);
     });
-    this.padMesh.instanceMatrix.needsUpdate = true;
+    this.padMesh.instanceMatrix.needsUpdate = this.blossomMesh.instanceMatrix.needsUpdate = true;
   }
 }
 
