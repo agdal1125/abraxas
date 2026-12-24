@@ -40,6 +40,16 @@ describe("speaker portraits", () => {
     }
   });
 
+  it("uses the unmodified December 16 illustrations for every NPC, including both Pomu states", () => {
+    const originals = new URL("../../../docs/reviews/2026-12-24-cast/portraits-1216/", import.meta.url);
+    for (const file of PORTRAIT_FILES) {
+      if (file === "player") continue;
+      const name = file === "pomu-tucked" ? "pomu" : file;
+      const actual = readFileSync(new URL(`../../public/assets/abraxas/portraits/${file}.webp`, import.meta.url));
+      expect(actual.equals(readFileSync(new URL(name + ".webp", originals))), file).toBe(true);
+    }
+  });
+
   it("draws a still, unlabelled picture that screen readers skip", () => {
     const element = () => { const attrs: Record<string, string> = {}; const node = { className: "", dataset: {} as Record<string, string>, children: [] as unknown[], alt: "x", src: "", setAttribute: (k: string, v: string) => { attrs[k] = v; }, getAttribute: (k: string) => attrs[k] ?? null, append: (...c: unknown[]) => node.children.push(...c), querySelector: () => node.children[0], classList: { contains: (name: string) => node.className.split(" ").includes(name) } }; return node; };
     vi.stubGlobal("document", { createElement: element });

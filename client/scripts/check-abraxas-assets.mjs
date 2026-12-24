@@ -97,7 +97,7 @@ draco.destroy(decoder);
 const sprites = fs.readdirSync(spriteDir).filter(name => name.endsWith(".webp")).reduce((sum, name) => sum + fs.statSync(path.join(spriteDir, name)).size, 0);
 console.log(`sprites: ${sprites} / ${SPRITE_BUDGET} bytes`);
 if (sprites > SPRITE_BUDGET) { failures++; console.error(`sprites: ${sprites} bytes exceed ${SPRITE_BUDGET}`); }
-// Dialogue portraits (client/scripts/render-portraits.mjs): one per name in PORTRAIT_FILES, nothing else.
+// One shipped portrait per speaker state. Model close-ups are for art review only.
 const portraitDir = path.join(client, "public", "assets", "abraxas", "portraits");
 const PORTRAIT_BUDGET = 200_000;
 const portraitList = fs.readFileSync(path.join(client, "src", "ui", "speaker-portrait.ts"), "utf8").match(/PORTRAIT_FILES = \[([^\]]*)\]/)?.[1];
