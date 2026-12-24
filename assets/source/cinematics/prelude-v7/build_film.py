@@ -265,13 +265,15 @@ class Puppy(Figure):
         self.actor.hide_render = t < sea.SHOT_DEMI
         if self.actor.hide_render:
             return
-        phase, trot = self.gait(t, .166, .82)
+        # Keep the planted half of each short stride at water level.
+        step = .134
+        phase, trot = self.gait(t, step, .82)
         sit = curve(t, [(15.65, 0.), (16.24, 1.), (16.91, 1.), (17.48, 0.)])
         look = curve(t, [(15., .04), (15.84, .18), (16.27, .365), (16.81, .314), (17.5, .035), (18., 0.)])
         yaw = curve(t, [(15., pi-.13), (15.89, pi), (17.21, pi), (18.05, 0.), (19., .024)])
         # Check over the left shoulder as the stepping stones rise.
         glance = curve(t, [(18.27, 0.), (19.05, 1.), (19.38, .97), (20.14, 0.)])
-        yaw += .102 * glance
+        yaw += .395 * glance
         p = self.rest * (1.-sit) + self.seated * sit
         listen = curve(t, [(16.21, 0.), (16.44, 1.), (16.70, .63), (17.08, 0.)])
         blink = curve(t, [(15.18, 0.), (15.25, 1.), (15.35, 0.), (16.85, 0.), (16.94, 1.), (17.07, 0.)])
@@ -286,39 +288,31 @@ class Puppy(Figure):
         for motion, ids, pivot, side in self.bones:
             if motion == "stride":
                 paw = p[ids]
-                lift = 1 - ease(.025, .129, paw[:,2])
-                if pivot[1] < 0:
-                    # Bend at the hock, then reach along the floor to the toes.
-                    z = paw[:,2]
-                    heel = np.exp(-((z-.054)/.024)**2)
-                    # The seated model already has the folded thigh. Add only a small transition at the hock.
-                    knee = np.exp(-((z-.076)/.057)**2) * sit
-                    toes = ease(-.166, -.056, paw[:,1]) * (1 - ease(.019, .055, z))
-                    paw[:,1] += .018*sit*toes + .003*knee - .016*(1.-sit)*heel
-                    paw[:,0] += np.sign(pivot[0]) * (.005*sit*lift + .007*heel*(1.-sit))
-                    # Roll the back of the heel towards the sole, leaving the pads on the waterline.
-                    paw[:,1] += .029*sit*(1 - ease(.001, .043, z))*(1 - ease(-.145, -.098, paw[:,1]))
-                    # Compress the haunch into the waterline while keeping the toes flat.
-                    haunch = (1 - ease(-.177, -.104, paw[:,1])) * (1 - ease(.036, .105, z))
-                    paw[:,2] = np.maximum(0., z + .004*knee - .002*sit*haunch)
-                paw[:,1] += .081 * side * sin(phase) * trot * lift
-                paw[:,2] += .042 * max(0., side*cos(phase)) * trot * lift
+                progress = (phase/pi + (0 if side > 0 else 1)) % 2
+                reach = .5 * step * trot
+                swing = reach * (1 - 2*progress if progress < 1 else cos(pi*progress))
+                lift = .48 * reach * max(0., -sin(pi*progress))
+                bend = (.51 if pivot[1] > 0 else -.36) * lift
+                weight = 1 - ease(.25*pivot[2], pivot[2], paw[:,2])
+                paw[:,1] += weight * (swing + 4*(1 - weight)*bend)
+                paw[:,2] += weight * lift
             elif motion == "lean":
-                center = pivot + np.array((0., -.074*sit, .005*sit))
+                center = pivot + np.array((0., -.077*sit, .016*sit))
                 # Let the lower fringe lift while the broad fold on the crown stays in place.
-                free = ease(.01, .139, center[2] - p[ids, 2])
+                free = ease(.015, .18, center[2] - p[ids, 2])
                 angles = (.16*trot*sin(phase*2-.62) + .085*sit + .293*listen, -side*(.061*trot + .123*listen), 0.)
-                rotate(p[ids], center, angles, 1. - (1. - free) * sit)
+                rotate(p[ids], center, angles, free)
             elif motion == "wag":
-                # Carry the curl down with the sacrum without flattening the arc.
-                delta = (self.seated[ids.start] - self.rest[ids.start]) * sit
-                p[ids] = self.rest[ids] + delta
-                fan = curve(t, [(17.17, 0.), (17.53, .04), (17.89, 0.), (18.55, -.83), (20.46, -.97)])
-                drop = curve(t, [(17.08, 0.), (17.48, 1.12), (17.58, 1.12), (18.04, 0.)])
-                rotate(p[ids], pivot+delta, (.63*sit + drop - .27*listen, .25*cos(t*9.3)*(1.-.65*sit), fan + (.24 + .21*listen)*sin(t*10.2)))
-        pivot = (0., .096-.074*sit, .334+.005*sit)
+                # The seated mesh already preserves the curl. Pin the root as the tail swings.
+                center = pivot + np.array((0., .028*sit, -.073*sit))
+                free = ease(.018, .087, np.linalg.norm(p[ids] - center, axis=1))
+                lead = sea.ease(17.94, 18.55, t)
+                roll = .136*cos(t*9.3)*(1.-.68*sit)
+                angles = (.122*sit - .11*listen, roll + .18*lead, .3*lead + (.26 + .15*listen)*sin(t*10.2))
+                rotate(p[ids], center, angles, free)
+        pivot = (0., .108-.077*sit, .272+.016*sit)
         turn = curve(t, [(15., .14), (15.91, -.082), (16.63, -.096), (17.17, -.34), (17.61, -.52), (18.09, 0.)])
-        rotate(p, pivot, (look + .037*trot*sin(2*phase) + .12*glance - .045*listen, .065*sin(t*4.7) - .112*listen, turn + 1.06*glance - .165*listen),
+        rotate(p, pivot, (look + .037*trot*sin(2*phase) + .035*glance - .045*listen, .065*sin(t*4.7) - .112*listen, turn + 1.429*glance - .165*listen),
                self.head.astype(float))
         p[:, 2] += ease(.035, .18, p[:,2]) * (.003*sin(t*3.2) + .012*trot*sin(phase)**2)
         self.place(t, p, yaw)
@@ -331,7 +325,7 @@ class Greeting(sea.Greeting):
         light.color = sea.linear("#FFD181")
         light.shadow_soft_size = .096
         self.warmth = sea.link(bpy.data.objects.new("Star at the nose", light))
-        self.warmth.location = (-.076, 1.931, .55)
+        self.warmth.location = (-.076, 1.901, .51)
         # Keep the flare inside the space between their faces, with a real light on the coat.
         glow, self.opacity = sea.glow_card("Reflected starlight", "#FFDDA3", 2.1)
         circle = np.linspace(0, 2*pi, 48, endpoint=False)
@@ -350,7 +344,7 @@ class Greeting(sea.Greeting):
         self.opacity.default_value = .31 * response
         self.glint.hide_render = bool(response < .011)
         if not self.glint.hide_render:
-            self.glint.location = (-.062, 1.926, .551)
+            self.glint.location = (-.062, 1.903, .502)
             direction = (camera.location - self.glint.location).normalized()
             self.halo.location = self.glint.location + .27 * direction
             self.halo.rotation_quaternion = direction.to_track_quat("Z", "Y")

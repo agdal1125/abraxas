@@ -4,170 +4,115 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>성소에서 만난 얼굴들 · Abraxas</title>
 <style>
-:root{color-scheme:dark;background:#111126;color:#f5effb;font:16px/1.6 system-ui,sans-serif;word-break:keep-all}
-body{max-width:1250px;margin:auto;padding:clamp(14px,3vw,44px)}
-b,h1,h2{font:600 clamp(27px,4vw,44px)/1.3 Batang,serif;color:#ffedcc}
-b{font:1rem Georgia,serif;letter-spacing:.26em;color:#f6c480}
-h1{margin:.3em 0}h2{font-size:28px;margin:0 0 6px}p{margin:0 0 14px;max-width:52em}
+:root{color-scheme:dark;background:#151426;color:#f1edf9;font:16px/1.65 "Malgun Gothic",system-ui,sans-serif;word-break:keep-all}
+body{max-width:1280px;margin:auto;padding:clamp(14px,3vw,44px)}
+b,h1,h2{font:600 clamp(29px,4vw,45px)/1.3 Batang,serif;color:#ffedd2}
+b{font:1rem Georgia,serif;letter-spacing:.22em;color:#f6c480}
+h1{margin:.35em 0}h2{font-size:clamp(21px,2.1vw,29px);margin:0}p{margin:0 0 12px;color:#ded9eb;max-width:53em}
 a{color:#ffe2a3;text-underline-offset:4px}a:focus-visible{outline:3px solid #79effa;outline-offset:2px}
-nav,.links{display:flex;gap:5px 13px;flex-wrap:wrap}nav a,.links a{display:flex;align-items:center;min-height:44px}
-nav a{color:#e3d6ef;background:#2f284b;border-radius:15px;padding:0 11px;text-decoration:none}
-article{display:grid;grid-template-columns:minmax(245px,27%) minmax(0,1fr);gap:clamp(18px,3vw,42px);padding:36px 0;border-top:1px solid #f3e5ff30}
-nav{margin-bottom:27px}nav a:hover{background:#4f436d}
-div>small{display:block;color:#c8b8dc;margin-bottom:10px}
-.pair,.sheet{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
-.sheet{align-self:center}.pair{margin:12px 0}.sheet a,.pair a{color:#e7def6;text-decoration:none;font-size:14px}
-img{display:block;width:100%;border-radius:16px;background:#2e2846;margin-bottom:5px}
+nav,.links{display:flex;gap:5px 13px;flex-wrap:wrap}nav a,.links a{display:flex;align-items:center;min-height:46px}
+nav a{color:#efe8fe;background:#302d4d;border-radius:13px;padding:0 13px;text-decoration:none}
+article{display:grid;grid-template-columns:minmax(235px,25%) minmax(0,1fr);gap:clamp(18px,3vw,42px);padding:32px 0;border-top:1px solid #f3e5ff30}
+nav{margin:18px 0 28px}nav a:hover{background:#4f436d}
+small,.count{color:#c8b8dc;font-size:14px;font-variant-numeric:tabular-nums}strong{color:#ffdfac}
+header{display:flex;gap:16px;align-items:center;margin:6px 0 14px}.face{width:clamp(65px,7vw,90px);flex-shrink:0}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:13px}.pair img{aspect-ratio:1.775;object-fit:contain;background:#0b0b18}
+.sheet a{color:#e7def6;text-decoration:none;font-size:14px}
+img{display:block;width:100%;border-radius:13px;background:#2e2846}.sheet img{margin-bottom:5px}
 a:hover img{outline:2px solid #eac283}span{display:block;text-align:center}
-@media(max-width:1040px){article{grid-template-columns:minmax(200px,31%) minmax(0,1fr)}.sheet{grid-template-columns:1fr}}
-@media(max-width:660px){article{display:block;padding:24px 0}.pair{width:min(100%,340px)}.sheet{margin:12px 0}.links{gap:0 17px}}
+@media(max-width:840px){article{display:block;padding:24px 0}.sheet{margin:8px 0}.links{gap:0 17px}header{margin:2px 0 10px}.info{position:relative}.info small{position:absolute;right:0;top:-6px}.count{margin-top:6px}}
+@media(max-width:560px){.pair{grid-template-columns:1fr}nav{gap:6px}.sheet a{font-size:13px}.info small{position:static}.face{width:58px}nav a{padding:0 10px}}
 </style>
 <main id="top">
 <b>ABRAXAS　·　24 DEC 2026</b>
 <h1>성소에서 만난 얼굴들</h1>
-<p>12월 16일의 대화 그림을 옆에 두고 데미와 네 신수, 아홉 정령을 다시 빚었다. 대화 속 얼굴은 새 모델을 같은 조명에서 정면으로 찍었다. 별아이는 기존 모습을 유지했다.</p>
-<p>그림을 누르면 원본이 열린다. 모델의 위 줄은 13도, 아래 줄은 마을에서 보는 35도다. 동작에서는 눈을 감았다 뜨는 순간과 옆모습, 자세 변화를 볼 수 있다.</p>
-<p>마을 화면은 한국어 기본 글자와 영어 큰 글자로 촬영했다. 온기 정령과 물가 정령은 초상을 대조하기 위해 검사용 인사말을 띄웠다. 작은 정령 두 명은 생김새를 따라 이곳에서만 씨앗과 물방울로 구분한다.</p>
-<nav aria-label="인물로 이동"><a href="#demi">데미</a><a href="#sola">솔라</a><a href="#pomu">포무</a><a href="#selen">셀렌</a><a href="#tors">토르스</a><a href="#wisp">문지기령</a><a href="#hearth">온기 정령</a><a href="#garland">빛줄 정령</a><a href="#archive">서고 정령</a><a href="#shore">물가 정령</a><a href="#anvil">모루 정령</a><a href="#drifter">유랑 정령</a><a href="#little-a">씨앗 정령</a><a href="#little-b">물방울 정령</a></nav>
+<p>데미와 네 신수, 아홉 정령을 12월 16일 그림에 맞춰 다시 빚었습니다. 별아이는 그대로 두었습니다. 마을 대화에는 그날의 초상 13장을 원본 그대로 씁니다.</p>
+<p>비교표 윗줄은 12월 16일의 초상과 다섯 방향 그림입니다. 아랫줄은 현재 3D 모델입니다. 각도는 3D 카메라 기준이며 원화의 실제 시선과는 조금 다릅니다. 인물마다 직전 모델과 현재 모델의 삼각형 수를 적었습니다. 사진을 누르면 원본이 열립니다.</p>
+<p>데미, 온기 정령과 물가 정령은 초상을 확인하려고 짧은 대사를 임시로 띄웠습니다. 두 작은 정령은 여기서만 씨앗과 물방울로 구분합니다.</p>
+<nav aria-label="인물로 이동"><a href="#demi">데미</a><a href="#sola">솔라</a><a href="#pomu">포무</a><a href="#selen">셀렌</a><a href="#tors">토르스</a><a href="#wisp">문지기령</a><a href="#hearth">온기 정령</a><a href="#garland">빛줄 정령</a><a href="#archive">서고 정령</a><a href="#shore">물가 정령</a><a href="#anvil">모루 정령</a><a href="#drifter">유랑 정령</a><a href="#little-a">씨앗</a><a href="#little-b">물방울</a></nav>
 <article id="demi">
-<div>
-<small>01　/　14　 ·　삼각형 6,368 → 6,428개</small>
-<h2>데미</h2>
-<p>귀가 정수리의 털을 따라 넓게 풀리며 내려온다. 눈을 감을 때는 눈동자 대신 털 위에 얇은 호가 남는다.</p>
-<div class="pair"><a href="portraits-1216/demi.webp"><img loading="lazy" src="portraits-1216/demi.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/demi.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/demi.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/demi.webp">동작 12컷</a><a href="model/demi-sit.webp">앉은 모습</a><a href="play/demi-ko.webp">마을 844px</a><a href="play/demi-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/demi/demi.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-quadrupeds.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/demi.webp"><img loading="lazy" src="../2026-12-22-assets/model/demi.webp" alt="데미 · 수정 전"><span>데미 · 수정 전</span></a><a href="model/demi.webp"><img loading="lazy" src="model/demi.webp" alt="데미 · 새 모델"><span>데미 · 새 모델</span></a></div>
+<div class="info"><small>01　/　14</small><header><a class="face" href="portraits-1216/demi.webp"><img loading="lazy" src="portraits-1216/demi.webp" alt="데미의 12월 16일 초상"></a><h2>데미</h2></header>
+<p>90° 칸에서 원화의 데미는 얼굴과 몸이 앞쪽으로 비스듬합니다. 아래 모델은 옆에서 봤을 때의 얇은 귀와 코끝, 등 위로 말린 꼬리를 보여 줍니다.</p><div class="count">삼각형 6,428 → <strong>9,908개</strong></div>
+<div class="links"><a href="motion/demi.webp">동작 12컷</a><a href="model/demi-sit.webp">앉은 모습</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/demi.webp"><img loading="lazy" src="model/demi.webp" alt="데미 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/demi-ko.webp"><img loading="lazy" src="play/demi-ko.webp" alt="데미 검수용 대사 · 한국어 844px"><span>검수용 대사 · 한국어 844px</span></a><a href="play/demi-en.webp"><img loading="lazy" src="play/demi-en.webp" alt="데미 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="sola">
-<div>
-<small>02　/　14　 ·　삼각형 6,480 → 6,490개</small>
-<h2>솔라</h2>
-<p>두 갈래 사슴뿔과 불꽃 갈기를 따라 눈길이 목에서 발굽으로 흐른다. 코부터 이마까지 이어지는 흰 털이 얼굴의 중심을 잡는다.</p>
-<div class="pair"><a href="portraits-1216/sola.webp"><img loading="lazy" src="portraits-1216/sola.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/sola.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/sola.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/sola.webp">동작 12컷</a><a href="play/sola-ko.webp">마을 844px</a><a href="play/sola-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/sola/sola.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-quadrupeds.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/char-a.webp"><img loading="lazy" src="../2026-12-22-assets/model/char-a.webp" alt="솔라 · 수정 전"><span>솔라 · 수정 전</span></a><a href="model/sola.webp"><img loading="lazy" src="model/sola.webp" alt="솔라 · 새 모델"><span>솔라 · 새 모델</span></a></div>
+<div class="info"><small>02　/　14</small><header><a class="face" href="portraits-1216/sola.webp"><img loading="lazy" src="portraits-1216/sola.webp" alt="솔라의 12월 16일 초상"></a><h2>솔라</h2></header>
+<p>이마의 하얀 점이 뿔 사이까지 이어집니다. 솔라의 왼쪽 뿔에는 별을 수놓은 밤빛 리본이 달려 있습니다.</p><div class="count">삼각형 6,490 → <strong>9,709개</strong></div>
+<div class="links"><a href="motion/sola.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/sola.webp"><img loading="lazy" src="model/sola.webp" alt="솔라 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/sola-ko.webp"><img loading="lazy" src="play/sola-ko.webp" alt="솔라 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/sola-en.webp"><img loading="lazy" src="play/sola-en.webp" alt="솔라 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="pomu">
-<div>
-<small>03　/　14　 ·　삼각형 6,308 → 6,490개</small>
-<h2>포무</h2>
-<p>복슬거리는 앞머리부터 등까지 한 표면으로 이어진다. 꿈씨앗을 내려다볼 때도 웃는 입매가 남는다.</p>
-<div class="pair"><a href="portraits-1216/pomu.webp"><img loading="lazy" src="portraits-1216/pomu.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/pomu.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/pomu.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/pomu.webp">동작 12컷</a><a href="../../../client/public/assets/abraxas/portraits/pomu-tucked.webp">빈손 초상</a><a href="play/pomu-ko.webp">마을 844px</a><a href="play/pomu-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/pomu/pomu.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-figures.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/char-b.webp"><img loading="lazy" src="../2026-12-22-assets/model/char-b.webp" alt="포무 · 수정 전"><span>포무 · 수정 전</span></a><a href="model/pomu.webp"><img loading="lazy" src="model/pomu.webp" alt="포무 · 새 모델"><span>포무 · 새 모델</span></a></div>
+<div class="info"><small>03　/　14</small><header><a class="face" href="portraits-1216/pomu.webp"><img loading="lazy" src="portraits-1216/pomu.webp" alt="포무의 12월 16일 초상"></a><h2>포무</h2></header>
+<p>둥근 앞머리가 눈썹까지 내려옵니다. 두 손 사이에서 빛나는 꿈씨앗을 숨겨도 대화 속 그림은 그대로입니다.</p><div class="count">삼각형 6,482 → <strong>9,880개</strong></div>
+<div class="links"><a href="motion/pomu.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/pomu.webp"><img loading="lazy" src="model/pomu.webp" alt="포무 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/pomu-ko.webp"><img loading="lazy" src="play/pomu-ko.webp" alt="포무 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/pomu-en.webp"><img loading="lazy" src="play/pomu-en.webp" alt="포무 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="selen">
-<div>
-<small>04　/　14　 ·　삼각형 6,162 → 6,424개</small>
-<h2>셀렌</h2>
-<p>초승달 이마 장식 아래로 귀 끝과 눈꼬리를 세웠다. 턱 아래 밝은 털과 꼬리의 밤하늘이 서로 다른 방향으로 열린다.</p>
-<div class="pair"><a href="portraits-1216/selen.webp"><img loading="lazy" src="portraits-1216/selen.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/selen.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/selen.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/selen.webp">동작 12컷</a><a href="play/selen-ko.webp">마을 844px</a><a href="play/selen-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/selen/selen.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-figures.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/char-c.webp"><img loading="lazy" src="../2026-12-22-assets/model/char-c.webp" alt="셀렌 · 수정 전"><span>셀렌 · 수정 전</span></a><a href="model/selen.webp"><img loading="lazy" src="model/selen.webp" alt="셀렌 · 새 모델"><span>셀렌 · 새 모델</span></a></div>
+<div class="info"><small>04　/　14</small><header><a class="face" href="portraits-1216/selen.webp"><img loading="lazy" src="portraits-1216/selen.webp" alt="셀렌의 12월 16일 초상"></a><h2>셀렌</h2></header>
+<p>외알안경 아래 흰 가슴털을 네 겹으로 나눴습니다. 오른손에 작은 수첩을 들고 있고, 꼬리 끝으로 갈수록 별구름이 연보랏빛으로 밝아집니다.</p><div class="count">삼각형 6,424 → <strong>9,980개</strong></div>
+<div class="links"><a href="motion/selen.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/selen.webp"><img loading="lazy" src="model/selen.webp" alt="셀렌 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/selen-ko.webp"><img loading="lazy" src="play/selen-ko.webp" alt="셀렌 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/selen-en.webp"><img loading="lazy" src="play/selen-en.webp" alt="셀렌 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="tors">
-<div>
-<small>05　/　14　 ·　삼각형 6,440 → 6,468개</small>
-<h2>토르스</h2>
-<p>목에서 등갑 안쪽으로 이어지는 짙은 안감이 보인다. 종을 내밀면 손가락이 손잡이에 닿으며 어깨가 둥글게 돌아간다.</p>
-<div class="pair"><a href="portraits-1216/tors.webp"><img loading="lazy" src="portraits-1216/tors.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/tors.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/tors.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/tors.webp">동작 12컷</a><a href="play/tors-ko.webp">마을 844px</a><a href="play/tors-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/tors/tors.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-tors.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/char-d.webp"><img loading="lazy" src="../2026-12-22-assets/model/char-d.webp" alt="토르스 · 수정 전"><span>토르스 · 수정 전</span></a><a href="model/tors.webp"><img loading="lazy" src="model/tors.webp" alt="토르스 · 새 모델"><span>토르스 · 새 모델</span></a></div>
+<div class="info"><small>05　/　14</small><header><a class="face" href="portraits-1216/tors.webp"><img loading="lazy" src="portraits-1216/tors.webp" alt="토르스의 12월 16일 초상"></a><h2>토르스</h2></header>
+<p>눈 위의 돌기와 뺨 아래 주름이 표정을 만듭니다. 등을 돌리면 청록색 등갑을 감싼 구리색 테가 보입니다.</p><div class="count">삼각형 6,468 → <strong>9,995개</strong></div>
+<div class="links"><a href="motion/tors.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/tors.webp"><img loading="lazy" src="model/tors.webp" alt="토르스 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/tors-ko.webp"><img loading="lazy" src="play/tors-ko.webp" alt="토르스 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/tors-en.webp"><img loading="lazy" src="play/tors-en.webp" alt="토르스 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="wisp">
-<div>
-<small>06　/　14　 ·　삼각형 6,136 → 6,450개</small>
-<h2>문지기령</h2>
-<p>눈 주변의 밝은 깃과 짙은 눈썹깃이 겹친다. 가슴의 틈으로 비친 등불과 그 아래 매단 종을 가까이서 볼 수 있다.</p>
-<div class="pair"><a href="portraits-1216/wisp.webp"><img loading="lazy" src="portraits-1216/wisp.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/wisp.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/wisp.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/wisp.webp">동작 12컷</a><a href="play/wisp-ko.webp">마을 844px</a><a href="play/wisp-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/wisp/wisp.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-birds.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-postman.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-postman.webp" alt="문지기령 · 수정 전"><span>문지기령 · 수정 전</span></a><a href="model/wisp.webp"><img loading="lazy" src="model/wisp.webp" alt="문지기령 · 새 모델"><span>문지기령 · 새 모델</span></a></div>
+<div class="info"><small>06　/　14</small><header><a class="face" href="portraits-1216/wisp.webp"><img loading="lazy" src="portraits-1216/wisp.webp" alt="문지기령의 12월 16일 초상"></a><h2>문지기령</h2></header>
+<p>가슴의 등불을 깃털로 감쌌습니다. 뒤에서 보면 날개 끝이 원화보다 양옆으로 조금 더 벌어집니다.</p><div class="count">삼각형 6,471 → <strong>9,704개</strong></div>
+<div class="links"><a href="motion/wisp.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/wisp.webp"><img loading="lazy" src="model/wisp.webp" alt="문지기령 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/wisp-ko.webp"><img loading="lazy" src="play/wisp-ko.webp" alt="문지기령 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/wisp-en.webp"><img loading="lazy" src="play/wisp-en.webp" alt="문지기령 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="hearth">
-<div>
-<small>07　/　14　 ·　삼각형 6,440 → 6,462개</small>
-<h2>온기 정령</h2>
-<p>복숭앗빛 볼과 불꽃 볏 아래에 작은 부리가 열린다. 꽃을 내민 두 팔 뒤로 등날개가 따로 펼쳐진다.</p>
-<div class="pair"><a href="portraits-1216/hearth.webp"><img loading="lazy" src="portraits-1216/hearth.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/hearth.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/hearth.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/hearth.webp">동작 12컷</a><a href="play/hearth-ko.webp">마을 844px</a><a href="play/hearth-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/hearth/hearth.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-birds.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-tasting.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-tasting.webp" alt="온기 정령 · 수정 전"><span>온기 정령 · 수정 전</span></a><a href="model/hearth.webp"><img loading="lazy" src="model/hearth.webp" alt="온기 정령 · 새 모델"><span>온기 정령 · 새 모델</span></a></div>
+<div class="info"><small>07　/　14</small><header><a class="face" href="portraits-1216/hearth.webp"><img loading="lazy" src="portraits-1216/hearth.webp" alt="온기 정령의 12월 16일 초상"></a><h2>온기 정령</h2></header>
+<p>발그레한 볼과 불꽃 모양 볏 사이에 작은 부리가 있습니다. 꽃을 내민 손 뒤로 날개가 펼쳐집니다.</p><div class="count">삼각형 6,462 → <strong>9,944개</strong></div>
+<div class="links"><a href="motion/hearth.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/hearth.webp"><img loading="lazy" src="model/hearth.webp" alt="온기 정령 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/hearth-ko.webp"><img loading="lazy" src="play/hearth-ko.webp" alt="온기 정령 검수용 대사 · 한국어 844px"><span>검수용 대사 · 한국어 844px</span></a><a href="play/hearth-en.webp"><img loading="lazy" src="play/hearth-en.webp" alt="온기 정령 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="garland">
-<div>
-<small>08　/　14　 ·　삼각형 5,736 → 6,404개</small>
-<h2>빛줄 정령</h2>
-<p>잎맥이 비치는 큰 귀와 등을 타고 내려오는 사다리, 가느다란 꼬리로 옆모습을 구별한다.</p>
-<div class="pair"><a href="portraits-1216/garland.webp"><img loading="lazy" src="portraits-1216/garland.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/garland.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/garland.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/garland.webp">동작 12컷</a><a href="play/garland-ko.webp">마을 844px</a><a href="play/garland-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/garland/garland.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-residents.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-stage.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-stage.webp" alt="빛줄 정령 · 수정 전"><span>빛줄 정령 · 수정 전</span></a><a href="model/garland.webp"><img loading="lazy" src="model/garland.webp" alt="빛줄 정령 · 새 모델"><span>빛줄 정령 · 새 모델</span></a></div>
+<div class="info"><small>08　/　14</small><header><a class="face" href="portraits-1216/garland.webp"><img loading="lazy" src="portraits-1216/garland.webp" alt="빛줄 정령의 12월 16일 초상"></a><h2>빛줄 정령</h2></header>
+<p>귀를 돌리면 안쪽의 살구색과 바깥의 잎맥이 번갈아 보입니다. 등 뒤에는 사다리와 긴 꼬리가 있습니다.</p><div class="count">삼각형 6,460 → <strong>9,946개</strong></div>
+<div class="links"><a href="motion/garland.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/garland.webp"><img loading="lazy" src="model/garland.webp" alt="빛줄 정령 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/garland-ko.webp"><img loading="lazy" src="play/garland-ko.webp" alt="빛줄 정령 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/garland-en.webp"><img loading="lazy" src="play/garland-en.webp" alt="빛줄 정령 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="archive">
-<div>
-<small>09　/　14　 ·　삼각형 6,396 → 6,472개</small>
-<h2>서고 정령</h2>
-<p>이마에서 뺨으로 이어진 밤색 무늬가 눈을 감싼다. 품에 든 작은 빛과 부드럽게 말린 꼬리를 비교해 본다.</p>
-<div class="pair"><a href="portraits-1216/archive.webp"><img loading="lazy" src="portraits-1216/archive.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/archive.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/archive.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/archive.webp">동작 12컷</a><a href="play/archive-ko.webp">마을 844px</a><a href="play/archive-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/archive/archive.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-residents.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-books.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-books.webp" alt="서고 정령 · 수정 전"><span>서고 정령 · 수정 전</span></a><a href="model/archive.webp"><img loading="lazy" src="model/archive.webp" alt="서고 정령 · 새 모델"><span>서고 정령 · 새 모델</span></a></div>
+<div class="info"><small>09　/　14</small><header><a class="face" href="portraits-1216/archive.webp"><img loading="lazy" src="portraits-1216/archive.webp" alt="서고 정령의 12월 16일 초상"></a><h2>서고 정령</h2></header>
+<p>눈가의 밝은 무늬가 코끝에서 만납니다. 품에 안은 빛이 가슴에 비치고 꼬리는 등 뒤로 말립니다.</p><div class="count">삼각형 6,472 → <strong>9,879개</strong></div>
+<div class="links"><a href="motion/archive.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/archive.webp"><img loading="lazy" src="model/archive.webp" alt="서고 정령 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/archive-ko.webp"><img loading="lazy" src="play/archive-ko.webp" alt="서고 정령 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/archive-en.webp"><img loading="lazy" src="play/archive-en.webp" alt="서고 정령 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="shore">
-<div>
-<small>10　/　14　 ·　삼각형 6,092 → 6,448개</small>
-<h2>물가 정령</h2>
-<p>넓은 잎 아래 눈빛과 입매가 그늘에 남는다. 손에 든 낚싯대와 끝에 매달린 물방울이 옆모습을 가른다.</p>
-<div class="pair"><a href="portraits-1216/shore.webp"><img loading="lazy" src="portraits-1216/shore.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/shore.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/shore.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/shore.webp">동작 12컷</a><a href="play/shore-ko.webp">마을 844px</a><a href="play/shore-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/shore/shore.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-residents.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-fisher.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-fisher.webp" alt="물가 정령 · 수정 전"><span>물가 정령 · 수정 전</span></a><a href="model/shore.webp"><img loading="lazy" src="model/shore.webp" alt="물가 정령 · 새 모델"><span>물가 정령 · 새 모델</span></a></div>
+<div class="info"><small>10　/　14</small><header><a class="face" href="portraits-1216/shore.webp"><img loading="lazy" src="portraits-1216/shore.webp" alt="물가 정령의 12월 16일 초상"></a><h2>물가 정령</h2></header>
+<p>넓은 연잎 그늘에 두 눈이 있습니다. 손을 따라 시선을 옮기면 낚싯대 끝에 매달린 물방울이 보입니다.</p><div class="count">삼각형 6,431 → <strong>9,921개</strong></div>
+<div class="links"><a href="motion/shore.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/shore.webp"><img loading="lazy" src="model/shore.webp" alt="물가 정령 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/shore-ko.webp"><img loading="lazy" src="play/shore-ko.webp" alt="물가 정령 검수용 대사 · 한국어 844px"><span>검수용 대사 · 한국어 844px</span></a><a href="play/shore-en.webp"><img loading="lazy" src="play/shore-en.webp" alt="물가 정령 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="anvil">
-<div>
-<small>11　/　14　 ·　삼각형 6,468 → 6,472개</small>
-<h2>모루 정령</h2>
-<p>눈썹 아래로 좁아지는 주둥이와 둥근 몸을 따라 포개지는 가시가 다른 윤곽을 만든다. 가시 사이에는 별자리가 이어진다.</p>
-<div class="pair"><a href="portraits-1216/anvil.webp"><img loading="lazy" src="portraits-1216/anvil.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/anvil.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/anvil.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/anvil.webp">동작 12컷</a><a href="play/anvil-ko.webp">마을 844px</a><a href="play/anvil-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/anvil/anvil.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-anvil.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-workshop.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-workshop.webp" alt="모루 정령 · 수정 전"><span>모루 정령 · 수정 전</span></a><a href="model/anvil.webp"><img loading="lazy" src="model/anvil.webp" alt="모루 정령 · 새 모델"><span>모루 정령 · 새 모델</span></a></div>
+<div class="info"><small>11　/　14</small><header><a class="face" href="portraits-1216/anvil.webp"><img loading="lazy" src="portraits-1216/anvil.webp" alt="모루 정령의 12월 16일 초상"></a><h2>모루 정령</h2></header>
+<p>뾰족한 코 위로 작은 가시가 포개집니다. 등을 돌리면 가시 사이로 구리색 선이 이어집니다.</p><div class="count">삼각형 6,426 → <strong>8,126개</strong></div>
+<div class="links"><a href="motion/anvil.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/anvil.webp"><img loading="lazy" src="model/anvil.webp" alt="모루 정령 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/anvil-ko.webp"><img loading="lazy" src="play/anvil-ko.webp" alt="모루 정령 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/anvil-en.webp"><img loading="lazy" src="play/anvil-en.webp" alt="모루 정령 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="drifter">
-<div>
-<small>12　/　14　 ·　삼각형 6,436 → 6,444개</small>
-<h2>유랑 정령</h2>
-<p>더듬이와 눈이 함께 깜박인다. 한 바퀴 돌려 등짐에 매인 작은 등불과 감겨 들어가는 나선을 볼 수 있다.</p>
-<p>대화 초상 없이 마을에 나타난다.</p>
-<div class="links"><a href="motion/drifter.webp">동작 12컷</a><a href="play/drifter-ko.webp">마을 844px</a><a href="play/drifter-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/drifter/drifter.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-drifter.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-merchant.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-merchant.webp" alt="유랑 정령 · 수정 전"><span>유랑 정령 · 수정 전</span></a><a href="model/drifter.webp"><img loading="lazy" src="model/drifter.webp" alt="유랑 정령 · 새 모델"><span>유랑 정령 · 새 모델</span></a></div>
+<div class="info"><small>12　/　14</small><header><h2>유랑 정령</h2></header>
+<p>당시 대화 초상이 없어 첫 칸은 비워 두었습니다. 머리 위의 두 더듬이와 나선형 짐에 달린 등불을 비교해 보세요.</p><div class="count">삼각형 6,408 → <strong>9,982개</strong></div>
+<div class="links"><a href="motion/drifter.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/drifter.webp"><img loading="lazy" src="model/drifter.webp" alt="유랑 정령 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/drifter-ko.webp"><img loading="lazy" src="play/drifter-ko.webp" alt="유랑 정령 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/drifter-en.webp"><img loading="lazy" src="play/drifter-en.webp" alt="유랑 정령 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="little-a">
-<div>
-<small>13　/　14　 ·　삼각형 5,392 → 6,452개</small>
-<h2>씨앗 정령</h2>
-<p>넓게 벌어진 귀, 작은 손, 이마 위 두 잎이 특징이다. 걷는 동안 앞발이 볼 밑에서 드러난다.</p>
-<div class="pair"><a href="portraits-1216/little-a.webp"><img loading="lazy" src="portraits-1216/little-a.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/little-a.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/little-a.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/little-a.webp">동작 12컷</a><a href="play/little-a-ko.webp">마을 844px</a><a href="play/little-a-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/little-a/little-a.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-little.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-villager-a.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-villager-a.webp" alt="씨앗 정령 · 수정 전"><span>씨앗 정령 · 수정 전</span></a><a href="model/little-a.webp"><img loading="lazy" src="model/little-a.webp" alt="씨앗 정령 · 새 모델"><span>씨앗 정령 · 새 모델</span></a></div>
+<div class="info"><small>13　/　14</small><header><a class="face" href="portraits-1216/little-a.webp"><img loading="lazy" src="portraits-1216/little-a.webp" alt="작은 정령 씨앗의 12월 16일 초상"></a><h2>작은 정령 씨앗</h2></header>
+<p>둥근 귀 사이로 작은 싹이 돋았습니다. 앞발을 모은 배와 동그랗게 말린 꼬리가 특징입니다.</p><div class="count">삼각형 6,396 → <strong>9,412개</strong></div>
+<div class="links"><a href="motion/little-a.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/little-a.webp"><img loading="lazy" src="model/little-a.webp" alt="작은 정령 씨앗 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/little-a-ko.webp"><img loading="lazy" src="play/little-a-ko.webp" alt="작은 정령 씨앗 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/little-a-en.webp"><img loading="lazy" src="play/little-a-en.webp" alt="작은 정령 씨앗 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 <article id="little-b">
-<div>
-<small>14　/　14　 ·　삼각형 6,188 → 6,416개</small>
-<h2>물방울 정령</h2>
-<p>물방울 속의 빛과 아래로 풀리는 촉수, 몸에 감긴 별자리로 작은 실루엣을 구별한다.</p>
-<div class="pair"><a href="portraits-1216/little-b.webp"><img loading="lazy" src="portraits-1216/little-b.webp" alt="이전 그림"><span>이전 그림</span></a><a href="../../../client/public/assets/abraxas/portraits/little-b.webp"><img loading="lazy" src="../../../client/public/assets/abraxas/portraits/little-b.webp" alt="새 초상"><span>새 초상</span></a></div>
-<div class="links"><a href="motion/little-b.webp">동작 12컷</a><a href="play/little-b-ko.webp">마을 844px</a><a href="play/little-b-en.webp" lang="en">English 568px</a><a href="../../../assets/source/concepts/characters-v3/little-b/little-b.jpg">전신 원화</a><a href="../../../client/src/scenes/turn-little.ts">조형 코드</a><a href="#top">목록 ↑</a></div>
-</div>
-<div class="sheet"><a href="../2026-12-22-assets/model/resident-villager-b.webp"><img loading="lazy" src="../2026-12-22-assets/model/resident-villager-b.webp" alt="물방울 정령 · 수정 전"><span>물방울 정령 · 수정 전</span></a><a href="model/little-b.webp"><img loading="lazy" src="model/little-b.webp" alt="물방울 정령 · 새 모델"><span>물방울 정령 · 새 모델</span></a></div>
+<div class="info"><small>14　/　14</small><header><a class="face" href="portraits-1216/little-b.webp"><img loading="lazy" src="portraits-1216/little-b.webp" alt="작은 정령 물방울의 12월 16일 초상"></a><h2>작은 정령 물방울</h2></header>
+<p>작은 귀에서 뺨까지 물방울처럼 빛이 번집니다. 몸 아래로 길이가 다른 가느다란 발이 내려옵니다.</p><div class="count">삼각형 6,416 → <strong>9,312개</strong></div>
+<div class="links"><a href="motion/little-b.webp">동작 12컷</a><a href="#top">목록 ↑</a></div></div>
+<div class="sheet"><a href="model/little-b.webp"><img loading="lazy" src="model/little-b.webp" alt="작은 정령 물방울 위 · 12월 16일 그림　 /　 아래 · 게임 모델"><span>위 · 12월 16일 그림　 /　 아래 · 게임 모델</span></a><div class="pair"><a href="play/little-b-ko.webp"><img loading="lazy" src="play/little-b-ko.webp" alt="작은 정령 물방울 마을 대화 · 한국어 844px"><span>마을 대화 · 한국어 844px</span></a><a href="play/little-b-en.webp"><img loading="lazy" src="play/little-b-en.webp" alt="작은 정령 물방울 영어 큰 글씨 568px"><span>영어 큰 글씨 568px</span></a></div></div>
 </article>
 </main>
 </html>

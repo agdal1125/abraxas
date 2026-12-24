@@ -118,7 +118,7 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
 </nav>
 <header>
   <div><p>성소 미술 기록　·　2026. 12. 22 – 24</p><h1>별아이와 성소의 이웃들</h1></div>
-  <div class="sub"><a href="#cast">인물별 사진</a><a href="../2026-12-24-cast/index.html">수정 전후 비교 ↗</a></div>
+  <div class="sub"><a href="#cast">인물별 사진</a><a href="../2026-12-24-cast/index.html">16일 원화와 비교 ↗</a></div>
 </header>
 <noscript>인물과 장면을 바꿔 보려면 브라우저에서 자바스크립트를 켜 주세요.</noscript>
 <section aria-label="소개 영상과 오프닝">
@@ -129,7 +129,7 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
       <figcaption>한국어 · 〈고요한 물결〉 · 1920 × 1080<a href="first-memory/trailer.mp4" download="Abraxas-First-Memory.mp4">영상 내려받기 ↓</a></figcaption>
     </figure>
     <p>눈을 뜬 별아이 앞에 하얀 강아지가 앉습니다. “…여긴 어디지? 이름도 떠오르지 않아.” 둘이 마을로 걸어들어가자 신수들이 한마디씩 건넵니다.</p>
-    <p>거울 바다와 마을, 대화 초상에 같은 인물을 썼습니다. 9초부터는 마을의 카메라와 소품 위치를 촬영용으로 바꿨습니다. 아래 장면을 누르면 큰 그림이 열립니다.</p>
+    <p>거울 바다의 데미와 마을의 데미는 같은 3D 모델입니다. 마을 대화에는 12월 16일 그림이 나옵니다. 9초부터는 마을의 카메라와 소품 위치를 촬영용으로 바꿨습니다. 아래 장면을 누르면 큰 그림이 열립니다.</p>
     <div class="film-links">
       <a href="first-memory/awakening.webp">4.57초 별아이</a><a href="first-memory/greeting.webp">8.23초 데미</a>
       <a href="first-memory/footstep.webp">10.47초 첫걸음</a><a href="first-memory/selen.webp">13.17초 셀렌</a>
@@ -156,12 +156,12 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
       <figcaption>게임 오프닝 · 〈고요한 물결〉 · 1280 × 720<a href="../../../client/public/cinematics/prelude-v7.mp4" download>영상 내려받기 ↓</a></figcaption>
     </figure>
     <div class="film-links"><a href="film/index.html#born">10.79초 별아이</a><a href="film/index.html#meeting">16.21초 첫인사</a><a href="film/index.html#bridge">19.21초 별길</a><a href="sound/index.html">소리 비교</a></div>
-    <p>12월 24일에 마을과 초상화에 쓰는 두 인물을 거울 바다에 세웠습니다. 데미가 앉아 올려다보자 별아이가 고개를 숙입니다. 둘 사이에 별 하나가 맺힙니다.</p>
+    <p>마을의 별아이와 12월 16일 그림에 맞춰 다시 빚은 데미가 거울 바다에서 만납니다. 데미가 앉아 올려다보자 별아이가 고개를 숙입니다. 둘 사이에 별 하나가 맺힙니다.</p>
   </details>
 </section>
 <section id="cast">
   <div class="row"><h2>초상화 속 얼굴을 마을에서 만날 때</h2><a href="../2026-12-24-cast/index.html">12월 16일 초상과 비교 ↗</a></div>
-  <p>별아이의 모습은 유지하고, 데미와 네 신수, 아홉 정령은 다시 빚었습니다. 인물을 누르면 12월 24일의 게임 모델과 그 모델로 찍은 초상을 볼 수 있습니다. 위는 13°, 아래는 마을의 35° 시점입니다. 사진을 누르면 원본이 열립니다.</p>
+  <p>별아이의 모습은 유지하고, 데미와 네 신수, 아홉 정령은 다시 빚었습니다. 비교표의 위는 12월 16일 초상과 방향별 그림이고 아래는 마을의 3D 모델입니다. 별아이와 앉은 데미는 13°와 35°에서 따로 찍었습니다. 사진을 누르면 원본이 열립니다.</p>
   <div id="cast-list" class="strip"></div>
   <div id="model-card">
     <div id="likeness">
@@ -177,6 +177,7 @@ footer{padding:22px 0 44px;border-top:1px solid var(--edge);font-size:14px}
   </details>
 </section>
 <section id="village">
+  <p>이 아래는 조형을 확정하기 전의 마을과 조작 화면 기록입니다. 현재 모습은 <a href="#cast">인물별 사진</a>에서 볼 수 있습니다.</p>
   <div class="row">
     <h2>12월 22~23일의 대화와 조작 화면</h2>
     <div class="sub">
@@ -536,7 +537,7 @@ const castButtons = choices('cast-list', cast, ([name,key,file,note]) => {
   if(key === 'player') stills.append(photo('../2026-12-20-silhouette/star/original.jpg', '별아이', '최초 기획 시트'))
   if(opening[key]) stills.append(photo('film/opening-b'+opening[key]+'.webp', name, key === 'sit' ? '오프닝 · 꼬리를 말고 앉을 때' : '게임 오프닝'))
   const town = key === 'player' ? 'town/first-thought.webp' : latest+'play/'+(key === 'sit' ? 'wisp' : id)+'-ko.webp'
-  stills.append(photo(town, name, key === 'player' ? '별아이의 첫 대화' : ['hearth','shore'].includes(id) ? '검사용 인사말' : '게임 화면'))
+  stills.append(photo(town, name, key === 'player' ? '별아이의 첫 대화' : ['demi','hearth','shore'].includes(id) && key !== 'sit' ? '검수용 대사' : '게임 화면'))
   if(trailer[key]) stills.append(photo('first-memory/'+trailer[key]+'.webp', name, '소개 영상 〈마을에 온 별아이〉'))
 })
 castButtons.forEach((b,i)=>{
