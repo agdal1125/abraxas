@@ -1,7 +1,6 @@
 import { villageScore } from "./village-score";
 
-// Synthesized effects and two original instrument samples.
-// Minigames, footsteps and one outdoor bed use these. Measured choices stay silent and the bed never changes with an answer, so sound never nudges one.
+// The outdoor bed stays independent of one-shot effects and measured choices.
 const KEY = "abraxas-sound";
 const VOLUME = .22;
 let context: AudioContext | null = null;
@@ -17,6 +16,8 @@ export function soundOutput(ctx: AudioContext): GainNode {
 }
 
 let unsavedSound: boolean | undefined;
+const offListeners = new Set<() => void>();
+export function onSoundOff(listener: () => void): void { offListeners.add(listener); }
 export function soundOn(): boolean {
   if (unsavedSound !== undefined) return unsavedSound;
   try { return localStorage.getItem(KEY) !== "off"; } catch { return true; }
@@ -24,6 +25,8 @@ export function soundOn(): boolean {
 export function setSound(on: boolean): void {
   try { localStorage.setItem(KEY, on ? "on" : "off"); unsavedSound = undefined; }
   catch { unsavedSound = on; }
+  if (!on) offListeners.forEach(listener => listener());
+  else void preloadFoley();
   if (!on && output && context) {
     output.gain.setValueAtTime(output.gain.value, context.currentTime);
     output.gain.linearRampToValueAtTime(0, context.currentTime + .035);
@@ -46,7 +49,7 @@ let unlocked = false;
 if (typeof window !== "undefined") {
   const unlock = () => {
     if (context?.state === "running") return;
-    unlocked = true; audio(); syncBed();
+    unlocked = true; void preloadFoley(); syncBed();
   };
   window.addEventListener("pointerdown", unlock, { capture: true, once: true });
   // A touch can unlock on release. A later gesture can recover a blocked foreground resume.
@@ -54,7 +57,10 @@ if (typeof window !== "undefined") {
   window.addEventListener("keydown", unlock, { capture: true });
 }
 // Nothing plays while the page is in the background.
-if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => { if (document.hidden) void context?.suspend().catch(() => {}); else if (unlocked) { audio(); syncBed(); } });
+if (typeof document !== "undefined") document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { stopFoley(); void context?.suspend().catch(() => {}); }
+  else if (unlocked) { audio(); syncBed(); void preloadFoley(); }
+});
 
 // Both layers share a fade on entering or leaving the village.
 const BED_LEVEL = .0039, BED_FADE_IN = 1.5, BED_FADE_OUT = .8;
@@ -96,6 +102,7 @@ function tone(frequency: number, { at = 0, length = .3, gain, attack = .021 }: {
   amp.gain.linearRampToValueAtTime(VOLUME * gain * .42, start + length * .32);
   amp.gain.exponentialRampToValueAtTime(.0001, start + length);
   osc.connect(amp).connect(soundOutput(ctx)); osc.start(start); osc.stop(start + length + .02);
+  track(osc);
 }
 function noise(center: number, { at = 0, length = .06, gain = 1, q = 4, rise = .004, cutoff = 0 }: { at?: number; length?: number; gain?: number; q?: number; rise?: number; cutoff?: number } = {}): void {
   const ctx = readyAudio(); if (!ctx) return;
@@ -113,6 +120,7 @@ function noise(center: number, { at = 0, length = .06, gain = 1, q = 4, rise = .
   const source = ctx.createBufferSource(), filter = ctx.createBiquadFilter(), amp = ctx.createGain();
   source.buffer = buffer; filter.type = "bandpass"; filter.frequency.value = center; filter.Q.value = q; amp.gain.value = VOLUME * gain;
   source.connect(filter).connect(amp).connect(soundOutput(ctx)); source.start(start);
+  track(source);
 }
 
 // Measurement quiet: while a measured choice is open, and for a few seconds after one is answered, nothing may depend on where the player stands,
@@ -124,6 +132,53 @@ const quietListeners = new Set<() => void>();
 export function onMeasureQuiet(listener: () => void): void { quietListeners.add(listener); }
 export function setMeasureQuiet(open: boolean, now = performance.now()): void { if (quietOpen && !open) quietUntil = now + QUIET_GRACE_MS; const opening = open && !quietOpen; quietOpen = open; if (opening) quietListeners.forEach(listener => listener()); }
 export function measureQuiet(now = performance.now()): boolean { return quietOpen || now < quietUntil; }
+
+// Offset and duration in seconds in the decoded mono sprite.
+const FOLEY = {
+  moss0: [0, .24], moss1: [.33, .24], path0: [.66, .24], path1: [.99, .24],
+  stone0: [1.32, .24], stone1: [1.65, .24],
+  pickup: [2, .62], place: [2.7, .62], fragment: [3.4, 1.72], gateResonance: [5.2, 2.32],
+  ovenThud: [7.6, .4], bookTok: [8.08, .4], bookSwap: [8.56, .4], gearClick: [9.04, .4], ribbonBrush: [9.52, .4],
+} as const;
+let foley: AudioBuffer | undefined, loading: Promise<void> | undefined;
+async function loadFoley(ctx: AudioContext): Promise<void> {
+  const file = await fetch(new URL("./audio/foley.mp3", import.meta.url));
+  if (file.ok) foley = await ctx.decodeAudioData(await file.arrayBuffer());
+}
+export async function preloadFoley(): Promise<void> {
+  const ctx = audio();
+  if (!ctx?.decodeAudioData || foley) return;
+  loading ??= loadFoley(ctx)
+    .catch(() => { /* Keep synthesis until the next preload. */ })
+    .finally(() => { loading = undefined; });
+  return loading;
+}
+
+// Include synthesized tails and delayed attacks so none cross a choice boundary.
+const active = new Set<AudioScheduledSourceNode>();
+function track(source: AudioScheduledSourceNode): void {
+  active.add(source);
+  source.onended = () => active.delete(source);
+}
+export function stopFoley(): void {
+  for (const source of active) source.stop();
+  active.clear();
+}
+onMeasureQuiet(stopFoley);
+onSoundOff(stopFoley);
+
+export function playFoley(id: keyof typeof FOLEY): boolean {
+  if (!foley || measureQuiet()) return false;
+  const ctx = readyAudio(); if (!ctx) return false;
+  const source = ctx.createBufferSource(), amp = ctx.createGain();
+  source.buffer = foley;
+  amp.gain.value = VOLUME;
+  source.connect(amp).connect(soundOutput(ctx));
+  const [offset, duration] = FOLEY[id];
+  source.start(ctx.currentTime, offset, duration);
+  track(source);
+  return true;
+}
 
 export type Ground = "moss" | "path" | "stone";
 export interface StepVoice { center: number; length: number; gain: number; q: number }
@@ -143,15 +198,25 @@ export const sfx = {
   // so the ground under an answer-chosen route never sounds different from the other answer's route.
   step: (ground: Ground = "moss", fixed = false) => {
     stepSide = stepSide ? 0 : 1;
-    const voice = stepVoice(ground, stepSide, fixed || measureQuiet());
+    const quiet = fixed || measureQuiet();
+    if (!quiet && playFoley(`${ground}${stepSide}`)) return;
+    const voice = stepVoice(ground, stepSide, quiet);
     // Cushion under the heel, then the soft brush of the toe. No oscillating click.
     const shift = Math.random() * .015 + (stepSide ? .021 : 0);
     noise(voice.center, { ...voice, rise: .009 + shift, cutoff: 475 });
     noise(voice.center * 2.86, { at: .021 + shift, length: voice.length + .05, gain: voice.gain * .244, q: 1.09, rise: .028 + shift, cutoff: 1220 });
   },
   // A fragment and a cleared board both use a quiet open fifth and octave.
-  fragment: () => [329.63, 493.88, 659.25].forEach((note, i) => tone(note, { at: i * .21, length: 1.53, attack: .089, gain: .16 })),
+  fragment: () => {
+    if (measureQuiet()) return;
+    playFoley("fragment");
+    [329.63, 493.88, 659.25].forEach((note, i) => tone(note, { at: i * .21, length: 1.53, attack: .089, gain: .16 }));
+  },
+  gateResonance: () => {
+    if (!measureQuiet() && !playFoley("gateResonance")) tone(130, { length: 2.2, attack: .18, gain: .16 });
+  },
   ribbon: (index: number) => {
+    playFoley("ribbonBrush");
     const note = RIBBON_NOTES[index] ?? 261.63;
     tone(note, { length: .51, gain: .32 });
     tone(note * 2, { length: .26, gain: .063 });
@@ -160,14 +225,19 @@ export const sfx = {
   cleared: () => [261.63, 392, 523.25].forEach((note, i) => tone(note, { at: i * .162, length: 1.17, attack: .064, gain: .2 })),
   ovenTick: () => tone(880, { length: .136, attack: .012, gain: .14 }),
   ovenDing: () => tone(659.25, { length: .91, gain: .21 }),
-  ovenThud: () => { noise(177, { length: .15, gain: .64, q: 1 }); tone(130, { length: .23, gain: .26 }); },
-  bookTok: () => { noise(622, { length: .088, gain: .56 }); tone(247, { length: .122, gain: .21 }); },
-  bookSwap: () => { sfx.bookTok(); noise(491, { at: .09, length: .12, gain: .48, q: 2, cutoff: 1620, rise: .012 }); },
-  gearClick: () => { noise(1090, { length: .064, gain: .43, q: 3 }); tone(164.81, { length: .09, gain: .18 }); },
+  ovenThud: () => { if (playFoley("ovenThud")) return; noise(177, { length: .15, gain: .64, q: 1 }); tone(130, { length: .23, gain: .26 }); },
+  bookTok: () => { if (playFoley("bookTok")) return; noise(622, { length: .088, gain: .56 }); tone(247, { length: .122, gain: .21 }); },
+  bookSwap: () => { if (playFoley("bookSwap")) return; sfx.bookTok(); noise(491, { at: .09, length: .12, gain: .48, q: 2, cutoff: 1620, rise: .012 }); },
+  gearClick: () => { if (playFoley("gearClick")) return; noise(1090, { length: .064, gain: .43, q: 3 }); tone(164.81, { length: .09, gain: .18 }); },
   gearSet: () => { tone(440, { length: .24, gain: .18 }); tone(659.25, { at: .064, length: .33, gain: .14 }); },
-  pickup: () => { tone(293.66, { length: .36, gain: .17 }); tone(440, { at: .12, length: .51, gain: .16 }); },
-  place: () => {
-    noise(205, { length: .15, gain: .36, q: 1.2, cutoff: 650, rise: .022 });
+  pickup: (neutral = false) => {
+    if (neutral || measureQuiet()) return;
+    if (!playFoley("pickup")) tone(293.66, { length: .36, gain: .17 });
+    tone(440, { at: .12, length: .51, gain: .16 });
+  },
+  place: (neutral = false) => {
+    if (neutral || measureQuiet()) return;
+    if (!playFoley("place")) noise(205, { length: .15, gain: .36, q: 1.2, cutoff: 650, rise: .022 });
     tone(329.63, { at: .045, length: .83, attack: .042, gain: .158 });
     tone(659.25, { at: .051, length: .49, attack: .04, gain: .063 });
   },

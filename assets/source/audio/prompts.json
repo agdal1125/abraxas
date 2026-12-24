@@ -1,0 +1,138 @@
+{
+  "walk": {
+    "seconds": 9,
+    "seed": 5030,
+    "caption": {
+      "description": "Close-up clean studio Foley. A walker takes distinct slow footsteps across three surfaces. Clearly audible alternating short footfalls, full-bodied padded thump and short scuff of the toe each time. Silent gaps, no ambience or speech."
+    },
+    "sections": [
+      {
+        "description": "Slow walking on dense soft moss, soft thumps with short dry rustling",
+        "start": 0,
+        "end": 3
+      },
+      {
+        "description": "Slow walking through fine soft sand with a soft granular scuff on each thump",
+        "start": 3,
+        "end": 6
+      },
+      {
+        "description": "Slow walking on solid slate, rounded low shoe taps",
+        "start": 6,
+        "end": 9
+      }
+    ]
+  },
+  "sand": {
+    "seconds": 4,
+    "seed": 5031,
+    "caption": {
+      "description": "Only the dry granular sound of fine sand being brushed by fingertips in several distinct short strokes separated by silence. Intimate close mic studio foley, delicate grains swishing and softly crunching. No wind, voices or music."
+    }
+  },
+  "touch": {
+    "seconds": 10.5,
+    "seed": 5021,
+    "caption": {
+      "description": "Isolated studio foley sound effect library. lifting a cloth wrapped small object with a soft fabric rustle; then placing a cloth bundle on a wooden table softly; then a small oven door shutting, padded hollow low thud; then light finger tok on a hardcover book; then a book sliding quickly over another book, paper scrape; then one precise tiny brass gear detent click; then one soft silk ribbon flick, light fabric brush. Each single contact separated by absolute silence. Close dry mic, soft transients, quiet, subtle, clean. No music, voices or background."
+    },
+    "sections": [
+      {
+        "start": 0.2,
+        "end": 0.85,
+        "description": "lifting a cloth wrapped small object with a soft fabric rustle"
+      },
+      {
+        "start": 1.7,
+        "end": 2.35,
+        "description": "placing a cloth bundle on a wooden table softly"
+      },
+      {
+        "start": 3.2,
+        "end": 3.85,
+        "description": "a small oven door shutting, padded hollow low thud"
+      },
+      {
+        "start": 4.7,
+        "end": 5.35,
+        "description": "light finger tok on a hardcover book"
+      },
+      {
+        "start": 6.2,
+        "end": 6.85,
+        "description": "a book sliding quickly over another book, paper scrape"
+      },
+      {
+        "start": 7.7,
+        "end": 8.35,
+        "description": "one precise tiny brass gear detent click"
+      },
+      {
+        "start": 9.2,
+        "end": 9.85,
+        "description": "one soft silk ribbon flick, light fabric brush"
+      }
+    ]
+  },
+  "glass": {
+    "seconds": 8,
+    "seed": 5022,
+    "caption": {
+      "description": "Isolated studio foley sound effect library. tiny glass shard touched once, delicate ethereal glass shimmer with silky high resonant decay to silence; then ancient massive hollow stone gate softly struck, warm deep stone body resonance with subtle glassy overtone blooming and naturally decaying over two seconds, calm and neutral. Each single contact separated by absolute silence. Close dry mic, soft transients, quiet, subtle, clean. No music, voices or background."
+    },
+    "sections": [
+      {
+        "start": 0.2,
+        "end": 3.4,
+        "description": "tiny glass shard touched once, delicate ethereal glass shimmer with silky high resonant decay to silence"
+      },
+      {
+        "start": 4.2,
+        "end": 7.4,
+        "description": "ancient massive hollow stone gate softly struck, warm deep stone body resonance with subtle glassy overtone blooming and naturally decaying over two seconds, calm and neutral"
+      }
+    ]
+  },
+  "en3": {
+    "voice_id": "voice_vc_e73ffe29789c_32193896e3e4461bb75f7a6317139466",
+    "caption": {
+      "language": "English",
+      "description": "Intimate dry studio narration, speaking softly and clearly to one person, with quiet wonder and serene neutral delivery. Unhurried natural connected phrasing, restrained pitch, gentle downward endings. Leave clean silence between the three complete sentences. Keep the last sentence flowing as one thought. Enunciate gather with a clear initial hard g and mirrors with two clear syllables, natural American pronunciation. Slightly slower throughout."
+    },
+    "seconds": 13.5,
+    "transcript": [
+      {
+        "text": "Your first memory is the moment the eggshell cracked.",
+        "start": 0.35,
+        "end": 3.85
+      },
+      {
+        "text": "Scattered eggshell shards have gathered around it, glimmering.",
+        "start": 4.65,
+        "end": 8.7
+      },
+      {
+        "text": "The scattered stars gather into three mirrors.",
+        "start": 9.6,
+        "end": 12.85
+      }
+    ],
+    "seed": 5026
+  },
+  "end": {
+    "voice_id": "voice_vc_e73ffe29789c_32193896e3e4461bb75f7a6317139466",
+    "caption": {
+      "language": "English",
+      "description": "Intimate, quiet, serene and reflective dry studio narration, speaking naturally to one listener, gently and clearly. Let the final word mirrors ring out with clear R sounds and the final z, finishing the sentence fully."
+    },
+    "seconds": 4.4,
+    "transcript": [
+      {
+        "text": "The scattered stars gather into three mirrors.",
+        "start": 0.45,
+        "end": 3.65
+      }
+    ],
+    "seed": 5027
+  }
+}
