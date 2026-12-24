@@ -411,16 +411,10 @@ export const turnMaterial = new THREE.ShaderMaterial({
       vec2 p = 2. * vPaint.xy - 1.;
       float r = length(p);
       vec3 ink = vec3(.016, .006, .024);
-      vec3 hue = vec3(.481, .173, .024);
-      if (kind > 24.5) hue = vec3(.54, .155, .046);
-      else if (kind > 23.5) hue = vec3(.102, .143, .349);
-      else if (kind > 22.5) hue = vec3(.37, .144, .045);
-      else if (kind > 21.5) hue = vec3(.51, .225, .73);
-      else if (kind > 21.2) hue = vec3(.132, .062, .027);
-      else if (abs(kind - 21.125) < .01 || abs(kind - 20.75) < .01) {
+      if (abs(kind - 21.125) < .01 || abs(kind - 20.75) < .01) {
         vec3 dotColor = kind > 21. ? vec3(.047, .061, .142) : vec3(.048, .038, .027);
         return dotColor * (.68 + .43 * smoothstep(-.44, .7, n.y)) + .033 * smoothstep(.51, .79, n.y - .32 * n.x);
-      } else if (kind > 20.5) {
+      } else if (kind > 20.5 && kind <= 21.2) {
         // A single small catchlight keeps the round black eyes legible at village scale.
         float spark = 1. - smoothstep(.065, .22, length(p - vec2(-.32, .37)));
         vec3 onyx = vec3(.002, .0015, .003) + vec3(.012, .015, .021) * smoothstep(.26, .87, n.y);
@@ -453,6 +447,13 @@ export const turnMaterial = new THREE.ShaderMaterial({
       if (abs(kind - 23.25) < .01) {
         return mix(vec3(.656, .519, .443) * (.79 + .26 * n.y), ink, max(smoothstep(.85, 1., r), smoothstep(.46, .97, uBlink)));
       }
+      // Keep hue selection outside the early returns to avoid ANGLE X4000 on D3D11.
+      vec3 hue = vec3(.481, .173, .024);
+      if (kind > 24.5) hue = vec3(.54, .155, .046);
+      else if (kind > 23.5) hue = vec3(.102, .143, .349);
+      else if (kind > 22.5) hue = vec3(.37, .144, .045);
+      else if (kind > 21.5) hue = vec3(.51, .225, .73);
+      else if (kind > 21.2) hue = vec3(.132, .062, .027);
       float pupil = length((p + vec2(0., .026)) * vec2(1.19, .98));
       float ring = smoothstep(.34, .51, pupil) * (1. - smoothstep(.66, .85, pupil));
       float rays = .08 * sin(24. * atan(p.y, p.x + 1.e-6)) * (1. - smoothstep(.046, .19, fwidth(r)));
