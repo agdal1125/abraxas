@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { createActorMaterial, getActorModel, type ActorModel } from "./actor-models";
 import { angleBetween, turnToward } from "./motion";
 import { sculptActor } from "./turn-figures";
 import { turnMaterial, type Sculpt } from "./turn-rig";
@@ -32,20 +33,24 @@ function markLimb(attribute: THREE.BufferAttribute, start: number, end: number):
   attribute.addUpdateRange(first, count);
 }
 
+const SOLE = new THREE.Vector3();
+
 export class TurnFigure {
   readonly object = new THREE.Group();
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private readonly limbs: Sculpt["limbs"];
-  private readonly rest: Float32Array;
-  private readonly normals: Float32Array;
+  /** A textured body moves as a whole. A sculpted one, 별아이 included, deforms its limbs instead. */
+  private readonly model?: ActorModel;
+  private readonly limbs: Sculpt["limbs"] = [];
+  private readonly rest!: Float32Array;
+  private readonly normals!: Float32Array;
   private facing?: number;
   private state: FigureState | "sit" = "idle";
   private readonly seated?: THREE.BufferGeometry;
   private readonly seatAccess?: { up: Uint8Array; down: Uint8Array };
   private seat = 0;
   private readonly stepLength: number;
-  private readonly hasTail: boolean;
-  private readonly toolStart: number;
+  private readonly hasTail: boolean = false;
+  private readonly toolStart: number = Infinity;
   private stride = 0;
   private time = Math.random() * 10;
   private blink = 0;
@@ -59,10 +64,26 @@ export class TurnFigure {
   private previousWag = 0;
   private previousLean = 0;
   private cloth = 0;
+  /** 0 standing .. 1 walking, so a textured body eases into its bounce. */
+  private gait = 0;
+  private propRest?: THREE.Vector3;
   tilt = 0;
   hop = 0;
 
   constructor(readonly key: string) {
+    // The camera sees the top of the volumes too. Fit the silhouette to the original footprint.
+    this.object.scale.setScalar(key === "demi" ? .84 : .93);
+    this.model = key === "player" ? undefined : getActorModel(key);
+    if (this.model) {
+      const { geometry, map, grounded, height, socket } = this.model;
+      // Without moving legs a short step would turn the bounce into a tremble.
+      this.stepLength = height * .55;
+      this.mesh = new THREE.Mesh(geometry, createActorMaterial(map, grounded, socket));
+      this.mesh.name = `model-${key}`;
+      this.mesh.castShadow = true;
+      this.object.add(this.mesh);
+      return;
+    }
     const sculpt = sculptActor(key), geometry = sculpt.finish();
     if (key === "demi") this.seated = sculptActor(key, true).finish();
     this.limbs = sculpt.limbs;
@@ -85,8 +106,6 @@ export class TurnFigure {
     this.normals = new Float32Array(normals.array);
     this.mesh = new THREE.Mesh(geometry, turnMaterial);
     this.mesh.name = `sculpt-${key}`;
-    // The camera sees the top of the volumes too. Fit the silhouette to the original footprint.
-    this.object.scale.setScalar(key === "demi" ? .84 : .93);
     this.mesh.castShadow = true;
     this.mesh.onBeforeRender = () => {
       const blink = turnMaterial.uniforms.uBlink!, light = turnMaterial.uniforms.uStoryLight!;
@@ -100,6 +119,7 @@ export class TurnFigure {
 
   // The hand, its normals and the grip use the same shoulder pivot on both sides of the cut.
   present(prop: THREE.Mesh, raised: boolean): void {
+    if (this.model) { this.hold(prop, raised); return; }
     const arm = this.limbs.find(limb => limb.motion === "offer");
     if (!arm || raised === (prop.parent === this.mesh)) return;
     const pivot = new THREE.Vector3(...arm.joint);
@@ -109,6 +129,20 @@ export class TurnFigure {
     this.mesh.geometry.setDrawRange(0, raised ? this.toolStart : Infinity);
     if (raised) this.mesh.add(prop);
     else prop.removeFromParent();
+  }
+
+  // The bell carries its own fingers, so a textured hand only has to meet them.
+  private hold(prop: THREE.Mesh, raised: boolean): void {
+    const socket = this.model?.socket;
+    if (!socket || raised === (prop.parent === this.mesh)) return;
+    if (raised) {
+      this.propRest = prop.position.clone();
+      prop.position.copy(socket);
+      this.mesh.add(prop);
+    } else {
+      prop.removeFromParent();
+      if (this.propRest) prop.position.copy(this.propRest);
+    }
   }
 
   // Lift both sleeves to the same grip on pickup and keep them still through the walking cycle.
@@ -158,6 +192,7 @@ export class TurnFigure {
   // A workbench line can set the speaker and open the choices before the next animation frame.
   holdForChoice(): void {
     this.facing = undefined;
+    this.syncStoryLight();
     this.update(0, true);
   }
 
@@ -171,6 +206,10 @@ export class TurnFigure {
       this.facing += THREE.MathUtils.clamp(delta, -15 * dt, 15 * dt);
     }
     this.object.rotation.y = angleBetween(owner, this.facing);
+    if (this.model) {
+      if (!quiet) this.moveBody(this.model, dt, still);
+      return;
+    }
     if (this.key === "char-b") this.peekAtSeed(quiet ? 0 : dt, still && !quiet);
     if (quiet) { this.blink = 0; return; }
     const walking = !still && this.state === "walk";
@@ -204,6 +243,70 @@ export class TurnFigure {
     const drift = walking && this.key === "player" ? .13 + .048 * Math.sin(2 * this.stride - .86) : 0;
     const cloth = still || (!walking && this.cloth < .001) ? 0 : THREE.MathUtils.lerp(this.cloth, drift, Math.min(1, 12 * dt));
     this.pose(walking, wag, still ? 0 : this.secondaryMotion(t, walking, speaking), cloth);
+  }
+
+  private syncStoryLight(): void {
+    if (!this.model) return;
+    if (this.key === "char-b") {
+      const hidden = this.seedPose === "hidden" || this.seedPose === "tuck";
+      this.rimLight = hidden ? -1 : this.seedPose === "rest" ? 0 : 1;
+    }
+    this.mesh.material.uniforms.uStoryLight!.value = this.rimLight;
+  }
+
+  private moveBody(model: ActorModel, dt: number, still: boolean): void {
+    const ease = (rate: number) => still ? 1 : Math.min(1, dt * rate);
+    this.seat += ((this.state === "sit" ? 1 : 0) - this.seat) * ease(9);
+    this.syncStoryLight();
+    if (still) { this.gait = this.bow = this.tiltNow = 0; this.poseBody(model, 0, 0, 0, 0); return; }
+    this.time += dt;
+    const t = this.time, speaking = this.state === "talk";
+    this.gait += ((this.state === "walk" ? 1 : 0) - this.gait) * ease(12);
+    this.tiltNow += (this.attention * -.05 - this.tiltNow) * ease(6);
+    if (this.key === "char-b") {
+      this.bow += ((this.seedPose === "peek" ? .13 : this.seedPose === "tuck" ? .1 : 0) - this.bow) * ease(5);
+    }
+
+    let breath = Math.sin(t * 2) * .012, lift = 0, sway = Math.sin(t * 1.1) * .012;
+    switch (this.key) {
+      case "char-a": breath = .016 * Math.sin(t * 1.45); break;
+      case "char-b": lift = (speaking ? .03 : .008) * Math.max(0, Math.sin(t * 3.7)) ** 2; break;
+      case "char-c": sway = Math.sin(t * 1.8) * (speaking ? .045 : .023); break;
+      case "char-d": breath = .01 * Math.sin(t * 1.2); break;
+      case "resident-postman":
+      case "resident-villager-b": lift = .024 * (1 + Math.sin(t * 2.8)); sway = .03 * Math.sin(t * 1.4); break;
+      case "resident-villager-a": sway = .03 * Math.sin(t * 1.84); break;
+      case "demi": sway = .016 * Math.sin(t * 2.6); break;
+    }
+    const nod = speaking ? .022 * Math.sin(t * 6) : 0;
+    if (speaking) breath += .016 * Math.sin(t * 9);
+    const mix = (idle: number, walk: number) => idle + (walk - idle) * this.gait;
+    this.poseBody(model,
+      this.hop + mix(lift, Math.min(.036, .065 * model.height) * Math.abs(Math.sin(this.stride)) + (model.grounded ? 0 : lift)),
+      mix(breath, -.035 * Math.cos(2 * this.stride)),
+      this.bow + mix(nod, .06),
+      this.tilt + this.tiltNow + mix(sway, .065 * Math.sin(this.stride)));
+  }
+
+  // Squash about the floor and keep the volume. After a tip, the lowest sole returns to its resting height.
+  private poseBody(model: ActorModel, lift: number, stretch: number, pitch: number, roll: number): void {
+    const { mesh } = this, seat = this.key === "demi" ? this.seat : 0;
+    const tall = (1 + stretch) * (1 - .12 * seat), wide = 1 / Math.sqrt(tall);
+    mesh.scale.set(wide, tall, wide);
+    mesh.rotation.set(pitch - .1 * seat, 0, roll);
+    mesh.position.y = lift;
+    if (!mesh.rotation.x && !mesh.rotation.z || !model.grounded) return;
+    let low = Infinity;
+    for (const sole of model.soles) low = Math.min(low, SOLE.copy(sole).multiply(mesh.scale).applyEuler(mesh.rotation).y);
+    mesh.position.y -= low;
+  }
+
+  /** Frees what this figure owns. The model's geometry and texture are shared with the rest of the cast. */
+  dispose(): void {
+    this.object.removeFromParent();
+    if (this.model) this.mesh.material.dispose();
+    else this.mesh.geometry.dispose();
+    this.seated?.dispose();
   }
 
   // Pomu first peeks, then shows the seed and finally tucks it back into the fleece.
@@ -267,6 +370,11 @@ export class TurnFigure {
   }
 
   setSeat(next: number): void {
+    if (this.model && this.key === "demi" && next !== this.seat) {
+      this.seat = next; this.gait = 0;
+      this.poseBody(this.model, 0, 0, 0, 0);
+      return;
+    }
     if (!this.seated || next === this.seat) return;
     this.seat = next;
     // Both poses share a mesh. The front paws stay planted as the haunches fold.

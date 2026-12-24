@@ -116,7 +116,7 @@ app.addEventListener("webglcontextrestored", () => {
 }, true);
 
 async function start(): Promise<void> {
-  const village = new Village(app);
+  const village = await Village.load(app);
   await village.whenReady;
   let source: Promise<Awaited<ReturnType<typeof import("./net/select-auth").createAuthSource>>> | undefined;
   configurePlayTransport({ auth: { getIdToken: async forceRefresh => {

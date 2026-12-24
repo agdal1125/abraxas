@@ -18,7 +18,7 @@ function assetVersion(dir: string): string {
 }
 
 // three.js ships default Draco decoder URLs (new URL(..., import.meta.url)) that Vite copies into dist as five files.
-// village.ts always calls setDecoderPath() with the decoders in public/, so those copies are never requested.
+// actor-models.ts always calls setDecoderPath() with the decoders in public/, so those copies are never requested.
 const dropUnusedDracoCopies = {
   name: "abraxas-drop-unused-draco-copies",
   apply: "build" as const,

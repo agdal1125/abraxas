@@ -33,7 +33,7 @@
 
 ## 4. 월드 인물과 초상화
 
-[TurnFigure](../../client/src/scenes/turn-figure.ts)가 15명의 회전·보행·자세를 맡는다. [조형](../../client/src/scenes/turn-figures.ts)과 [재질·메시](../../client/src/scenes/turn-rig.ts)는 인물 한 명당 인덱스가 있는 메시 하나로 합친다. 본체는 한 번에 그리고 [삼각형은 한 명당 10,000개까지](../../client/src/scenes/turn-figure.test.ts) 허용한다. 눈과 귀의 곡선, 옷자락과 관절이 움직일 때의 윤곽을 먼저 살린다. 그림자 패스와 여러 인물이 함께 보이는 장면의 성능은 별도로 측정한다. [SPRITES](../../client/src/scenes/sprite-figure.ts)의 키와 기준 높이는 기존 월드 구도, 표시와 호환한다.
+[TurnFigure](../../client/src/scenes/turn-figure.ts)가 15명의 회전·보행·자세를 맡는다. 별아이는 [코드 조형](../../client/src/scenes/turn-player.ts)으로 관절을 움직인다. 나머지 14명은 [텍스처 GLB](../../client/src/scenes/actor-models.ts)를 쓰며 몸 전체로 걷기·숨·말하기·앉기를 표현하고, 받지 못한 인물만 [코드 조형](../../client/src/scenes/turn-figures.ts)·[재질](../../client/src/scenes/turn-rig.ts)으로 대신한다. 코드 조형은 인물 한 명당 인덱스가 있는 메시 하나로 합치며, [삼각형은 한 명당 10,000개까지](../../client/src/scenes/turn-figure.test.ts) 허용한다(GLB도 동일). 그림자 패스와 여러 인물이 함께 보이는 장면의 성능은 별도로 측정한다. [SPRITES](../../client/src/scenes/sprite-figure.ts)의 키와 기준 높이는 기존 월드 구도, 표시와 호환한다.
 
 | 인물 | 남길 특징 | 회전할 때 확인할 부분 |
 | --- | --- | --- |
@@ -70,7 +70,7 @@
 - 생성 원본과 재현 절차, 모델·도구·날짜, 프롬프트, 알려진 결함과 보정 이력을 소스 폴더의 README와 [에셋 등록부](asset-registry.md)에 남긴다. 절차형 모델은 소스와 검수 기록을 연결한다. 새 원화와 양산 범위는 기존 사람 검수 절차를 따른다.
 - 환경·소품은 정점 색을 담은 Draco GLB로 내보낸다. [환경](../../assets/source/environment/asset-metadata.json)과 [심부름 공예](asset-registry.md)의 제작 기록에서 삼각형과 용량을 확인한다. 심부름 공예는 파일당 40,960바이트와 각 모델의 조형 한도를 지킨다. [묶음 검사](../../client/scripts/check-abraxas-assets.mjs)는 포무 6,300개, 솔라 5,600개, 셀렌 1,400개, 토르스 6,300개 안에서 합계를 검사한다. [배포 목록](../../content/assets/manifest.json)의 경로·배율·충돌과 대조하고 재생성 범위 밖의 원본은 보존한다.
 - [솔라의 탁자와 제단](../../client/src/scenes/lumi-craft.ts)은 기존 받침대에 작업 전과 후의 소품을 올린다. 현장에서 조립하는 리본·별꽃줄·카드·별엽서는 한 개당 800삼각형 이하로 따로 센다. 실과 빈 제단이 먼저 보인다. 완성품은 저장이 확인된 뒤부터 해당 대사가 끝날 때까지 보인다. 건넨 별엽서는 받침대에서 사라지고 두 정령의 움직임을 따라간다.
-- 게임 배포 묶음은 10 MiB, 영상은 13 MiB 이하다. [오프닝](../../client/public/cinematics/prelude-v7.mp4)은 새 회차에서만 불러온다. 보존한 아틀라스 15장의 합은 1,600,000바이트 이하, 셀 높이 384px 이하, 화자 14명의 초상화 15장 합계는 200,000바이트 이하다. 검수 영상은 배포 폴더에 넣지 않는다.
+- 게임 배포 묶음은 10 MiB, 영상은 13 MiB 이하다. [오프닝](../../client/public/cinematics/prelude-v7.mp4)은 새 회차에서만 불러온다. 텍스처 인물 GLB 14종의 합은 1,300,000바이트(파일당 150 KiB, 삼각형 10,000개) 이하, 보존한 아틀라스 15장의 합은 1,600,000바이트 이하, 셀 높이 384px 이하, 화자 14명의 초상화 15장 합계는 200,000바이트 이하다. 검수 영상은 배포 폴더에 넣지 않는다.
 
 ## 7. 통과 조건
 

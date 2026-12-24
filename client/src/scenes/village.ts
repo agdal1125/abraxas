@@ -1,6 +1,5 @@
 import * as THREE from "three";
-import { GLTFLoader, type GLTF } from "three/addons/loaders/GLTFLoader.js";
-import { DRACOLoader } from "three/addons/loaders/DRACOLoader.js";
+import type { GLTF, GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { step, walkable } from "../core/world/move";
 import { findPath, findPathVia, followPath } from "../core/world/autowalk";
 import { arrivalPace, paceToward, pathLength, smoothDamp } from "./motion";
@@ -28,6 +27,7 @@ import { QualityGovernor, QUALITY_STEPS } from "./quality";
 import { createDestinationRing, createTapRing, destinationFade, setDestinationFade, updateTapRing } from "./tap-ring";
 import { MoteBursts, Pops } from "./juice";
 import { screenSide, SPRITES } from "./sprite-figure";
+import { createModelLoader, getActorModel, preloadActorModels } from "./actor-models";
 import { TurnFigure, PLAYER_STRIDE } from "./turn-figure";
 import { GateLight, type GateMoment } from "./gate-light";
 import { LakeCrossing } from "./lake-crossing";
@@ -98,7 +98,6 @@ export class Village {
   private renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
   private effects?: DreamEffects;
   private nature = new Nature(this.scene, { props: map.props, zones: map.zones, lake: map.bounds.holes[0], actors: map.actors, outer: map.bounds.outer, bridges: map.bounds.bridges.map(bridge => bridge.points), paths: map.paths });
-  private loader = new GLTFLoader();
   private models = new Map<string, Promise<GLTF>>();
   private actors = new Map<string, { object: THREE.Group; marker: THREE.Sprite; character?: Character }>();
   private props = new Map<string, Placement & { id: string }>();
@@ -201,11 +200,17 @@ export class Village {
   onInteract: (id: string) => void = () => {};
   onPathBlocked: () => void = () => {};
 
-  constructor(app: HTMLElement) {
+  /** Figures pick their body when they are built, so the whole cast has to be in memory first. */
+  static async load(app: HTMLElement): Promise<Village> {
     performance.mark("village:start");
+    const loader = createModelLoader();
+    await preloadActorModels(loader);
+    performance.mark("village:actors-ready");
+    return new Village(app, loader);
+  }
+
+  private constructor(app: HTMLElement, private readonly loader: GLTFLoader) {
     if (import.meta.env.DEV) Object.assign(this, { teleport: (x: number, z: number) => { this.player.position.set(x, 0, z); this.cameraTarget.copy(this.player.position); } });
-    const draco = new DRACOLoader();
-    draco.setDecoderPath(`${import.meta.env.BASE_URL}assets/abraxas/decoders/`); draco.setWorkerLimit(1); this.loader.setDRACOLoader(draco);
     // Nothing moves the scene root. Left on auto-update it would force a full matrix pass over every descendant each frame.
     this.scene.matrixAutoUpdate = false;
     this.scene.fog = new THREE.Fog("#2D2552", 20, 42);
@@ -739,7 +744,8 @@ export class Village {
             // Follow the guests' idle motion, including the water spirit's lift.
             for (const [guest, y, z] of [["lumi-neighbor-1", .205, .222], ["lumi-neighbor-2", .183, .099]] as const) {
               const held = letter.clone();
-              held.position.set(0, y, z); held.rotation.set(1.04, 0, 0);
+              const socket = getActorModel(WALK_ON_ASSET[guest]!)?.socket;
+              held.position.set(0, socket?.y ?? y, socket?.z ?? z); held.rotation.set(1.04, 0, 0);
               held.scale.setScalar(.53);
               this.actors.get(guest)!.character!.figure.mesh.add(held);
               restore.push(() => held.removeFromParent());
