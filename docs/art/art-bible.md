@@ -4,7 +4,7 @@
 
 플레이어가 처음에는 어둠 속의 별아이를, 그다음에는 옆에서 걷는 작은 개와 앞에서 기다리는 신수를 보게 한다. 얼굴은 따뜻하게, 멀어지는 풍경은 차분하게 둔다. 함께 있는 두 존재의 거리와 시선이 바뀌는 순간을 조명과 장식이 덮지 않게 한다.
 
-- 세계와 이름, 인물별 원화는 [정본 명세 2절](../design/cosmic-overhaul-canon.md#23-캐릭터-외형-기준-2026-12-04)에서 찾는다. 별아이는 첫 기획 시트, 나머지 14명은 두 번째 라인업에서 비율·색·소품을 맞춘다.
+- 세계와 이름, 인물별 원화는 [정본 명세 2절](../design/cosmic-overhaul-canon.md#23-캐릭터-외형-기준-2026-12-04)에서 찾는다. 별아이는 첫 기획 시트, 나머지 14명은 [12월 16일에 사용한 전신 그림](../../client/public/assets/abraxas/sprites/)과 대화 초상에서 비율·색·소품을 맞춘다.
 - [디자인 정책](../../.agents/rules/design-policy.md)은 화면·조작 경계, [게임 설계 정책](../../.agents/rules/game-design-policy.md)은 측정과 공개 범위, [디자인 시스템](design-system.md)은 UI 토큰을 정한다. [몰입 검수](immersion-policy.md)로 실제 플레이를 판정한다.
 - [ADR-0007](../adr/0007-painted-cards-camera-matched.md)의 35° 구도와 조명의 통일은 이어간다. 당시의 방향별 그림 교체 방식과 [그림 제작 과정](../../assets/source/concepts/characters-v3/build_cards.py)은 원화와 초상화의 이력이다. 월드 인물은 T036부터 연속 회전한다.
 
@@ -53,7 +53,7 @@
 
 [걸음과 가림](../reviews/2026-12-22-assets/index.html#halt)은 움직이는 화면에서 확인한다. 앞에 선 작은 나무는 열매·가지·줄기가 함께 옅어지고, 키 작은 풀은 발밑에서 눕는다. 바위와 잎에도 구름 그늘이 드리워지고, 뒤로 돌아설 때 코나 꼬리가 순간적으로 사라지지 않아야 한다. 같은 위치에서 윤곽 처리 기능을 켜고 끈 화면을 비교한다.
 
-[화자 초상화](../../client/src/ui/speaker-portrait.ts)는 별아이를 포함해 이름표가 있는 14명을 [게임과 같은 모델·재질로 촬영](asset-registry.md#화자-초상화-다시-만들기)한다. 성소의 빛과 뜬눈의 중립 표정을 고정하고 얼굴과 소품이 64px에서도 읽히도록 구도만 인물별로 잡는다. 포무는 꿈씨앗을 꺼내기 전과 도로 넣은 다음 빈손 초상을 쓴다. [같은 촬영 구도](../reviews/2026-12-24-cast/index.html#pomu)에서 손과 반사광만 바뀐다. 유랑 정령은 별도 발화가 없어 내레이션에 얼굴을 붙이지 않는다. 측정 중에는 해당 문항의 신수와 그 장면의 심부름 정령만 허용하며 신수 없는 문항에는 얼굴을 붙이지 않는다.
+[화자 초상화](../../client/src/ui/speaker-portrait.ts)는 [12월 16일 그림](../reviews/2026-12-24-cast/portraits-1216/) 13장과 기존 별아이를 그대로 쓴다. 포무는 꿈씨앗을 넣은 뒤에도 같은 초상이다. [3D 근접 촬영](asset-registry.md#화자-초상화-다시-만들기)은 얼굴을 대조할 때 쓴다. 차이가 있으면 입체 조형을 고친다. 유랑 정령은 별도 발화가 없어 내레이션에 얼굴을 붙이지 않는다. 측정 중에는 해당 문항의 신수와 그 장면의 심부름 정령만 허용하며 신수 없는 문항에는 얼굴을 붙이지 않는다.
 
 ## 5. 성소와 지면
 
@@ -75,5 +75,5 @@
 ## 7. 통과 조건
 
 1. 화면에서 [측정 중립](../../.agents/rules/game-design-policy.md), [시각 품질과 접근성](immersion-policy.md)을 함께 확인한다. 740×360과 844×390에서 동일한 위치·조명·품질·배율의 전후 화면과 움직임을 남긴다.
-2. 인물 조형을 바꾸면 [음영과 초상화를 다시 만든다](asset-registry.md#화자-초상화-다시-만들기). 루트에서 `npm --prefix client run check:actors`, `node client/scripts/check-abraxas-assets.mjs`, `node scripts/check-village-reach.mjs`를 실행한다. 클라이언트에서 `npm run typecheck`, `npm test`, `npm run build`, `npm run check:size`를 확인한다.
+2. 인물 조형을 바꾸면 [음영을 다시 굽고 원래 초상과 비교한다](asset-registry.md#화자-초상화-다시-만들기). 루트에서 `npm --prefix client run check:actors`, `node client/scripts/check-abraxas-assets.mjs`, `node scripts/check-village-reach.mjs`를 실행한다. 클라이언트에서 `npm run typecheck`, `npm test`, `npm run build`, `npm run check:size`를 확인한다.
 3. 대표 장면의 그리기 횟수, 삼각형, 텍스처, 품질 단계를 기록한다. 실제 휴대전화에서 30 FPS를 목표로 한다. 데스크톱의 모바일 뷰포트 결과와 실기기 측정은 분리한다. 사람의 최종 인상과 병합 검수는 별도다.

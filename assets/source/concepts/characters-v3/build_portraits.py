@@ -1,4 +1,4 @@
-"""Reconstruct archived v3 portraits for reference. Use capture-dialogue-portraits.mjs --render for the game.
+"""Reconstruct the December 16 illustrations for review. Ship the original WebPs unchanged.
 
 Uses the green-screen key from `build_cards.py`. Writes `<out_dir>/<sprite>.webp` (RGBA, SIZE px
 square) and a QA sheet `_check/portraits.png` (night-slate tiles at the in-game 64 px and 2x sizes).

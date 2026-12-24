@@ -4,12 +4,13 @@
 // portrait removed, and measure.json records whether the dialogue, choices and line count stay identical.
 // Needs a running dev server (node scripts/dev-play.mjs <vitePort> <apiPort>); uses the dev hook window.__abraxas.
 // Usage: node scripts/capture-dialogue-portraits.mjs <origin> <output-directory> [repo-root] [scene,scene,...]
-//   Pass --render in place of repo-root to write the neutral WebP portraits instead.
+//   Pass --render in place of repo-root to write model close-ups to a separate review folder.
 //   With a scene list only those scenes are captured, at 740x360 and 844x390, into measure-<scenes>.json.
 import { spawn, execSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const [origin = "http://127.0.0.1:5182", outArg = "out", repo = ".", only = ""] = process.argv.slice(2);
 const picked = only ? only.split(",") : null;
@@ -17,6 +18,9 @@ const out = resolve(outArg); mkdirSync(out, { recursive: true });
 const ink = (lang, file, n) => readFileSync(join(repo, `content/ink/${lang}/${file}`), "utf8").split(/\r?\n/)[n - 1].trim();
 const choiceText = line => line.replace(/^\*\s*\[/, "").replace(/\s*#.*$/, "").replace(/\]$/, "").trim();
 const render = repo === "--render";
+if (render && realpathSync.native(out) === realpathSync.native(fileURLToPath(new URL("../client/public/assets/abraxas/portraits/", import.meta.url)))) {
+  throw new Error("Choose a separate output folder. Model close-ups must not replace dialogue illustrations.");
+}
 const viewports = render ? [] : [[740, 360, "740x360"], [844, 390, "844x390"], [1280, 720, "desktop"]];
 const candidates = process.platform === "win32" ? [
   join(process.env.PROGRAMFILES ?? "C:/Program Files", "Google/Chrome/Application/chrome.exe"),

@@ -12,7 +12,7 @@
 | [기억의 문](../../client/src/scenes/gate-light.ts) | 모인 조각과 문 안쪽 별빛 | 절차형 셰이더와 인스턴스 메시. 측정과 동작 줄이기에 따라 정지 | 2026-12-20 T039 [통과 장면](../reviews/2026-12-20-character-finish/README.md) |
 | [wordmark.svg](../../client/src/ui/wordmark.svg) | 첫 화면의 게임 이름 | 오프닝 v6의 둥근 소문자 인상에 맞춰 네 갈래 별빛과 궤도를 직접 작도한 SVG. 별도 이미지·폰트 요청 없음 | 2026-12-20 T039 [시작 화면 비교](../reviews/2026-12-20-character-finish/README.md) |
 | [first-memory.svg](../../client/public/assets/abraxas/ui/first-memory.svg) | 서장 선택을 저장한 뒤 독백 옆에 한 장씩 표시 | [직접 그린 석판 여섯 점과 묶는 순서](../../assets/source/concepts/first-memory/first-memory-v1.prompt.md) | 2026-12-19 승인. 좁은 화면은 독백만 표시 |
-| [화자 14명의 초상화 15장](../../client/public/assets/abraxas/portraits/) | 대화와 해당 화자의 측정 상황에서 64·88px | [마을과 같은 메시와 셰이더](../../client/scripts/render-portraits.mjs). [12월 16일 그림](../reviews/2026-12-24-cast/portraits-1216/)은 참조용으로 보존 | 2026-12-24 T045 · [포무의 두 자세](../reviews/2026-12-24-cast/index.html#pomu)를 포함한 192×192 투명 WebP 합계 176,694바이트. 별아이 유지, 14장 교체. [재촬영 대조](../qa/2026-12-24-claude-cast.md) 통과. 사람 확인 대기 |
+| [화자 14명의 초상화 15장](../../client/public/assets/abraxas/portraits/) | 대화와 해당 화자의 측정 상황에서 64·88px | [12월 16일 원본](../reviews/2026-12-24-cast/portraits-1216/) 13장, 기존 별아이와 포무의 두 상태 | 2026-12-24 [T046](../tasks/T046-december-cast.md) · 192×192 투명 WebP 합계 114,410바이트. 포무의 두 파일은 같은 원본을 쓴다. |
 | `client/public/assets/abraxas/environment/{log,bread-crate,barrel,book-stack,tool-rack,bench,fence,streetlight,mushroom,well,signboard,smithy}.glb` | 성소 필드 전역(타이틀 배경 포함): 별광석 받침, 별모래 접시, 수정 화분, 기록석 돌무더기, 태엽 아치, 초승달 좌대, 성좌 줄, 성좌 등롱, 수정 새싹, 빛샘 제단, 별자리 비석, 시간의 모루 | 생성 모델 없음. `assets/source/environment/build_environment.py` 부분 빌드(2026-12-05). 전후 화면 `docs/reviews/2026-12-05-astral-props/` | 사람 확인 대기 (`art/astral-props`) |
 | [포무의 공예 9종](../../assets/source/moka-errand/provenance.md) | 온기 바구니, 진열대, 구름과자, 꿈씨앗, 별빛 받침대 등 | Blender 5.3 · 삼각형 3,472개, GLB 합계 40,980바이트 | 2026-12-23 T041 · [손 접촉과 보행](../reviews/2026-12-22-assets/index.html#cargo) 검수 통과. 사람 확인 대기 |
 | [솔라의 공예 9종](../../assets/source/residents-errands/lumi/provenance.md) | 안내문 묶음, 울림 소라, 별실 실패, 새로 만든 들판 재료, 별자리 악보, 장식판과 세 모양 장식 | Blender 5.3 · 삼각형 5,592개, GLB 합계 57,804바이트 | 2026-12-23 T041 · [손 접촉과 보행](../reviews/2026-12-22-assets/index.html#cargo) 검수 통과. 사람 확인 대기 |
@@ -27,7 +27,9 @@
 
 ## 화자 초상화 다시 만들기
 
-[인물](../../client/src/scenes/turn-figures.ts)·[재질](../../client/src/scenes/turn-rig.ts)·조명이 바뀌면 [촬영 구도](../../client/scripts/render-portraits.mjs)와 [화자 명단](../../client/src/ui/speaker-portrait.ts)을 확인한다. 데미는 앉아 있고, 모든 눈은 뜨고 있다. 포무는 같은 구도에서 씨앗을 든 모습과 넣은 모습을 찍는다. 한영 대본의 `portrait:pomu-tucked` 표시는 포무의 보고와 마지막 인사에만 쓴다. 960px로 그린 인물을 5×5픽셀씩 모아 192px 정사각형으로 줄인다. 투명도를 곱해 둔 색과 투명도를 각각 더한 후 색을 복원한다. 반투명한 털과 망토 가장자리를 어두운 바탕과 밝은 바탕 양쪽에서 확인한다. 게임은 WebP를 표시하므로 대화마다 3D 장면을 추가로 그릴 필요가 없다.
+게임의 화자 초상은 한국 시각 12월 16일 최종판 `748ee38`의 투명 WebP를 그대로 쓴다. 별아이는 이 판에 초상이 없어 현재 파일을 유지한다. 포무의 보고와 마지막 인사에 쓰이는 `portrait:pomu-tucked`도 같은 원본이다. [화자별 검사](../../client/src/ui/speaker-portrait.test.ts)가 게임 파일과 보관 원본을 바이트 단위로 비교한다.
+
+[3D 촬영 구도](../../client/scripts/render-portraits.mjs)와 [화자 명단](../../client/src/ui/speaker-portrait.ts)은 근접 검수용이다. 960px로 그린 인물을 192px로 줄여 표정과 특징을 대조한다. 게임은 WebP를 표시하므로 대화마다 3D 장면을 추가로 그릴 필요가 없다.
 
 인물의 정점이 바뀌면 저장소 루트에서 먼저 `npm --prefix client run bake:actors`를 실행한다. 192방향에서 정점마다 가려진 정도를 계산해 한 바이트로 기록한다. 데미는 선 자세와 앉은 자세를 따로 굽는다. `npm --prefix client run check:actors`로 조형과 음영의 일치를 확인한다.
 
@@ -41,4 +43,4 @@ node scripts/dev-play.mjs 5291 8291
 node scripts/capture-dialogue-portraits.mjs http://127.0.0.1:5291 .staging/portraits --render
 ```
 
-눈·귀·뿔·소품을 원화와 월드 정면에 대조한 뒤 검수한 파일을 `client/public/assets/abraxas/portraits/`에 반영한다. `node client/scripts/check-abraxas-assets.mjs`와 클라이언트 테스트를 실행하고 실제 대화와 선택에서 64·88px로 확인한다. 옛 `build_portraits.py`는 보관된 그림의 복원용이다.
+검수 이미지는 지정한 출력 폴더에만 둔다. 눈·귀·뿔·소품을 초상과 전신 원화에 대조한 뒤 마을 모델을 수정한다. `node client/scripts/check-abraxas-assets.mjs`와 클라이언트 테스트를 실행하고 실제 대화와 선택에서 64·88px로 확인한다. 옛 `build_portraits.py`는 보관된 그림의 복원용이다.

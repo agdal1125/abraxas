@@ -1,4 +1,4 @@
-// Imported by scripts/capture-dialogue-portraits.mjs --render through the dev server only.
+// Development-only close-ups. Compare them to the shipped December 16 illustrations.
 import { MathUtils, OrthographicCamera, Scene, WebGLRenderer } from "three";
 import { LightRig } from "../src/scenes/light-rig.ts";
 import { SPRITES } from "../src/scenes/sprite-figure.ts";
