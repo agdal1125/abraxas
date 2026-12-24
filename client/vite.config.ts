@@ -71,6 +71,8 @@ export default defineConfig({
       { name: "three", test: /[\\/]node_modules[\\/]three[\\/]/ },
       // Cache baked lighting across UI changes without delaying the first frame.
       { name: "actor-visibility", test: /[\\/]scenes[\\/]visibility[\\/]/ },
+      // Keeps the entry chunk under the limit. Listed after actor-visibility, which these modules import.
+      { name: "turn-actors", test: /[\\/]scenes[\\/]turn-[^\\/]*\.ts$/ },
     ] } } },
   },
   test: {
