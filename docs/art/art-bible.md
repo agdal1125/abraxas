@@ -33,7 +33,7 @@
 
 ## 4. 월드 인물과 초상화
 
-[TurnFigure](../../client/src/scenes/turn-figure.ts)가 15명의 회전·보행·자세를 맡는다. [조형](../../client/src/scenes/turn-figures.ts)과 [재질·메시](../../client/src/scenes/turn-rig.ts)는 인물 한 명당 인덱스가 있는 메시 하나로 합친다. 한 번의 본체 그리기와 6,500개 미만 삼각형을 지킨다. 그림자 패스는 별도로 센다. [SPRITES](../../client/src/scenes/sprite-figure.ts)의 키와 기준 높이는 기존 월드 구도, 표시와 호환한다.
+[TurnFigure](../../client/src/scenes/turn-figure.ts)가 15명의 회전·보행·자세를 맡는다. [조형](../../client/src/scenes/turn-figures.ts)과 [재질·메시](../../client/src/scenes/turn-rig.ts)는 인물 한 명당 인덱스가 있는 메시 하나로 합친다. 본체는 한 번에 그리고 [삼각형은 한 명당 10,000개까지](../../client/src/scenes/turn-figure.test.ts) 허용한다. 눈과 귀의 곡선, 옷자락과 관절이 움직일 때의 윤곽을 먼저 살린다. 그림자 패스와 여러 인물이 함께 보이는 장면의 성능은 별도로 측정한다. [SPRITES](../../client/src/scenes/sprite-figure.ts)의 키와 기준 높이는 기존 월드 구도, 표시와 호환한다.
 
 | 인물 | 남길 특징 | 회전할 때 확인할 부분 |
 | --- | --- | --- |
