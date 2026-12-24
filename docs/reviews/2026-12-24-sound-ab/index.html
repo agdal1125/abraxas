@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Abraxas · Sound Generation 적용 전후</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--line:#ffffff24;--dim:#c8c3da;--gold:#ffdbac;--aqua:#a2e5e4}
+body{margin:0;background:radial-gradient(ellipse at 22% 0,#2e2848,transparent 66%),#111020;min-height:100vh;color:#fcf8f2;font:16px/1.55 system-ui,"Malgun Gothic",sans-serif;word-break:keep-all}
+main{width:min(1220px,92%);margin:auto;padding:clamp(16px,3vw,42px) 0}
+header,footer,.row,nav,.options,button{display:flex;align-items:center}
+header{gap:clamp(14px,2.4vw,32px);border-bottom:1px solid var(--line);padding-bottom:20px}
+header img{width:clamp(105px,13vw,156px);height:auto}
+h1{font-size:clamp(16px,1.95vw,24px);line-height:1.25;letter-spacing:-.03em;font-weight:610;margin:0}
+article{display:grid;grid-template-columns:minmax(0,1.95fr) minmax(342px,1fr);align-items:center;gap:clamp(18px,3vw,44px);padding:clamp(18px,3vw,40px) 0}
+figure,p{margin:0}
+video{display:block;width:100%;aspect-ratio:16/9;background:#080712;border-radius:16px;box-shadow:0 12px 32px #08071952}
+h2{font-size:clamp(22px,2.3vw,32px);letter-spacing:-.04em;line-height:1.25;margin:0}
+p{color:var(--dim);font-size:15px}
+.row{justify-content:space-between;gap:8px}
+#surface{color:var(--gold);font-size:15px}
+.lead{margin:10px 0 17px}
+button{justify-content:flex-start;gap:.7em;cursor:pointer;background:transparent;border:1px solid transparent;font:inherit;color:inherit;border-radius:12px;min-height:48px}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--aqua);outline-offset:2px}
+button:hover{background:#ffffff0f}
+.options{gap:10px}
+.options button{flex:1;display:block;text-align:left;padding:14px;border-color:var(--line);font-weight:630;font-size:17px}
+.options b{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--brand);color:#181527;margin-right:10px}
+.options [aria-pressed=true]{background:#ffffff0f;border-color:var(--brand);color:var(--brand)}
+.options small{display:block;margin-top:6px;font-size:13px;font-weight:500;color:#e0ddef;white-space:nowrap}
+.options button:first-child{--brand:var(--gold)}
+.options button:last-child{--brand:var(--aqua)}
+nav{flex-direction:column;margin-top:18px;border-block:1px solid var(--line);padding:5px 0}
+nav button{padding:5px 11px;width:100%;font-size:16px}
+nav button[aria-current=true]{color:var(--gold);background:#ffffff0d;font-weight:650}
+nav strong{font-weight:inherit}
+nav time{font-size:14px;font-variant-numeric:tabular-nums;color:var(--dim);min-width:44px}
+nav span{font-size:13px;margin-left:auto;color:var(--dim);font-weight:400}
+footer{gap:12px;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:13px}
+footer div{display:flex;gap:21px}
+a{display:inline-flex;align-items:center;color:var(--gold);text-decoration:underline;text-decoration-color:#ffdbac60;text-underline-offset:5px;font-size:15px;min-height:44px}
+a:hover{text-decoration-color:currentColor}
+details{color:var(--dim);font-size:15px;max-width:780px}
+summary{cursor:pointer;display:list-item;padding:11px 0}
+details p{margin:4px 0 14px;line-height:1.7}
+@media(max-width:910px){
+ main{max-width:710px}article{grid-template-columns:1fr;gap:18px}header{padding-bottom:14px}
+ .lead{margin:6px 0 12px}.options button{padding:10px 13px}nav{margin-top:12px}
+ footer{padding-top:4px;gap:0;align-items:flex-start;flex-direction:column}footer div{gap:16px}
+}
+@media(max-width:395px){
+ header{gap:12px}header img{width:92px}h1{font-size:15px}.options button{font-size:16px;padding:9px}
+ .options small{font-size:12px}nav button{font-size:15px;padding-inline:6px}.lead{font-size:14px}
+}
+@media(orientation:landscape) and (max-height:520px){
+ main{max-width:none;width:96%;padding:8px 0}header{padding-bottom:7px}header img{width:94px}
+ article{grid-template-columns:minmax(0,1fr) minmax(250px,34%);gap:12px;padding:10px 0}
+ h2{font-size:18px}#surface,.lead{font-size:13px}.lead{margin:3px 0 6px}
+ .options{gap:6px}.options button{padding:6px 8px;font-size:14px}.options b{width:24px;height:24px}
+ .options small{font-size:11px;margin:3px 0 0}nav{margin-top:6px;padding:0}nav button{min-height:44px;font-size:14px;padding:2px 5px}
+ nav span{display:none}video{max-height:calc(100svh - 68px)}footer{flex-direction:row}
+}
+#screen{margin:0} #screen:is(:fullscreen,.theatre){display:flex;flex-direction:column;justify-content:center;background:#0b0a18;padding:0 14px} #screen:is(:fullscreen,.theatre) video{min-height:0;max-height:calc(100dvh - 63px);border-radius:0}video{cursor:pointer}
+.player{display:flex;gap:6px;align-items:center;margin-top:7px;color:#ffeac3}.player[hidden]{display:none}.player button{display:grid;place-items:center;justify-content:center;width:46px;height:46px;min-height:46px;padding:0;border:1px solid transparent;background:transparent}.player button:hover{background:#3a324e}
+.player button svg{fill:currentColor;display:block;width:21px;height:21px}.player button:first-child{background:#ffdfa6;color:#1e1932;border-radius:50%}
+.player span{color:#eee9f8;font:14px/1.2 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap}.player input{width:100%;min-width:26px;flex:1;margin:0 7px;accent-color:#ffdaa1;cursor:pointer;height:44px}
+.player input:focus-visible{outline:2px solid #8ee8ea;outline-offset:2px}
+@media(max-width:560px){.player{gap:1px}.player span{font-size:12px}.player input{margin:0 5px}}
+@media(orientation:landscape) and (max-height:500px){#screen:not(:fullscreen,.theatre){max-width:calc((100svh - 111px)*16/9);margin-inline:auto}.player{gap:2px}.player span{font-size:12px}.player input{margin:0 4px}.player button{height:44px;width:44px;min-height:44px}}
+#screen.theatre{position:fixed;inset:0;z-index:10;background:#0b0a18}
+@media(orientation:landscape) and (max-height:350px){
+ main{padding:4px 0}header{padding-bottom:3px}article{padding:5px 0}.lead{font-size:12px;line-height:1.3}
+ nav{margin-top:4px}.options button{padding:4px 8px}
+}
+@media(min-width:820px) and (max-width:910px) and (max-height:780px){
+ main{max-width:none}article{grid-template-columns:minmax(0,1fr) 317px}
+}
+</style>
+<main>
+<header><img src="../../../client/src/ui/wordmark.svg" width="348" height="96" alt="Abraxas">
+<h1>Sound Generation 적용 전후</h1></header>
+<article>
+<figure id="screen"><video controls playsinline preload="auto" aria-label="음악과 발소리 전후 비교 영상" src="Abraxas-Sound-AB.mp4"></video>
+<div class="player" hidden>
+<button id="toggle" aria-label="재생"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18l15-9z"/></svg></button>
+<input type="range" id="position" min="0" max="30" step="0.05" value="0" aria-label="영상 시점">
+<span id="elapsed">0:00 / 0:30</span>
+<button id="sound" aria-label="음소거"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2z"/><path id="wave" d="M15 8q4 4 0 8m3-11q7 7 0 14" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+<button id="large" aria-label="전체 화면"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5 M15 4h5v5 M9 20H4v-5 M15 20h5v-5" stroke="currentColor" stroke-width="2" fill="none"/></svg></button>
+</div></figure>
+<section aria-label="소리 비교">
+<div class="row"><h2 id="part">음악과 발소리</h2><span id="surface">모래길</span></div>
+<p class="lead">기존 소리 5초 뒤에 새 소리가 이어집니다. A와 B로 같은 순간을 바꿔 들어보세요.</p>
+<div class="options">
+<button aria-pressed="true" aria-keyshortcuts="A"><b>A</b>적용 전<small>기존 음향</small></button>
+<button aria-pressed="false" aria-keyshortcuts="B"><b>B</b>적용 후<small>Sound Generation</small></button>
+</div>
+<nav aria-label="비교 구간 처음부터 재생">
+<button aria-current="true"><time>00:00</time><strong>음악과 발소리</strong><span>모래길 · 돌바닥</span></button>
+<button><time>00:10</time><strong>발소리만</strong><span>모래길 · 돌바닥</span></button>
+<button><time>00:20</time><strong>음악만</strong><span>기존 곡 → 현악</span></button>
+</nav>
+<p role="alert" hidden>영상 재생 버튼을 누르거나 아래의 MP4를 열어 주세요.</p>
+</section>
+</article>
+<footer>
+<div><a href="Abraxas-Sound-AB.mp4" download>영상 MP4 ↓</a></div>
+</footer>
+<details>
+<summary>어떤 소리를 어떻게 비교했나요?</summary>
+<p>12월 23일 소개 음악 〈고요한 물결〉과 당시 게임 발소리를 A에 넣었습니다. B는 OpenAI Sound로 만든 〈저녁의 현〉과 모래, 타일 발소리를 편집한 시안입니다. 게임의 기본 음향은 유지했습니다.</p>
+<p>마을은 게임 모델로 다시 촬영했습니다. 같은 장면과 걸음 시각을 양쪽에 썼습니다. 모래길에서 열 걸음, 돌바닥에서 열 걸음씩 들립니다. 처음과 끝에 들리는 음악은 각 곡의 13.25초부터 5초간 잘라낸 부분입니다. 영상에서 각 구간의 전후 평균 음량 차이는 0.05 LU 미만입니다.</p>
+<p>12.5초와 17.5초에 돌바닥으로 바뀔 때 발소리의 질감을 비교해 보세요. 20초와 25초에는 다음 음이 들릴 때까지 앞의 음이 얼마나 길게 이어지는지 들어 보세요.</p>
+</details>
+</main>
+<script>
+const video = document.querySelector("video");
+const takes = [...document.querySelectorAll(".options button")];
+const cues = [...document.querySelectorAll("nav button")];
+const message = document.querySelector('[role="alert"]');
+function update() {
+  const t = Math.min(video.currentTime, 29.999);
+  const section = Math.floor(t / 10);
+  const take = Math.floor(t / 5) % 2;
+  document.querySelector("#part").textContent = cues[section].querySelector("strong").textContent;
+  document.querySelector("#surface").textContent = section === 2
+    ? ["고요한 물결", "저녁의 현"][take] : t % 5 < 2.5 ? "모래길" : "돌바닥";
+  takes.forEach((button, i) => button.setAttribute("aria-pressed", String(i === take)));
+  cues.forEach((button, i) => button.setAttribute("aria-current", String(i === section)));
+}
+async function playAt(time) {
+  try {
+    video.currentTime = time;
+    update();
+    await video.play();
+  } catch (error) {
+    if (error.name !== "AbortError") message.hidden = false;
+  }
+}
+function choose(i) {
+  const time = video.currentTime;
+  const start = Math.min(20, Math.floor(time / 10) * 10);
+  const offset = Math.floor(time / 5) % 2 === i ? 0 : time % 5;
+  playAt(start + i * 5 + offset);
+}
+takes.forEach((button, i) => button.onclick = () => choose(i));
+cues.forEach((button, i) => button.onclick = () => playAt(i * 10));
+document.addEventListener("keydown", event => {
+  if (event.ctrlKey || event.altKey || event.metaKey || event.repeat) return;
+  const key = event.key.toLowerCase();
+  if (key === "a" || key === "b") choose(key === "a" ? 0 : 1);
+});
+video.ontimeupdate = video.onseeking = video.onloadedmetadata = update;
+video.onplaying = () => message.hidden = true;
+video.onerror = () => message.hidden = false;
+const byId=id=>document.getElementById(id),toggle=byId('toggle'),slider=byId('position'),wide=byId('large'),sound=byId('sound')
+const fmt=t=>'0:'+String(Math.floor(t)).padStart(2,'0')
+const label=(button,title)=>{button.setAttribute('aria-label',title);button.title=title}
+const progress=()=>{
+ const t=video.currentTime
+ slider.value=t;slider.setAttribute('aria-valuetext',fmt(t)+' / 0:30')
+ byId('elapsed').textContent=fmt(t)+' / 0:30'
+}
+const refreshControls=()=>{
+ const active=!video.paused
+ label(toggle,active?'일시 정지':'재생')
+ toggle.querySelector('path').setAttribute('d',active?'M5 4h5v16H5zM14 4h5v16h-5z':'M6 3v18l15-9z')
+ label(sound,video.muted?'소리 켜기':'음소거')
+ byId('wave').setAttribute('d',video.muted?'M15 9l6 6m-6 0l6-6':'M15 8q4 4 0 8m3-11q7 7 0 14')
+ label(wide,(document.fullscreenElement||byId("screen").classList.contains("theatre"))?'전체 화면 닫기':'전체 화면')
+ progress()
+}
+for(const name of ['playing','pause','volumechange','ended','loadedmetadata'])video.addEventListener(name,refreshControls)
+video.addEventListener('timeupdate',progress)
+document.addEventListener('fullscreenchange',refreshControls)
+video.onclick=toggle.onclick=()=>{if(video.paused)playAt(video.ended?0:video.currentTime);else video.pause()}
+slider.oninput=()=>{video.currentTime=+slider.value;progress()}
+sound.onclick=()=>{video.muted=!video.muted}
+const frame=byId('screen')
+function theatre(value){
+ frame.classList.toggle('theatre',value)
+ for(const node of document.querySelectorAll("header, section, footer, details"))node.inert=value
+ wide.focus({preventScroll:true})
+ refreshControls()
+}
+wide.onclick=async()=>{
+ if(frame.classList.contains('theatre')){theatre(false);return}
+ if(document.fullscreenElement){await document.exitFullscreen();return}
+ if(document.fullscreenEnabled){
+  try{await frame.requestFullscreen();return}catch{}
+ }
+ theatre(true)
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&frame.classList.contains('theatre'))theatre(false)})
+document.addEventListener('keydown',e=>{
+ if(e.code==='Space'&&!e.repeat&&['BODY','VIDEO'].includes(e.target.tagName)){
+   e.preventDefault();toggle.click()
+ }
+})
+refreshControls()
+video.controls=false
+document.querySelector('.player').hidden=false
+</script>
+</html>
