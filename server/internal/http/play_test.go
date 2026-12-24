@@ -451,3 +451,84 @@ func TestClientEventsAreStrictAndAnonymous(t *testing.T) {
 		t.Fatal(out)
 	}
 }
+
+// A player can set the basket down and pick it up again forever, so those receipts
+// are capped. Everything else must survive, and a dropped retry must never apply twice.
+func TestCarryReceiptsStayBounded(t *testing.T) {
+	const id = "33333333-3333-4333-8333-333333333333"
+	const limit, toggles = 32, 60
+	engine, err := play.Load("../../../content", "fixture-version")
+	if err != nil {
+		t.Fatal(err)
+	}
+	mem := store.NewMemory()
+	if _, _, err := mem.Create(context.Background(), "one", "create", play.NewDoc(play.NewSnapshot(id, "fixture-version"))); err != nil {
+		t.Fatal(err)
+	}
+	router := httpapi.NewPlayRouter(nil, httpapi.PlayConfig{Store: mem, Engine: engine, Auth: &fakeVerifier{tokens: map[string]string{"one": "one"}}, AllowMissingAppCheck: true, RequestsPerMinute: 10000})
+	keyOf := func(i int) string { return fmt.Sprintf("00000000-0000-4000-8000-%012d", i) }
+	send := func(key, revision int, cmd play.Command) (int, string) {
+		body, _ := json.Marshal(map[string]any{"expectedRevision": revision, "command": cmd})
+		req := httptest.NewRequest("POST", "/v1/plays/"+id+"/commands", bytes.NewReader(body))
+		req.Header.Set("Authorization", "Bearer one")
+		req.Header.Set("Idempotency-Key", keyOf(key))
+		rec := httptest.NewRecorder()
+		router.ServeHTTP(rec, req)
+		return rec.Code, rec.Body.String()
+	}
+	load := func() (play.Doc, string) {
+		d, err := mem.Get(context.Background(), "one", id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		raw, _ := json.Marshal(d)
+		return d, string(raw)
+	}
+
+	var path []play.Command
+	for _, cmd := range fullPlay(t) {
+		path = append(path, cmd)
+		if cmd.Kind == "choice" && cmd.ItemID == "moka_01" {
+			for i := 0; i < toggles; i++ {
+				path = append(path, play.Command{Kind: []string{"set_down", "pickup"}[i%2], TargetID: "moka-rest"})
+			}
+		}
+	}
+	bodies := make([]string, len(path)) // command i is sent with key i at revision i
+	var carry, kept []int
+	for i, cmd := range path {
+		code, body := send(i, i, cmd)
+		if code != 200 {
+			t.Fatalf("step %d %+v: %d %s", i, cmd, code, body)
+		}
+		bodies[i] = body
+		if cmd.Kind == "pickup" || cmd.Kind == "set_down" {
+			carry = append(carry, i)
+		} else {
+			kept = append(kept, i)
+		}
+		if d, _ := load(); len(d.Receipts) != len(kept)+min(len(carry), limit) {
+			t.Fatalf("step %d: %d receipts, want %d other and %d carry", i, len(d.Receipts), len(kept), min(len(carry), limit))
+		}
+	}
+	dropped := carry[:len(carry)-limit]
+	kept = append(kept, carry[len(carry)-limit:]...)
+
+	d, before := load()
+	if d.Snapshot.Segment != "result" || d.Snapshot.Result == nil || d.Snapshot.Revision != int64(len(path)) || len(d.CompletedErrands) != 4 {
+		t.Fatalf("play did not finish: %+v", d.Snapshot)
+	}
+	for _, i := range kept {
+		if code, body := send(i, i, path[i]); code != 200 || !sameReceipt(body, bodies[i]) {
+			t.Fatalf("retry of step %d %+v: %d %s", i, path[i], code, body)
+		}
+	}
+	for _, i := range dropped {
+		if code, body := send(i, i, path[i]); code != 409 || !strings.Contains(body, "revision_conflict") {
+			t.Fatalf("dropped retry of step %d: %d %s", i, code, body)
+		}
+	}
+	if _, after := load(); after != before {
+		t.Fatal("a retry changed the saved play")
+	}
+}
