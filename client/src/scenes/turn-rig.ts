@@ -872,10 +872,16 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color *= 1. + mix(.95, .45, smoothstep(.02, .05, q.z)) * locks(flow);
         if (kind < 10.19) {
           float tail = 1. - smoothstep(-.18, -.077, q.z);
-          float band = q.y - .19 - .5 * (vPoint.x + .17) + .035 * sin(q.z * 18. + q.y * 8.);
-          float cloud = exp(-abs(band) * 45.);
-          color *= 1. - .4 * tail;
-          color += nebula(vPoint, .136 * cloud * tail) * (.796 + tail * .319);
+          // Broken patches of starlight follow the brush instead of crossing it in stripes.
+          vec2 sky = vec2(vPoint.x + .66 * q.z, q.y - .39 * q.z);
+          sky += .014 * sin(sky.yx * vec2(32., 49.) + 12. * q.z);
+          float mist = fibres(24. * sky) + .68 * fibres(79. * sky + 21. * q.z);
+          float cloud = smoothstep(-.06, .46, mist) * (.52 + .48 * smoothstep(.07, .33, q.y));
+          float tip = tail * smoothstep(.30, .43, q.y);
+          color *= 1. - .31 * tail + .37 * tip;
+          vec3 haze = mix(vec3(.084, .019, .183), vec3(.227, .124, .383), cloud * cloud);
+          color += mix(.796 * nebula(vPoint, 0.), haze * cloud + vec3(.99, .816, .615) * motes(vPoint), tail);
+          color += vec3(.071, .042, .154) * tip;
           color += vec3(.022, .008, .081) * tail * pow(gloss, 8.);
         } else {
           color += base * vec3(.182, .168, .213);

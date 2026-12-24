@@ -256,11 +256,6 @@ function selen(s: Sculpt): void {
     const power = 1 - .16 * Math.exp(-(((y - .35) / .035) ** 2));
     return [width * blunt(Math.sin(turn), power), y, forward + depth * blunt(Math.cos(turn), power)];
   }, ([x, y, z]) => dye(coat, belly, z > 0 ? 1 - MathUtils.smoothstep(Math.hypot(x / .052, (y - .21) / .07), .7, 1.08) : 0));
-  // The front of the bare trunk, where the longest chest fur comes to rest.
-  const front = (x: number, y: number): number => {
-    const [width = 1, depth = 0, forward = 0] = between(trunk, y);
-    return forward + depth * Math.sqrt(Math.max(0, 1 - (x / width) ** 2));
-  };
   // The way the trunk faces near a point. The top of each arm borrows it, so light crosses the shoulder without a seam.
   const facing = (x: number, y: number, z: number): Vector3 => {
     const [width = 1, depth = 1, forward = 0] = between(trunk, y);
@@ -285,14 +280,15 @@ function selen(s: Sculpt): void {
     return .52 * Math.cos(6.3 * drift + .5) + .31 * Math.cos(10.9 * drift - 9 * y + 1.9) + .17 * Math.cos(17 * drift + 13 * y);
   };
   const brim = 1.75;
-  const chest = (y: number, a: number, lift = 0): XYZ => {
+  // This sheet is only the undercoat. Its relief stays shallow, so the locks laid over it never drown in it.
+  const chest = (y: number, a: number): XYZ => {
     const [width = 0, depth = 0, forward = 0] = between(bib, y), aside = Math.abs(a);
-    const relief = .0046 * clump(y, a) * Math.min(1, width / .05)
+    const relief = .0028 * clump(y, a) * Math.min(1, width / .05)
       * (1 - MathUtils.smoothstep(aside, 1.05, 1.6)) * (1 - MathUtils.smoothstep(y, .425, .45));
-    const sunk = 1 - .22 * MathUtils.smoothstep(aside / brim, .7, 1), swell = lift + relief;
-    return [(width * sunk + swell) * Math.sin(a), y, forward + (depth * sunk + swell) * Math.cos(a)];
+    const sunk = 1 - .22 * MathUtils.smoothstep(aside / brim, .7, 1);
+    return [(width * sunk + relief) * Math.sin(a), y, forward + (depth * sunk + relief) * Math.cos(a)];
   };
-  const fur = new Color("#efe8fc"), valley = new Color("#c9bbec");
+  const fur = new Color("#f3edfe"), valley = new Color("#bfb0e8");
   const mantle = new Surface(), shades: Color[] = [];
   let hem: number[] = [];
   for (const [row, [y]] of bib.entries()) {
@@ -302,7 +298,8 @@ function selen(s: Sculpt): void {
       // The brightest fur forms a V that opens from the point of the chest to both shoulders.
       const vee = 1 - MathUtils.smoothstep(Math.abs(x) / (.012 + .62 * (y - .272)), .55, 1.1);
       // The pale fur gives way to the coat on the shoulder itself, along the same uneven locks.
-      shades.push(dye(dye(valley, fur, .3 + .45 * full + .5 * vee), coat, MathUtils.smoothstep(Math.abs(a) - .12 * full, 1.15, 1.45)));
+      // It is a shade deeper than the locks, so the partings between them keep their depth.
+      shades.push(dye(dye(valley, fur, .12 + .35 * full + .34 * vee), coat, MathUtils.smoothstep(Math.abs(a) - .12 * full, 1.15, 1.45)));
       // Full locks hang lower than the grooves between them.
       return mantle.point(x, y - (row ? .006 * Math.max(0, full) * (1 - MathUtils.smoothstep(y, .28, .325)) : 0), z);
     });
@@ -310,21 +307,64 @@ function selen(s: Sculpt): void {
     hem = ring;
   }
   stain(s.skin(mantle, ["#ffffff", nap]), shades);
-  // Slender tufts grow out of that relief. Each root is buried, each body bends its own way and only the point lifts.
-  // None mirrors another, and no two neighbours end at the same height.
-  const slender: Taper = [[0, 0], [.12, .72], [.32, 1], [.56, .8], [.79, .42], [1, 0]];
-  const tuft = (root: XYZ, tip: XYZ, width: number, sway: number): void => {
-    const from = new Vector3(...root), to = new Vector3(...tip), length = from.distanceTo(to);
-    const out = new Vector3((from.x + to.x) / 2, .008, 1.6 * ((from.z + to.z) / 2 - .028)).normalize();
-    sweep(s, ["#efe8fc", nap], slender.map(([t, w]): [number, number, number, number, number] => {
-      const p = from.clone().lerp(to, t).addScaledVector(out, .28 * length * t * (1 - t));
-      return [p.x + sway * Math.sin(Math.PI * t), p.y, p.z, w * width, .32 * w * width];
-    }), [out.x, out.y, out.z], 6, { tone: "#d9cdf4" }, undefined, row => (1 - slender[row]![0]) ** 2);
-  };
-  // Only three broad locks leave the hem: one off-centre point and a shorter one on each side of it.
-  for (const [y, a, x, low, width, sway] of [
-    [.335, .06, .004, .256, .0155, .003], [.34, -.42, -.02, .275, .0135, -.003], [.345, .5, .026, .283, .013, .002],
-  ] as const) tuft(chest(y, a, -.0035), [x, low, front(x, low) + .0025], width, sway);
+  // Broad, soft locks lie over the undercoat in four loose layers. Each one starts below the surface, rises as it falls
+  // and ends clear of the buried roots of the layer below, so every tip casts a real edge.
+  // The locks follow this envelope: the bib itself, then the belly just under its hem.
+  const pelt: Table = [
+    [.24, .046, .022, .0385], [.262, .045, .022, .0385], [.28, .046, .0225, .0395], [.291, .049, .026, .0405],
+    [.303, .053, .0295, .041], [.315, .0575, .033, .0395], ...bib.slice(5),
+  ];
+  // [along the lock, breadth, height of the crest, height of both edges]
+  const fall = [
+    [0, .7, -.004, -.006], [.2, .96, .002, -.0035], [.42, 1, .006, -.001], [.64, .82, .009, .0015], [.82, .56, .0098, .0045],
+  ] as const;
+  // [across the lock, share of the crest, brightness]. The dip off its middle divides the lock into two strands.
+  const strands = [[-1, 0, .42], [-.46, 1, 1], [.06, .62, .66], [.52, .9, .96], [1, 0, .42]] as const;
+  const locks = new Surface(), sheen: Color[] = [];
+  // [root height, root angle, tip height, tip angle, half-width, lift, sway, fork]
+  // The sign of the fork picks the longer of the two points. No lock mirrors another, and neighbours end at different heights.
+  for (const [high, from, low, to, breadth, lift, sway, fork] of [
+    [.333, -.42, .276, -.5, .0125, .7, -.08, .5], [.328, -.02, .257, -.16, .0145, .75, .1, -.8],
+    [.334, .3, .267, .2, .013, .7, .07, .6], [.33, .62, .282, .52, .0115, .65, .09, -.4],
+
+    [.366, -.96, .314, -.9, .012, .85, -.1, .7], [.361, -.55, .298, -.5, .0135, 1, -.1, -.5],
+    [.368, -.08, .307, -.2, .0135, .95, .08, .9], [.36, .36, .291, .28, .014, 1, .11, -.7],
+    [.367, .76, .31, .68, .013, .95, .1, .5], [.358, 1.02, .32, .94, .011, .8, .06, -.6],
+
+    [.398, -1.13, .348, -1.12, .012, 1.1, -.08, -.6], [.402, -.76, .333, -.84, .0135, 1.05, -.09, .8],
+    [.396, -.31, .34, -.42, .013, 1, .07, -.5], [.401, .15, .325, .08, .0145, 1.1, .1, .7],
+    [.395, .54, .342, .56, .013, 1, -.06, -.8], [.4, .86, .33, .87, .0125, 1.05, .09, .5],
+    [.394, 1.16, .354, 1.14, .011, 1.1, .06, -.4],
+
+    [.428, -1, .386, -1.08, .0125, 1.1, -.07, .5], [.432, -.5, .371, -.64, .0135, 1.05, -.06, -.7],
+    [.434, .05, .379, -.08, .0125, 1, .08, .6], [.43, .5, .366, .42, .014, 1.05, .1, -.6],
+    [.427, 1.02, .383, 1.06, .012, 1.1, .06, .7],
+  ] as const) {
+    const lay = (t: number, u: number, height: number, bright: number): number => {
+      const y = MathUtils.lerp(high, low, t), bend = MathUtils.lerp(from, to, t) + sway * Math.sin(Math.PI * t);
+      const [width = 1, depth = 1, forward = 0] = between(pelt, y);
+      const a = bend + u * breadth / Math.hypot(width * Math.cos(bend), depth * Math.sin(bend));
+      const raised = height > 0 ? height * lift : height;
+      sheen.push(dye(valley, fur, bright * MathUtils.smoothstep(t, -.05, .4)));
+      return locks.point((width + raised) * Math.sin(a), y, forward + (depth + raised) * Math.cos(a));
+    };
+    const cleft = Math.abs(fork);
+    let above: number[] = [];
+    for (const [row, [t, wide, crest, edge]] of fall.entries()) {
+      const ring = strands.map(([u, share, bright], j) =>
+        // The parting between the two points reaches a little way up the lock.
+        lay(row === fall.length - 1 && j === 2 ? t - .08 * cleft : t, u * wide, MathUtils.lerp(edge, crest, share), bright));
+      // The rows run downwards, so the new one is the lower.
+      if (row) locks.join(ring, above, false);
+      above = ring;
+    }
+    for (const half of [0, 1]) {
+      const side = half ? 1 : -1, short = side * fork > 0 ? 0 : .1 * cleft;
+      const tip = lay(1 - short, side * (.14 + .26 * cleft), .0075, 1);
+      for (const j of [2 * half, 2 * half + 1]) locks.indices.push(tip, above[j + 1]!, above[j]!);
+    }
+  }
+  stain(s.skin(locks, ["#ffffff", nap]), sheen);
 
   // The brush is as wide as the hips where it leaves them. It runs far back, almost brushes the ground,
   // then rises in a plump J. Each section spans the J from its outer edge to its inner edge, so the tight crook never folds.
@@ -357,19 +397,25 @@ function selen(s: Sculpt): void {
     return station(i, a, lift).lerp(station(i + 1, a, lift), row - i);
   };
   s.limb([0, .17, -.045], 1, () => {
-    const night = new Color("#1d1049"), cloud = new Color("#6a30bd"), core = new Color("#a877f2"), dawn = new Color("#8f7bcd");
+    const night = new Color("#261860"), violet = new Color("#5b3fb0"), dawn = new Color("#a794e2");
+    // The rows crowd towards the tip, so the colours follow the true length of the brush instead of the row number.
+    const travel = [0];
+    for (let i = 1; i <= last; i++) {
+      const [f0, l0, n0, h0] = plume[i - 1]!, [f1, l1, n1, h1] = plume[i]!;
+      travel.push(travel[i - 1]! + Math.hypot(f1 + n1 - f0 - n0, l1 + h1 - l0 - h0) / 2);
+    }
     painted(s, 10.125, plume.length, 28, (row, a) => {
       const p = brush(row, a);
       return [p.x, p.y, p.z];
-    }, ([x, y, z], row) => {
-      // Two torn violet clouds cross the brush, one in the bowl of the J and a brighter one under its shoulder.
-      // The rest stays as dark as the night sky, the root matches the back and the tip pales.
-      const low = (y - .19 - .5 * (x + .17) + .014 * Math.sin(38 * z + 1.7)) / .028;
-      const high = (y - .295 - .35 * (x + .17) + .016 * Math.sin(34 * z + .6)) / .034;
-      const glow = Math.max(.8 * Math.exp(-low * low) * (.5 + .5 * Math.sin(46 * x - 31 * z + 1.2)),
-        Math.exp(-high * high) * (.5 + .5 * Math.sin(39 * x + 27 * z + 2.6)));
-      return dye(dye(dye(dye(night, coat, 1 - MathUtils.smoothstep(row, 1, 3.6)), cloud, .75 * glow), core, .5 * glow ** 3),
-        dawn, .8 * MathUtils.smoothstep(row, 13, 18.2));
+    }, (_, row, a) => {
+      // The coat of the back deepens into night, then warms through violet to a lilac tip. Each change spans several rows,
+      // because anything narrower than the row spacing turns into rings around the brush.
+      // A slow drift around the section keeps the changes from running straight across.
+      const t = travel[row]! / travel[last]! + .03 * Math.sin(a + .7) + .014 * Math.sin(2 * a - 1.3);
+      // One faint, broad glow lies on a single flank. The finish supplies the finer nebula.
+      const glow = .28 * Math.exp(-(((t - .6) / .16) ** 2)) * (.5 + .5 * Math.cos(a - 1.2 - 3 * t));
+      const body = dye(dye(night, coat, 1 - MathUtils.smoothstep(t, .04, .3)), violet, glow);
+      return dye(dye(body, violet, .8 * MathUtils.smoothstep(t, .46, .9)), dawn, .9 * MathUtils.smoothstep(t, .7, 1));
     });
     const pin = (row: number, a: number, size: number, paint: Paint) => {
       const at = brush(row, a, .001);
