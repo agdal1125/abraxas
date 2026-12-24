@@ -31,6 +31,16 @@ export function mirrorLines(view: MirrorView): string[] {
 }
 
 const DUST = 12;
+const textObservers = new Set<{ text: HTMLElement; observer: ResizeObserver }>();
+
+function pruneTextObservers(): void {
+  for (const entry of textObservers) {
+    if (!entry.text.isConnected) {
+      entry.observer.disconnect();
+      textObservers.delete(entry);
+    }
+  }
+}
 
 function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: string, text?: string): HTMLElementTagNameMap[K] {
   const node = document.createElement(tag); node.className = className;
@@ -97,6 +107,7 @@ function experimentButton(copy: Experiment, card: HTMLElement, name: string, emb
 
 /** Builds the card and the row of actions. The first action is the way forward and is drawn as the main button. */
 export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [HTMLElement, HTMLElement] {
+  pruneTextObservers();
   const card = element("article", "panel mirror-card");
   card.dataset.mirror = String(view.index);
 
@@ -124,7 +135,23 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
     text.classList.toggle("has-more", text.scrollHeight - text.clientHeight - text.scrollTop > 1);
   };
   text.addEventListener("scroll", cue, { passive: true });
-  new ResizeObserver(cue).observe(text);
+  if (typeof ResizeObserver !== "undefined") {
+    let wasConnected = false;
+    const entry = {
+      text,
+      observer: new ResizeObserver(() => {
+        if (text.isConnected) wasConnected = true;
+        else if (wasConnected) {
+          entry.observer.disconnect();
+          textObservers.delete(entry);
+          return;
+        }
+        cue();
+      }),
+    };
+    textObservers.add(entry);
+    entry.observer.observe(text);
+  }
   const head = element("p", "mirror-label");
   head.append(element("span", "", view.label));
   const pager = element("span", "mirror-pager");

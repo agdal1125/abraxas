@@ -72,6 +72,8 @@
     "action": "",
     "early": "",
     "late": "",
+    "aligned": "맞춰짐",
+    "unaligned": "맞추지 않음",
     "marks": [
       "첫째 톱니",
       "둘째 톱니",

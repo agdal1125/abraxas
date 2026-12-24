@@ -6,7 +6,7 @@ import { aligned, gauge, inZone, scrambled, seeded, sequence, shelfHint, shuffle
 // Winning starts the save immediately. Only a confirmed round can signal success and move on.
 // The manual E2E scenario follows data-solve to operate the board.
 export type MinigameKind = "ribbons" | "oven" | "shelf" | "gears";
-export type MinigameCopy = { title: string; howto: string; watch: string; yourTurn: string; retry: string; cleared: string; action: string; early: string; late: string; stone?: string; marks: string[]; marksField?: string[]; round: string };
+export type MinigameCopy = { title: string; howto: string; watch: string; yourTurn: string; retry: string; cleared: string; action: string; early: string; late: string; stone?: string; aligned?: string; unaligned?: string; marks: string[]; marksField?: string[]; round: string };
 export type Round = { kind: MinigameKind; index: number; rounds: number; variant?: string };
 // round.variant "field" (lumi_04 = b) swaps the ribbon bows for a pinecone and leaves; order, length and tones stay the same.
 export type BoardCopy = { game: MinigameCopy; puzzle: { auto: string; close: string }; items?: Record<string, string> };
@@ -20,7 +20,7 @@ const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(pre
 const art = (className: string, markup: string): HTMLElement => { const node = document.createElement("span"); node.className = className; node.setAttribute("aria-hidden", "true"); node.innerHTML = markup; return node; };
 
 type Hint = "howto" | "watch" | "yourTurn" | "retry" | "early" | "late" | "cleared";
-type Game = (stage: HTMLElement, say: (key: Hint) => void, round: Round, win: () => void, time: ReturnType<typeof visibleClock>) => (copy: MinigameCopy) => void;
+type Game = (stage: HTMLElement, say: (key: Hint) => void, round: Round, win: () => void, time: ReturnType<typeof visibleClock>, board: HTMLElement) => (copy: MinigameCopy) => void;
 
 export function minigameBoard(round: Round, text: () => BoardCopy, controls: Controls, save: () => void, boardClass = "resident-board") {
   const board = document.createElement("div"); board.className = `panel ${boardClass} minigame minigame-${round.kind}`;
@@ -47,7 +47,7 @@ export function minigameBoard(round: Round, text: () => BoardCopy, controls: Con
   const close = document.createElement("button"); close.onclick = () => finish(controls.onClose);
   footer.append(auto, close);
   board.append(heading, status, stage, footer);
-  const labelStage = { ribbons, oven, shelf, gears }[round.kind](stage, say, round, win, time);
+  const labelStage = { ribbons, oven, shelf, gears }[round.kind](stage, say, round, win, time, board);
   const refresh = (saving?: string) => {
     const { game, puzzle, items } = text();
     const label = round.kind === "oven" && round.variant ? items?.[round.variant] : undefined;
@@ -99,7 +99,7 @@ function jewel(i: number, field: boolean): string {
   </svg>`;
 }
 // Lumi: watch the ribbons light up, then tap them back in the same order. A garland fills one pennant per correct tap.
-const ribbons: Game = (stage, say, round, win, time) => {
+const ribbons: Game = (stage, say, round, win, time, board) => {
   const field = round.variant === "field";
   if (field) stage.dataset.look = "field";
   const order = sequence(RIBBONS, 3 + round.index, seeded(101 + round.index));
@@ -122,7 +122,14 @@ const ribbons: Game = (stage, say, round, win, time) => {
       time.after(lead + beat * i + 300, () => { b.classList.add("lit"); flag.classList.add("lit"); sfx.ribbon(RIBBONS.indexOf(color)); });
       time.after(lead + beat * i + 300 + beat * .6, () => { b.classList.remove("lit"); flag.classList.remove("lit"); });
     });
-    time.after(lead + beat * order.length + 300, () => { for (const b of buttons) b.disabled = false; say("yourTurn"); mark(); });
+    time.after(lead + beat * order.length + 300, () => {
+      for (const b of buttons) b.disabled = false;
+      say("yourTurn");
+      mark();
+      if (typeof document !== "undefined" && (document.activeElement === board || document.activeElement === document.body)) {
+        buttons[0]?.focus?.({ preventScroll: true });
+      }
+    });
   };
   buttons.forEach((b, i) => b.addEventListener("click", () => {
     if (RIBBONS[i] !== order[step]) {
@@ -253,13 +260,26 @@ const gears: Game = (stage, _say, round, win) => {
   });
   // Rotation accumulates so a quarter turn from 270° keeps spinning forward instead of snapping back.
   const spins = rotations.map(value => value);
-  const paint = () => buttons.forEach((b, i) => {
-    const value = rotations[i]!;
-    while (spins[i]! % 4 !== value) spins[i] = spins[i]! + 1;
-    b.style.setProperty("--turn", String(spins[i]));
-    b.classList.toggle("set", value === 0);
-    if (value !== 0) b.dataset.solve = "1"; else delete b.dataset.solve;
-  });
+  let currentCopy: MinigameCopy | undefined;
+  const label = () => {
+    if (!currentCopy) return;
+    buttons.forEach((b, i) => {
+      const name = String(currentCopy!.marks[i] ?? i + 1);
+      const state = rotations[i] === 0 ? currentCopy!.aligned : currentCopy!.unaligned;
+      b.setAttribute("aria-label", state ? `${name}, ${state}` : name);
+    });
+  };
+  const paint = () => {
+    buttons.forEach((b, i) => {
+      const value = rotations[i]!;
+      while (spins[i]! % 4 !== value) spins[i] = spins[i]! + 1;
+      b.style.setProperty("--turn", String(spins[i]));
+      b.classList.toggle("set", value === 0);
+      b.setAttribute("aria-pressed", String(value === 0));
+      if (value !== 0) b.dataset.solve = "1"; else delete b.dataset.solve;
+    });
+    label();
+  };
   paint();
-  return copy => buttons.forEach((b, i) => b.setAttribute("aria-label", String(copy.marks[i] ?? i + 1)));
+  return copy => { currentCopy = copy; label(); };
 };

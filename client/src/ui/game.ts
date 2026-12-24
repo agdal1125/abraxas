@@ -158,7 +158,9 @@ export class Game {
       const id = this.direction.dataset.target;
       if (id && this.targets.length === 1) this.visitGoal(id);
     });
-    this.settingsButton.className = "hud-settings-button"; this.settingsButton.textContent = "⚙︎"; this.settingsButton.addEventListener("click", () => this.settings());
+    this.settingsButton.className = "hud-settings-button";
+    this.settingsButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/><path stroke-linecap="round" d="M12 2.8v2.7M12 18.5v2.7M2.8 12h2.7M18.5 12h2.7M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></g><circle cx="12" cy="12" r="2" fill="var(--star)"/></svg>';
+    this.settingsButton.addEventListener("click", () => this.settings());
     this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.setAttribute("role", "status"); this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
     const lang = document.documentElement.lang === "en" ? "en" : "ko";
@@ -320,7 +322,7 @@ export class Game {
         this.updateToggle(button, label, value());
         return button;
       };
-      add(`${hud.language}: ${this.state.lang === "ko" ? "한국어" : "English"}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
+      add(`${hud.language}: ${hud.languageName}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
       toggle(hud.largeText, () => this.largeText, on => this.setTextSize(on));
       toggle(hud.autoAdvance, () => this.autoAdvance, on => this.setAutoAdvance(on));
       toggle(hud.sound, soundOn, setSound);
@@ -588,16 +590,14 @@ export class Game {
         else if (label === this.ui.title.language) options.append(element);
         else local.append(element);
       }
-      const size = document.createElement("button"), ko = this.state.lang === "ko";
+      const size = document.createElement("button");
       const showSize = () => {
-        size.textContent = (ko ? "가" : "Aa") + (this.largeText ? "−" : "+");
+        size.textContent = this.ui.hud.textSizeGlyph + (this.largeText ? "−" : "+");
         size.setAttribute("aria-pressed", String(this.largeText));
       };
-      size.setAttribute("aria-label", ko ? "글자 크기 변경" : "Change text size");
+      size.setAttribute("aria-label", this.ui.hud.textSizeLabel);
       size.addEventListener("click", () => {
-        this.largeText = !this.largeText;
-        document.documentElement.style.setProperty("--body-size", this.largeText ? "20px" : "17px");
-        try { localStorage.setItem("abraxas-large-text", String(this.largeText)); } catch { /* Continue in memory if storage is unavailable. */ }
+        this.setTextSize(!this.largeText);
         showSize();
       });
       showSize(); options.append(size);

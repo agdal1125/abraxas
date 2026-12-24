@@ -1,5 +1,8 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { playPrelude } from "./cinematic";
+import { setSound } from "./sfx";
+
+vi.mock("./sfx", () => ({ setSound: vi.fn() }));
 
 class Element extends EventTarget {
   style = { setProperty: vi.fn() };
@@ -26,14 +29,14 @@ class Element extends EventTarget {
   click() { this.dispatchEvent(new Event("click")); }
 }
 
-const copy = { play: "Play", pause: "Pause", skip: "Skip", mute: "Mute", unmute: "Unmute", fallback: "Awake" };
+const copy = { play: "Play", pause: "Pause", skip: "Skip", continue: "Continue", mute: "Mute", unmute: "Unmute", fallback: "Awake" };
 function mockDocument(video = new Element()) {
   const page = Object.assign(new EventTarget(), { hidden: false, baseURI: "https://game.example/", createElement: (name: string) => name === "video" ? video : new Element() });
   vi.stubGlobal("document", page);
   vi.stubGlobal("window", new EventTarget());
   return page;
 }
-afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+afterEach(() => { vi.useRealTimers(); vi.clearAllMocks(); vi.unstubAllGlobals(); });
 
 it("offers a fallback after a missing video and cleans up on continue", async () => {
   mockDocument();
@@ -75,6 +78,12 @@ it("keeps the poster until manual playback and hides sound until the film starts
   video.dispatchEvent(new Event("playing"));
   expect(sound.hidden).toBe(false);
   expect(overlay.className).toBe("cinematic");
+  sound.click();
+  expect(setSound).toHaveBeenLastCalledWith(true);
+  expect(sound.textContent).toBe("Mute");
+  sound.click();
+  expect(setSound).toHaveBeenLastCalledWith(false);
+  expect(sound.textContent).toBe("Unmute");
   overlay.children.find(child => child.textContent === "Skip")!.click();
   await done;
 });
@@ -102,7 +111,7 @@ it("keeps a manually paused film when resuming is still buffering", async () => 
   mockDocument(video);
   video.play.mockImplementationOnce(async () => { video.paused = false; video.dispatchEvent(new Event("playing")); });
   video.pause.mockImplementation(() => { video.paused = true; video.dispatchEvent(new Event("pause")); });
-  const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
+  const done = playPrelude(host as unknown as HTMLElement, "ko", { ...copy, continue: "계속" });
   const overlay = host.children[0]!, toggle = overlay.children[2]!;
   toggle.click();
   video.play.mockImplementationOnce(async () => { video.paused = false; throw new DOMException("Paused", "AbortError"); });
@@ -120,7 +129,7 @@ it("allows skipping while the video is waiting to play", async () => {
   mockDocument();
   vi.stubGlobal("matchMedia", () => ({ matches: false }));
   const host = new Element();
-  const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
+  const done = playPrelude(host as unknown as HTMLElement, "ko", { ...copy, continue: "계속" });
   const overlay = host.children[0]!;
   overlay.children.find(child => child.textContent === "Skip" && !child.hidden)!.click();
   await done;
@@ -131,7 +140,7 @@ it("offers one way to continue without loading video in reduced motion", async (
   mockDocument();
   vi.stubGlobal("matchMedia", () => ({ matches: true }));
   const host = new Element();
-  const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
+  const done = playPrelude(host as unknown as HTMLElement, "ko", { ...copy, continue: "계속" });
   const overlay = host.children[0]!;
   expect(overlay.children.some(child => child.src !== "")).toBe(false);
   expect(overlay.children[0]!.poster).toBe("");
@@ -150,7 +159,7 @@ it("stops behind the rotate notice or a background tab without overriding manual
   video.pause.mockImplementation(() => { video.paused = true; video.dispatchEvent(new Event("pause")); });
   const rotate = (portrait: boolean) => { host.inert = portrait; window.dispatchEvent(new Event("abraxas:viewport")); };
   const hide = (hidden: boolean) => { page.hidden = hidden; page.dispatchEvent(new Event("visibilitychange")); };
-  const done = playPrelude(host as unknown as HTMLElement, "ko", copy);
+  const done = playPrelude(host as unknown as HTMLElement, "ko", { ...copy, continue: "계속" });
   const overlay = host.children[0]!;
   expect(video.paused).toBe(false);
   rotate(true);
