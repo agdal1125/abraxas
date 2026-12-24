@@ -42,6 +42,8 @@ function quad(x0: number, x1: number, y: number, rgb: [number, number, number]):
   return new THREE.Mesh(geometry);
 }
 
+const triangles = (mesh: THREE.Mesh) => (mesh.geometry.index ?? mesh.geometry.getAttribute("position")).count / 3;
+
 it("finds walkable grass in the terrain mesh and keeps off paths, water, and the edge of a patch", () => {
   const terrain = new THREE.Group();
   terrain.add(quad(-2, 0, 0, [.2, .36, .14]), quad(.5, 1.5, 0, [.49, .27, .11]), quad(2, 3, -.08, [.36, .67, .63]));
@@ -149,6 +151,25 @@ it("keeps the lit face of each notched pad above the lake and still under reduce
   expect(pads.instanceMatrix.array).toEqual(rest);
   lake.update(1, true);
   expect(pads.instanceMatrix.array).not.toEqual(rest);
+  const blossoms = scene.getObjectByName("lake-blossoms") as THREE.InstancedMesh;
+  expect(blossoms.count).toBeGreaterThan(0);
+  expect(triangles(pads) * pads.count + triangles(blossoms) * blossoms.count).toBeLessThanOrEqual(1500);
+  // Every lotus rides its pad.
+  const lotus = blossoms.count * 16;
+  expect(blossoms.instanceMatrix.array.slice(0, lotus)).toEqual(pads.instanceMatrix.array.slice(0, lotus));
+});
+
+it("takes the sun's shadows and the scene fog on the water film and still tone-maps it", () => {
+  const scene = new THREE.Scene();
+  new LakeWater(scene, [{ x: -5, z: -4 }, { x: -5, z: 4 }, { x: 5, z: 4 }, { x: 5, z: -4 }], { x: 0, z: 0 });
+  const film = scene.getObjectByName("lake-film") as THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
+  const { material } = film;
+  expect(film.receiveShadow && material.lights && material.fog).toBe(true);
+  // three.js writes these on every lit, fogged material and throws when one is missing.
+  for (const name of ["directionalShadowMatrix", "directionalLightShadows", "fogColor", "fogNear", "fogFar"]) expect(material.uniforms).toHaveProperty(name);
+  const order = ["getShadowMask()", "#include <tonemapping_fragment>", "#include <colorspace_fragment>", "#include <fog_fragment>"].map(part => material.fragmentShader.indexOf(part));
+  expect(order.every(at => at > 0)).toBe(true);
+  expect(order).toEqual([...order].sort((a, b) => a - b));
 });
 
 it("presses planted grass under both walkers and releases it when Demi leaves", () => {
@@ -233,7 +254,7 @@ it("keeps bent tufts ankle high, grounded and within eight triangles", () => {
   expect(grass.boundingBox!.max.y).toBeLessThan(.1);
 });
 
-it("keeps shell normals continuous through the gold and hides the horizon inland", () => {
+it("keeps shell normals continuous over each thick rim, front faces outward, and hides the horizon inland", () => {
   const outer = [{ x: -16, z: -16 }, { x: 16, z: -16 }, { x: 16, z: 16 }, { x: -16, z: 16 }];
   const horizon = new Backdrop(new THREE.Scene(), outer, x => 16 - x);
   const geometry = horizon.mesh.geometry, normals = geometry.getAttribute("normal");
@@ -248,6 +269,16 @@ it("keeps shell normals continuous through the gold and hides the horizon inland
   }
   expect(worst).toBeLessThan(1e-5);
   expect(seen.size).toBeLessThan(normals.count);
+  expect(triangles(horizon.mesh)).toBeLessThanOrEqual(8000);
+  // Back faces are not drawn, so a triangle wound against its normals would leave a hole.
+  const face = new THREE.Triangle(), facing = new THREE.Vector3(), lit = new THREE.Vector3();
+  let holes = 0;
+  for (let i = 0; i < point.count; i += 3) {
+    face.setFromAttributeAndIndices(point, i, i + 1, i + 2).getNormal(facing);
+    lit.set(0, 0, 0); for (const k of [i, i + 1, i + 2]) lit.add(vector.fromBufferAttribute(normals, k));
+    if (facing.dot(lit) < 0) holes++;
+  }
+  expect(holes).toBe(0);
   expect(geometry.getAttribute("color").array.every(Number.isFinite)).toBe(true);
   horizon.update(new THREE.Vector3());
   expect(horizon.mesh.visible || horizon.mist.visible).toBe(false);
