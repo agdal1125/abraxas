@@ -1,4 +1,4 @@
-import { expect, it } from "vitest";
+import { afterEach, expect, it, vi } from "vitest";
 import { measureQuiet, setMeasureQuiet, stepVoice, type Ground } from "./sfx";
 
 const grounds: Ground[] = ["moss", "path", "stone"];
@@ -30,6 +30,128 @@ it("stays quiet while choices are open and for a few seconds after they close", 
   setMeasureQuiet(true, 10);
   expect(measureQuiet(5000)).toBe(true);
   setMeasureQuiet(false, 6000);
-  expect(measureQuiet(6001)).toBe(true);
+  expect(measureQuiet(6000 + 3999)).toBe(true);
   expect(measureQuiet(6000 + 4000)).toBe(false);
+});
+
+afterEach(() => vi.unstubAllGlobals());
+
+async function unlock(decode = vi.fn(async () => ({}))) {
+  vi.resetModules();
+  const starts = vi.fn(), stops = vi.fn(), filters: { value: number }[] = [];
+  const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} });
+  const connect = (to: unknown) => to;
+  const fetch = vi.fn(async () => new Response(new ArrayBuffer(1)));
+  vi.stubGlobal("fetch", fetch);
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
+  vi.stubGlobal("AudioContext", class {
+    state = "running"; sampleRate = 8000; currentTime = 1;
+    decodeAudioData = decode;
+    suspend = async () => {};
+    createBuffer() { return { getChannelData: () => new Float32Array(4096) }; }
+    createGain() { return { connect, gain: param() }; }
+    createBiquadFilter() {
+      const frequency = param(); filters.push(frequency);
+      return { connect, frequency, Q: param() };
+    }
+    createBufferSource() { return { connect, start: starts, stop: stops }; }
+    createOscillator() { return { connect, start: starts, stop: stops, frequency: param() }; }
+  });
+  const m = await import("./sfx");
+  window.dispatchEvent(new Event("pointerdown"));
+  return { ...m, starts, stops, filters, fetch };
+}
+
+it("uses synthesis immediately while loading, never plays a backlog and decodes once", async () => {
+  let resolve!: () => void;
+  const pending = new Promise<object>(done => { resolve = () => done({}); });
+  const m = await unlock(vi.fn(() => pending));
+  m.sfx.step("path");
+  expect(m.filters[0]?.value).toBe(stepVoice("path", 0, false).center);
+  resolve();
+  await m.preloadFoley();
+  expect(m.starts).toHaveBeenCalledTimes(2);
+  m.sfx.step("path");
+  expect(m.starts).toHaveBeenLastCalledWith(1, .99, .24);
+  expect(m.fetch).toHaveBeenCalledTimes(1);
+});
+
+it("keeps a fixed step and omits all carry sounds on branched routes even with samples ready", async () => {
+  const m = await unlock();
+  await m.preloadFoley();
+  m.sfx.pickup(true); m.sfx.place(true);
+  expect(m.starts).not.toHaveBeenCalled();
+  m.sfx.step("stone", true);
+  expect(m.filters[0]?.value).toBe(stepVoice("moss", 0, true).center);
+});
+
+it("cuts samples and scheduled tails when a choice opens and gates both playback paths", async () => {
+  const m = await unlock();
+  await m.preloadFoley();
+  m.sfx.pickup(); m.sfx.gateResonance();
+  m.stops.mockClear();
+  m.setMeasureQuiet(true);
+  expect(m.stops).toHaveBeenCalledTimes(3);
+  m.starts.mockClear();
+  m.sfx.pickup(); m.sfx.place(); m.sfx.fragment(); m.sfx.gateResonance();
+  expect(m.playFoley("bookTok")).toBe(false);
+  expect(m.starts).not.toHaveBeenCalled();
+  m.sfx.step("path");
+  expect(m.filters[0]?.value).toBe(stepVoice("moss", 0, true).center);
+});
+
+it("plays separate contacts for each minigame and the same brush for every ribbon", async () => {
+  const m = await unlock();
+  await m.preloadFoley();
+  m.sfx.ovenThud(); m.sfx.bookTok(); m.sfx.bookSwap(); m.sfx.gearClick();
+  m.sfx.ribbon(0); m.sfx.ribbon(3);
+  expect(m.starts.mock.calls.filter(c => c.length === 3).map(c => c[1])).toEqual([7.6, 8.08, 8.56, 9.04, 9.52, 9.52]);
+});
+
+it("stops live samples on mute and tab hide, without replay on return", async () => {
+  const m = await unlock();
+  await m.preloadFoley();
+  m.sfx.gateResonance(); m.setSound(false); m.sfx.gateResonance(); m.setSound(true);
+  m.sfx.bookSwap();
+  for (const hidden of [true, false]) {
+    Object.assign(document, { hidden }); document.dispatchEvent(new Event("visibilitychange"));
+  }
+  expect(m.starts).toHaveBeenCalledTimes(2);
+  expect(m.stops).toHaveBeenCalledTimes(2);
+});
+
+it("retains synthesized contacts on decode failure and allows a later preload", async () => {
+  const m = await unlock(vi.fn(async () => ({})).mockRejectedValueOnce(Error("decode")));
+  await m.preloadFoley();
+  m.sfx.bookSwap();
+  expect(m.starts).toHaveBeenCalledTimes(3);
+  await m.preloadFoley();
+  expect(m.playFoley("bookSwap")).toBe(true);
+});
+
+it("falls back offline without repeated requests and works without a decoder", async () => {
+  const m = await unlock(vi.fn(async () => ({})).mockRejectedValueOnce(Error("decode")));
+  await m.preloadFoley();
+  m.fetch.mockRejectedValueOnce(Error("offline"));
+  await m.preloadFoley();
+  m.sfx.step("moss"); m.sfx.step("stone");
+  expect(m.fetch).toHaveBeenCalledTimes(2);
+  Object.assign(m.readyAudio()!, { decodeAudioData: undefined });
+  await m.preloadFoley();
+  m.sfx.gateResonance();
+  expect(m.starts).toHaveBeenCalledTimes(5);
+  expect(m.fetch).toHaveBeenCalledTimes(2);
+});
+
+it("blocks decoded audio at 3999ms and releases it at 4000ms", async () => {
+  const m = await unlock();
+  await m.preloadFoley();
+  m.setMeasureQuiet(true, 0); m.setMeasureQuiet(false, 1);
+  const now = vi.spyOn(performance, "now").mockReturnValue(4000);
+  try {
+    expect(m.playFoley("fragment")).toBe(false);
+    now.mockReturnValue(4001);
+    expect(m.playFoley("fragment")).toBe(true);
+  } finally { now.mockRestore(); }
 });
