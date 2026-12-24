@@ -576,17 +576,17 @@ const aside = (x: number): number => (x - EYE.x) / EYE.half;
 const corners = (x: number): number => EYE.y - .006 * aside(x);
 // A closed lid rests in a shallow, downward curve.
 const closed = (x: number): number => corners(x) - .003 * Math.max(0, 1 - aside(x) ** 2);
-// The heavy upper lid hangs almost straight across the top third of the eye. A higher arch turns it into a doll's.
+// The upper lid arches just clear of the round iris. Any lower and the eye looks sleepy.
 const upperLid = (x: number): number =>
-  corners(x) + .0136 * (1 - .1 * aside(x)) * Math.max(0, 1 - Math.abs(aside(x)) ** 3) ** .8;
+  corners(x) + .0232 * (1 - .1 * aside(x)) * Math.max(0, 1 - Math.abs(aside(x)) ** 2.4) ** .7;
 const lowerLid = (x: number): number => corners(x) - .0185 * Math.max(0, 1 - aside(x) ** 2) ** .6;
 
-// A feeler's eye is wider open. It sits above the middle of its bulb and looks slightly up,
+// A feeler's eye is wide and round. It sits above the middle of its bulb and looks slightly up,
 // so the village camera meets the ivory and the iris instead of the top of the lid.
 const BULB = { x: .0925, half: .0265, y: .64 };
 const hoodLine = (x: number): number => {
   const u = (x - BULB.x) / BULB.half;
-  return .6585 - .0015 * u - .0034 * u * u;
+  return .6655 - .0005 * u - .0137 * u * u;
 };
 
 // The blink moves a vertex down by this fraction of its stored lid height.
@@ -654,15 +654,15 @@ function faceEye(s: Sculpt, d: number): void {
     return [d * x, y, front(x, y) + lift, .5 + k * Math.cos(a), .5 + k * Math.sin(a), .5 + (y - closed(x)) / LID];
   });
   // Same channels as Sculpt.eye: iris coordinates, lid height for the blink, and the onyx finish.
-  const cx = .0605, cy = .4535, rx = .0165, ry = .0205;
-  // The paint is centred on the closing line, not on the iris, so the catchlight stays clear of the low lid.
+  const cx = .0605, cy = .4535, rx = .0165, ry = .0205, scale = .0265;
+  // The paint is centred on the closing line, not on the iris. Its scale spans the full drop of the open lid.
   const line = closed(EYE.x);
   lens(s, 21, 12, [.0034, .0054, .007, .0076], (ring, a, lift) => {
     const r = [1, .96, .55, 0][ring]!, full = cx + d * rx * Math.cos(a);
-    // Both lids cut into the round iris. The inner rings shrink from that cut outline, so none of them fold over.
+    // The lids bound the round iris. The inner rings shrink from that outline, so none of them fold over.
     const rim = Math.min(upperLid(full), Math.max(lowerLid(full) + .001, cy + ry * Math.sin(a)));
     const x = cx + (full - cx) * r, y = cy + (rim - cy) * r;
-    return [d * x, y, front(x, y) + lift, .5 + .5 * r * Math.cos(a), .5 + .5 * (y - line) / ry, ry / LID];
+    return [d * x, y, front(x, y) + lift, .5 + .5 * r * Math.cos(a), .5 + .5 * (y - line) / scale, scale / LID];
   });
 
   const across = (t: number): number => EYE.x + EYE.half * t;
@@ -678,8 +678,9 @@ function faceEye(s: Sculpt, d: number): void {
     const x = across(lashes[Math.floor(i / 3)]![0]);
     lash.setW(i, .25 + (upperLid(x) - closed(x)) / LID);
   }
-  hood(s, d, skin, [[1, 0], [.74, .0036], [.46, .0062], [.2, .0077], [0, .0071], [.02, .002]], (t, rise, lift) => {
-    const x = across(t), y = upperLid(x) + .0002 + .0192 * rise;
+  // The raised lid is a narrow fold, so its crease stays clear of the brow.
+  hood(s, d, skin, [[1, 0], [.74, .0032], [.46, .0056], [.2, .0072], [0, .0068], [.02, .002]], (t, rise, lift) => {
+    const x = across(t), y = upperLid(x) + .0002 + .0125 * rise;
     return [x, y, front(x, y) + lift];
   });
 }
@@ -687,7 +688,7 @@ function faceEye(s: Sculpt, d: number): void {
 function feelerEye(s: Sculpt, d: number): void {
   // Everything closes onto one line, just below the middle of the opening, where the bulb is fullest.
   const line = .638;
-  lens(s, 23.25, 14, [-.003, .0008, .0022, .0026], (ring, a, lift) => {
+  lens(s, 23.25, 14, [-.003, .0018, .0038, .004], (ring, a, lift) => {
     const r = [1.05, 1, .56, 0][ring]!, u = Math.cos(a), v = Math.sin(a), edge = BULB.x + d * BULB.half * u;
     // The ivory runs a little way in under the lid, which alone draws the line across it.
     const rim = v > 0 ? Math.min(BULB.y + .035 * v, hoodLine(edge) + .0015) : BULB.y + .019 * v;
@@ -696,12 +697,14 @@ function feelerEye(s: Sculpt, d: number): void {
     const x = BULB.x + (edge - BULB.x) * r + .36 * Math.min(0, y - BULB.y);
     // The paint darkens under the lid.
     const k = (v > .1 ? .46 : .4) * Math.min(1, r);
-    return [d * x, y, bulb(x, y) + lift, .5 + k * u, .5 + k * v, .5 + (y - line) / LID];
+    // The bulb recedes towards its crown. Extra lift under the lid keeps the top rim from sinking in a blink.
+    const crown = ring === 1 ? .003 * Math.max(0, v) ** 4 : 0;
+    return [d * x, y, bulb(x, y) + lift + crown, .5 + k * u, .5 + k * v, .5 + (y - line) / LID];
   });
   // A hair outside the middle of the ivory. Any closer to the midline and the two feelers look cross-eyed.
-  // The iris leaves ivory on both sides and below, and its top just touches the lid.
-  const cx = .0935, cy = .6445, rx = .0145, ry = .0155, scale = .0225;
-  lens(s, 21, 12, [.001, .0036, .0054, .006], (ring, a, lift) => {
+  // The iris leaves ivory all the way around, clear of the raised lid.
+  const cx = .0935, cy = .6445, rx = .0145, ry = .0155, scale = .0235;
+  lens(s, 21, 12, [.002, .005, .0068, .0074], (ring, a, lift) => {
     // The buried skirt reaches past the rim, but its paint coordinates must stay within 0 to 1.
     const r = [1.04, .98, .58, 0][ring]!, k = .5 * Math.min(1, r), u = Math.cos(a), full = cx + d * rx * u;
     const rim = Math.min(hoodLine(full) + .0005, cy + ry * Math.sin(a));
@@ -709,8 +712,8 @@ function feelerEye(s: Sculpt, d: number): void {
     return [d * x, y, bulb(x, y) + lift, .5 + k * u, .5 + .5 * (y - line) / scale, scale / LID];
   });
   // A short, thin lid. The bulb falls away steeply here, so the crease has to sink deeper than on the face.
-  hood(s, d, stalk, [[1, -.0015], [.66, .0034], [.28, .0062], [0, .0062], [.02, .002]], (t, rise, lift) => {
-    const x = BULB.x + BULB.half * t, y = hoodLine(x) + .0105 * rise;
+  hood(s, d, stalk, [[1, -.0015], [.66, .0036], [.28, .0068], [0, .0072], [.02, .003]], (t, rise, lift) => {
+    const x = BULB.x + BULB.half * t, y = hoodLine(x) + .0055 * rise;
     return [x, y, bulb(x, y) + lift];
   });
 }
@@ -731,9 +734,9 @@ export function drifter(s: Sculpt): void {
 
   for (const d of [-1, 1]) {
     faceEye(s, d);
-    // Short, soft and nearly level brows, a touch higher at the inner end. A thin arch would look surprised.
-    cordage(s, ([[.0485, .4968, .0007], [.055, .4987, .0025], [.0625, .499, .003], [.07, .4976, .0025],
-      [.0765, .495, .0007]] as XYZ[]).map(([x, y, r]): Cord => [d * x, y, front(x, y) + .0003, r]), "#a5623f");
+    // Short, soft and level brows. A raised inner end would look sad, and a thin arch surprised.
+    cordage(s, ([[.0485, .4953, .0007], [.055, .4975, .0025], [.0625, .4985, .003], [.07, .4976, .0025],
+      [.0765, .4955, .0007]] as XYZ[]).map(([x, y, r]): Cord => [d * x, y, front(x, y) + .0003, r]), "#a5623f");
     s.loft(FEELER, stalk, 14, undefined, d);
     feelerEye(s, d);
 
