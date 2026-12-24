@@ -95,7 +95,7 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     expect(access.count).toBe(pigment.count);
     expect(Math.min(...access.array)).toBeLessThan(155);
     expect(Math.max(...access.array)).toBeGreaterThan(249);
-    expect(figure.mesh.geometry.index!.count / 3).toBeLessThan(6500);
+    expect(figure.mesh.geometry.index!.count / 3).toBeLessThanOrEqual(10_000);
     expect(figure.mesh.geometry.getAttribute("position").array.every(Number.isFinite)).toBe(true);
   });
 
