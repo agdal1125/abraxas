@@ -265,13 +265,19 @@ function shell(s: Sculpt): void {
     emblem(s, at, out, size);
   }
 
-  // The map roll lies across the shoulder of the coil, its open end up and forward, its weight down and back.
+  // The map roll stands on the flank of the coil, just behind the shoulder. Any further forward or more slanted,
+  // and its open end meets the feeler's eye on screen when the village camera faces the drifter.
   // The whole cargo is planned on a chart of the flank, in distances forwards and down from the middle of the roll,
   // so every cord follows the coil and every end meets a knot, a bead or the cloth.
   const lay = (front: number, down: number, lift: number): Seat =>
-    seat(.585 + down / 1.3, 7.2 + front / .055, lift);
-  const rest = lay(0, 0, .011), lean: XYZ = [-.3, .72, .52];
+    seat(.645 + down / 1.3, 6.9 + front / .055, lift);
+  const rest = lay(0, 0, .011), lean: XYZ = [0, 1, -.1];
   const axis = unit(along(lean, rest.out, -dot(lean, rest.out))), side = cross(rest.out, axis);
+  // The same axis on the chart: how far it leads forwards and climbs, so the cords cross it squarely at any slant.
+  const lead = dot(axis, unit(along(lay(.02, 0, 0).at, lay(-.02, 0, 0).at, -1)));
+  const climb = Math.sqrt(1 - lead * lead);
+  const beside = (y: number, across: number, lift: number): XYZ =>
+    lay(climb * across + 1.1 * lead * y, lead * across - 1.1 * climb * y, lift).at;
   // The soft roll bows towards the shell. Its lower end sinks into the cloth and only its open end stands clear.
   const on = (out: number, y: number, across: number): XYZ =>
     along(along(along(rest.at, rest.out, 1.1 * out - 1.8 * y * y), axis, 1.1 * y), side, 1.1 * across);
@@ -311,21 +317,19 @@ function shell(s: Sculpt): void {
   }
   // Two cords cross the roll at right angles. Both ends of each go into the shell.
   for (const y of [.05, -.056]) {
-    const beside = (across: number, lift: number): Cord =>
-      [...lay(.85 * across + .59 * y, .53 * across - .93 * y, lift).at, .0045];
     cordage(s, [
-      beside(-.071, -.012), beside(-.053, .004),
-      ...[-1.5, -.9, -.3, .3, .9, 1.5].map((a): Cord => [...on(.0352 * Math.cos(a), y, .0352 * Math.sin(a)), .0045]),
-      beside(.053, .004), beside(.071, -.012),
-    ], cord, 4);
+      beside(y, -.069, -.018), beside(y, -.052, .003),
+      ...[-1.5, -.9, -.3, .3, .9, 1.5].map(a => on(.0352 * Math.cos(a), y, .0352 * Math.sin(a))),
+      beside(y, .052, .003), beside(y, .069, -.018),
+    ].map((at): Cord => [...at, .0045]), cord, 4);
   }
 
   // The upper binding ends in one knot, which carries both the pouch and the buckle.
-  const hitch = lay(.0745, -.0185, .005).at;
+  const hitch = beside(.05, .055, .004);
   s.ball(hitch, [.0082, .0082, .0082], cord, undefined, 5);
 
   // A full pouch, flattened where it leans on the shell, with a seam cord over its face.
-  const pouch = lay(.028, .055, .012), hang = facing(pouch.out);
+  const pouch = lay(.042, .04, .012), hang = facing(pouch.out);
   const sack = (x: number, y: number, z: number): XYZ =>
     along(along(along(pouch.at, hang.right, 1.18 * x), hang.up, 1.18 * y), pouch.out, 1.18 * z);
   s.loft([[-.034, 0, 0], [-.029, .015, .011], [-.012, .0285, .0195], [.007, .0275, .019],
@@ -333,25 +337,25 @@ function shell(s: Sculpt): void {
   cordage(s, ([[0, .023, .011], [.004, .007, .0195], [.003, -.012, .02], [0, -.029, .0115], [0, -.036, -.002]] as XYZ[])
     .map((p): Cord => [...sack(...p), .0024]), cord);
   s.ball(sack(0, .027, .002), [.0105, .0075, .0105], gold, undefined, 5);
-  cordage(s, [[...hitch, .004], [...lay(.05, .008, .0045).at, .004], [...sack(0, .029, .002), .004]], cord);
+  cordage(s, [[...hitch, .004], [...lay(.053, -.022, .0045).at, .004], [...sack(0, .029, .002), .004]], cord);
 
   // A small enamel buckle lies flat on the shell, strung between two beads.
   // The path starts halfway along an edge, so its seam is straight.
-  const charm = lay(.078, .03, .0045), flat = facing(charm.out);
+  const charm = lay(.082, .018, .0045), flat = facing(charm.out);
   const corner = (u: number, v: number): XYZ => along(along(charm.at, flat.right, .012 * u), flat.up, .0135 * v);
   cordage(s, ([[0, 1], [1, 1], [1, -1], [-1, -1], [-1, 1], [0, 1]] as [number, number][])
     .map(([u, v]): Cord => [...corner(u, v), .0042]), turquoise);
   cordage(s, [[...corner(0, 1), .0026], [...corner(0, -1), .0026]], foil);
   for (const v of [1.2, -1.2]) s.ball(corner(0, v), [.0058, .0058, .0058], foil, undefined, 4);
-  cordage(s, [[...hitch, .0036], [...lay(.077, .004, .004).at, .0036], [...corner(0, 1.2), .0036]], cord);
+  cordage(s, [[...hitch, .0036], [...lay(.074, -.024, .004).at, .0036], [...corner(0, 1.2), .0036]], cord);
 
   for (const d of [-1, 1]) {
     // The lantern on the bare flank hangs higher than the one beneath the cargo.
     // Both caps rest against the cloth. The bare side hangs just in front of the rim, where the shell turns away,
     // and the other one further back, under the cargo, where the coil has already narrowed.
-    const x = d < 0 ? -.241 : .238, z = d < 0 ? -.03 : -.095, knot = d < 0 ? .336 : .296, h = knot - .053;
+    const x = d < 0 ? -.241 : .238, z = d < 0 ? -.03 : -.095, knot = d < 0 ? .336 : .262, h = knot - .053;
     // One cord comes over the crown, half sunk in the cloth. It has a point on every row of the coil and dips
-    // towards each gather, so no daylight shows below it. The other comes out from under the pouch.
+    // towards each gather, so no daylight shows below it. The other comes out from under the roll.
     const strung = d < 0
       ? ROWS.filter(n => n > .235 && n < .4).reverse()
         .map((n, i, all): Cord => [...seat(n, 5.6 + 1.8 * i / (all.length - 1), i ? .0016 : -.012, .55).at, i % 2 ? .0051 : .0047])
