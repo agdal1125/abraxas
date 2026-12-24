@@ -16,7 +16,7 @@ const direction = new THREE.Vector3(), center = new THREE.Vector3();
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 const pressed = (id, value) => el(id).setAttribute("aria-pressed", String(value));
 const pairs = new Map();
-let renderer, actor, active, size, model = 1, az = 22, pitch = 16, zoom = false;
+let renderer, actor, active, size, model = 1, az = 0, pitch = 35, zoom = false;
 let walk = false, pose = false, spin = false, drag, frame, last = 0;
 const poseName = { demi:"앉기", pomu:"씨앗 숨기기", tors:"종 들기" };
 const shadows = document.createElement("canvas");
@@ -30,6 +30,22 @@ const patch = new THREE.Mesh(new THREE.PlaneGeometry(1,1), new THREE.MeshBasicMa
 }));
 patch.rotation.x = -Math.PI / 2;
 scene.add(patch);
+
+// The village used five painted views on December 16. Keep the source pixels in the review pane.
+const original = el("old"), brush = original.getContext("2d"), atlas = new Image();
+let displayed;
+function drawReference() {
+  if (!atlas.naturalWidth || !atlas.complete) return;
+  const view = Math.round(az / 45) % 8;
+  if (view === displayed) return;
+  displayed = view;
+  const slot = (view + 8) % 8;
+  const w = original.width = atlas.naturalWidth / 5;
+  const h = original.height = atlas.naturalHeight / (active.id === "demi" ? 5 : 1);
+  if (slot > 4) brush.setTransform(-1, 0, 0, 1, w, 0);
+  brush.drawImage(atlas, Math.min(slot, 8 - slot) * w, 0, w, h, 0, 0, w, h);
+}
+atlas.onload = drawReference;
 
 function choose(next) {
   if (next !== active) { pose = false; walk = false; }
@@ -68,22 +84,24 @@ function choose(next) {
   patch.position.set(center.x, -.001, center.z);
   el("name").textContent = name;
   buttons.forEach((b,i) => b.setAttribute("aria-pressed", String(cast[i] === next)));
-  el("label").textContent = name + " · " + (model ? "새 모델" : "수정 전 모델");
-  el("story").textContent = reference
-    ? "왼쪽은 12월 16일 대화에 쓰인 그림입니다. 오른쪽은 새 모델을 성소의 빛에서 촬영한 초상입니다."
-    : "별도 대사가 없는 유랑 정령은 초상 없이 마을에 나타납니다. 옆으로 돌려 등불과 나선 껍질을 확인해 보세요.";
+  el("label").textContent = name;
+  el("variant").textContent = model ? "새 모델 · 3D" : "수정 전 · 3D";
+  el("story").textContent = portrait
+    ? "게임 대화에는 12월 16일 초상을 그대로 씁니다. 왼쪽 전신 그림은 당시 마을에서 쓰던 다섯 방향입니다."
+    : "유랑 정령은 대화 초상이 없습니다. 옆으로 돌려 등불과 나선 껍질을 살펴보세요.";
   if (id === "little-a" || id === "little-b") {
-    el("story").textContent = "게임에서 둘의 이름표는 모두 ‘작은 정령’입니다. 여기서는 생김새를 따라 씨앗과 물방울로 구분합니다.";
+    el("story").textContent = "마을에서는 둘 다 ‘작은 정령’입니다. 여기서는 씨앗과 물방울로 구분합니다.";
   }
-  el("portraits").hidden = !reference;
-  el("old").parentElement.hidden = el("face").parentElement.hidden = !reference;
-  if (reference) {
-    el("old").src = reference;
-    el("old").alt = name + " 이전 초상";
-    const empty = pose && next.tucked;
-    el("face").src = empty || portrait;
-    el("face").alt = name + (empty ? " 빈손 초상" : " 새 초상");
-    el("face").nextElementSibling.textContent = empty ? "빈손 초상" : "기본 초상";
+  if (id === "pomu") el("story").textContent = "포무가 씨앗을 감싸면 마을 모델에서만 씨앗이 사라집니다. 대화 초상은 12월 16일 그림으로 유지됩니다.";
+  if (atlas.src !== reference) {
+    displayed = undefined;
+    original.setAttribute("aria-label", name + " 12월 16일 전신 그림");
+    atlas.src = reference;
+  }
+  el("portraits").hidden = el("face").parentElement.hidden = !portrait;
+  if (portrait) {
+    el("face").src = portrait;
+    el("face").alt = name + " 대화 초상";
   }
   el("pose").hidden = !poseName[id];
   el("pose").textContent = poseName[id] ?? "";
@@ -104,6 +122,7 @@ function choose(next) {
 function draw() {
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h || !actor) return;
+  drawReference();
   const turn = THREE.MathUtils.degToRad(az), tilt = THREE.MathUtils.degToRad(pitch);
   direction.setFromSphericalCoords(6, Math.PI/2 - tilt, turn);
   const aim = center.clone();
@@ -169,7 +188,7 @@ function start() {
   el("before").onclick = () => { model = 0; choose(active); };
   el("after").onclick = () => { model = 1; choose(active); };
   el("portraits").onclick = () => document.querySelector(".references").scrollIntoView({block:"nearest"});
-  el("front").onclick = () => { zoom = false; rotate(0,13); };
+  el("front").onclick = () => { zoom = false; rotate(0,35); };
   el("field").onclick = () => { zoom = false; rotate(45,35); };
   el("zoom").onclick = () => { zoom = !zoom; draw(); };
   el("spin").onclick = () => { spin = !spin; draw(); };

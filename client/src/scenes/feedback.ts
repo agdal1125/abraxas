@@ -52,10 +52,10 @@ export function dialogueView(player: THREE.Vector3, speaker: THREE.Vector3, base
   // Reserve the projected height of a guardian and the space between both pairs of feet.
   const { top, viewportHeight } = choices;
   const spread = Math.abs(player.dot(UP) - partner.dot(UP));
-  // At 35° Sola's antlers reach .80 above the pivot and Selen's feet can project .156 below it.
+  // At 35° Sola's antlers project .788 above the pivot and Selen's silhouette reaches .178 below it.
   const solo = partner.equals(player);
   const head = (solo ? .7 : .82) + spread / 2;
-  let toes = (solo ? .1 : .16) + spread / 2;
+  let toes = (solo ? .1 : .18) + spread / 2;
   // A seated tail can project past the player's feet on the downhill flank.
   if (choices.demi) toes = Math.max(toes, focus.dot(UP) - choices.demi.dot(UP) + .148);
   // A craft tray sits higher than answer buttons. Use its clear rim to keep more of the cast on screen.

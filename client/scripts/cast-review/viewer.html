@@ -26,7 +26,13 @@ article{min-width:0}
 .stage:before{content:"";position:absolute;inset:0;z-index:-1;background:radial-gradient(1px 1px at 12% 18%,#fff6d980,transparent),radial-gradient(2px 2px at 87% 74%,#ffeed360,transparent);background-size:293px 229px,377px 191px}
 .heading,.actions,.references,.versions,.group{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .heading{justify-content:space-between;padding:16px 20px 0}
-#scene{width:100%;height:clamp(312px,54vh,660px);touch-action:none;cursor:grab;display:block;outline-offset:-4px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:stretch}
+.pair figure{display:grid;align-items:center;overflow:hidden}
+.pair figure+figure{border-left:1px solid var(--line)}
+.pair canvas{display:block;width:100%;min-width:0;height:clamp(312px,54vh,660px)}
+.pair figcaption{color:var(--gold);font-size:clamp(12px,1.6vw,15px)}
+#old{object-fit:contain;padding:clamp(10px,3.6vh,36px) 5%}
+#scene{touch-action:none;cursor:grab;outline-offset:-4px}
 #scene:active{cursor:grabbing}
 .actions{justify-content:space-between;gap:14px;padding:0 16px 16px}
 #portraits{display:none}
@@ -40,7 +46,7 @@ figure img{display:block;width:clamp(100px,11vw,152px);background:#332c4d;border
 #notice{padding:12px;background:#453044}
 [hidden]{display:none!important}
 @media(min-width:981px){
- #scene{height:clamp(290px,calc(100svh - 425px),660px)}
+ .pair canvas{height:clamp(290px,calc(100svh - 425px),660px)}
 }
 @media(max-width:980px){
  .layout{display:block}
@@ -51,12 +57,12 @@ figure img{display:block;width:clamp(100px,11vw,152px);background:#332c4d;border
 @media(max-width:600px){
  main{padding:10px}header{padding:8px 4px;justify-content:space-between;gap:6px}header b{font-size:14px}header h1{font-size:15px;padding-left:10px}
  button{font-size:14px;padding:7px 11px}h2{font-size:22px}.heading{padding:12px 12px 0}
- #scene{height:clamp(230px,42svh,440px)}
+ .pair canvas{height:clamp(185px,56vw,290px)}
  #hint{font-size:12px}.actions{padding:0 8px 12px}.references{justify-content:center;gap:14px}.references p{min-width:100%;padding:0 7px 12px}
  figure img{width:122px}
 }
 @media(max-width:360px){
- #scene{height:clamp(195px,38svh,285px)}
+ .pair canvas{height:clamp(154px,54vw,195px)}
 }
 @media(orientation:landscape) and (max-height:520px){
  main{padding:6px}header,#hint{display:none}.layout{display:grid;grid-template-columns:130px 1fr;gap:8px}
@@ -67,7 +73,7 @@ figure img{display:block;width:clamp(100px,11vw,152px);background:#332c4d;border
  .actions{padding:0 5px 6px;gap:16px}.group{gap:8px;justify-content:center}
  .heading>div:first-child{display:flex;align-items:center;gap:10px}
  #portraits{display:flex;align-items:center;min-height:44px;color:var(--gold);font-size:13px;text-decoration:none}
- #scene{height:max(136px,calc(100svh - 118px))}
+ .pair canvas{height:max(136px,calc(100svh - 141px))}
 }
 @media(orientation:landscape) and (max-height:520px) and (max-width:690px){
  .layout{grid-template-columns:116px minmax(0,1fr);gap:4px}
@@ -88,9 +94,12 @@ figure img{display:block;width:clamp(100px,11vw,152px);background:#332c4d;border
       <button id="before">수정 전</button><button id="after">새 모델</button>
      </div>
     </div>
-    <canvas id="scene" tabindex="0" aria-label="3D 인물. 끌거나 방향키를 눌러 회전"></canvas>
+    <div class="pair">
+     <figure><figcaption>12월 16일 전신</figcaption><canvas id="old" role="img" aria-label="12월 16일 전신 그림"></canvas></figure>
+     <figure><figcaption id="variant"></figcaption><canvas id="scene" tabindex="0" aria-label="3D 인물. 끌거나 방향키를 눌러 회전"></canvas></figure>
+    </div>
     <div id="notice" hidden role="alert"></div>
-    <p id="hint">인물을 돌려 보세요. 같은 각도에서 두 모델을 비교할 수 있어요.</p>
+    <p id="hint">오른쪽 인물을 돌리면 왼쪽 그림이 가장 가까운 방향으로 바뀝니다.</p>
     <div class="actions">
      <div class="group" aria-label="카메라" role="group">
       <button id="front">정면</button><button id="field">마을 시점</button><button id="zoom">확대</button>
@@ -100,9 +109,8 @@ figure img{display:block;width:clamp(100px,11vw,152px);background:#332c4d;border
      </div>
     </div>
    </div>
-   <section class="references" aria-label="초상 비교">
-    <figure><img id="old" alt=""><figcaption>이전 일러스트</figcaption></figure>
-    <figure><img id="face" alt=""><figcaption>기본 초상</figcaption></figure>
+   <section class="references" aria-label="게임 대화 초상">
+    <figure><img id="face" alt=""><figcaption>12월 16일 초상</figcaption></figure>
     <p><b id="label"></b><span id="story"></span></p>
    </section>
   </article>

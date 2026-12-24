@@ -14,7 +14,7 @@ for (const part of ["quadrupeds", "figures", "tors", "birds", "residents", "anvi
 }
 const file = resolve(target);
 assert.match(file, /\.html$/i);
-const art = join(root, "../docs/reviews/2026-12-24-cast/portraits-1216");
+const art = join(root, "public/assets/abraxas");
 const data = f => "data:image/webp;base64," + readFileSync(f).toString("base64");
 const actors = [
   ["demi","데미"], ["sola","솔라"], ["pomu","포무"], ["selen","셀렌"], ["tors","토르스"],
@@ -22,9 +22,8 @@ const actors = [
   ["shore","물가 정령"], ["anvil","모루 정령"], ["drifter","유랑 정령"],
   ["little-a","씨앗 정령"], ["little-b","물방울 정령"],
 ].map(([id, name]) => ({
-  id, name, reference: id === "drifter" ? null : data(join(art, id + ".webp")),
-  portrait: id === "drifter" ? null : data(join(root, "public/assets/abraxas/portraits", id + ".webp")),
-  tucked: id === "pomu" ? data(join(root, "public/assets/abraxas/portraits/pomu-tucked.webp")) : null,
+  id, name, reference: data(join(art, "sprites", id + ".webp")),
+  portrait: id === "drifter" ? null : data(join(art, "portraits", id + ".webp")),
 }));
 const result = await build({
   root, logLevel: "error", configFile: false, publicDir: false,
