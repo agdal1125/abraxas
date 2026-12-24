@@ -1,6 +1,6 @@
 # 현재 상태
 
-2026-12-21 · [개발 일지](../devlog/2026-12-21.md) · [최초 원화와 별아이](../reviews/2026-12-20-silhouette/star.html) · [게임 장면](../reviews/2026-12-20-silhouette/village.html) · [소개 영상](../reviews/2026-12-20-silhouette/teaser.html) · [검수](../qa/2026-12-21-silhouette.md) · [출시 계획](../roadmap/release-plan.md)
+2026-12-24 · [개발 일지](../devlog/2026-12-24.md) · [3D 입문 원고 미리보기](../articles/3d-basics/index.html) · [21일 게임 기록](../devlog/2026-12-21.md) · [최초 원화와 별아이](../reviews/2026-12-20-silhouette/star.html) · [게임 장면](../reviews/2026-12-20-silhouette/village.html) · [소개 영상](../reviews/2026-12-20-silhouette/teaser.html) · [검수](../qa/2026-12-21-silhouette.md) · [출시 계획](../roadmap/release-plan.md)
 
 사용자 요청에 따라 `art/silhouette`의 작업본 `7011a2f`를 `main`에 통합했다. 게임 코드는 `2acc782`다. [20일 후보](../qa/2026-12-20-character-finish.md)에서 15명 모두를 다시 조형하고 화자 14명의 얼굴을 마을 모델로 촬영했다. 유랑 정령은 단독 대사가 없다. 게시용 [30초 영상](../reviews/2026-12-20-silhouette/teaser.html)의 마지막 장면은 [링크 미리보기](../../client/public/og.jpg)에도 썼다. 게임의 오프닝은 유지했다. 클라우드 배포는 진행하지 않았다. 12월 13일 결정대로 사람이 로컬 게임을 확인하기 전에는 배포하지 않는다.
 
