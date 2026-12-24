@@ -25,7 +25,9 @@ Java 21 이상과 루트 npm 의존성이 필요하다. 저장소 루트에서 `
 
 `POST /v1/plays`, `GET /v1/plays/current`, `GET /v1/plays/{playId}`, `POST /v1/plays/{playId}/commands`는 `docs/design/moka-errand-api.md` 계약을 사용한다. 서버가 선택 순서와 심부름 전이를 판정하고, 상태·영수증·완료 사건을 같은 저장 갱신에서 처리한다. 모카 완료 명령은 완료 화면 정보와 함께 다음 막간 또는 축제 구간으로 진행한다.
 
-기본 메모리 저장소는 재시작하면 기록이 사라지며 여러 인스턴스에서 공유되지 않는다. Firebase 연결의 운영 설정과 브라우저 통합 검증은 남아 있다. `Store.Update` 콜백은 Firestore 트랜잭션에서 재실행될 수 있으므로 외부 동작 없이 상태만 갱신해야 한다.
+메모리 저장소는 재시작하면 기록이 사라지며 여러 인스턴스에서 공유되지 않는다. 그래서 `ABRAXAS_DEV_FAKE_AUTH=1`일 때만 사용할 수 있고, 이때는 `ABRAXAS_STORE`를 생략해도 된다. 그 밖의 환경에서 `ABRAXAS_STORE`가 없거나 `memory`이면 서버가 시작하지 않는다. Firebase 연결의 운영 설정과 브라우저 통합 검증은 남아 있다. `Store.Update` 콜백은 Firestore 트랜잭션에서 재실행될 수 있으므로 외부 동작 없이 상태만 갱신해야 한다.
+
+회차 문서에는 `pickup`과 `set_down` 영수증을 최근 32개까지만 남기고 다른 명령의 영수증은 모두 보존한다. 지워진 영수증의 요청이 뒤늦게 다시 오면 상태를 바꾸지 않고 `409 revision_conflict`를 반환한다.
 
 서버는 `ABRAXAS_CONTENT_DIR`에서 콘텐츠를 읽고 `ABRAXAS_CONTENT_VERSION`으로 지정한 빌드 버전을 회차에 고정한다. 버전 해시의 생성과 클라이언트 빌드 주입은 ER1-E 담당이다. 버전이 없거나 콘텐츠가 없으면 서버가 시작하지 않는다. 로컬에서만 `ABRAXAS_BIND_ADDR=127.0.0.1:8080`, `ABRAXAS_DEV_FAKE_AUTH=1`, `ABRAXAS_DEV_SKIP_APP_CHECK=1`을 지정하면 `Bearer dev-<uid>`를 사용할 수 있다. 개발 인증이나 App Check 생략을 켠 상태에서 루프백 이외의 주소를 사용하면 시작이 실패한다.
 
@@ -48,6 +50,8 @@ node --input-type=module -e "import { contentVersion } from './scripts/content-v
 - `internal/http/` (패키지 `httpapi`): 라우터(`GET /healthz`), 미들웨어(패닉 복구, 요청 로그, 요청 타임아웃, 본문 64KB 제한, ID 토큰 검증), JSON 헬퍼
 
 ## 로컬 실행 (`server/` 디렉터리 기준)
+
+위의 로컬 전용 환경 변수와 `ABRAXAS_CONTENT_VERSION`을 지정한 뒤 실행한다. 클라이언트까지 함께 띄우려면 저장소 루트에서 `node scripts/dev-play.mjs`를 쓴다.
 
 ```text
 go run ./cmd/api

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"os"
@@ -16,6 +17,22 @@ import (
 	"github.com/agdal1125/abraxas/server/internal/store"
 	"google.golang.org/api/option"
 )
+
+// storeMode picks the storage backend. Memory loses every play on restart and is not
+// shared between instances, so only development fake auth may use it.
+func storeMode(configured string, fakeAuth bool) (string, error) {
+	switch configured {
+	case "firestore":
+		return configured, nil
+	case "", "memory":
+		if fakeAuth {
+			return "memory", nil
+		}
+		return "", fmt.Errorf("ABRAXAS_STORE=%q would keep plays in memory: set ABRAXAS_STORE=firestore, or ABRAXAS_DEV_FAKE_AUTH=1 for local development", configured)
+	default:
+		return "", fmt.Errorf("ABRAXAS_STORE=%q is not supported: use firestore or memory", configured)
+	}
+}
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stdout, nil))
@@ -39,16 +56,16 @@ func main() {
 	if !fake {
 		verifier = nil
 	}
-	var storage store.Store = store.NewMemory()
-	var appCheck httpapi.AppCheckVerifier
-	mode := os.Getenv("ABRAXAS_STORE")
-	if mode == "" {
-		mode = "memory"
-	}
-	if mode != "memory" && mode != "firestore" {
-		logger.Error("invalid store configuration")
+	mode, err := storeMode(os.Getenv("ABRAXAS_STORE"), fake)
+	if err != nil {
+		logger.Error("invalid store configuration", slog.String("error", err.Error()))
 		os.Exit(1)
 	}
+	var storage store.Store
+	if mode == "memory" {
+		storage = store.NewMemory()
+	}
+	var appCheck httpapi.AppCheckVerifier
 	if os.Getenv("FIRESTORE_EMULATOR_HOST") != "" || os.Getenv("FIREBASE_AUTH_EMULATOR_HOST") != "" {
 		if _, err := httpapi.DevelopmentVerifier(true, addr); err != nil {
 			logger.Error("emulators require loopback", slog.String("error", err.Error()))

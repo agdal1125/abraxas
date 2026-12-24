@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -269,6 +270,31 @@ func parseCommand(body map[string]json.RawMessage) (commandRequest, error) {
 	}
 	return out, nil
 }
+
+// maxCarryReceipts bounds the only receipts a player can create without end: putting
+// an object down and picking it up again. Every receipt lives in the play document,
+// which Firestore limits to 1 MiB. A retry whose receipt was dropped still cannot
+// apply twice, because its expectedRevision is behind and gets revision_conflict.
+const maxCarryReceipts = 32
+
+func dropOldCarryReceipts(receipts map[string]play.StoredReceipt) {
+	var keys []string
+	for key, r := range receipts {
+		if r.Command.Kind == "pickup" || r.Command.Kind == "set_down" {
+			keys = append(keys, key)
+		}
+	}
+	if len(keys) <= maxCarryReceipts {
+		return
+	}
+	slices.SortFunc(keys, func(a, b string) int {
+		return cmp.Compare(receipts[a].Receipt.AppliedRevision, receipts[b].Receipt.AppliedRevision)
+	})
+	for _, key := range keys[:len(keys)-maxCarryReceipts] {
+		delete(receipts, key)
+	}
+}
+
 func (h *playHandler) command(w http.ResponseWriter, r *http.Request) {
 	if !h.ready(w) {
 		return
@@ -346,6 +372,7 @@ func (h *playHandler) command(w http.ResponseWriter, r *http.Request) {
 		d.Snapshot.Revision++
 		receipt = play.Receipt{Key: key, AppliedRevision: d.Snapshot.Revision, Reaction: reaction}
 		d.Receipts[key] = play.StoredReceipt{Fingerprint: fingerprint, Receipt: receipt, Command: req.Command}
+		dropOldCarryReceipts(d.Receipts)
 		return nil
 	})
 	if err != nil {
