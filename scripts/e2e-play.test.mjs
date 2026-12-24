@@ -49,6 +49,17 @@ test("the browser can hit the visible guide instead of scenery beneath a hidden 
   assert.equal(harness.worldPointer(village, "C", page).hit, null);
 });
 
+test("a tap waits until the camera stops moving the target", async () => {
+  // The shape of a zoom-out after a dialogue: large steps first, then rest.
+  const points = [[637, 39], [560, 150], [490, 240], [469, 272], [467.8, 274], [467.8, 274]];
+  let read = 0;
+  const probe = async () => { const [x, y] = points[Math.min(read++, points.length - 1)]; return { id: "card", pos: { x, y, onScreen: true }, hit: "card" }; };
+  assert.deepEqual((await harness.settledPointer(probe, async () => {})).pos, { x: 467.8, y: 274, onScreen: true });
+  assert.equal(await harness.settledPointer(async () => null, async () => {}), null);
+  let x = 0;
+  await assert.rejects(harness.settledPointer(async () => ({ id: "card", pos: { x: x += 10, y: 0, onScreen: true } }), async () => {}), /did not settle/);
+});
+
 test("only b-manual uses touch for world pointer interactions", () => {
   assert.equal(harness.pointerInput("a-auto"), "mouse");
   assert.equal(harness.pointerInput("b-manual"), "touch");

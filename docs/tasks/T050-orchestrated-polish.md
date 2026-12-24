@@ -51,7 +51,7 @@
 | --- | --- | --- |
 | G1 · 코드·측정 중립성 | P1 3건 수정 완료 | 0 P0 · 3 P1 · 8 P2 중 P1 3건(`or_06` 입자·도약·인사음 중립, 한국어 내레이션 토글 숨김, 출처 문구 정직화) 및 P2 3건(20ms 페이드·22ms 저전력 해제·톱니 `aria-pressed`) 반영·테스트 통과. 출처 문구는 사람 최종 승인 대기. |
 | G2 · 전후 시각 검수 | 사람 판단 필요 | 캡처된 장면 통과(퇴행·관통 없음). 첨탑·굴뚝 좌표, `festival`·`gate` 전용 조명, 버튼 4개 제목 화면 캡처 보완 필요. |
-| G6 · 신뢰 경계·E2E | 부분 통과 | Go 신뢰 경계 111/111, `ko a-auto` 42응답 완주 통과. Firestore 에뮬레이터, `en`·`b-manual`·`resume`, `govulncheck` 미실행. |
+| G6 · 신뢰 경계·E2E | 부분 통과 | Go 신뢰 경계 111/111, `ko a-auto`와 `en b-manual`(터치) 42응답 완주. Firestore 에뮬레이터, `ko b-manual`·`en a-auto`·`resume`, `govulncheck` 미실행. |
 | 최종 검사 | 통과 | `check:scoring`, `typecheck`, `check:actors`, `check-abraxas-assets`, `check-visible-names`, `check-dialogue`, `check-village-reach`, 클라이언트 790건·스크립트 22건, 빌드·`check:size`(8.84/10 MiB), `go vet`/`go test` 통과. |
 
 ## 사람이 정할 것
