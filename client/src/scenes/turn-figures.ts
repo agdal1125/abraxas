@@ -288,12 +288,12 @@ function selen(s: Sculpt): void {
     const sunk = 1 - .22 * MathUtils.smoothstep(aside / brim, .7, 1);
     return [(width * sunk + relief) * Math.sin(a), y, forward + (depth * sunk + relief) * Math.cos(a)];
   };
-  const fur = new Color("#f3edfe"), valley = new Color("#bfb0e8");
+  const fur = new Color("#fffcff"), valley = new Color("#cbbdf0");
   const mantle = new Surface(), shades: Color[] = [];
   let hem: number[] = [];
   for (const [row, [y]] of bib.entries()) {
-    const ring = Array.from({ length: 29 }, (_, j) => {
-      const q = j / 14 - 1, a = brim * q * (.72 + .28 * q * q), full = clump(y, a);
+    const ring = Array.from({ length: 21 }, (_, j) => {
+      const q = j / 10 - 1, a = brim * q * (.72 + .28 * q * q), full = clump(y, a);
       const [x, , z] = chest(y, a);
       // The brightest fur forms a V that opens from the point of the chest to both shoulders.
       const vee = 1 - MathUtils.smoothstep(Math.abs(x) / (.012 + .62 * (y - .272)), .55, 1.1);
@@ -307,8 +307,8 @@ function selen(s: Sculpt): void {
     hem = ring;
   }
   stain(s.skin(mantle, ["#ffffff", nap]), shades);
-  // Broad, soft locks lie over the undercoat in four loose layers. Each one starts below the surface, rises as it falls
-  // and ends clear of the buried roots of the layer below, so every tip casts a real edge.
+  // Fine, single-pointed locks lie over the undercoat in five loose layers. Each one starts below the surface, rises as it
+  // falls and ends clear of the buried roots of the layer below, so every tip casts a real edge.
   // The locks follow this envelope: the bib itself, then the belly just under its hem.
   const pelt: Table = [
     [.24, .046, .022, .0385], [.262, .045, .022, .0385], [.28, .046, .0225, .0395], [.291, .049, .026, .0405],
@@ -316,52 +316,45 @@ function selen(s: Sculpt): void {
   ];
   // [along the lock, breadth, height of the crest, height of both edges]
   const fall = [
-    [0, .7, -.004, -.006], [.2, .96, .002, -.0035], [.42, 1, .006, -.001], [.64, .82, .009, .0015], [.82, .56, .0098, .0045],
+    [0, .72, -.004, -.006], [.22, 1, .003, -.003], [.48, .84, .0068, .0002], [.76, .46, .0088, .0045],
   ] as const;
-  // [across the lock, share of the crest, brightness]. The dip off its middle divides the lock into two strands.
-  const strands = [[-1, 0, .42], [-.46, 1, 1], [.06, .62, .66], [.52, .9, .96], [1, 0, .42]] as const;
   const locks = new Surface(), sheen: Color[] = [];
-  // [root height, root angle, tip height, tip angle, half-width, lift, sway, fork]
-  // The sign of the fork picks the longer of the two points. No lock mirrors another, and neighbours end at different heights.
-  for (const [high, from, low, to, breadth, lift, sway, fork] of [
-    [.333, -.42, .276, -.5, .0125, .7, -.08, .5], [.328, -.02, .257, -.16, .0145, .75, .1, -.8],
-    [.334, .3, .267, .2, .013, .7, .07, .6], [.33, .62, .282, .52, .0115, .65, .09, -.4],
-
-    [.366, -.96, .314, -.9, .012, .85, -.1, .7], [.361, -.55, .298, -.5, .0135, 1, -.1, -.5],
-    [.368, -.08, .307, -.2, .0135, .95, .08, .9], [.36, .36, .291, .28, .014, 1, .11, -.7],
-    [.367, .76, .31, .68, .013, .95, .1, .5], [.358, 1.02, .32, .94, .011, .8, .06, -.6],
-
-    [.398, -1.13, .348, -1.12, .012, 1.1, -.08, -.6], [.402, -.76, .333, -.84, .0135, 1.05, -.09, .8],
-    [.396, -.31, .34, -.42, .013, 1, .07, -.5], [.401, .15, .325, .08, .0145, 1.1, .1, .7],
-    [.395, .54, .342, .56, .013, 1, -.06, -.8], [.4, .86, .33, .87, .0125, 1.05, .09, .5],
-    [.394, 1.16, .354, 1.14, .011, 1.1, .06, -.4],
-
-    [.428, -1, .386, -1.08, .0125, 1.1, -.07, .5], [.432, -.5, .371, -.64, .0135, 1.05, -.06, -.7],
-    [.434, .05, .379, -.08, .0125, 1, .08, .6], [.43, .5, .366, .42, .014, 1.05, .1, -.6],
-    [.427, 1.02, .383, 1.06, .012, 1.1, .06, .7],
+  // Uneven but repeatable, so the visibility bake always meets the same vertices.
+  const stray = (seed: number): number => {
+    const n = 43758.5453 * Math.sin(12.9898 * seed);
+    return 2 * (n - Math.floor(n)) - 1;
+  };
+  let strand = 0;
+  // [root height, length in the middle, angle of the outermost lock, locks, lift]
+  for (const [high, length, reach, count, lift] of [
+    [.33, .076, .46, 9, .75], [.351, .07, .82, 13, .95], [.376, .066, 1.06, 16, 1], [.403, .062, 1.17, 18, 1.05],
+    [.432, .058, 1.06, 15, 1],
   ] as const) {
-    const lay = (t: number, u: number, height: number, bright: number): number => {
-      const y = MathUtils.lerp(high, low, t), bend = MathUtils.lerp(from, to, t) + sway * Math.sin(Math.PI * t);
-      const [width = 1, depth = 1, forward = 0] = between(pelt, y);
-      const a = bend + u * breadth / Math.hypot(width * Math.cos(bend), depth * Math.sin(bend));
-      const raised = height > 0 ? height * lift : height;
-      sheen.push(dye(valley, fur, bright * MathUtils.smoothstep(t, -.05, .4)));
-      return locks.point((width + raised) * Math.sin(a), y, forward + (depth + raised) * Math.cos(a));
-    };
-    const cleft = Math.abs(fork);
-    let above: number[] = [];
-    for (const [row, [t, wide, crest, edge]] of fall.entries()) {
-      const ring = strands.map(([u, share, bright], j) =>
-        // The parting between the two points reaches a little way up the lock.
-        lay(row === fall.length - 1 && j === 2 ? t - .08 * cleft : t, u * wide, MathUtils.lerp(edge, crest, share), bright));
-      // The rows run downwards, so the new one is the lower.
-      if (row) locks.join(ring, above, false);
-      above = ring;
-    }
-    for (const half of [0, 1]) {
-      const side = half ? 1 : -1, short = side * fork > 0 ? 0 : .1 * cleft;
-      const tip = lay(1 - short, side * (.14 + .26 * cleft), .0075, 1);
-      for (const j of [2 * half, 2 * half + 1]) locks.indices.push(tip, above[j + 1]!, above[j]!);
+    for (let i = 0; i < count; i++) {
+      const seed = ++strand, q = 2 * i / (count - 1) - 1;
+      // Neighbours lean together in twos and threes, so the tips gather into wisps instead of even rows.
+      const from = reach * q + .035 * stray(seed), to = .95 * from + .07 * Math.sin(9 * from + 40 * high) + .05 * stray(seed + .37);
+      const root = high + .008 * stray(seed + .61), low = root - length * (1 - .3 * q * q) * (1 + .2 * stray(seed + .83));
+      const sway = .055 * stray(seed + .19), breadth = .0077 * (1 + .18 * stray(seed + .47)), glow = .95 + .05 * stray(seed + .71);
+      const lay = (t: number, u: number, height: number, bright: number): number => {
+        const y = MathUtils.lerp(root, low, t), bend = MathUtils.lerp(from, to, t) + sway * Math.sin(Math.PI * t);
+        const [width = 1, depth = 1, forward = 0] = between(pelt, y);
+        const a = bend + u * breadth / Math.hypot(width * Math.cos(bend), depth * Math.sin(bend));
+        const raised = height > 0 ? height * lift : height;
+        sheen.push(dye(valley, fur, bright * glow * MathUtils.smoothstep(t, -.1, .3)));
+        return locks.point((width + raised) * Math.sin(a), y, forward + (depth + raised) * Math.cos(a));
+      };
+      // The crest wanders off the middle, so no lock is a mirrored leaf.
+      const part = .3 * stray(seed + .29);
+      let above: number[] = [];
+      for (const [row, [t, wide, crest, edge]] of fall.entries()) {
+        const ring = [lay(t, -wide, edge, .86), lay(t, part * wide, crest, 1), lay(t, wide, edge, .86)];
+        // The rows run downwards, so the new one is the lower.
+        if (row) locks.join(ring, above, false);
+        above = ring;
+      }
+      const tip = lay(1, part, .0082 + .005 * Math.abs(q) ** 3, 1);
+      for (const j of [0, 1]) locks.indices.push(tip, above[j + 1]!, above[j]!);
     }
   }
   stain(s.skin(locks, ["#ffffff", nap]), sheen);
@@ -443,9 +436,14 @@ function selen(s: Sculpt): void {
       [15.1, .8, .0045], [14.4, 2.1, .005], [13.4, 1.4, .0055], [14.2, -2.2, .005],
     ] as const) pin(row, a, size, starlit);
   }, "wag");
-  // The notebook hangs edge-on below the right hand, its front edge turned slightly out.
-  const cover = (along: number, y: number, thick: number): XYZ =>
-    [.1 + .25 * along + .968 * thick, y - .1 * along, .044 + .968 * along - .25 * thick];
+  // The notebook hangs below the right hand with its inner cover turned 38 degrees off the front.
+  // One quarter view therefore meets the cover and the other meets the pale fore-edge.
+  // It follows the splay of the arm: its foot swings forward and outward, clear of the leg through a full stride.
+  const [bookX, bookZ] = [.609, .793] as const;
+  const cover = (along: number, y: number, thick: number): XYZ => {
+    const hang = .135 - y, across = along + .16 * hang, out = thick - .14 * hang;
+    return [.117 + bookZ * across + bookX * out, y - .16 * along, .0565 + bookX * across - bookZ * out];
+  };
   for (const d of sides) {
     s.limb([.044 * d, .18, .004], d, () => {
       const leg = [
@@ -486,28 +484,61 @@ function selen(s: Sculpt): void {
       }
       const glove: Paint = ["#2b2140", nap];
       if (d < 0) {
-        // Square the notebook without losing its worn, rounded corners.
-        const book = [
-          [.066, 0, 0], [.067, .03, .0055], [.071, .033, .007], [.137, .033, .007], [.141, .03, .0055], [.142, 0, 0],
-        ] as const;
-        mould(s, ["#2c3158", 1], book.length, 8, (row, a) => {
-          const [y, half, thick] = book[row]!, u = Math.sin(a), v = Math.cos(a);
-          const square = (n: number) => Math.abs(n) < .01 ? 0 : Math.sign(n) * Math.abs(n) ** .2;
-          return cover(half * square(v), y, thick * square(u));
-        }, { side: d });
+        // Every face of the book is a separate flat sheet, so the boards and the paper keep crisp edges.
+        const sheet = (paint: Paint, rows: XYZ[][], lean?: Vector3) => {
+          const page = new Surface();
+          const rings = rows.map(row => row.map(([along, y, thick]) => {
+            const [x, height, z] = cover(along, y, thick);
+            return page.point(-x, height, z);
+          }));
+          for (let i = 1; i < rings.length; i++) page.join(rings[i - 1]!, rings[i]!, false);
+          const mesh = s.skin(page, paint);
+          if (!lean) return;
+          const normal = mesh.getAttribute("normal"), n = new Vector3();
+          for (let i = 0; i < normal.count; i++) {
+            n.fromBufferAttribute(normal, i).multiplyScalar(.3).add(lean).normalize();
+            normal.setXYZ(i, n.x, n.y, n.z);
+          }
+        };
+        // The front cover faces away from the key light, and the rim light greys it from the other quarter.
+        // Lean its shading normals towards the key, as on the violet lenses, so it stays teal in both views.
+        const lit = new Vector3(-.35, .3, .88);
+        const teal: Paint = ["#2fa79c", 1], spine: Paint = ["#1d7f7e", 1], parchment: Paint = ["#f0e4c8", 3];
+        const [half, foot, head, board, block] = [.037, .05, .138, .0105, .0075];
+        // The outline of one board with worn corners, split into a left and a right side from foot to head.
+        const outline = [[half - .005, foot], [half, foot + .005], [half, head - .005], [half - .005, head]] as const;
+        for (const face of [-1, 1]) {
+          const plate = (thick: number) => [-1, 1].map(edge =>
+            outline.map(([along, y]): XYZ => [-edge * face * along, y, face * thick]));
+          sheet(teal, plate(board), face < 0 ? lit : undefined);
+          sheet(teal, plate(block).reverse());
+          const around = (thick: number): XYZ[] => {
+            const [left = [], right = []] = plate(thick);
+            return [...left, ...[...right].reverse(), left[0]!];
+          };
+          sheet(teal, [around(block), around(board)]);
+        }
+        // The paper sits a little inside the boards on its three open sides.
+        const paper = [[-half, foot + .004], [half - .003, foot + .004], [half - .003, head - .004], [-half, head - .004]] as const;
+        for (let i = 0; i < 3; i++) {
+          sheet(parchment, [-block, block].map(thick => [paper[i]!, paper[i + 1]!].map(([along, y]): XYZ => [along, y, thick])));
+        }
+        sheet(spine, [-1, -.5, .5, 1].map(t => [head - .003, foot + .003].map((y): XYZ =>
+          [-half - (Math.abs(t) < 1 ? .0035 : 0), y, t * board])));
         // Both covers carry the same two stars, joined by a gold thread.
         for (const face of [-1, 1]) {
-          const [ax, ay, az] = cover(.012, .099, .0075 * face), [bx, by, bz] = cover(-.017, .083, .0075 * face);
-          const out = new Vector3(-.968 * face, 0, -.25 * face);
-          spark(s, new Vector3(-ax, ay, az), out, .009, gold);
-          spark(s, new Vector3(-bx, by, bz), out, .006, gold);
-          s.curl([[-ax, ay, az, .0011], [-bx, by, bz, .0011]], gold, 3);
+          const [ax, ay, az] = cover(.012, .091, (board + .0004) * face), [bx, by, bz] = cover(-.015, .069, (board + .0004) * face);
+          const out = new Vector3(-bookX * face, .14 * face, -bookZ * face).normalize();
+          spark(s, new Vector3(-ax, ay, az), out, .0135, gold);
+          spark(s, new Vector3(-bx, by, bz), out, .009, gold);
+          s.curl([[-ax, ay, az, .0014], [-bx, by, bz, .0014]], gold, 3);
         }
-        // Three fingers close over the outer cover and the thumb over the inner one.
-        for (let i = 0; i < 3; i++) {
-          lock(s, glove, [.113, .158, .018 + .0115 * i], [.1125, .114, .022 + .0115 * i], [1, 0, 0], .006, .007, d, finger);
+        // The thumb closes over the cover that faces the viewer and three fingers over the one behind it.
+        for (let i = -1; i <= 1; i++) {
+          lock(s, glove, cover(.007 * i - .015, .16, .011), cover(.0125 * i - .01, .112 + .003 * i * i, .0135),
+            [bookX, 0, -bookZ], .0062, .0065, d, finger);
         }
-        lock(s, glove, [.09, .16, .04], [.0885, .118, .05], [-1, 0, .2], .0065, .0065, d, finger);
+        lock(s, glove, cover(-.014, .158, .005), cover(-.011, .116, -.0125), [-bookX, 0, bookZ], .0068, .0065, d, finger);
       } else {
         for (let i = -1; i <= 1; i++) {
           lock(s, glove, [.1 + .0095 * i, .157, .04], [.1 + .0105 * i, .111 + .003 * i * i, .045], [0, 0, 1], .0062, .0085, d, finger);
