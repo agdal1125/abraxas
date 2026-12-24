@@ -866,6 +866,11 @@ it.each([
     const turn = (object.rotation.y - Math.PI / 4) * side;
     expect(turn).toBeGreaterThan(.4);
     expect(turn).toBeLessThanOrEqual(1.08);
+    if (id === "C") {
+      // Keep the far eye beside the monocle without looking past the player.
+      expect(turn).toBeGreaterThan(.8);
+      expect(turn).toBeLessThan(.9);
+    }
     if (["or-fisher", "lumi-neighbor-1", "s1j2"].includes(id)) expect(Math.cos(turn)).toBeGreaterThan(.75);
     expect((player.rotation.y - Math.PI / 4) * side).toBeLessThan(0);
   }

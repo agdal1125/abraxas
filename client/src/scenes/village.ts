@@ -81,7 +81,7 @@ const WALK_ON_ASSET: Record<string, string> = { "lumi-neighbor-1": "resident-vil
 
 // Limit the turn from the camera so a brim, cheek or crescent does not hide the far eye.
 const DIALOGUE_TURN: Partial<Record<string, number>> = {
-  B: .81, s1j2: .665, v1j2: .69, t1p2: .71, s2j2: .66,
+  B: .81, C: .86, s1j2: .665, v1j2: .69, t1p2: .71, s2j2: .66,
   "lumi-neighbor-1": .525, "lumi-neighbor-2": .56, "echo-borrower": .56,
   "or-fisher": .49, "or-merchant": .74,
 };

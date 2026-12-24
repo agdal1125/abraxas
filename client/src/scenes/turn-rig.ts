@@ -277,6 +277,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.);
     }`,
   fragmentShader: `
+    uniform mat4 projectionMatrix;
     uniform vec3 uTint, uRim, uBounce;
     uniform float uRimStrength, uBlink, uStoryLight;
     varying float vAccess;
@@ -1297,6 +1298,11 @@ export const turnMaterial = new THREE.ShaderMaterial({
           float grain = sin(592. * tuft.x + 4. * sin(49. * tuft.y + 81. * tuft.x) + 3. * sin(289. * tuft.x + 32. * tuft.y));
           color *= 1. + .029 * grain * (1. - smoothstep(.002, .011, fwidth(tuft.x)));
         }
+      }
+      // Broaden the sky reflection on the dark violet materials in wide village shots.
+      if ((kind > 10.1 && kind < 10.4) || (kind > 2.02 && kind < 2.4)) {
+        float wide = 1. - smoothstep(.67, 1.35, projectionMatrix[1][1]);
+        color += uRim * wide * (.012 + .23 * edge) * smoothstep(.02, .42, vPoint.y);
       }
       // A warm backlight and a small cool fill describe the silhouette at phone scale.
       float grazing = edge * edge;
