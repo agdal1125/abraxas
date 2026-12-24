@@ -1,10 +1,10 @@
-import { Color, MathUtils, Mesh, Uint8BufferAttribute, Vector3, type BufferGeometry } from "three";
+import { Color, MathUtils, Mesh, Ray, Uint8BufferAttribute, Vector3, type BufferGeometry } from "three";
 import { Sculpt, Surface, turnMaterial } from "./turn-rig";
 
 const { clamp, lerp, smoothstep } = MathUtils;
 const brass: [string, number] = ["#df9c49", 4];
-const bronze: [string, number] = ["#b5813f", 4];
-const hide: [string, number] = ["#8497a8", 17];
+const bronze: [string, number] = ["#8f6c3c", 4];
+const hide: [string, number] = ["#728c8c", 17];
 
 // Join rows of points into one skin. The left side mirrors the right, including its winding.
 function weave(rows: Vector3[][], side = 1, closed = true): Surface {
@@ -25,6 +25,24 @@ function dye(mesh: BufferGeometry, tints: Color[]): void {
   for (const [i, { r, g, b }] of tints.entries()) pigment.setXYZ(i, r, g, b);
 }
 
+// Lean the normals towards one rounded mass. Two skins that cross there share their light, so the join leaves no seam.
+function fair(mesh: BufferGeometry, centre: Vector3, radii: Vector3, weight: (p: Vector3) => number): void {
+  const place = mesh.getAttribute("position"), normal = mesh.getAttribute("normal");
+  const p = new Vector3(), n = new Vector3(), round = new Vector3();
+  for (let i = 0; i < place.count; i++) {
+    p.fromBufferAttribute(place, i);
+    round.copy(p).sub(centre).divide(radii).divide(radii).normalize();
+    n.fromBufferAttribute(normal, i).lerp(round, weight(p)).normalize();
+    normal.setXYZ(i, n.x, n.y, n.z);
+  }
+}
+
+// The shell lining, the trunk and both arms meet at the top of the shoulder.
+function shoulder(mesh: BufferGeometry): void {
+  fair(mesh, new Vector3(0, .37, .045), new Vector3(.175, .105, .1), ({ x, y, z }) =>
+    .75 * Math.exp(-(((Math.abs(x) - .135) / .045) ** 2) - ((y - .44) / .045) ** 2) * smoothstep(z, -.02, .03));
+}
+
 // Split shared corners so stone and forged metal keep flat planes and hard edges.
 function chisel(s: Sculpt, source: Surface, paint: [string, number], tone: (face: number) => number = () => 1): void {
   const cut = new Surface(), base = new Color(paint[0]);
@@ -34,17 +52,42 @@ function chisel(s: Sculpt, source: Surface, paint: [string, number], tone: (face
   dye(s.skin(cut, paint), cut.indices.map(i => base.clone().multiplyScalar(tone(Math.floor(i / 3)))));
 }
 
-// A tapered finger bends in the plane across its axis and ends in a single point.
+// Turn a profile of heights and radii. Each ring has its own tint, so tarnish can settle in the recesses.
+function lathe(s: Sculpt, profile: readonly (readonly [number, number, string])[], finish: number, sides: number,
+  shape: (p: Vector3) => Vector3, side: number): void {
+  const rows = profile.map(([y, r]) => Array.from({ length: r ? sides : 1 }, (_, j) => {
+    const a = j * 2 * Math.PI / sides;
+    return shape(new Vector3(r * Math.sin(a), y, r * Math.cos(a)));
+  }));
+  const tints = profile.map(([, , tint]) => new Color(tint));
+  dye(s.skin(weave(rows, side), ["#ffffff", finish]), rows.flatMap((row, i) => row.map(() => tints[i]!)));
+}
+
+// A tapered finger bends in the plane across its axis. A section between each pair of joints rounds the knuckles
+// and keeps the pale tip blunt.
 function digit(s: Sculpt, path: [number, number, number, number][], axis: Vector3): void {
-  const points = path.map(([x, y, z]) => new Vector3(x, y, z));
-  s.skin(weave(points.map((p, i) => {
-    const r = path[i]![3];
+  const points: Vector3[] = [], radii: number[] = [];
+  for (const [i, joint] of path.entries()) {
+    points.push(new Vector3(joint[0], joint[1], joint[2]));
+    radii.push(joint[3]);
+    const next = path[i + 1];
+    if (!next) break;
+    const before = path[i - 1] ?? joint, after = path[i + 2] ?? next;
+    const [x, y, z] = [0, 1, 2].map(k =>
+      (9 * (joint[k]! + next[k]!) - before[k]! - after[k]!) / 16) as [number, number, number];
+    points.push(new Vector3(x, y, z));
+    radii.push(next[3] ? (joint[3] + next[3]) / 2 : .8 * joint[3]);
+  }
+  const rows = points.map((p, i) => {
+    const r = radii[i]!;
     if (!r) return [p];
     const tangent = points[Math.min(i + 1, points.length - 1)]!.clone().sub(points[Math.max(i - 1, 0)]!).normalize();
     const side = axis.clone().cross(tangent).normalize(), up = tangent.clone().cross(side);
-    return Array.from({ length: 6 }, (_, j) => p.clone()
-      .addScaledVector(side, r * Math.cos(j * Math.PI / 3)).addScaledVector(up, r * Math.sin(j * Math.PI / 3)));
-  })), hide);
+    return Array.from({ length: 7 }, (_, j) => p.clone()
+      .addScaledVector(side, r * Math.cos(j * 2 * Math.PI / 7)).addScaledVector(up, r * Math.sin(j * 2 * Math.PI / 7)));
+  });
+  const slate = new Color(hide[0]), pale = new Color("#8a9995");
+  dye(s.skin(weave(rows), hide), rows.flatMap((row, i) => row.map(() => i < rows.length - 2 ? slate : pale)));
 }
 
 // Tors kept his first casting, with one side of the mouth dented inwards.
@@ -87,181 +130,295 @@ export function firstBell(): Mesh {
   return bell;
 }
 
-// The straight bottom edge leaves room for both heels. Upper plates taper over the shoulders.
+// A broad, deep vault of glass grows out of a stone rim that lies close against the back.
+// The rim flares just past the glass, so an unbroken brown edge shows from behind.
+// The vault still rises behind the rim, so teal frames the shoulders from the raised front camera.
+// The lower rim clears the hips, so both legs and the tail show from behind, and the upper rim leans forward to the nape.
 function carapace(s: Sculpt): void {
+  const lean = .28, mid = .4, drop = .212;
   const outline = [
-    [.269, .36], [.252, .454], [.198, .543], [.111, .594],
-    [0, .613], [-.111, .594], [-.198, .543], [-.252, .454],
-    [-.269, .36], [-.276, .263], [-.214, .181], [-.116, .141],
-    [0, .132], [.116, .141], [.214, .181], [.276, .263],
+    [.229, .4], [.212, .487], [.166, .559], [.09, .607],
+    [0, .624], [-.09, .607], [-.166, .559], [-.212, .487],
+    [-.229, .4], [-.227, .318], [-.19, .248], [-.107, .202],
+    [0, .188], [.107, .202], [.19, .248], [.227, .318],
   ] as const;
   const section = (scale: number, depth: number) => outline.map(([x, y]) => {
-    const h = (y - .36) * scale;
-    return new Vector3(x * scale, .36 + h, .25 * h - depth);
+    const h = (y - mid) * scale;
+    return new Vector3(x * scale, mid + h, lean * h - depth);
   });
-  // Both flanks are cut to the plane of the winding mechanism, so no stone or wire can rise through its dial.
-  const seat = (p: Vector3, inset = .004) => {
-    const face = .27 + .3 * (p.z + .127) - inset;
+  // The winding mechanism faces outwards and back, and is dished to the curve of the vault, so its whole edge lies down.
+  // Both flanks are cut to the same shallow bowl, so no stone or glass can rise through the dial.
+  const hub = new Vector3(.229, .392, -.149), cant = .5, dish = 3.2;
+  const seat = (p: Vector3, inset = 0) => {
+    const dy = p.y - hub.y, dz = p.z - hub.z;
+    // The bowl levels off beyond the edge of the dial and leaves the rest of the shell alone.
+    const bow = dish * Math.hypot(1, cant) * Math.min(dy * dy + (1 + cant * cant) * dz * dz, .0066);
+    const face = hub.x + cant * dz - bow - inset;
     return p.setX(clamp(p.x, -face, face));
   };
-  // The lining carries a sliver of enamel between the stones and the shoulders.
-  // It then rolls forward into a stiff neck guard, whose inner edge ends inside the nape and closes the shell.
-  // The outer row ends inside the hollow stones, past the sunken joints, so no background shows between them.
-  const lining = weave([section(.96, .035),section(.64, .02), section(.56, -.016), section(.44, .004)]);
-  const leather = ["#8a5a3e", "#8a5a3e", "#ab7850", "#7a4f39"].map(c => new Color(c));
-  dye(s.skin(lining, ["#8a5a3e", 13.25]), leather.flatMap(c => outline.map(() => c)));
+  // A full cushion of skin swells past the inner edge of the stones and rolls into the nape and shoulders,
+  // so the shell sits on the back with no hollow behind the neck or the arms.
+  // The outer row ends inside the hollow stones, past the sunken joints, and the inner row ends inside the neck.
+  const soften = (row: Vector3[]) => row.flatMap((b, i) => {
+    const n = row.length, a = row[(i + n - 1) % n]!, c = row[(i + 1) % n]!, d = row[(i + 2) % n]!;
+    return [b, b.clone().add(c).multiplyScalar(9).sub(a).sub(d).divideScalar(16)];
+  });
+  const cushion = [section(.84, .04), section(.775, -.01), section(.68, -.042), section(.5, -.067),
+    section(.28, -.076)].map(soften);
+  const flesh = ["#667d80", "#6e8788", hide[0], hide[0], hide[0]].map(c => new Color(c));
+  const lining = s.skin(weave(cushion), hide);
+  dye(lining, cushion.flatMap((row, i) => row.map(() => flesh[i]!)));
+  shoulder(lining);
 
   // Sixteen hewn stones. Neighbours meet at the same sunken joint, so there is no gap to fill.
+  // Their back faces close over the edge of the glass. The lower stones run further back, so the rim shows from behind.
   const stones = new Surface();
-  const lip = [[.925, .135], [.99, .128], [1.045, .085], [1.025, .036], [.95, .012], [.8, .03]] as const;
+  // The stones are shallow and lie against the back, so in profile they edge the vault instead of boxing it in.
+  // A worn chamfer turns each front face into the outer edge, and an off-centre ridge breaks every stone differently.
+  const lip = [[.86, .05, .024], [.95, .036, .04], [.955, .004, .012], [.885, -.014, 0], [.73, -.002, 0]] as const;
   for (let i = 0; i < 16; i++) {
-    const a = outline[i]!, b = outline[(i + 1) % 16]!, chip = ((i * 5) % 7 - 3) * .004;
+    const a = outline[i]!, b = outline[(i + 1) % 16]!, chip = ((i * 5) % 7 - 3) * .003;
     let last: number[] = [];
-    for (const [size, depth] of lip) {
-      const row = [0, .1, .9, 1].map(t => {
-        const joint = t === 0 || t === 1;
-        const k = joint ? .93 + (size - .93) * .74 : size > .93 ? size + chip : size;
-        const x = lerp(a[0], b[0], t) * k, h = (lerp(a[1], b[1], t) - .36) * k;
-        const p = seat(new Vector3(x, .36 + h, .25 * h - (joint ? .072 + (depth - .072) * .8 : depth)), joint ? .004 : 0);
+    for (const [course, [size, front, trail]] of lip.entries()) {
+      const row = [0, .1, .4 + .05 * (i % 5), .9, 1].map((t, column) => {
+        const joint = t === 0 || t === 1, ridge = column === 2 && size > .88, rise = lerp(a[1], b[1], t) - mid;
+        const k = joint ? .87 + (size - .87) * .7
+          : (size > .88 ? size + chip : size) + (ridge ? .0035 * ((3 * i + 2 * course) % 5 - 1) : 0);
+        // Only the outer edge flares: widest on the flanks, less at the nape, and slightly deeper under the vault.
+        const flare = course === 1 || course === 2 ? 1 : 0;
+        const x = lerp(a[0], b[0], t) * k * (1 + flare * (.12 - .08 * smoothstep(rise, .08, .2)));
+        const h = rise * k * (1 + flare * .07 * clamp(-rise / drop, 0, 1));
+        const depth = (joint ? .02 + (front - .02) * .85 : front) + trail * clamp(-rise / drop, 0, 1)
+          - (ridge ? .003 * ((2 * i + course) % 3 - 1) : 0);
+        const p = seat(new Vector3(x, mid + h, lean * h - depth), joint ? .004 : 0);
         return stones.point(p.x, p.y, p.z);
       });
       if (last.length) stones.join(last, row, false);
       last = row;
     }
   }
-  chisel(s, stones, ["#a2714e", 17.375], face => {
-    const tone = .88 + ((Math.floor(face / 30) * 5) % 7) * .035;
-    return Math.floor(face % 6 / 2) === 1 ? tone : tone * .68;
+  chisel(s, stones, ["#9a7358", 17.375], face => {
+    const tone = .88 + ((Math.floor(face / 32) * 5) % 7) * .035, column = Math.floor(face % 8 / 2);
+    return column === 1 ? tone : column === 2 ? tone * .94 : tone * .68;
   });
-  // A drawn bronze wire seats the glass in the stone.
-  s.skin(weave([section(.9, .15), section(.93, .16), section(.96, .128)].map(row => row.map(p => seat(p)))), bronze);
 
-  // Irregular cut glass. Broad planes and a flattened crown keep the shell from reading as a ball.
+  // Irregular cut glass over a deep, round vault. It is widest just behind the stones and stays inside their outer edge.
+  // The depth eases off above and below, so the crown sits lower behind the head and the bottom rim stays exposed.
+  const breadth = .238, reach = (h: number) => h > 0 ? .222 : .172;
   const dome = (x: number, y: number) => {
-    const r = Math.hypot(x / .27, (y - .36) / .242) / .97;
-    return .25 * (y - .36) - .112 - .178 * Math.sqrt(Math.max(0, 1 - r * r));
+    const h = y - mid, r = Math.hypot(x / breadth, h / reach(h));
+    return lean * h - .088 - (.178 - .12 * Math.abs(h)) * Math.sqrt(Math.max(0, 1 - r * r));
   };
-  const node = ([degrees, r, lift]: readonly [number, number, number]) => {
-    const a = degrees * Math.PI / 180, x = .27 * r * Math.cos(a), y = .36 + .242 * r * Math.sin(a);
+  const node = (a: number, r: number, lift: number) => {
+    const n = Math.sin(a), x = breadth * r * Math.cos(a), y = mid + reach(n) * r * n;
     return new Vector3(x, y, dome(x, y) - lift);
   };
-  const outer = section(.97, .118).map(p => seat(p));
-  const m = ([[4, .77, .003], [41, .81, -.002], [93, .79, .004], [130, .77, -.003],
-    [181, .8, .002], [221, .84, .003], [274, .71, -.002], [322, .8, .004]] as const).map(node);
-  const b = ([[12, .39, 0], [78, .36, .005], [137, .42, -.002], [211, .37, .003], [287, .4, -.003]] as const).map(node);
-  const plates = [
-    [...b].reverse(),
-    [b[0]!, b[1]!, m[2]!, m[1]!, m[0]!], [b[1]!, b[2]!, m[3]!, m[2]!],
-    [b[2]!, b[3]!, m[5]!, m[4]!, m[3]!], [b[3]!, b[4]!, m[6]!, m[5]!],
-    [b[4]!, b[0]!, m[0]!, m[7]!, m[6]!],
-    ...m.map((p, i) => [p, m[(i + 1) % 8]!, outer[(2 * i + 2) % 16]!, outer[2 * i + 1]!, outer[2 * i]!]),
-  ];
-  const glass = new Surface(), bevel = new Surface(), tints: Color[] = [];
-  const teal = ["#087f79", "#0b6d7c", "#17948a", "#0a6468", "#3f94a0", "#0d8478", "#6a93a8"].map(c => new Color(c));
-  for (const [i, corners] of plates.entries()) {
-    // An off-centre apex breaks each plate into planes of different sizes.
-    const apex = new Vector3();
-    let total = 0;
-    for (const [k, p] of corners.entries()) {
-      const weight = 1 + ((3 * i + 2 * k) % 5) * .35;
-      apex.addScaledVector(p, weight);
-      total += weight;
+  const girdle = (upper: [number, number, number], lower: [number, number, number], trail = 0) => outline.map(([x, y]) => {
+    const [wide, tall, depth] = y >= mid ? upper : lower, h = (y - mid) * tall;
+    return seat(new Vector3(x * wide, mid + h, lean * h - depth - trail * clamp(-h / drop, 0, 1)), .005);
+  });
+  // The glass turns under its widest ring and tucks in below the back faces of the stones, like a gem in its setting.
+  const outer = girdle([.9, .9, .036], [.9, .85, .044], .022);
+  // A hidden return seals the sunken joints. Above it turns inwards, and below it runs out into the stones.
+  chisel(s, weave([outer, girdle([.86, .86, .026], [.93, .93, .042], .026)]), ["#075a50", 9],
+    face => .74 + .09 * ((Math.floor(face / 2) * 3) % 5));
+  // Uneven rings of knots break the vault into close-set crystal planes. Long and short radii alternate,
+  // so the planes interlock like a rough gem and never line up as a rosette.
+  // The last ring is the widest and strays least, which keeps the outline full.
+  const rings = ([[1, .05, 0], [7, .31, .04], [12, .6, .04], [17, .87, .035], [18, 1, .01]] as const)
+    .map(([count, radius, stray], row) => Array.from({ length: count }, (_, j) => {
+      const drift = ((3 * j + 2 * row) % 5 - 2) / 2, chip = ((5 * j + row) % 7 - 3) / 3;
+      const a = (j + .3 + .24 * drift) * 2 * Math.PI / count;
+      return seat(node(a, radius + stray * ((j % 2 ? 1 : -1) + .3 * chip), .001 + .0025 * chip), .005);
+    }));
+  const glass = new Surface(), tints: Color[] = [], finishes: number[] = [];
+  const teal = ["#08705c", "#06504f", "#0b826c", "#053f42", "#127668", "#076253", "#3c6a7a"].map(c => new Color(c));
+  const lustre = new Color("#3f9f8c"), mist = new Color("#477f8b");
+  const facet = (corners: Vector3[], tint: Color, finish = 9) => {
+    for (const p of corners) {
+      glass.indices.push(glass.point(p.x, p.y, p.z));
+      tints.push(tint);
+      finishes.push(finish);
     }
-    apex.divideScalar(total);
-    apex.z = lerp(apex.z, dome(apex.x, apex.y), .55) - .003;
-    const axis = apex.clone().sub(new Vector3(0, .36, -.063)).normalize();
-    const upper = corners.map(p => p.clone().lerp(apex, .075).addScaledVector(axis, .0045));
-    bevel.join(corners.map(p => bevel.point(p.x, p.y, p.z)), upper.map(p => bevel.point(p.x, p.y, p.z)));
-    apex.addScaledVector(axis, .0045);
-    for (const [k, p] of upper.entries()) {
-      for (const q of [p, upper[(k + 1) % upper.length]!, apex]) {
-        glass.indices.push(glass.point(q.x, q.y, q.z));
-        tints.push(teal[(2 * i + 3 * k) % teal.length]!);
-      }
+  };
+  // Two neighbouring triangles form one cut pane with a shallow fold. Its table stands just proud of the knots,
+  // so a narrow bevel runs down to every shared edge and catches the light as the shell turns.
+  let panes = 0;
+  const pane = (first: Vector3[], second?: Vector3[]) => {
+    let rim = first;
+    if (second) {
+      const mate = second, at = first.findIndex(p => !mate.includes(p)), far = mate.find(p => !first.includes(p))!;
+      rim = [first[at]!, first[(at + 1) % 3]!, far, first[(at + 2) % 3]!];
     }
+    const centre = rim.reduce((sum, p) => sum.add(p), new Vector3()).divideScalar(rim.length), normal = new Vector3();
+    let girth = 0;
+    for (const [i, p] of rim.entries()) {
+      const next = rim[(i + 1) % rim.length]!;
+      normal.add(p.clone().sub(centre).cross(next.clone().sub(centre)));
+      girth += p.distanceTo(next);
+    }
+    const inset = clamp(.0042 * girth / normal.length(), .07, .28);
+    normal.normalize();
+    const table = rim.map(p => p.clone().lerp(centre, inset).addScaledVector(normal, .0011));
+    // The sky already lifts the upper planes, so their pigment is deeper. A few planes facing back are misted.
+    const k = panes++, depth = 1 - .38 * Math.max(0, normal.y), misted = k % 9 === 4 && normal.z < -.62;
+    const tint = (misted ? mist : teal[3 * k % teal.length]!).clone().multiplyScalar(depth);
+    const finish = misted ? 9.125 : 9;
+    if (second) {
+      facet([table[0]!, table[1]!, table[3]!], tint, finish);
+      facet([table[1]!, table[2]!, table[3]!], tint.clone().multiplyScalar(1.18), finish);
+    } else facet(table, tint, finish);
+    const bevel = tint.clone().lerp(lustre, .45 * depth);
+    for (const [i, p] of rim.entries()) {
+      const j = (i + 1) % rim.length;
+      facet([p, rim[j]!, table[i]!], bevel);
+      facet([rim[j]!, table[j]!, table[i]!], bevel);
+    }
+  };
+  for (const [row, ring] of [...rings.slice(1), outer].entries()) {
+    // Rings have different counts, so step along whichever one lags behind. The central knot never steps.
+    const core = rings[row]!, steps = core.length > 1 ? core.length : 0, band: Vector3[][] = [];
+    for (let i = 0, j = 0; i < steps || j < ring.length;) {
+      const p = core[i % core.length]!, q = ring[j % ring.length]!;
+      if ((i + .5) / steps < (j + .5) / ring.length) band.push([p, core[++i % core.length]!, q]);
+      else band.push([ring[++j % ring.length]!, q, p]);
+    }
+    for (let i = 0; i < band.length; i += 2) pane(band[i]!, band[i + 1]);
   }
-  dye(s.skin(glass, ["#087f79", 9]), tints);
-  s.skin(bevel, ["#2ba294", 9.125]);
-  // Raised studs sit on the knots of the painted constellation.
-  for (const [x, y, r] of [[-.151, .244, .008], [-.092, .326, .006], [-.123, .414, .009],
-    [.002, .486, .007], [.1, .436, .006], [.15, .27, .009], [.04, .231, .006]] as const) {
-    s.loft([[-.012, r, r], [.004, r, r], [.009, 0, 0]], bronze, 6,
-      p => { p.set(x + p.x, y + p.z, dome(x, y) - p.y); });
+  const crystal = s.skin(glass, ["#08705c", 9]);
+  dye(crystal, tints);
+  for (const [i, finish] of finishes.entries()) crystal.getAttribute("pigment").setW(i, finish);
+  // Raised studs sit on the knots of the painted constellation. Each is set square into the plane it lands on.
+  const corner = (i: number) => new Vector3().fromArray(glass.vertices, 3 * i);
+  for (const [x, y, r] of [[-.159, .3, .008], [-.097, .371, .006], [-.129, .446, .009],
+    [.002, .508, .007], [.105, .465, .006], [.158, .323, .009], [.042, .289, .006]] as const) {
+    const ray = new Ray(new Vector3(x, y, -1), new Vector3(0, 0, 1)), hit = new Vector3();
+    const at = new Vector3(x, y, dome(x, y)), out = new Vector3(0, 0, -1);
+    let nearest = Infinity;
+    for (let i = 0; i < glass.count; i += 3) {
+      const a = corner(i), b = corner(i + 1), c = corner(i + 2);
+      if (!ray.intersectTriangle(a, b, c, true, hit) || hit.z >= nearest) continue;
+      nearest = hit.z;
+      at.copy(hit);
+      out.copy(b.sub(a)).cross(c.sub(a)).normalize();
+    }
+    const up = new Vector3(0, 1, 0).addScaledVector(out, -out.y).normalize(), across = out.clone().cross(up);
+    s.loft([[-.012, r, r], [.004, r, r], [.009, 0, 0]], bronze, 6, p => {
+      const { x: u, y: rise, z: v } = p;
+      p.copy(at).addScaledVector(across, u).addScaledVector(out, rise).addScaledVector(up, v);
+    });
   }
-  for (const [x, y] of [[.2025, .485], [-.2025, .485], [.2205, .236], [-.2205, .236]] as const) {
-    s.loft([[0, .013, .015], [.004, 0, 0]], bronze, 8, (p, _, u) => {
+  for (const [x, y] of [[.16, .505], [-.16, .505], [.177, .3], [-.177, .3]] as const) {
+    s.loft([[-.003, .013, .015], [.006, 0, 0]], bronze, 8, (p, _, u) => {
       const arm = Math.abs(u) > .6 && Math.abs(u) < .8 ? .34 : 1;
       const dy = -p.z * arm;
-      p.set(x + p.x * arm, y + dy, .25 * (y + dy - .36) - .015 + p.y);
+      p.set(x + p.x * arm, y + dy, lean * (y + dy - mid) + .0105 + p.y);
     });
   }
 
   for (const d of [-1, 1]) {
-    // The winding mechanism sits on the cut stones, above a suspended bell. Its drum runs down into stone and glass.
-    // The painted teeth are fixed to this centre. A shallow well keeps them in view from the raised camera.
-    const axis = (p: Vector3) => p.set(p.y + .3 * p.z, .344 - p.x, p.z - .127);
-    s.loft([[.215, .084, .081], [.281, .086, .083]], bronze, 18, axis, d);
-    s.loft([[.281, .086, .083], [.291, .081, .078], [.291, .071, .069], [.278, .065, .063]], bronze, 18, axis, d);
-    s.loft([[.28, .067, .065], [.28, 0, 0]], ["#392630", 9.25], 18, axis, d);
-    const cog = (x: number) => Array.from({ length: 20 }, (_, j) => {
-      const a = j * Math.PI / 10, r = j % 2 ? .036 : .028;
-      return axis(new Vector3(r * Math.sin(a), x, r * Math.cos(a)));
+    // A thin, open winding train follows the bowl of the seat, halfway up the flank. The gaps between the wheels are real,
+    // so the teeth keep their outline at any angle. Heights are measured from the curved seat along the arbor.
+    // Mirrored surfaces list their faces in reverse, so the tones below count from the other end.
+    const n = 1 / Math.hypot(1, cant), t = cant * n;
+    const axis = (p: Vector3) => {
+      const { x, z } = p, y = p.y - dish * (x * x + z * z);
+      return p.set(hub.x + n * y + t * z, hub.y - x, hub.z - t * y + n * z);
+    };
+    // Dark hammered bronze. Only the slim lip is worn bright. The short hoop tapers inwards and sinks into the glass.
+    lathe(s, [[-.022, .071, "#3d2e1c"], [.0012, .0785, "#6a502d"], [.005, .0772, "#a98249"],
+      [.005, .0724, "#a98249"], [.0008, .0708, "#3d2e1c"]], 13, 20, axis, d);
+    // The middle of the backing stands higher, since its straight spokes would otherwise dip below the bowl.
+    lathe(s, [[.0008, .0714, "#0b4a48"], [.0036, 0, "#0b4a48"]], 9, 20, axis, d);
+    // Each tooth has a flat root, two flanks and a flat crown.
+    const cog = (teeth: number, tip: number, root: number, height: number) => Array.from({ length: 4 * teeth }, (_, j) => {
+      const a = (Math.floor(j / 4) + [0, .4, .52, .88][j % 4]!) * 2 * Math.PI / teeth, r = j % 4 < 2 ? root : tip;
+      return axis(new Vector3(r * Math.sin(a), height, r * Math.cos(a)));
     });
-    chisel(s, weave([cog(.278), cog(.288), [axis(new Vector3(0, .288, 0))]], d), bronze);
-    s.loft([[.287, .014, .014], [.297, .011, .011], [.3, 0, 0]], brass, 6, axis, d);
-    s.limb([.262 * d, .246, -.092], 1, () => {
-      const hang = (p: Vector3) => { p.x += .262; p.z -= .092; };
-      s.loft([
-        [.121, 0, 0], [.126, .011, .011], [.138, .007, .007], [.146, .026, .026],
-        [.137, .037, .037], [.15, .032, .032], [.176, .025, .025], [.193, .018, .018],
-        [.199, .007, .007], [.21, .006, .006],
-      ], bronze, 12, hang, d);
-      // The strap runs up between the stones and holds the crown of the bell.
-      s.loft([[.2, .011, .007], [.262, .011, .007]], "#6a4530", 6, hang, d);
+    // The great wheel is a toothed ring on five ridged spokes, with a real inner wall.
+    // Dark glass shows between them, around a small pinion.
+    chisel(s, weave([cog(12, .0665, .0565, .0008), cog(12, .0665, .0565, .0048), cog(12, .045, .045, .0058),
+      cog(12, .044, .044, .0008)], d), ["#9a7643", 13], face => [.72, 1, .6][Math.floor((d > 0 ? face : 287 - face) / 96)]!);
+    for (let i = 0; i < 5; i++) {
+      const a = (i + .3) * 2 * Math.PI / 5, sin = Math.sin(a), cos = Math.cos(a);
+      s.skin(weave([.0455, .017].map(r => [-.005, 0, .005].map(w =>
+        axis(new Vector3(r * sin + w * cos, w ? .0008 : .0054, r * cos - w * sin)))), d, false), ["#87663a", 13]);
+    }
+    chisel(s, weave([cog(6, .0255, .019, .0008), cog(6, .0255, .019, .0062), [axis(new Vector3(0, .0078, 0))]], d),
+      ["#8c6a3b", 13], face => (d > 0 ? face : 71 - face) < 48 ? .74 : 1);
+    s.loft([[.0055, .0115, .0115], [.0098, .009, .009], [.0118, 0, 0]], bronze, 6, axis, d);
+    // A small, round-shouldered bell hangs clear of the hip, close under the lower stones.
+    s.limb([.196 * d, .272, -.068], 1, () => {
+      const hang = (p: Vector3) => p.set(p.x + .196, p.y, p.z - .068);
+      // From the clapper up through the dark mouth, then over the rolled lip and the shoulder to the crown.
+      lathe(s, [
+        [.167, 0, "#7d5b30"], [.1695, .0078, "#7d5b30"], [.1765, .0075, "#4a3620"], [.184, .0195, "#3b2c1c"],
+        [.1765, .0278, "#8f6d3b"], [.1785, .0296, "#b18a4e"], [.187, .0262, "#94703d"], [.2045, .0238, "#94703d"],
+        [.2205, .0168, "#806034"], [.2285, .0055, "#5c4326"],
+      ], 4, 12, hang, d);
+      // A collared link runs up between the stones and holds the crown of the bell.
+      s.loft([[.2255, .0052, .0052], [.2315, .0078, .0078], [.2375, .0045, .0045], [.292, .004, .004]], bronze, 6, hang, d);
     }, "lean");
   }
 }
 
 // The grip, the haft and the head share one axis.
 const haft = new Vector3(.371, .929, 0), across = new Vector3(.929, -.371, 0);
-const grip = (along: number, side: number, forward: number) => new Vector3(-.134, .222, .211 + forward)
+const grip = (along: number, side: number, forward: number) => new Vector3(-.108, .225, .224 + forward)
   .addScaledVector(haft, along).addScaledVector(across, side);
 
 function hammer(s: Sculpt): void {
-  s.taper([-.1303, .2313, .211], .0115, .0155, .245, 1, "#76462f", [0, 0, -.38], 8);
-  // A squared block with chamfers and flared striking faces.
-  const slab = (t: number, k: number) => ([[-.026, .034], [.026, .034], [.034, .026], [.034, -.026],
-    [.026, -.034], [-.026, -.034], [-.034, -.026], [-.034, .026]] as const)
-    .map(([a, z]) => grip(.0927 + a * k, -t, z * k));
+  // The haft swells at the pommel, narrows under the hand and shows its end above the head.
+  s.skin(weave(([[-.106, 0], [-.106, .0112], [-.1015, .015], [-.088, .0156], [-.044, .0126], [.03, .012],
+    [.0705, .0118], [.1385, .011], [.14, 0]] as const).map(([along, r]) => Array.from({ length: r ? 8 : 1 }, (_, j) =>
+    grip(along, r * Math.sin(j * Math.PI / 4), r * Math.cos(j * Math.PI / 4))))), "#82492d");
+  // A squared block with chamfers. A cut shoulder sets off both flared striking faces.
+  // It stands clear of the thumb, so the haft shows between the hand and the head.
+  const slab = (t: number, k: number) => ([[-.022, .029], [.022, .029], [.029, .022], [.029, -.022],
+    [.022, -.029], [-.022, -.029], [-.029, -.022], [-.029, .022]] as const)
+    .map(([a, z]) => grip(.101 + 1.1 * a * k, -1.1 * t, 1.1 * z * k));
   chisel(s, weave([
-    [grip(.0927, .066, 0)], slab(-.066, .88), slab(-.057, 1.04), slab(-.04, .96),
-    slab(.04, .96), slab(.057, 1.04), slab(.066, .88), [grip(.0927, -.066, 0)],
-  ]), ["#86644f", 13]);
-  s.loft([[-.004, .012, .012], [.004, .011, .011], [.009, 0, 0]], bronze, 8,
-    p => { p.set(-.102 + p.x, .309 - p.z, .243 + p.y); });
+    [grip(.101, .0567, 0)], slab(-.0515, .82), slab(-.049, .97), slab(-.041, 1.05), slab(-.0325, 1.04), slab(-.0295, .95),
+    slab(.0295, .95), slab(.0325, 1.04), slab(.041, 1.05), slab(.049, .97), slab(.0515, .82), [grip(.101, -.0567, 0)],
+  ]), ["#8a6852", 13]);
+  s.loft([[-.004, .0105, .0105], [.003, .0105, .0105], [.0065, .008, .008], [.0085, 0, 0]], bronze, 10,
+    p => { p.set(-.0705 + p.x, .3188 - p.z, .254 + p.y); });
 }
 
 // Height, half width, then the depth in front of and behind the ear line.
+// The jaw tapers into the neck, and one course runs along the line of the mouth.
+// The outline is an egg standing on its broad end: full cheeks level with the mouth, then one long taper
+// past the temples to a narrow crown between the horns.
 const skull = [
-  [.424, .07, .07, .075], [.44, .118, .106, .098], [.462, .146, .126, .108],
-  [.484, .161, .136, .113], [.5, .1665, .139, .115], [.514, .169, .14, .117],
-  [.527, .17, .14, .119], [.538, .17, .1395, .12], [.548, .1692, .139, .121],
-  [.558, .168, .1375, .122], [.57, .166, .1355, .123], [.584, .163, .131, .123],
-  [.6, .159, .124, .122], [.618, .152, .114, .12], [.638, .139, .099, .113],
-  [.658, .117, .078, .098], [.674, .082, .05, .072], [.683, .04, .022, .036],
+  [.455, .068, .064, .066], [.473, .099, .0915, .084], [.4885, .1145, .1045, .0915],
+  [.502, .1235, .1115, .0955], [.513, .1282, .1147, .0978], [.5172, .1294, .1158, .0985],
+  [.5215, .1303, .1167, .099], [.526, .131, .1175, .0994], [.5305, .1315, .1182, .0998],
+  [.5415, .1322, .1196, .1008], [.5535, .1322, .1204, .1017],
+  [.566, .131, .121, .1026], [.579, .1288, .1212, .1033], [.592, .1256, .1211, .1035],
+  [.606, .1213, .1198, .1025], [.621, .1155, .1165, .0995], [.638, .1078, .1105, .0945],
+  [.656, .0968, .0995, .086], [.673, .0815, .083, .0725], [.6875, .0585, .0575, .0515],
+  [.6955, .031, .029, .0275],
 ] as const;
+const earLine = .126;
 const swell = (v: number, centre: number, width: number) => Math.exp(-(((v - centre) / width) ** 2));
 
-// A blunt beak, full cheeks and a level brow, modelled in the skin of the head.
+// The bridge runs down between the eyes into a broad, blunt muzzle. Everything is modelled in one skin.
 function relief(x: number, y: number): number {
-  const socket = Math.max(0, 1 - ((x - .077) / .042) ** 2 - ((y - .577) / .034) ** 2);
-  return .02 * swell(x, 0, .052) * swell(y, .522, .027)
-    + .012 * swell(x, 0, .026) * swell(y, .548, .0125)
-    + .006 * swell(x, 0, .045) * swell(y, .478, .014)
-    + .009 * swell(x, .095, .042) * swell(y, .538, .022)
-    + .006 * swell(x, .078, .046) * swell(y, .618, .014)
-    - .0045 * swell(y, .514, .0065) * (1 - smoothstep(x, .045, .075))
-    - .012 * socket;
+  // The socket is shallow and ends sooner below the eye, so the cheek rises straight to the lower lid.
+  const rise = y - .594, across = x - .067;
+  const socket = Math.max(0, 1 - (across / (across > 0 ? .04 : .052)) ** 2 - (rise / (rise > 0 ? .042 : .036)) ** 2);
+  // The front of the muzzle is nearly flat. On a rounder one the level mouth would curl into a smile from above.
+  // The bridge meets it in a long slope, so the profile never turns up into a separate snout.
+  return .0305 * Math.exp(-((x / .068) ** 4)) * swell(y, .538, .0335)
+    + .0155 * swell(x, 0, .027) * swell(y, .583, .036)
+    + .007 * swell(x, 0, .024) * swell(y, .5545, .013)
+    + .012 * swell(x, 0, .05) * swell(y, .491, .017)
+    + .0125 * swell(x, .091, .035) * swell(y, .535, .025)
+    // The brow ridge is firm and level. It carries the resolve of the face, so no drawn wrinkle has to.
+    + .008 * swell(x, .062, .04) * swell(y, .646 - .04 * (x - .036), .016)
+    // The crease follows the line of the mouth.
+    - .005 * swell(y, .5215 - 1.25 * x * x, .006) * (1 - smoothstep(x, .046, .07))
+    - .016 * socket;
 }
 
 // Find the skin between two courses, so the mouth and nostrils lie on it.
@@ -269,124 +426,184 @@ function skin(x: number, y: number): number {
   const k = Math.max(1, skull.findIndex(row => row[0] >= y));
   const low = skull[k - 1]!, high = skull[k]!, t = (y - low[0]) / (high[0] - low[0]);
   const width = lerp(low[1], high[1], t), depth = lerp(low[2], high[2], t);
-  return .13 + depth * Math.max(0, 1 - (x / width) ** 2) ** .4 + relief(Math.abs(x), y);
+  return earLine + depth * Math.max(0, 1 - (x / width) ** 2) ** .4 + relief(Math.abs(x), y);
 }
 
 function head(s: Sculpt): void {
-  // Two thirds of the columns describe the face. The nape needs far fewer.
-  const angles = Array.from({ length: 40 }, (_, j) => Math.PI / 180
-    * (j < 14 ? j * 84 / 13 : j < 27 ? 84 + (j - 13) * 192 / 14 : 360 - (40 - j) * 84 / 13));
-  const surface = weave([[new Vector3(0, .416, .14)], ...skull.map(([y, width, front, back]) => angles.map(a => {
+  // Three quarters of the columns describe the face. The nape needs far fewer.
+  const angles = Array.from({ length: 44 }, (_, j) => Math.PI / 180
+    * (j < 17 ? j * 84 / 16 : j < 28 ? 84 + (j - 16) * 16 : 360 - (44 - j) * 84 / 16));
+  const surface = weave([[new Vector3(0, .449, .13)], ...skull.map(([y, width, front, back]) => angles.map(a => {
     const x = width * Math.sin(a), c = Math.cos(a);
     const z = Math.sign(c) * Math.abs(c) ** .8 * (c > 0 ? front : back);
-    return new Vector3(x, y, .13 + z + relief(Math.abs(x), y) * Math.min(1, Math.max(0, 3 * c)));
-  })), [new Vector3(0, .687, .127)]]);
-  const slate = new Color(hide[0]), pale = new Color("#b4ada3"), dusk = new Color("#56617a"), crown = new Color("#75889c");
+    return new Vector3(x, y, earLine + z + relief(Math.abs(x), y) * Math.min(1, Math.max(0, 3 * c)));
+  })), [new Vector3(0, .6985, earLine)]]);
+  const slate = new Color(hide[0]), pale = new Color("#a9a79b"), dusk = new Color("#566a70"), crown = new Color("#657d82");
   const tints: Color[] = [];
   for (let i = 0; i < surface.vertices.length; i += 3) {
     const x = Math.abs(surface.vertices[i]!), y = surface.vertices[i + 1]!, z = surface.vertices[i + 2]!;
-    tints.push(slate.clone().lerp(crown, .45 * smoothstep(y, .6, .68))
-      .lerp(pale, .5 * swell(x, 0, .062) * swell(y, .522, .032) * smoothstep(z, .19, .25))
-      .lerp(dusk, .45 * swell(x, .077, .05) * swell(y, .582, .032) * smoothstep(z, .16, .22)));
+    tints.push(slate.clone().lerp(crown, .45 * smoothstep(y, .61, .69))
+      .lerp(pale, .5 * swell(x, 0, .058) * swell(y, .535, .032) * smoothstep(z, .2, .26))
+      // Only the crease above the lid is shaded. The skin under the eye stays clear.
+      .lerp(dusk, .06 * swell(x, .067, .04) * swell(y, .627, .012) * smoothstep(z, .16, .21)));
   }
   dye(s.skin(surface, hide), tints);
 
-  // The closed mouth stays level, with a small dip at the beak.
-  const mouth = [-1, 1].map(edge => Array.from({ length: 13 }, (_, i) => {
-    const x = (i - 6) * .0095;
-    const y = .5125 + .003 * (1 - swell(x, 0, .014)) + edge * (.0022 - .0014 * (x / .057) ** 2);
-    return new Vector3(x, y, skin(x, y) + .0016);
+  // The corners recede around the muzzle, so they sit slightly lower. The line then reads level up close,
+  // without drooping, and stays quiet from the raised camera.
+  const mouth = [-1, 1].map(edge => Array.from({ length: 17 }, (_, i) => {
+    const x = (i - 8) * .0065, t = (x / .0525) ** 2;
+    const y = .5215 - .0034 * t - .0012 * swell(x, 0, .012) + edge * (.002 - .0015 * t);
+    return new Vector3(x, y, skin(x, y) + .002);
   }));
   s.skin(weave(mouth, 1, false), "#2b232b");
   for (const d of [-1, 1]) {
-    const nostril = Array.from({ length: 6 }, (_, j) => {
-      const a = j * Math.PI / 3, x = .0155 + .0042 * Math.cos(a), y = .5485 + .0027 * Math.sin(a) + .0012 * Math.cos(a);
-      return new Vector3(x, y, skin(x, y) + .0014);
+    const nostril = Array.from({ length: 8 }, (_, j) => {
+      const a = j * Math.PI / 4, x = .0138 + .0036 * Math.cos(a), y = .5545 + .0025 * Math.sin(a) + .0012 * Math.cos(a);
+      return new Vector3(x, y, skin(x, y) + .0018);
     });
-    s.skin(weave([nostril, [new Vector3(.0155, .5485, skin(.0155, .5485) + .0014)]], d), "#2b232b");
+    s.skin(weave([nostril, [new Vector3(.0138, .5545, skin(.0138, .5545) + .0018)]], d), "#2b232b");
     gaze(s, d);
 
-    // Weathered mineral horns, broken into flat planes and rooted in the brow.
-    const horn = ([[.622, .036, .036, .15, .084], [.646, .044, .044, .158, .088], [.672, .045, .043, .163, .091],
-      [.695, .036, .034, .163, .092], [.71, .019, .019, .161, .091]] as const).map(([y, rx, rz, z, x], row) =>
-      Array.from({ length: 11 }, (_, j) => {
-        const a = j * 2 * Math.PI / 11, k = .93 + .013 * ((7 * j + 5 * row) % 11);
+    // A slim, level brow, barely darker than the skin. Any clear fall towards the temple looks sorrowful up close.
+    // Both long edges sink into the skin and both ends taper out.
+    s.skin(weave([-1, 0, 1].map(edge => Array.from({ length: 9 }, (_, i) => {
+      const x = .034 + .055 * i / 8, arch = Math.sin(Math.PI * i / 8);
+      const y = .6422 + .0036 * arch - .0018 * i / 8 + edge * (.0005 + .0025 * arch);
+      return new Vector3(x, y, skin(x, y) + (edge ? -.0018 : .0005 + .0016 * arch));
+    })), d, false), ["#647a7c", 17]);
+
+    // Weathered mineral horns, broken into flat planes. Full, rounded knobs lean out over the forehead.
+    // Alternate courses are staggered, so the planes interlock and no seam runs up the stone as the head turns.
+    const horn = ([[.632, .029, .032, .151, .07], [.648, .0385, .041, .151, .0725], [.668, .0445, .0455, .1505, .075],
+      [.69, .0455, .045, .1485, .077], [.711, .041, .04, .1465, .0783], [.7285, .0305, .03, .144, .0787],
+      [.7375, .0155, .0155, .143, .0786]] as const).map(([y, rx, rz, z, x], row) =>
+      Array.from({ length: 12 }, (_, j) => {
+        const a = (j + .5 * (row % 2)) * Math.PI / 6, k = .93 + .013 * ((7 * j + 5 * row) % 11);
         return new Vector3(x + k * rx * Math.sin(a), y + .0013 * ((5 * j + 3 * row) % 7 - 3), z + k * rz * Math.cos(a));
       }));
-    chisel(s, weave([...horn, [new Vector3(.089, .717, .16)]], d), ["#8f8984", 17.375],
+    chisel(s, weave([...horn, [new Vector3(.0785, .7425, .143)]], d), ["#8c8984", 17.375],
       face => .86 + .035 * ((face * 5) % 8));
   }
 }
 
-// Only the visible cap of the eye is modelled. The iris stays round inside a wider opening.
+// Only the visible cap of the eye is modelled. A flat, steady upper lid crops the top of the large iris, and ivory shows
+// at both corners, so the gaze is firm without glaring or staring. Both share one curved surface sunk into the socket.
 function gaze(s: Sculpt, d: number): void {
-  // These axes match the direction in which the shared blink closes a lens.
-  const place = (e: number, f: number, h: number) => new Vector3(
-    .077 + .932 * e - .141 * f + .333 * h, .577 + .921 * f + .389 * h, .2507 - .3616 * e - .363 * f + .859 * h);
+  const width = .039, above = .0222, below = .0245;
+  // The middle axis is the direction in which the shared blink closes a lens. The other two follow the cheek.
+  // The outer half also curves back around the skull, so the eye never stands proud in profile.
+  const place = (e: number, f: number, out: number) => {
+    const h = out - .007 * Math.max(0, e / width) ** 2;
+    return new Vector3(.067 + .915 * e - .141 * f + .3785 * h, .589 - .02 * e + .921 * f + .3889 * h,
+      .23 - .403 * e - .363 * f + .8399 * h);
+  };
+  // The corners are level up close. The outer one recedes, so the raised camera lends the eye a slight, resolute slant.
+  const tilt = -.0008;
   const opening = (degrees: number) => {
     const c = Math.cos(degrees * Math.PI / 180), n = Math.sin(degrees * Math.PI / 180);
-    return { c, n, e: .042 * c, f: .0015 * c + (n > 0 ? .0255 * n ** .9 : -.0285 * (-n) ** 1.05) };
+    return { c, n, e: width * c, f: tilt * c + (n > 0 ? above * n ** .76 : -below * (-n) ** 1.05) };
   };
-  // Horizontal iris coordinates slow down over the white of the eye.
-  const stops = [[0, 0], [.0139, .38], [.026, .72], [.0378, .86], [.0421, .97]] as const;
-  const spread = (e: number) => {
-    const k = Math.max(1, stops.findIndex(stop => stop[0] >= Math.abs(e)));
-    const low = stops[k - 1]!, high = stops[k]!;
-    return Math.sign(e) * lerp(low[1], high[1], (Math.abs(e) - low[0]) / (high[0] - low[0]));
+  // A blink brings the upper lid down to the lower rim, as on a resting tortoise.
+  const rim = (e: number) => {
+    const c = clamp(e / width, -1, 1);
+    return tilt * c - below * (1 - c * c) ** .525;
   };
-  const iris: [number, number][] = [];
-  const lens = weave([0, .33, .62, .9, 1].map(r => Array.from({ length: r ? 18 : 1 }, (_, j) => {
-    const { e, f } = opening(-20 * j);
-    iris.push([.5 + .5 * d * spread(r * e), .5 + .5 * r * f / .0305]);
-    return place(r * e, r * f, .008 - .0115 * r * r);
-  })), d);
-  const glass = s.skin(lens, ["#ffffff", 23]).getAttribute("pigment");
-  for (const [i, [x, y]] of iris.entries()) glass.setXYZW(i, x, y, .0305, 23);
+  const crest = (e: number) => {
+    const c = clamp(e / width, -1, 1);
+    return tilt * c + above * (1 - c * c) ** .38;
+  };
+  // The cap is shallow, so the lid that slides over it can stay close to the line of the cheek.
+  const bulge = (e: number, f: number) => {
+    const c = e / width, k = f - tilt * c;
+    return .0048 - .0078 * Math.min(1, c * c + (k / (k > 0 ? above : below)) ** 2);
+  };
+  // Lens and ivory fold up just behind the closed lash, not onto the lower rim, so no pale line shows under the lid.
+  const shut = (e: number, f: number) => .001 + Math.max(0, f - rim(e) - .0045);
+  // Keep the lid displacement independent of the projected iris coordinates.
+  const spokes = Array.from({ length: 24 }, (_, j) => 7.5 - 15 * j);
+  const ring = (r: number) => spokes.map((degrees): [number, number] =>
+    [r * Math.cos(degrees * Math.PI / 180), r * Math.sin(degrees * Math.PI / 180)]);
+  const centre: [number, number][] = [[0, .03]], limbus = ring(1);
+  // The lid cuts across the top of the iris. Clipped points keep their true iris coordinates, so the disc stays round.
+  // Both irises sit slightly towards the nose, so the gaze meets on whoever stands in front of him.
+  const level = .0008, inward = -.0045;
+  const locate = ([x, y]: [number, number]) => {
+    const e = .0265 * x + inward, f = clamp(.0265 * y + level, rim(e) + .0012, crest(e) - .0015);
+    return { e, f, v: (f - level) / .0265 };
+  };
+  const settle = (p: [number, number]) => {
+    const { e, f } = locate(p);
+    return place(e, f, bulge(e, f));
+  };
+  const discs = [centre, ring(.58), limbus];
+  const glass = s.skin(weave(discs.map(row => row.map(settle)), d), ["#ffffff", 21.25]).getAttribute("pigment");
+  for (const [i, p] of discs.flat().entries()) {
+    const { e, f, v } = locate(p);
+    glass.setXYZW(i, .5 + .5 * d * p[0], .5 + .5 * v, .5 + shut(e, f), 21.25);
+  }
+  // Matte codes from .25 carry the same displacement.
+  // The ivory warms towards the lids. Red stays above .92, where the shader recognises the white of an eye.
+  const edge = spokes.map(opening), ivory = new Color("#f7f0e8"), shaded = new Color("#f7e8dc");
+  const sclera = s.skin(weave([limbus.map(settle), edge.map(({ e, f }) => place(e, f, -.003))], d), ["#f7f0e8", .25]);
+  dye(sclera, [...limbus.map(() => ivory), ...edge.map(() => shaded)]);
+  const white = sclera.getAttribute("pigment");
+  for (const [i, { e, f }] of [...limbus.map(locate), ...edge].entries()) white.setW(i, .25 + shut(e, f));
 
-  // A weighted upper lid. Its free edge travels with the lens and its root stays in the brow.
-  const lids = ["#28242d", "#4b5462", "#7c8d9e", "#7a8b9d"].map(c => new Color(c));
+  // A thin upper lid. Two dark rows form the lash and the next one turns to skin at once,
+  // so the closed eye is one crisp line. The free edge laps over the lower rim in a blink and the root stays in the brow.
+  // The rows between unroll by different amounts and stay low, so the closed lid drapes flat instead of swelling into a ball.
+  // The blink code replaces the scale finish, so these tints are lifted to match the lit skin around them.
+  const lids = ["#1d2226", "#272e32", "#74868f", "#7a8c95", "#7c8e97", "#7e909a", "#7f919a"].map(c => new Color(c));
   const tints: Color[] = [], drops: number[] = [];
-  const upper = weave(([[-.001, -.0035, .0035, .004, 1], [.001, .001, .006, .006, 1],
-    [.007, .007, .0065, .011, .55], [.014, .017, -.004, .012, 0]] as const).map(([out, up, h, fall, close], row) =>
-    Array.from({ length: 13 }, (_, j) => {
-      const { c, n, e, f } = opening(190 - j * 200 / 12), y = f + n * up;
+  const upper = weave(([[-.001, -.0034, .002, .0035, 1, -.0016], [.0004, -.001, .0056, .0052, 1, .001],
+    [.0014, .0006, .0062, .0058, 1, .0024], [.004, .005, .0062, .008, .85, .0014],
+    [.0068, .0104, .0045, .0105, .57, .0012], [.0098, .016, .001, .0125, .27, .0012], [.013, .0215, -.0045, .0135, 0, 0],
+  ] as const).map(([out, up, h, fall, close, land], row) =>
+    Array.from({ length: 14 }, (_, j) => {
+      const { c, n, e, f } = opening(190 - j * 200 / 13), y = f + n * up;
       tints.push(lids[row]!);
-      drops.push(close * Math.max(0, y));
+      drops.push(close * Math.max(0, y - rim(e + c * out) - land));
       return place(e + c * out, y, h - fall * c * c);
     })), d, false);
-  const lid = s.skin(upper, ["#7c8d9e", .25]);
+  const lid = s.skin(upper, ["#7c8e97", .25]);
   dye(lid, tints);
-  // Matte codes from .25 carry the distance to the line of closure.
   for (const [i, drop] of drops.entries()) lid.getAttribute("pigment").setW(i, .25 + drop);
 
-  const shades: Color[] = [];
-  const lower = weave(([[0, -.0015, .001, .003], [.004, .005, .003, .008], [.012, .015, -.012, .006]] as const)
-    .map(([out, down, h, fall], row) => Array.from({ length: 11 }, (_, j) => {
-      const { c, n, e, f } = opening(-8 - j * 16.4);
-      shades.push(lids[row + 1]!);
+  // The lower lid never moves, so it shares the scale finish. It lies almost flush with the cheek, without a pouch.
+  const margin = new Color("#6f898a"), cheek = new Color(hide[0]), shades: Color[] = [];
+  const lower = weave(([[0, -.0015, .0006, .003], [.003, .0045, -.002, .007], [.01, .014, -.011, .006]] as const)
+    .map(([out, down, h, fall], row) => Array.from({ length: 13 }, (_, j) => {
+      const { c, n, e, f } = opening(-8 - j * 164 / 12);
+      shades.push(row ? cheek : margin);
       return place(e + c * out, f + n * down, h - fall * c * c);
     })), d, false);
-  dye(s.skin(lower, "#7c8d9e"), shades);
+  dye(s.skin(lower, hide), shades);
 }
 
-// Cushioned plates follow the same rising seams as the plastron finish.
+// A full, round belly. Cushioned plates follow the same rising seams as the plastron finish.
 function plastron(s: Sculpt): void {
+  // Height, half width, front, seam, then the centre of the curve and the extra rise of the collar.
+  // The lowest rows curl back under the belly. The last one turns in to the neck and gives the collar its thickness.
+  // The collar climbs the throat until it tucks under the jaw, and ends in the soft skin beside the shell.
   const courses = [
-    [.116, .062, .128, 1], [.132, .088, .15, 0], [.158, .118, .172, 0], [.19, .14, .181, 1],
-    [.222, .153, .193, 0], [.255, .16, .191, 1], [.287, .163, .197, 0], [.32, .162, .191, 1],
-    [.352, .156, .191, 0], [.385, .145, .18, 1], [.405, .132, .172, 0], [.418, .118, .15, 1],
+    [.13, .07, .098, 1, .06, 0], [.14, .1, .135, 0, .06, 0], [.16, .124, .166, 0, .06, 0], [.19, .139, .187, 1, .06, 0],
+    [.222, .146, .196, 0, .06, 0], [.255, .148, .195, 1, .06, 0], [.287, .147, .191, 0, .06, 0], [.32, .143, .183, 1, .06, 0],
+    [.352, .138, .176, 0, .06, 0], [.385, .132, .169, 1, .065, .01], [.412, .124, .167, 0, .074, .024],
+    [.434, .108, .17, 0, .082, .02], [.444, .078, .142, 1, .088, .02],
   ] as const;
-  const ivory = new Color("#ddb47c"), seam = new Color("#bd8f5c"), tints: Color[] = [];
-  const arc = 78 * Math.PI / 180, end = Math.cos(arc);
-  // The sheet tucks under the arms at both edges.
-  const sheet = weave(courses.map(([y, width, front, groove]) =>
-    [-1, -.87, -.62, -.34, -.08, 0, .08, .34, .62, .87, 1].map(t => {
-      const x = width * Math.sin(t * arc) / Math.sin(arc);
-      const bulge = (Math.cos(t * arc) - end) / (1 - end);
+  const ivory = new Color("#d6b483"), seam = new Color("#b08a5c"), tints: Color[] = [];
+  // Each course wraps past the widest point, so both edges end inside the flank, the shoulder or the neck.
+  const arc = 100 * Math.PI / 180;
+  const sheet = weave(courses.map(([y, width, front, groove, centre, collar]) =>
+    [-1, -.9, -.74, -.54, -.32, -.08, 0, .08, .32, .54, .74, .9, 1].map(t => {
+      const n = Math.sin(t * arc), c = Math.cos(t * arc), x = width * n;
+      const bulge = Math.sign(c) * Math.abs(c) ** .8;
       tints.push(groove || t === 0 ? seam : ivory);
-      return new Vector3(x, y + .29 * Math.abs(x), .07 + (front - .07) * bulge - (t === 0 ? .003 : 0));
+      return new Vector3(x, y + .29 * Math.abs(x) + collar * n * n,
+        centre + (front - centre) * bulge - (t === 0 ? .003 : 0));
     })), 1, false);
-  dye(s.skin(sheet, ["#ddb47c", 17.25]), tints);
+  dye(s.skin(sheet, ["#d6b483", 17.25]), tints);
 }
 
 // The columns gather on the flanks, since the plastron and the shell hide the front and the back.
@@ -397,74 +614,106 @@ function torso(s: Sculpt): void {
   const columns = [...half.map(([a, k]) => [a, k, 1] as const),
     ...half.slice(1, -1).reverse().map(([a, k]) => [a, k, -1] as const)];
   // Height, half width, depth in front and behind, centre, then the swell over the ribs and shoulder blades.
+  // The last three rows are the neck, which climbs forward out of the plastron and ends inside the jaw.
   const rows = [
-    [.14, .118, .104, .104, .02, 0], [.205, .1705, .132, .132, .02, .004],
-    [.232, .173, .1305, .1305, .019, .008], [.258, .1753, .1294, .1294, .018, .01],
-    [.286, .1778, .128, .128, .017, .013], [.318, .178, .1265, .1265, .0174, .018],
-    [.352, .1706, .1244, .1244, .0234, .022], [.388, .1625, .122, .122, .0297, .022],
-    [.425, .12, .101, .11, .0615, .022], [.472, .104, .1, .108, .105, .004],
+    [.142, .112, .086, .09, .012, 0], [.188, .143, .112, .11, .014, .003],
+    [.222, .15, .114, .115, .014, .007], [.25, .152, .114, .117, .014, .01],
+    [.28, .152, .113, .117, .0145, .012], [.315, .149, .112, .114, .016, .013],
+    [.35, .144, .111, .111, .02, .013], [.385, .135, .108, .108, .029, .01],
+    [.42, .123, .097, .1, .047, .005], [.452, .105, .08, .092, .088, .002],
+    [.488, .082, .074, .08, .108, 0],
   ] as const;
-  s.skin(weave([[new Vector3(0, .118, .02)], ...rows.map(([y, width, front, back, centre, swollen]) =>
+  shoulder(s.skin(weave([[new Vector3(0, .122, .01)], ...rows.map(([y, width, front, back, centre, swollen]) =>
     columns.map(([degrees, share, side]) => {
       const a = degrees * Math.PI / 180, c = Math.cos(a);
       // Shallow skin folds climb towards the back between the hip and the armpit.
       const fold = y > .21 && y < .36 ? .004 * Math.cos(110 * (y - .286) + 2 * (a - 1.71)) : 0;
       return new Vector3(side * (width + share * (swollen + fold)) * Math.sin(a), y, centre + c * (c > 0 ? front : back));
-    }))]), hide);
+    }))]), hide));
 }
+
+// A limb whose sections turn square to its path. A shoulder that starts sideways inside the chest can roll over into
+// a hanging arm, where level sections would leave a slanted cut. The first section is open and stays buried.
+function sleeve(s: Sculpt, path: readonly (readonly [number, number, number, number, number])[], side: number): BufferGeometry {
+  const points = path.map(([x, y, z]) => new Vector3(x, y, z)), last = path.length - 1;
+  return s.skin(weave(path.map(([, , , wide, deep], i) => {
+    const p = points[i]!;
+    if (!wide) return [p];
+    const along = points[Math.min(i + 1, last)]!.clone().sub(points[Math.max(i - 1, 0)]!).normalize();
+    const front = new Vector3(0, 0, 1).addScaledVector(along, -along.z).normalize(), across = along.clone().cross(front);
+    return Array.from({ length: 18 }, (_, j) => p.clone()
+      .addScaledVector(across, wide * Math.sin(j * Math.PI / 9)).addScaledVector(front, deep * Math.cos(j * Math.PI / 9)));
+  }), side), hide);
+}
+
+// Distance along the toe, half width and half height. The skin pales slightly towards the blunt tip.
+const toe = [[-.024, .019, .021], [-.004, .0232, .0218], [.008, .0226, .0196], [.0165, .0172, .0146],
+  [.0222, .0095, .0088], [.0238, 0, .0075]] as const;
+const pads = [hide[0], hide[0], "#788f8d", "#919a95", "#a09f98", "#a09f98"].map(c => new Color(c));
 
 export function tors(s: Sculpt): void {
   carapace(s);
   torso(s);
+  // A short tail tapers out from under the lower rim and ends above the heels.
   s.loft([
-    [.073, 0, 0, -.172], [.102, .024, .026, -.163], [.143, .046, .047, -.135], [.185, .044, .046, -.112],
-  ], hide, 10);
+    [.098, 0, 0, -.158], [.112, .013, .014, -.152], [.138, .026, .029, -.132],
+    [.172, .034, .038, -.1], [.205, .034, .036, -.07],
+  ], hide, 9);
   plastron(s);
   head(s);
 
   for (const d of [-1, 1]) {
-    // Heavy pillars. The front of the sole divides into three toes that carry the weight.
-    s.limb([d * .11, .204, .023], d, () => {
-      s.loft([
-        [0, .074, .082, .044, .122], [.01, .084, .094, .046, .122], [.03, .085, .094, .045, .122],
-        [.054, .076, .08, .034, .12], [.085, .071, .071, .022, .118], [.125, .075, .078, .018, .113],
-        [.165, .083, .088, .016, .104], [.205, .082, .09, .014, .094], [.242, .066, .074, .012, .082],
-      ], hide, 20, (p, row, u, v) => {
-        const step = Math.abs(Math.round(Math.atan2(u, v) * 10 / Math.PI));
-        if (row > 2 || step > 3) return;
-        const lobe = (step % 2 ? -.007 : .008) * (row === 2 ? .6 : 1);
-        p.x += u * lobe;
-        p.z += v * lobe;
-      }, d);
-      for (const a of [-Math.PI / 5, 0, Math.PI / 5]) {
-        s.loft([[.002, .012, .01], [.015, .013, .011], [.028, .009, .007], [.035, 0, 0]], "#a99e98", 5,
-          p => { p.x += .122 + .09 * Math.sin(a); p.z += .043 + .1 * Math.cos(a) - .3 * p.y; }, d);
+    // Heavy pillars on broad soles. Each haunch narrows slowly and climbs well up the flank before it sinks in,
+    // so no ledge shows above the hip. Everything over the pivot stays still in a stride, and the join never opens.
+    s.limb([d * .1, .215, .018], d, () => {
+      const haunch = s.skin(weave(([
+        [0, .061, .065, .036, .112], [.005, .0688, .0742, .037, .112], [.018, .072, .078, .0378, .112],
+        [.04, .0695, .0745, .034, .1118], [.066, .064, .0672, .026, .1108], [.1, .0615, .0637, .0193, .1098],
+        [.145, .0648, .069, .0127, .1068], [.19, .0692, .0755, .0087, .101], [.228, .0682, .0762, .006, .0945],
+        [.268, .0585, .0675, .005, .089], [.312, .042, .05, .005, .087],
+      ] as const).map(([y, rx, rz, z, x]) => Array.from({ length: 20 }, (_, j) => {
+        const a = j * Math.PI / 10;
+        return new Vector3(x + rx * Math.sin(a), y, z + rz * Math.cos(a));
+      })), d), hide);
+      fair(haunch, new Vector3(0, .3, .014), new Vector3(.155, .25, .112), p => .8 * smoothstep(p.y, .18, .245));
+      // Three short, fleshy toes. Their roots overlap inside the foot. Each flattens under the weight, along its length.
+      for (const offset of [-.038, 0, .038]) {
+        const a = 9 * offset, c = Math.cos(a), n = Math.sin(a);
+        const root = .032 + .077 * Math.sqrt(1 - (offset / .071) ** 2);
+        const rows = toe.map(([along, wide, tall]) => Array.from({ length: wide ? 8 : 1 }, (_, j) => {
+          const t = j * Math.PI / 4, across = wide * Math.sin(t), down = wide ? Math.cos(t) : 0;
+          return new Vector3(.112 + offset + along * n + across * c, .0005 + tall * (1 - (down > 0 ? down ** .6 : down)),
+            root + along * c - across * n);
+        }));
+        dye(s.skin(weave(rows, d), hide), rows.flatMap((row, i) => row.map(() => pads[i]!)));
       }
     });
     const arm = () => {
-      // The empty hand hangs forward. The other closes behind the haft of the hammer.
-      s.loft([
+      // The empty hand hangs forward. The palm of the other presses against the back of the haft.
+      shoulder(sleeve(s, [
+        // From inside the chest the arm rolls over a round deltoid and hangs along the flank. The first sections lie
+        // across the offer pivot, so the lifted arm turns in its socket without showing a cut end.
+        [.078, .412, .054, .02, .03], [.106, .418, .058, .0355, .046], [.13, .409, .063, .0425, .054],
+        [.1455, .388, .068, .0445, .056], [.1525, .358, .0745, .0435, .055], [.1545, .326, .085, .041, .052],
         ...(d > 0 ? [
-          [.178, 0, 0, .178, .134], [.19, .033, .025, .178, .139], [.212, .046, .038, .171, .147],
-          [.24, .048, .052, .158, .158], [.268, .047, .053, .136, .172],
+          [.1535, .296, .101, .039, .049], [.1505, .268, .123, .038, .0465], [.146, .243, .1475, .0385, .045],
+          [.1415, .221, .167, .0395, .043], [.139, .201, .177, .038, .0365], [.1375, .186, .181, .028, .024],
+          [.1365, .179, .182, 0, 0],
         ] : [
-          [.18, 0, 0, .15, .14], [.188, .03, .03, .153, .142], [.208, .042, .042, .156, .147],
-          [.234, .045, .045, .154, .153], [.264, .045, .049, .138, .167],
+          [.152, .296, .106, .039, .049], [.146, .27, .133, .0385, .0475], [.136, .247, .159, .039, .046],
+          [.1255, .226, .178, .0395, .0435], [.119, .208, .184, .037, .037], [.1145, .193, .183, .028, .028],
+          [.113, .185, .181, 0, 0],
         ]) as [number, number, number, number, number][],
-        // The deltoid closes as a dome that leans under the plastron. Each loop turns further than the last,
-        // so neither the hanging nor the lifted arm shows a flat cap. The offer pivot stays inside the skin.
-        [.298, .053, .06, .108, .182], [.335, .0615, .068, .084, .181], [.372, .06, .068, .073, .1675],
-        [.404, .0485, .059, .066, .15], [.427, .035, .04, .061, .136], [.441, 0, 0, .056, .124],
-      ], hide, 16, undefined, d);
+      ], d));
       if (d < 0) return;
       for (let i = -1; i <= 1; i++) {
-        const x = .139 + .024 * i, z = -.006 * i * i;
-        digit(s, [[x, .222, .196 + z, .014], [x, .202, .208 + z, .0145],
+        const x = .139 + .0225 * i, z = -.006 * i * i;
+        digit(s, [[x, .224, .189 + z, .013], [x, .202, .208 + z, .0145],
           [x, .185, .205 + z, .0125], [x, .176, .194 + z, 0]], new Vector3(1, 0, 0));
       }
       digit(s, [[.11, .228, .18, .014], [.101, .207, .192, .0125], [.107, .19, .199, 0]], new Vector3(0, 0, 1));
     };
-    if (d > 0) s.limb([.157, .406, .116], 1.07, arm, "offer");
+    if (d > 0) s.limb([.14, .4, .09], 1.07, arm, "offer");
     else arm();
   }
   // Three fingers wrap in front of the haft, and the thumb closes over them.

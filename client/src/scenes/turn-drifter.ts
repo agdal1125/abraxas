@@ -3,13 +3,17 @@ import { Surface, type Sculpt } from "./turn-rig";
 type XYZ = [number, number, number];
 type Row = [height: number, halfWidth: number, halfDepth: number, forward: number];
 
-const flesh = "#d18b62";
+type Cord = [x: number, y: number, z: number, radius: number];
+
+const flesh = "#f2b87e";
+// Only the feet catch the warm ground bounce. The other finish keeps the tail neutral.
 const skin: [string, number] = [flesh, 7.25];
-const gold: [string, number] = ["#d98439", 4];
+const stalk: [string, number] = [flesh, 7.125];
+const gold: [string, number] = ["#b57c40", 4];
 const foil: [string, number] = ["#ebaf5b", 4];
-const turquoise: [string, number] = ["#3f8ea3", 1.25];
-const cord = "#76482f";
-const leather = "#87502f";
+const glow: [string, number] = ["#fff3b8", 3];
+const turquoise: [string, number] = ["#4a93a6", 1.25];
+const cord = "#7d4c31";
 
 const cross = (a: XYZ, b: XYZ): XYZ =>
   [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -20,9 +24,30 @@ const unit = (a: XYZ): XYZ => {
 };
 
 const dot = (a: XYZ, b: XYZ): number => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const ramp = (from: number, to: number, value: number): number => {
+  const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
+  return t * t * (3 - 2 * t);
+};
 
-// A round cord through the given points, one ring per point. Its ends are open, so bury them.
-function cordage(s: Sculpt, path: [number, number, number, number][], paint: string | [string, number], sides = 3): void {
+type Seat = { at: XYZ; out: XYZ };
+
+// A flat strip of foil or ink. It lies on the surface below it and costs a third of a cord.
+function ribbon(s: Sculpt, path: Seat[], half: number, paint: string | [string, number]): void {
+  const surface = new Surface();
+  let previous: number[] = [];
+  path.forEach(({ at, out }, i) => {
+    const a = path[Math.max(0, i - 1)]!.at, b = path[Math.min(path.length - 1, i + 1)]!.at;
+    const side = unit(cross(out, along(b, a, -1)));
+    const row = [surface.point(...along(at, side, half)), surface.point(...along(at, side, -half))];
+    if (i) surface.join(previous, row, false);
+    previous = row;
+  });
+  s.skin(surface, paint);
+}
+
+// A round cord through the given points, one ring per point. A zero radius closes it to a tip.
+// Any other end is open, so bury it.
+function cordage(s: Sculpt, path: Cord[], paint: string | [string, number], sides = 3): ReturnType<Sculpt["skin"]> {
   const surface = new Surface();
   let normal: XYZ = [0, 0, 0], previous: number[] = [];
   path.forEach(([x, y, z, r], i) => {
@@ -32,102 +57,122 @@ function cordage(s: Sculpt, path: [number, number, number, number][], paint: str
     // Carry the frame along the path so the cord never twists.
     normal = unit(along(normal, onward, -dot(normal, onward)));
     const side = cross(onward, normal);
-    const ring = Array.from({ length: sides }, (_, j) => {
+    const ring = Array.from({ length: r ? sides : 1 }, (_, j) => {
       const angle = 2 * Math.PI * j / sides;
       return surface.point(...along(along([x, y, z], normal, r * Math.cos(angle)), side, r * Math.sin(angle)));
     });
     if (i) surface.join(previous, ring);
     previous = ring;
   });
-  s.skin(surface, paint);
+  return s.skin(surface, paint);
 }
 
-// A flat strap with turned edges. Its open underside always lies against the body, shell or map.
-function strap(s: Sculpt, path: { at: XYZ; out: XYZ }[], width: number): void {
-  const surface = new Surface();
-  let previous: number[] = [];
-  path.forEach(({ at, out }, i) => {
-    const a = path[Math.max(0, i - 1)]!.at, b = path[Math.min(path.length - 1, i + 1)]!.at;
-    const side = unit(cross(along(b, a, -1), out));
-    // Deep edges stay buried where the strap bridges a gather in the shell.
-    const ring = ([[-1, -.011], [-.76, .002], [.76, .002], [1, -.011]] as [number, number][])
-      .map(([across, height]) => surface.point(...along(along(at, side, across * width), out, height)));
-    if (i) surface.join(previous, ring, false);
-    previous = ring;
-  });
-  s.skin(surface, leather);
-}
-
-// A thick, folded tab with a closed section. Its edges can sink into the shell where it crosses a gather.
-function tab(s: Sculpt, path: { at: XYZ; out: XYZ; width: number; sink: number }[]): void {
-  const surface = new Surface();
-  let previous: number[] = [];
-  path.forEach(({ at, out, width, sink }, i) => {
-    const a = path[Math.max(0, i - 1)]!.at, b = path[Math.min(path.length - 1, i + 1)]!.at;
-    const onward = unit(along(b, a, -1)), side = unit(cross(onward, out)), up = cross(side, onward);
-    const ring = ([[-1, -sink], [-.78, .003], [.78, .003], [1, -sink]] as [number, number][])
-      .map(([across, height]) => surface.point(...along(along(at, side, across * width), up, height)));
-    if (i) surface.join(previous, ring);
-    previous = ring;
-  });
-  s.skin(surface, leather);
-}
-
-// The coil is counted in turns, from its lip (0) to its eye (almost 3).
+// The coil is counted in turns, from its lip (0) to its eye (3.6).
 // One turn's outer edge is the next turn's groove, so mesh rows run along the crease instead of across it.
-const reach = (n: number): number => n < 3 ? .245 * Math.cos(Math.max(0, n) * Math.PI / 6) ** 1.6 : 0;
+// Each turn keeps a broad visible band, and the lip hangs a little below the rest.
+const RIM = .233, GIRTH = 1.05;
+// Centre of the open front, just below the nape.
+const MOUTH = [.012, .342] as const;
+const reach = (n: number): number => {
+  const turn = Math.max(0, n);
+  return turn < 3.6 ? RIM * .5 * (1 - turn / 3.6 + Math.cos(turn * Math.PI / 7.2) ** 1.9)
+    + .011 * Math.exp(-((turn / .09) ** 2)) : 0;
+};
 
-// Narrow gathers between broad, soft panels.
+// The turns climb backwards in small, shrinking steps. The coil is a low cushion on a full outer ring, not a cone.
+const summit = (n: number): number => {
+  const turn = Math.max(0, n);
+  return -.208 - .04 * turn + .0043 * turn * turn;
+};
+
+// Narrow seams between broad, padded panels: twelve on the outer turn, ten on the second.
+// The seam is a sharp stitch line at the bottom of a wide, shallow swell. The lip itself stays full.
 function gather(n: number): number {
-  const k = n * (n <= 1 ? 12 : 8);
-  const depth = n <= 1 ? .011 : .007 * Math.max(0, Math.min(1, (2.1 - n) * 2));
-  return depth * (.72 + .28 * Math.sin(4 * Math.round(k))) * (1 - Math.abs(Math.sin(Math.PI * k))) ** 1.5;
+  const k = n * (n <= 1 ? 12 : 10), off = Math.abs(k - Math.round(k));
+  const depth = n <= 1 ? .0085 * ramp(.02, .07, n) : .0058 * Math.max(0, Math.min(1, (2.1 - n) * 2));
+  return depth * (.92 + .08 * Math.sin(4 * Math.round(k))) * (.7 * Math.exp(-off / .085) + .3 * (1 - Math.sin(Math.PI * off)));
 }
 
-// Columns: 0-2 rise from the groove, 3 is the crest, 7 the silhouette, and 8-11 return behind the neck.
-function section(n: number, hold = 1, pleat = 1): XYZ[] {
-  const edge = reach(n), groove = reach(n + 1), width = edge - groove;
-  const crest = -.2 - .026 * Math.min(Math.max(n, 0), 2) - .008 * Math.max(0, n - 2);
-  const middle = n <= 1 ? -.1 : crest + .126 * Math.min(1, .3 + .7 * width / .114);
-  const top = groove + .34 * width, fold = pleat * gather(n);
-  const dip = .05 * Math.min(1, width / .1) * Math.min(1, groove / .06);
-  const points: XYZ[] = [
-    [.86 * groove, crest + dip, 0],
-    [groove + .06 * width, crest + .56 * dip + .5 * fold, 0],
-    [groove + .18 * width, crest + .16 * dip + .8 * fold, 0],
-  ];
-  for (const a of [0, .42, .82, 1.19, Math.PI / 2]) {
-    points.push([top + (edge - top - fold) * Math.sin(a), middle + (crest - middle + fold) * Math.cos(a), 0]);
-  }
-  // The front is fuller than an ellipse, so the shell reaches the shoulders as well as the nape.
-  for (const a of [.42, .84, 1.19, 1.52]) {
+// Mesh rows gather at the seams, where the cloth bends most, and spread out over the panels.
+const ROWS: number[] = [];
+for (const [first, folds] of [[0, 12], [10, 10]] as [number, number][]) {
+  for (let k = first; k < first + folds; k++) for (const t of [0, .12, .34, .66, .88]) ROWS.push((k + t) / folds);
+}
+for (let i = 0; i <= 22; i++) ROWS.push(2 + i * 1.45 / 22);
+
+// Mesh columns: 0-2 rise from the groove, 3 is the crest, 7 the silhouette, and 8-11 return behind the neck.
+// The outer turn has half steps over the shoulder, because that curve is the outline in profile.
+const COLUMNS = [0, 1, 2, 3, 3.5, 4, 4.5, 5, 5.5, 6, 6.5, 7, 7.5, 8, 9, 10, 11];
+const INNER = [0, 1, 2, 3, 4, 5, 6, 7];
+// The tolerance keeps a thread that crosses the row at exactly one turn on the finer columns of that row.
+const columnsAt = (n: number): number[] => n > 1 + 1e-6 ? INNER : COLUMNS;
+
+const between = (stops: number[], at: number): number => {
+  const i = Math.min(stops.length - 2, Math.floor(at));
+  return stops[i]! + (stops[i + 1]! - stops[i]!) * (at - i);
+};
+
+// One point of the padded coil. The column may be fractional.
+function contour(n: number, column: number, hold = 1, pleat = 1): XYZ {
+  const edge = reach(n), groove = reach(n + 1), width = edge - groove, crest = summit(n);
+  // An inner turn only needs a wall deep enough to pass under the seam of the turn around it.
+  const inside = Math.max(0, Math.min(1, (n - 1) * 4));
+  const middle = -.085 + inside * (summit(n - 1) + .045 + .085);
+  // The crest sits close to the seam. The rest of the band is one long, soft slope to the silhouette.
+  const top = groove + .24 * width, fold = pleat * gather(n);
+  const dip = .02 * Math.min(1, width / .05) * Math.min(1, groove / .03);
+  let radius: number, z: number, sweep = 0;
+  if (column < 3) {
+    radius = between([.86 * groove, groove + .05 * width, groove + .13 * width, top], column);
+    z = between([crest + dip, crest + .55 * dip + .5 * fold, crest + .15 * dip + .8 * fold, crest + fold], column);
+  } else if (column <= 7) {
+    const a = between([0, .42, .82, 1.19, Math.PI / 2], column - 3);
+    radius = top + (edge - top - fold) * Math.sin(a);
+    z = middle + (crest - middle + fold) * Math.cos(a);
+  } else {
+    // The front rolls over in one round curve, like the back, and only its inner third presses against the nape.
+    // Any fuller section leaves a flat face with a hard rim, and the shell reads as a sawn-off barrel.
     // The gathers ease out towards the mouth, so no sharp pleat opens beside the shoulders.
-    const ease = fold * Math.sqrt(Math.cos(a));
-    points.push([.0735 + (edge - .0735 - ease) * Math.cos(a) ** .72, middle + (.022 - middle - ease) * Math.sin(a) ** .8,
-      .12 * Math.sin(a) ** 2]);
+    const a = between([0, .46, .88, 1.22, 1.52], column - 7), ease = fold * Math.sqrt(Math.cos(a));
+    radius = .0735 + (edge - .0735 - ease) * Math.cos(a) ** .95;
+    z = middle + (.036 - middle - ease) * Math.sin(a);
+    sweep = .12 * Math.sin(a) ** 2;
   }
-  return points.map(([radius, z, sweep]) => {
-    const r = .147 + (radius - .147) * hold, a = -1.99 - 2 * Math.PI * n - sweep;
-    return [r * Math.cos(a), .338 + r * Math.sin(a), -.09 + (z + .09) * hold];
-  });
+  const r = .147 + (radius - .147) * hold, a = -1.99 - 2 * Math.PI * n - sweep, depth = -.09 + (z + .09) * hold;
+  // The outline is round. The village camera looks down on the dome and drops its far end on screen,
+  // so the coil climbs as it runs back and its eye stays near the middle of that outline.
+  // Both offsets depend on place alone, so neighbouring turns still meet in the same groove.
+  const outer = Math.min(1, (r / RIM) ** 2), centred = outer + (1 - outer) * Math.max(0, Math.min(1, (depth + .1) / .1));
+  const back = Math.max(0, -.06 - depth), climb = .36 * back * back / (back + .05);
+  return [MOUTH[0] + .018 * (1 - centred) + GIRTH * r * Math.cos(a),
+    MOUTH[1] + .04 * (1 - centred) + climb + GIRTH * r * Math.sin(a), depth];
 }
 
-// Find a resting place and its outward normal, bridging the gathers.
-function seat(n: number, column: number, lift: number): { at: XYZ; out: XYZ } {
-  const on = (turn: number, c: number): XYZ => {
-    const row = section(turn, 1, 0), i = Math.min(10, Math.floor(c));
-    const a = row[i]!, b = row[i + 1]!;
-    return along(a, along(b, a, -1), c - i);
+// Find a resting place on the facets and its outward normal. Zero pleat bridges the gathers, one follows them.
+// The normal always ignores the gathers, so a thread stays flat as it crosses a seam.
+function seat(n: number, column: number, lift: number, pleat = 0): Seat {
+  const on = (turn: number, c: number, fold = 0): XYZ => {
+    const stops = columnsAt(turn);
+    let i = 1;
+    while (i < stops.length - 1 && stops[i]! < c) i++;
+    const from = stops[i - 1]!, to = stops[i]!, a = contour(turn, from, 1, fold), b = contour(turn, to, 1, fold);
+    return along(a, along(b, a, -1), (c - from) / (to - from));
   };
   const across = along(on(n, column + .2), on(n, column - .2), -1);
   const onward = along(on(n + .004, column), on(n - .004, column), -1);
   const out = unit(cross(across, onward));
-  return { at: along(on(n, column), out, lift), out };
+  return { at: along(on(n, column, pleat), out, lift), out };
+}
+
+// Upright axes in the plane that faces outwards.
+function facing(out: XYZ): { right: XYZ; up: XYZ } {
+  const right = unit(cross(Math.abs(out[1]) > .9 ? [0, 0, -1] : [0, 1, 0], out));
+  return { right, up: cross(out, right) };
 }
 
 // Five-point foil. Appliqués need one face, hanging charms need two.
-function emblem(s: Sculpt, at: XYZ, out: XYZ, size: number, both = false): void {
-  const right = unit(cross(Math.abs(out[1]) > .9 ? [0, 0, -1] : [0, 1, 0], out)), up = cross(out, right);
+function emblem(s: Sculpt, at: XYZ, out: XYZ, size: number, both = false, paint = foil): void {
+  const { right, up } = facing(out);
   const star = new Surface();
   const place = (r: number, a: number, h: number): number => star.point(
     ...along(along(along(at, right, size * r * Math.sin(a)), up, size * r * Math.cos(a)), out, size * h));
@@ -138,164 +183,275 @@ function emblem(s: Sculpt, at: XYZ, out: XYZ, size: number, both = false): void 
     star.indices.push(peak, b, a);
     if (both) star.indices.push(back, a, b);
   });
-  s.skin(star, foil);
+  s.skin(star, paint);
 }
 
 function shell(s: Sculpt): void {
   const surface = new Surface(), tones: number[] = [];
   // The first three rows roll the lip under, until it is buried in the previous turn.
-  const rows: [number, number][] = [[-.045, .42], [-.028, .86], [-.012, .985]];
-  for (let i = 0; i <= 36; i++) rows.push([i / 36, 1]);
-  for (let i = 1; i <= 24; i++) rows.push([1 + i / 24, 1]);
-  for (let i = 1; i <= 9; i++) rows.push([2 + i * .85 / 9, 1]);
-  const shade = [.42, .62, .86, 1.06, 1.12, 1.08, 1.02, 1, .99, .97, .95, .93];
-  let previous: number[] = [];
+  const rows: [number, number][] = [[-.045, .36], [-.028, .84], [-.012, .98], ...ROWS.map((n): [number, number] => [n, 1])];
+  const shade = [.5, .66, .88, 1.03, 1.1, 1.08, 1.03, 1, .99, .97, .95, .93];
+  let previous: number[] = [], before: number[] = [];
   for (const [n, hold] of rows) {
     // Only the last turn is seen from the front.
-    const points = section(n, hold).slice(0, n > 1 ? 8 : 12);
-    const ring = points.map((p, column) => {
-      tones.push(shade[column]! * (1 - 28 * gather(n)) * (.96 + .06 * Math.sin(n * 9)));
-      return surface.point(...p);
+    const stops = columnsAt(n);
+    const ring = stops.map(column => {
+      tones.push(between(shade, column) * (1 - 28 * gather(n)) * (.96 + .06 * Math.sin(n * 9)));
+      return surface.point(...contour(n, column, hold));
     });
-    if (previous.length) surface.join(previous.slice(0, ring.length), ring, false);
+    // Advance along whichever row is behind. This also stitches the finer outer turn to the inner one without a gap.
+    const lower = previous.filter((_, i) => before[i]! <= stops[stops.length - 1]!);
+    for (let i = 0, j = 0; lower.length && (i < lower.length - 1 || j < ring.length - 1);) {
+      if (j === ring.length - 1 || (i < lower.length - 1 && before[i + 1]! <= stops[j + 1]!)) {
+        surface.indices.push(lower[i]!, lower[i + 1]!, ring[j]!);
+        i++;
+      } else {
+        surface.indices.push(lower[i]!, ring[j + 1]!, ring[j]!);
+        j++;
+      }
+    }
     previous = ring;
+    before = stops;
   }
-  const pigment = s.skin(surface, "#7f3f63").getAttribute("pigment");
+  const pigment = s.skin(surface, "#763455").getAttribute("pigment");
   tones.forEach((tone, i) => {
     pigment.setXYZ(i, pigment.getX(i) * tone, pigment.getY(i) * tone, pigment.getZ(i) * (.18 + .82 * tone));
   });
-  // A pale, rolled lining covers the open edge of the coil, then dips softly towards the nape.
-  // Its rim stands proud of the shell and its centre ends inside the body.
-  s.loft([[.004, .127, .127], [.024, .121, .121], [.032, .106, .106], [.026, .084, .084], [.012, 0, 0]], "#a8627a", 20,
-    p => { p.set(p.x, .338 - p.z, p.y); });
+  // A soft fold of the same cloth closes the open edge of the coil. Its centre ends inside the body.
+  s.loft([[0, .1, .1], [.025, .097, .097], [.037, .087, .087], [.03, .066, .066], [0, 0, 0]], "#682c4b", 12,
+    p => { p.set(MOUTH[0] + GIRTH * p.x, MOUTH[1] - GIRTH * p.z, p.y); });
 
-  // Couched gold threads join some of the stars.
+  // Couched gold threads join some of the stars. Each has a point wherever it crosses an edge of the mesh,
+  // so it follows the cloth down into every seam instead of bridging it or sinking into a panel.
   const thread = (stops: [number, number][]): void => {
-    const path: [number, number, number, number][] = [];
-    stops.forEach(([n, column], i) => {
-      const before = stops[i - 1];
-      for (let k = before ? 1 : 4; k <= 4; k++) {
-        const t = 1 - k / 4, [m, c] = before ?? [n, column];
-        path.push([...seat(n + (m - n) * t, column + (c - column) * t, .0012).at, .0018]);
+    const path = [seat(...stops[0]!, .0018, 1)];
+    stops.slice(1).forEach(([n, column], i) => {
+      const [m, c] = stops[i]!;
+      const crossings = [...ROWS.map(row => (row - m) / (n - m)), ...COLUMNS.map(stop => (stop - c) / (column - c))]
+        .filter(t => t > .02 && t < .98).sort((p, q) => p - q);
+      let last = 0;
+      for (const t of [...crossings, 1]) {
+        if (t < 1 && t - last < .02) continue;
+        last = t;
+        path.push(seat(m + (n - m) * t, c + (column - c) * t, .0018, 1));
       }
     });
-    cordage(s, path, foil);
+    ribbon(s, path, .0019, foil);
   };
-  thread([[1.1875, 3.4], [1.3125, 5.2], [1.4375, 3.8], [1.5625, 5]]);
-  thread([[.7083, 3.6], [.7917, 5], [.9583, 4]]);
+  // On the coil: a long chain below, a crooked one over the shoulder, a short ray and three tally strokes.
+  thread([[.785, 4], [.83, 3.4], [.945, 3.3], [.975, 3.1], [1.075, 3.6]]);
+  thread([[.27, 5.2], [.29, 4], [.355, 5], [.385, 3.8]]);
+  thread([[1.46, 4.9], [1.43, 3.2]]);
+  thread([[.628, 4.3], [.631, 3.2]]);
+  thread([[.643, 4.1], [.647, 3.3]]);
+  thread([[.692, 4.4], [.696, 3.2]]);
+  // Round the rim: a string below the buckle, one figure on each flank, one over the crown and a ray beside the head.
+  thread([[.625, 8.62], [.7, 8.8], [.77, 8.55], [.805, 8.9]]);
+  thread([[.11, 5.2], [.14, 5.8], [.22, 4.6]]);
+  thread([[.545, 5], [.61, 4.7], [.7, 5.2]]);
+  thread([[.47, 8.4], [.395, 7.9], [.44, 6.4]]);
+  thread([[.3, 9.2], [.31, 8]]);
+  // Every star rests on the middle of a panel. Over a seam, its flat back would stand clear of the cloth.
   for (const [n, column, size] of [
-    [1.1875, 3.4, .01], [1.3125, 5.2, .014], [1.4375, 3.8, .01], [1.5625, 5, .013],
-    [.7083, 3.6, .012], [.7917, 5, .009], [.9583, 4, .012],
-    [.2083, 4.6, .013], [.2917, 8.7, .016], [.125, 9.1, .011], [.7083, 8.6, .015], [.4583, 5.4, .012],
+    [.785, 4, .013], [.945, 3.3, .012], [1.075, 3.6, .016],
+    [.27, 5.2, .015], [.355, 5, .017], [.385, 3.8, .012], [1.43, 3.2, .012],
+    [.525, 3.3, .017], [1.64, 4.5, .014], [1.34, 3.4, .016], [1.16, 3.7, .014], [1.85, 4, .011],
+    [.7, 8.8, .02], [.77, 8.55, .017], [.805, 8.9, .013], [.28, 8.9, .012], [.36, 8.6, .013],
+    [.47, 8.4, .014], [.395, 7.9, .013], [.44, 6.4, .015],
+    [.11, 5.2, .015], [.14, 5.8, .013], [.22, 4.6, .012], [.13, 8.8, .014],
+    [.545, 5, .012], [.61, 4.7, .014], [.7, 5.2, .015], [.77, 5.4, .014],
   ] as XYZ[]) {
     const { at, out } = seat(n, column, .0014);
     emblem(s, at, out, size);
   }
 
-  // The map roll lies along the shoulder of the coil. All its bindings use the same axis.
-  const rest = seat(.55, 7.4, .026), lean: XYZ = [-.743, .669, .34];
+  // The map roll lies across the shoulder of the coil, its open end up and forward, its weight down and back.
+  // The whole cargo is planned on a chart of the flank, in distances forwards and down from the middle of the roll,
+  // so every cord follows the coil and every end meets a knot, a bead or the cloth.
+  const lay = (front: number, down: number, lift: number): Seat =>
+    seat(.585 + down / 1.3, 7.2 + front / .055, lift);
+  const rest = lay(0, 0, .011), lean: XYZ = [-.3, .72, .52];
   const axis = unit(along(lean, rest.out, -dot(lean, rest.out))), side = cross(rest.out, axis);
-  const roll = (profile: XYZ[], paint: string | [string, number]): void => {
-    s.loft(profile, paint, 10, p => {
-      p.set(...along(along(along(rest.at, rest.out, p.x), axis, p.y), side, p.z));
+  // The soft roll bows towards the shell. Its lower end sinks into the cloth and only its open end stands clear.
+  const on = (out: number, y: number, across: number): XYZ =>
+    along(along(along(rest.at, rest.out, 1.1 * out - 1.8 * y * y), axis, 1.1 * y), side, 1.1 * across);
+  // The sheet gains thickness once around, so its free edge makes a small step along the roll.
+  const sheet = (u: number, v: number): number => {
+    const turn = Math.atan2(u, v) / (2 * Math.PI);
+    return 1 + .08 * (turn < -1e-6 ? turn + 1 : Math.max(0, turn));
+  };
+  const roll = (profile: XYZ[], paint: string | [string, number], slant = 0): void => {
+    s.loft(profile, paint, 14, (p, _, u, v) => {
+      const wrap = sheet(u, v), fray = Math.abs(p.y) > .098 ? .0026 * Math.sin(3 * Math.atan2(u, v)) : 0;
+      p.set(...on(p.x * wrap, p.y + fray + slant * p.z, p.z * wrap));
     });
   };
-  roll([[-.088, 0, 0], [-.088, .027, .027], [-.083, .029, .029], [.084, .03, .03],
-    [.09, .028, .028], [.088, .021, .021], [.07, .018, .018], [.068, 0, 0]], "#d8b78f");
-  roll([[.071, .012, .012], [.096, .013, .013], [.094, .007, .007], [.072, 0, 0]], "#c49d74");
-  roll([[-.03, .029, .029], [-.026, .0335, .0335], [-.002, .0335, .0335], [.002, .029, .029]], turquoise);
-  // Two belts leave the groove, cross the map and return along the shell to the nape.
-  for (const [n, y] of [[.517, .05], [.583, -.05]] as [number, number][]) {
-    const on = (column: number) => seat(n, column, .0025);
-    strap(s, [
-      ...[1.2, 2, 3, 4, 5, 6.1 + 6 * y].map(on),
-      ...[-1.75, -.96, -.31, .31, .96, 1.75].map(a => {
-        const out = along(along([0, 0, 0], rest.out, Math.cos(a)), side, Math.sin(a));
-        return { at: along(along(rest.at, axis, y), out, .0335), out };
-      }),
-      ...[8.45 + 7 * y, 9.2, 10, 10.9].map(on),
-    ], .0085);
+  // The parchment gives a little under each cord and fills out between them.
+  roll([[-.105, 0, 0], [-.105, .028, .028], [-.097, .031, .031], [-.056, .0302, .0302], [0, .0316, .0316],
+    [.05, .0302, .0302], [.097, .0312, .0312],
+    [.106, .0305, .0305], [.104, .0225, .0225], [.086, .019, .019], [.084, 0, 0]], "#f5e4c3");
+  roll([[.087, .0125, .0125], [.112, .0138, .0138], [.11, .0075, .0075], [.088, 0, 0]], "#d2b58a");
+  // A narrow twist of cloth holds the pouch against the roll.
+  roll([[-.043, .0298, .0298], [-.033, .0352, .0352], [-.022, .0298, .0298]], turquoise, .24);
+  // Coastlines of an old map, inked on the outer face of the parchment.
+  for (const stroke of [
+    [[-.5, .078], [-.1, .064], [.35, .074], [.8, .06]], [[.9, .03], [.45, .014], [0, .027], [-.5, .01]],
+    [[-.6, -.07], [-.15, -.082], [.3, -.073], [.75, -.087]],
+  ] as [number, number][][]) {
+    // A point halfway along each stroke keeps the ink on the round of the roll.
+    const line = Array.from({ length: 2 * stroke.length - 1 }, (_, i): [number, number] =>
+      [between(stroke.map(([a]) => a), i / 2), between(stroke.map(([, y]) => y), i / 2)]);
+    ribbon(s, line.map(([a, y]): Seat => {
+      const r = .0312 * sheet(Math.cos(a), Math.sin(a)) + .0012;
+      return {
+        at: on(r * Math.cos(a), y, r * Math.sin(a)),
+        out: along(along([0, 0, 0], rest.out, Math.cos(a)), side, Math.sin(a)),
+      };
+    }), .0015, "#a17c56");
+  }
+  // Two cords cross the roll at right angles. Both ends of each go into the shell.
+  for (const y of [.05, -.056]) {
+    const beside = (across: number, lift: number): Cord =>
+      [...lay(.85 * across + .59 * y, .53 * across - .93 * y, lift).at, .0045];
+    cordage(s, [
+      beside(-.071, -.012), beside(-.053, .004),
+      ...[-1.5, -.9, -.3, .3, .9, 1.5].map((a): Cord => [...on(.0352 * Math.cos(a), y, .0352 * Math.sin(a)), .0045]),
+      beside(.053, .004), beside(.071, -.012),
+    ], cord, 4);
   }
 
-  // A glazed gourd hangs from the lower belt, in front of the map.
-  const gourd = seat(.62, 8.8, .017).at;
-  s.loft([[-.029, 0, 0], [-.022, .013, .012], [-.006, .021, .018], [.01, .016, .014],
-    [.02, .007, .007], [.027, .01, .01], [.029, 0, 0]], turquoise, 7,
-  p => { p.set(...along(gourd, [p.x, p.y, p.z], 1)); });
-  cordage(s, [[...seat(.583, 8.5, .004).at, .0038], [...seat(.6, 8.65, .01).at, .0038],
-    [gourd[0], gourd[1] + .022, gourd[2], .0038]], cord);
+  // The upper binding ends in one knot, which carries both the pouch and the buckle.
+  const hitch = lay(.0745, -.0185, .005).at;
+  s.ball(hitch, [.0082, .0082, .0082], cord, undefined, 5);
+
+  // A full pouch, flattened where it leans on the shell, with a seam cord over its face.
+  const pouch = lay(.028, .055, .012), hang = facing(pouch.out);
+  const sack = (x: number, y: number, z: number): XYZ =>
+    along(along(along(pouch.at, hang.right, 1.18 * x), hang.up, 1.18 * y), pouch.out, 1.18 * z);
+  s.loft([[-.034, 0, 0], [-.029, .015, .011], [-.012, .0285, .0195], [.007, .0275, .019],
+    [.021, .0145, .0115], [.03, .0095, .008], [.034, 0, 0]], turquoise, 12, p => { p.set(...sack(p.x, p.y, p.z)); });
+  cordage(s, ([[0, .023, .011], [.004, .007, .0195], [.003, -.012, .02], [0, -.029, .0115], [0, -.036, -.002]] as XYZ[])
+    .map((p): Cord => [...sack(...p), .0024]), cord);
+  s.ball(sack(0, .027, .002), [.0105, .0075, .0105], gold, undefined, 5);
+  cordage(s, [[...hitch, .004], [...lay(.05, .008, .0045).at, .004], [...sack(0, .029, .002), .004]], cord);
+
+  // A small enamel buckle lies flat on the shell, strung between two beads.
+  // The path starts halfway along an edge, so its seam is straight.
+  const charm = lay(.078, .03, .0045), flat = facing(charm.out);
+  const corner = (u: number, v: number): XYZ => along(along(charm.at, flat.right, .012 * u), flat.up, .0135 * v);
+  cordage(s, ([[0, 1], [1, 1], [1, -1], [-1, -1], [-1, 1], [0, 1]] as [number, number][])
+    .map(([u, v]): Cord => [...corner(u, v), .0042]), turquoise);
+  cordage(s, [[...corner(0, 1), .0026], [...corner(0, -1), .0026]], foil);
+  for (const v of [1.2, -1.2]) s.ball(corner(0, v), [.0058, .0058, .0058], foil, undefined, 4);
+  cordage(s, [[...hitch, .0036], [...lay(.077, .004, .004).at, .0036], [...corner(0, 1.2), .0036]], cord);
 
   for (const d of [-1, 1]) {
-    // The flame is painted at this height and distance from the centre.
-    const h = .267 + d * .032, x = d * .251, z = -.05, eyelet = d < 0 ? .342 : .36, hoop = .012;
-    // The cord comes out of the groove and ends under the back leaf of the tab.
-    const [from, to] = d < 0 ? [.335, .188] : [.605, .665];
-    cordage(s, Array.from({ length: 11 }, (_, i): [number, number, number, number] => {
-      const t = i / 10;
-      return [...seat(from + (to - from) * t ** (d < 0 ? 2.2 : .8), .8 + 4.8 * t, i < 10 ? .0035 : 0).at, .005];
-    }), cord);
-    // One wide tab lies over the front flank, folds through the eyelet and returns over the back flank.
-    // Both roots end inside the shell, so the short span to the eyelet is held from either side.
-    const leaf = (column: number, lift: number, width: number) => ({ ...seat(to, column, lift), width, sink: .011 });
-    tab(s, [
-      leaf(9.5, -.014, .0125), leaf(9, .0035, .0135), leaf(8, .0035, .0125),
-      ...[80, 30, -22].map(degrees => {
-        const a = degrees * Math.PI / 180, out: XYZ = [d * Math.cos(a), 0, Math.sin(a)];
-        return { at: along([x - d * hoop, eyelet, z], out, .007), out, width: .0065, sink: .003 };
-      }),
-      leaf(7, .0035, .012), leaf(6, .0035, .0135), leaf(5.45, .0035, .0125), leaf(5, -.014, .0115),
-    ]);
-    for (const column of [8.5, 5.7]) s.ball(seat(to, column, .0065).at, [.0055, .0055, .0055], gold, undefined, 5);
-    cordage(s, Array.from({ length: 9 }, (_, i): [number, number, number, number] => {
-      const a = Math.PI * (1 + i / 4);
-      return [x + hoop * Math.cos(a), eyelet + hoop * Math.sin(a), z, .0032];
-    }), gold);
-    s.limb([x, eyelet - hoop, z], .81, () => {
-      cordage(s, [[x, eyelet - .009, z, .005], [x, (eyelet + h) / 2 + .01, z, .0042], [x, h + .026, z, .005]], cord);
+    // The lantern on the bare flank hangs higher than the one beneath the cargo.
+    // Both caps rest against the cloth. The bare side hangs just in front of the rim, where the shell turns away,
+    // and the other one further back, under the cargo, where the coil has already narrowed.
+    const x = d < 0 ? -.241 : .238, z = d < 0 ? -.03 : -.095, knot = d < 0 ? .336 : .296, h = knot - .053;
+    // One cord comes over the crown, half sunk in the cloth. It has a point on every row of the coil and dips
+    // towards each gather, so no daylight shows below it. The other comes out from under the pouch.
+    const strung = d < 0
+      ? ROWS.filter(n => n > .235 && n < .4).reverse()
+        .map((n, i, all): Cord => [...seat(n, 5.6 + 1.8 * i / (all.length - 1), i ? .0016 : -.012, .55).at, i % 2 ? .0051 : .0047])
+      : ([[.022, .075, .003], [.014, .098, .0055], [.008, .12, .005]] as XYZ[])
+        .map((p): Cord => [...lay(...p).at, .0048]);
+    // The weight draws each cord down along the side of the shell. It only swings out as far as the cap holds it off,
+    // and is upright again at the knot. A straight leap from the cloth to the knot would read as bent wire.
+    const [ex, ey, ez] = strung[strung.length - 1]!;
+    const fall = [1 / 3, 2 / 3, 1].map((t): Cord => {
+      // It leaves the cloth at a slant, then rounds over until it hangs almost straight.
+      const clear = t * (1.8 - .8 * t), drop = t * (.76 + .24 * t);
+      return [ex + (x - ex) * clear, ey + (knot - ey) * drop, ez + (z - ez) * clear, .0046];
+    });
+    cordage(s, [...strung, ...fall], cord, 4);
+    // A stitched knot shows what holds the bare side.
+    if (d < 0) s.ball([ex, ey, ez], [.0085, .0085, .0085], cord, undefined, 4);
+    s.limb([x, knot, z], .81, () => {
+      s.ball([x, knot, z], [.0078, .0078, .0078], cord, undefined, 5);
+      cordage(s, [[x, knot, z, .0036], [x, h + .038, z, .0036]], cord);
+      // A bell-shaped cap: a turned rim, a long flare, a narrow neck and a small finial.
+      // Its underside, like that of the base, never faces a camera and stays open.
       s.loft([
-        [h - .014, 0, 0], [h - .014, .037, .037], [h - .007, .041, .041], [h + .005, .03, .03],
-        [h + .017, .013, .013], [h + .025, .009, .009], [h + .03, 0, 0],
-      ], gold, 8, p => { p.x += x; p.z += z; });
-      s.taper([x, h - .04, z], .034, .027, .058, 1, ["#ffac47", 7.375], undefined, 8);
-      s.taper([x, h - .07, z], .03, .027, .009, 1, gold, undefined, 8);
-      // One gold filament joins the base to the star.
-      s.taper([x, h - .088, z], .0024, .0024, .036, 1, foil, undefined, 4);
-      emblem(s, [x, h - .115, z], [0, 0, 1], .016, true);
+        [h - .001, .0345, .0345], [h + .0035, .037, .037], [h + .01, .0318, .0318],
+        [h + .02, .0248, .0248], [h + .03, .0185, .0185], [h + .036, .0088, .0088], [h + .041, .0108, .0108], [h + .048, 0, 0],
+      ], gold, 10, p => { p.x += x; p.z += z; });
+      // The light is painted on the glass itself, so it moves with the lantern. The cup narrows towards its foot.
+      const glass = new Surface(), light: XYZ[] = [];
+      let previous: number[] = [];
+      for (const [y, r, colour] of [
+        [-.045, .0205, [.86, .34, .06]], [-.033, .0238, [1, .62, .16]], [-.014, .0272, [1, .55, .12]], [.003, .028, [.8, .25, .04]],
+      ] as [number, number, XYZ][]) {
+        const ring = Array.from({ length: 10 }, (_, j) => {
+          const a = j * Math.PI / 5;
+          light.push(colour);
+          return glass.point(x + r * Math.sin(a), h + y, z + r * Math.cos(a));
+        });
+        if (previous.length) glass.join(previous, ring);
+        previous = ring;
+      }
+      const tint = s.skin(glass, glow).getAttribute("pigment");
+      light.forEach((colour, i) => tint.setXYZ(i, ...colour));
+      s.loft([[h - .052, .019, .019], [h - .043, .0225, .0225]], gold, 10, p => { p.x += x; p.z += z; });
+      // Each star leans with the wall of the cup.
+      for (const [ox, oz] of [[0, 1], [0, -1], [d, 0]] as [number, number][]) {
+        const out = unit([ox, -.16, oz]);
+        emblem(s, along([x, h - .0165, z], out, .0283), out, .0155, false, glow);
+      }
+      // A bead and a small star swing below the base.
+      cordage(s, [[x, h - .049, z, .002], [x, h - .082, z, .002]], cord);
+      s.ball([x, h - .0625, z], [.0054, .0054, .0054], turquoise, undefined, 5);
+      emblem(s, [x, h - .087, z], [0, 0, 1], .0155, true);
     }, "lean");
   }
 }
 
-// A low, broad face over a narrow neck and a belly that settles onto the hips.
+// A broad, soft-cornered head, widest at the cheeks and flatter on top, over drooping shoulders and a pear-shaped belly.
 // The first row is the pelvis. Below it, figure() divides the same skin into two legs.
 const BODY: Row[] = [
-  [.18, .109, .095, .067], [.212, .111, .097, .07], [.246, .102, .09, .071], [.282, .086, .077, .073], [.314, .069, .063, .078],
-  [.342, .057, .054, .09], [.36, .062, .058, .105], [.376, .093, .081, .115], [.398, .119, .101, .122],
-  [.426, .1335, .113, .1255], [.456, .135, .1165, .1255], [.488, .127, .112, .122], [.52, .109, .099, .117],
-  [.547, .077, .071, .112], [.562, .04, .037, .109], [.567, 0, 0, .108],
+  [.176, .108, .1, .068], [.206, .1065, .099, .07], [.238, .096, .0895, .073], [.272, .079, .0745, .0765],
+  [.303, .0655, .063, .082], [.33, .0565, .0555, .0915], [.3505, .058, .056, .1025], [.367, .083, .074, .1125],
+  [.385, .1045, .089, .1195], [.405, .1175, .0985, .1235], [.424, .1225, .1025, .1255], [.444, .1235, .1035, .126],
+  [.465, .121, .1025, .1255], [.488, .114, .098, .124], [.511, .1015, .089, .121], [.532, .082, .073, .1175],
+  [.549, .056, .05, .115], [.5595, .028, .025, .1135], [.5635, 0, 0, .113],
 ];
-const BODY_SIDES = 24;
+const BODY_SIDES = 32;
 
-// Cheeks, shallow sockets and a small rise at the mouth.
+// On the head the columns crowd towards the face, where the cheeks, the lids and the blush need them.
+const column = (j: number, y: number): number => {
+  const a = 2 * Math.PI * j / BODY_SIDES;
+  return a - .32 * ramp(.35, .4, y) * Math.sin(a);
+};
+
+// Low cheeks, shallow sockets and a small rise at the mouth.
 function relief(x: number, y: number): number {
   const u = Math.abs(x);
-  return .006 * Math.exp(-(((u - .08) / .032) ** 2) - ((y - .41) / .024) ** 2)
-    - .005 * Math.exp(-(((u - .062) / .034) ** 2) - ((y - .462) / .022) ** 2)
-    + .006 * Math.exp(-((x / .027) ** 2) - ((y - .428) / .018) ** 2);
+  return .006 * Math.exp(-(((u - .077) / .03) ** 2) - ((y - .409) / .022) ** 2)
+    - .0035 * Math.exp(-(((u - .0605) / .031) ** 2) - ((y - .46) / .021) ** 2)
+    + .0045 * Math.exp(-((x / .026) ** 2) - ((y - .416) / .018) ** 2);
 }
 
-// Depth of the faceted front, so lids, brows and beads rest on the mesh rather than an ideal ellipse.
+// One point of a section in front of the ears. The face is a broad plane that turns late, at the cheeks.
+// On an ellipse the outer corner of each eye falls back, and a high camera lifts it into a glare.
+function facet([y, rx, rz, z]: Row, turn: number): [x: number, z: number] {
+  const u = Math.abs(Math.sin(turn)), v = Math.max(0, Math.cos(turn)), x = rx * Math.sin(turn);
+  const flat = 2 + .6 * ramp(.36, .41, y) * (1 - ramp(.5, .55, y));
+  return [x, z + rz * Math.max(0, 1 - u ** flat) ** (1 / flat) + relief(x, y) * v * v];
+}
+
+// Depth of the faceted front, so lids, brows and beads rest on the mesh rather than an ideal curve.
 function front(x: number, y: number): number {
   let i = 1;
   while (i < BODY.length - 3 && BODY[i + 1]![0] < y) i++;
-  const cut = ([height, rx, rz, z]: Row): number => {
-    const step = 2 * Math.PI / BODY_SIDES, u = Math.min(1, Math.abs(x) / rx);
-    const k = Math.min(BODY_SIDES / 4 - 1, Math.floor(Math.asin(u) / step));
-    const depth = (j: number): number => {
-      const v = Math.cos(j * step);
-      return z + rz * v + relief(rx * Math.sin(j * step), height) * v * v;
-    };
-    const a = Math.sin(k * step), b = Math.sin((k + 1) * step);
-    return depth(k) + (depth(k + 1) - depth(k)) * (u - a) / (b - a);
+  const cut = (row: Row): number => {
+    const u = Math.min(Math.abs(x), .99 * row[1]);
+    let k = 1, a = facet(row, 0), b = facet(row, column(1, row[0]));
+    while (b[0] < u && k < BODY_SIDES / 4) {
+      a = b;
+      b = facet(row, column(++k, row[0]));
+    }
+    return a[1] + (b[1] - a[1]) * Math.min(1, (u - a[0]) / (b[0] - a[0]));
   };
   const lower = BODY[i]!, upper = BODY[i + 1]!, below = cut(lower);
   return below + (cut(upper) - below) * (y - lower[0]) / (upper[0] - lower[0]);
@@ -304,52 +460,65 @@ function front(x: number, y: number): number {
 // The back is one skin with the belly. It swells into the shell from the hips to the nape,
 // and fades out under the seat and behind the head.
 function mantle(y: number): number {
-  const ease = (from: number, to: number): number => {
-    const t = Math.max(0, Math.min(1, (y - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-  };
-  return .048 * ease(.1, .16) * (1 - ease(.36, .43));
+  return .048 * ramp(.1, .16, y) * (1 - ramp(.36, .43, y));
 }
 
 // Rows of one leg, from the sole up. Tilt raises the outer edge towards the hip and lowers the inseam.
-const LEG: [height: number, tilt: number, halfWidth: number, halfDepth: number, forward: number, right: number][] = [
-  [0, 0, .031, .045, .072, .065], [.007, 0, .036, .051, .073, .066], [.02, 0, .0345, .046, .07, .066],
-  [.045, 0, .0285, .033, .058, .064], [.074, .006, .034, .0365, .0555, .0625], [.104, .017, .042, .046, .055, .0585],
+// Toes is the strength of the toes at that height. Turn eases the columns from the toes to an even spread at the thigh.
+const LEG: [height: number, tilt: number, halfWidth: number, halfDepth: number, forward: number, right: number,
+  toes: number, turn: number][] = [
+  [0, 0, .0245, .0385, .0685, .0572, .7, 0], [.0045, 0, .0285, .0428, .0692, .0575, 1, 0],
+  [.012, 0, .0302, .0446, .0697, .0577, 1, 0], [.0215, 0, .0292, .0408, .0678, .0577, .75, .1],
+  [.031, 0, .0268, .0352, .0635, .0573, .3, .3], [.043, 0, .0248, .0306, .0595, .0568, 0, .55],
+  [.056, .002, .0258, .0308, .0576, .0562, 0, .8], [.074, .006, .0298, .0345, .057, .0556, 0, 1],
+  [.099, .015, .039, .045, .057, .0545, 0, 1],
+];
+
+// Columns of one foot, in degrees from straight ahead towards the outside, with the forward push of each.
+// Nine of the twenty shape three round toes: a crown, two shoulders and a narrow cleft on either side.
+const FOOT: [angle: number, push: number][] = [
+  [-42, .0035], [-30, .0015], [-19, -.0058], [-9.5, .0018], [0, .0045], [9.5, .0018], [19, -.0058], [30, .0015], [42, .0035],
+  [62, 0], [86, 0], [110, 0], [135, 0], [160, 0], [182, 0], [204, 0], [225, 0], [250, 0], [272, 0], [295, 0],
 ];
 
 // Head, belly, hips and legs are one welded skin. Separate shells would cross in a ragged line at the hip,
 // and their buried vertices would drag baked occlusion into the visible flank.
 function figure(s: Sculpt): void {
-  const surface = new Surface();
+  const surface = new Surface(), clefts = new Set<number>();
   const legs = [-1, 1].map(d => {
-    const start = surface.count, sole = surface.point(.066 * d, 0, .071);
-    const rings = LEG.map(([y, tilt, rx, rz, z, x], row) => Array.from({ length: 16 }, (_, k) => {
-      // Points 0 and 12 face the midline in front and behind, 6 is the outer thigh, and 14 the inseam.
-      const a = (k - 2) * Math.PI / 8, u = Math.sin(a), v = Math.cos(a);
-      let toe = 0;
-      // A blunt front with three low swells. The lower rows share them, so the sole never splits.
-      if (row < 3 && v > .6) toe = v < .8 ? .006 : v < .95 ? (row === 1 ? -.0045 : -.003) : 0;
-      return surface.point(d * (x + rx * u), y + tilt * u, z + rz * v + toe);
+    const start = surface.count, sole = surface.point(.0565 * d, 0, .068);
+    const rings = LEG.map(([y, tilt, rx, rz, z, x, toes, turn]) => FOOT.map(([angle, push], k) => {
+      // At the thigh, points 0 and 16 face the midline in front and behind, 8 is the outer hip, and 18 the inseam.
+      const even = k <= 16 ? -45 + 16.875 * k : 225 + 22.5 * (k - 16);
+      const a = (angle + (even - angle) * turn) * Math.PI / 180, u = Math.sin(a), v = Math.cos(a);
+      const i = surface.point(d * (x + rx * u), y + tilt * u, z + rz * v + toes * push);
+      if (toes * push < -.003) clefts.add(i);
+      return i;
     }));
     // Only these vertices swing. The weight is almost zero where they meet the outer hip.
-    surface.joints.push({ start, end: surface.count, joint: [.059 * d, .162, .055], swing: d });
+    surface.joints.push({ start, end: surface.count, joint: [.056 * d, .162, .057], swing: d });
     return { d, sole, rings };
   });
 
   const around = (row: (side: number) => Row): number[] => Array.from({ length: BODY_SIDES }, (_, j) => {
-    const a = j * 2 * Math.PI / BODY_SIDES, u = Math.sin(a), v = Math.cos(a), [y, rx, rz, z] = row(u * u);
-    const swell = v < 0 ? mantle(y) * v * v : 0, x = rx * u;
-    return surface.point(x * (1 + 4 * swell), y, z + rz * v - swell + (v > 0 ? relief(x, y) * v * v : 0));
+    const cut = row(Math.sin(j * 2 * Math.PI / BODY_SIDES) ** 2), [y, rx, rz, z] = cut;
+    const turn = column(j, y), v = Math.cos(turn);
+    if (v > 0) {
+      const [x, depth] = facet(cut, turn);
+      return surface.point(x, y, depth);
+    }
+    const swell = mantle(y) * v * v;
+    return surface.point(rx * Math.sin(turn) * (1 + 4 * swell), y, z + rz * v - swell);
   });
   // The leg line is low at the midline and climbs over each hip, like a fold in soft flesh.
-  const groin = around(side => [.12 + .032 * side, .105, .07, .062]);
-  const hips = around(side => [.15 + .016 * side, .108, .086, .065]);
+  const groin = around(side => [.113 + .036 * side, .1005, .075, .064]);
+  const hips = around(side => [.144 + .02 * side, .107, .0925, .066]);
   // Three points under the seat close the space between the legs.
-  const saddle = ([[.112, .012], [.109, .055], [.113, .1]] as [number, number][]).map(([y, z]) => surface.point(0, y, z));
+  const saddle = ([[.105, .012], [.102, .056], [.106, .102]] as [number, number][]).map(([y, z]) => surface.point(0, y, z));
 
   for (const { d, sole, rings } of legs) {
     const from = surface.indices.length;
-    const outer = Array.from({ length: 13 }, (_, j) => groin[(d * j + BODY_SIDES) % BODY_SIDES]!);
+    const outer = Array.from({ length: BODY_SIDES / 2 + 1 }, (_, j) => groin[(d * j + BODY_SIDES) % BODY_SIDES]!);
     let previous = [sole];
     for (const ring of [...rings, [...outer, ...saddle]]) {
       surface.join(previous, ring);
@@ -367,133 +536,242 @@ function figure(s: Sculpt): void {
   }
 
   // One finish runs from crown to toe, so no material boundary crosses the thigh.
-  const pigment = s.skin(surface, [flesh, 7.125]).getAttribute("pigment");
-  const ease = (from: number, to: number, value: number): number => {
-    const t = Math.max(0, Math.min(1, (value - from) / (to - from)));
-    return t * t * (3 - 2 * t);
-  };
+  const pigment = s.skin(surface, skin).getAttribute("pigment");
   for (let i = 0; i < surface.count; i++) {
     const x = Math.abs(surface.vertices[3 * i]!), y = surface.vertices[3 * i + 1]!, z = surface.vertices[3 * i + 2]!;
-    // Match the warm feet of finish 7.25, and cancel this finish's pale chest where it would reach the toes.
-    const warm = 1 - ease(0, .142, y);
-    const chest = (1 - ease(.042, .095, x)) * ease(.088, .148, z) * (1 - ease(.085, .125, y));
+    // The pear-shaped belly fades to ivory through its green and blue. Its red is already close to full.
+    const ivory = Math.exp(-((x / .066) ** 4) - ((y - .212) / .088) ** 4) * ramp(.05, .13, z);
+    // A trace of apricot warms each cheek, under the outer half of the eye. Any stronger and it reads as rouge.
+    const flush = Math.exp(-(((x - .083) / .026) ** 2) - ((y - .416) / .0185) ** 2) * ramp(.11, .17, z);
     // Light returned by the thigh softens the occlusion under the shell and arm.
-    const bounce = 1 + .16 * Math.exp(-(((y - .165) / .05) ** 2)) * ease(.05, .1, x) * (1 - ease(.06, .11, z));
-    pigment.setXYZ(i, pigment.getX(i) * bounce + .357 * warm - .49 * chest,
-      pigment.getY(i) * bounce + .123 * warm - .198 * chest, pigment.getZ(i) * bounce + .081 * warm - .144 * chest);
+    const bounce = 1 + .16 * Math.exp(-(((y - .165) / .05) ** 2)) * ramp(.05, .1, x) * (1 - ramp(.06, .11, z));
+    // This finish warms the skin towards the floor. Take part of that back, or the feet outshine the belly.
+    const foot = 1 - ramp(0, .142, y);
+    const tone = bounce * (clefts.has(i) ? .72 : 1) * (1 - .24 * foot), rose = 1 - .05 * foot - .19 * flush;
+    pigment.setXYZ(i, pigment.getX(i) * tone * (1 - .02 * flush) + .04 * ivory,
+      pigment.getY(i) * tone * rose + .15 * ivory, pigment.getZ(i) * tone * rose + .15 * ivory);
   }
 }
 
-// A place on the torso, at an angle measured from the front towards one side.
-function rib(y: number, degrees: number, d: number): { at: XYZ; out: XYZ } {
-  const i = BODY.findIndex(row => row[0] > y), a = BODY[i - 1]!, b = BODY[i]!, t = (y - a[0]) / (b[0] - a[0]);
-  const u = Math.sin(degrees * Math.PI / 180), v = Math.cos(degrees * Math.PI / 180), rear = Math.min(0, v);
-  // Interpolate between finished rows, as the mesh does.
-  const on = ([height, rx, rz, z]: Row): XYZ => {
-    const swell = mantle(height) * rear * rear;
-    return [d * rx * u * (1 + 4 * swell), height, z + rz * v - swell];
-  };
-  const low = on(a), rx = a[1] + (b[1] - a[1]) * t, rz = a[2] + (b[2] - a[2]) * t;
-  const out = unit([d * u / rx, 0, v / (rz - 2 * mantle(y) * rear)]);
-  return { at: along(along(low, along(on(b), low, -1), t), out, .002), out };
-}
-
-// Each feeler flares from the crown, thins, then swells into its eye.
+// Each feeler rises from the crown on a slender, slightly splayed stalk, then swells into its eye.
 // The bulb is fuller below its middle, so the lower half of the eye still faces a high camera.
 const FEELER: [number, number, number, number, number][] = [
-  [.52, 0, 0, .112, .04], [.538, .0255, .0245, .112, .043], [.553, .019, .019, .112, .051],
-  [.567, .0155, .0155, .111, .061], [.581, .0175, .018, .113, .0745], [.594, .0265, .031, .1155, .0895],
-  [.609, .0365, .0375, .1155, .1015], [.627, .0405, .0385, .1145, .107], [.645, .0355, .034, .1125, .109],
-  [.658, .021, .0205, .111, .1085], [.665, 0, 0, .111, .108],
+  [.531, .0245, .0235, .112, .0445], [.5535, .0182, .0178, .112, .0492],
+  [.568, .0132, .0132, .1125, .055], [.586, .0128, .0128, .113, .0625], [.602, .0165, .0168, .114, .0712],
+  [.614, .0272, .0292, .116, .0812], [.627, .0355, .0362, .117, .0886], [.6415, .0387, .0377, .116, .0925],
+  [.6585, .0345, .0335, .1135, .0942], [.6715, .0205, .02, .112, .0942], [.679, 0, 0, .1115, .094],
 ];
 
-// A round lens that follows the bulb. A tilted ellipsoid would cut into its front ridge.
-function feelerEye(s: Sculpt, d: number): void {
-  const cx = .105, cy = .6195, rx = .0168, ry = .0185, sides = 16;
-  // The ellipse encloses the faceted bulb, so the lens can never sink below the skin.
-  const bulb = (x: number, y: number): number => {
-    const i = FEELER.findIndex(row => row[0] > y), a = FEELER[i - 1]!, b = FEELER[i]!, t = (y - a[0]) / (b[0] - a[0]);
-    const mix = (k: 1 | 2 | 3 | 4): number => a[k] + (b[k] - a[k]) * t;
-    return mix(3) + mix(2) * Math.sqrt(Math.max(0, 1 - ((x - mix(4)) / mix(1)) ** 2));
-  };
-  const surface = new Surface(), local: [number, number][] = [];
-  const place = (u: number, v: number, lift: number): number => {
-    const x = d * cx + rx * u, y = cy + ry * v;
-    // The buried skirt reaches past the rim, but its paint coordinates must stay within 0 to 1.
-    const k = Math.max(1, Math.hypot(u, v));
-    local.push([u / k, v / k]);
-    return surface.point(x, y, bulb(d * x, y) + lift);
-  };
+// Front of the bulb. The ellipse encloses its facets, so a lens can never sink below the skin.
+function bulb(x: number, y: number): number {
+  const i = FEELER.findIndex(row => row[0] > y), a = FEELER[i - 1]!, b = FEELER[i]!, t = (y - a[0]) / (b[0] - a[0]);
+  const mix = (k: 1 | 2 | 3 | 4): number => a[k] + (b[k] - a[k]) * t;
+  return mix(3) + mix(2) * Math.sqrt(Math.max(0, 1 - ((x - mix(4)) / mix(1)) ** 2));
+}
+
+// The opening of a face eye, measured outwards from the midline: wide, half shut and a little lower at the outer corner.
+// That drop cancels the lift a high camera gives the corner that lies further back. Level corners would scowl.
+const EYE = { x: .0605, half: .0285, y: .4515 };
+const aside = (x: number): number => (x - EYE.x) / EYE.half;
+const corners = (x: number): number => EYE.y - .006 * aside(x);
+// A closed lid rests in a shallow, downward curve.
+const closed = (x: number): number => corners(x) - .003 * Math.max(0, 1 - aside(x) ** 2);
+// The heavy upper lid hangs almost straight across the top third of the eye. A higher arch turns it into a doll's.
+const upperLid = (x: number): number =>
+  corners(x) + .0136 * (1 - .1 * aside(x)) * Math.max(0, 1 - Math.abs(aside(x)) ** 3) ** .8;
+const lowerLid = (x: number): number => corners(x) - .0185 * Math.max(0, 1 - aside(x) ** 2) ** .6;
+
+// A feeler's eye is wider open. It sits above the middle of its bulb and looks slightly up,
+// so the village camera meets the ivory and the iris instead of the top of the lid.
+const BULB = { x: .0925, half: .0265, y: .64 };
+const hoodLine = (x: number): number => {
+  const u = (x - BULB.x) / BULB.half;
+  return .6585 - .0015 * u - .0034 * u * u;
+};
+
+// The blink moves a vertex down by this fraction of its stored lid height.
+const LID = .921;
+
+// A lens that follows the skin below it. A tilted ellipsoid would cut into the cheek or the bulb.
+// Concentric rings run from a buried skirt to a single middle point. Each point carries its three paint channels.
+function lens(s: Sculpt, finish: number, sides: number, lifts: number[],
+  place: (ring: number, angle: number, lift: number) => [...at: XYZ, ...paint: XYZ]): void {
+  const surface = new Surface(), paint: XYZ[] = [];
   let previous: number[] = [];
-  // The outer row is a skirt that tucks the rim into the skin.
-  for (const [r, lift] of [[1.03, -.0035], [1, .0008], [.6, .0036]] as [number, number][]) {
-    const ring = Array.from({ length: sides }, (_, j) => {
-      const a = 2 * Math.PI * j / sides;
-      return place(r * Math.cos(a), r * Math.sin(a), lift);
+  lifts.forEach((lift, ring) => {
+    const row = Array.from({ length: ring < lifts.length - 1 ? sides : 1 }, (_, j) => {
+      const [x, y, z, r, g, b] = place(ring, 2 * Math.PI * j / sides, lift);
+      paint.push([r, g, b]);
+      return surface.point(x, y, z);
     });
-    if (previous.length) surface.join(previous, ring);
-    previous = ring;
-  }
-  surface.join(previous, [place(0, 0, .0043)]);
+    if (ring) surface.join(previous, row);
+    previous = row;
+  });
+  const mesh = s.skin(surface, "#ffffff"), pigment = mesh.getAttribute("pigment"), normal = mesh.getAttribute("normal");
+  paint.forEach((p, i) => {
+    pigment.setXYZW(i, ...p, finish);
+    // Finish 23.25 shades ivory by its height in view. Turn it towards the sky, or it goes grey at the village camera.
+    if (finish === 23.25) {
+      normal.setXYZ(i, ...unit([.35 * normal.getX(i), .894 + .35 * normal.getY(i), .447 + .35 * normal.getZ(i)]));
+    }
+  });
+}
+
+// Columns of an upper lid across the eye. The inner seven match the upper rim of the ivory lens.
+const LIDS = [-1.15, -.924, -.707, -.383, 0, .383, .707, .924, 1.15];
+const plump = (t: number): number => Math.sqrt(Math.max(0, 1 - (t / 1.15) ** 2));
+
+// A full upper lid. Its section runs from a crease sunk in the skin, over a soft swell, to an edge that turns under.
+// The edge stands in front of the lens, so the eye looks out from beneath real flesh. Both corners taper into the face.
+// It stays in place during a blink, while the lens and the lash close below it.
+function hood(s: Sculpt, d: number, paint: [string, number], section: [rise: number, lift: number][],
+  place: (t: number, rise: number, lift: number) => XYZ): void {
+  const surface = new Surface();
+  let previous: number[] = [];
+  LIDS.forEach((t, i) => {
+    const full = plump(t), corner = i === 0 || i === LIDS.length - 1;
+    const row = (corner ? section.slice(0, 1) : section).map(([rise, lift]) => {
+      // The crease and both corners sink deeper than the facets of a bulb fall inside its true curve.
+      const [x, y, z] = place(t, rise * full, lift * full - .0016);
+      return surface.point(d * x, y, z);
+    });
+    if (i) surface.join(previous, row, false);
+    previous = row;
+  });
+  if (d < 0) surface.indices.reverse();
+  s.skin(surface, paint);
+}
+
+// Ivory first, then a dark iris on top. Both fold onto the same line in a blink.
+function faceEye(s: Sculpt, d: number): void {
+  const middle = EYE.y - .0005;
+  lens(s, 23.25, 16, [-.003, .0008, .0032, .0038], (ring, a, lift) => {
+    const r = [1.06, 1, .55, 0][ring]!, edge = EYE.x + d * EYE.half * Math.cos(a);
+    const rim = Math.sin(a) >= 0 ? upperLid(edge) : lowerLid(edge);
+    const x = EYE.x + (edge - EYE.x) * r, y = middle + (rim - middle) * r;
+    // The upper rim darkens slightly, as if the lid shaded it.
+    const k = .5 * Math.min(1, r) * (Math.sin(a) > .1 ? .92 : .8);
+    return [d * x, y, front(x, y) + lift, .5 + k * Math.cos(a), .5 + k * Math.sin(a), .5 + (y - closed(x)) / LID];
+  });
   // Same channels as Sculpt.eye: iris coordinates, lid height for the blink, and the onyx finish.
-  const pigment = s.skin(surface, "#ffffff").getAttribute("pigment");
-  local.forEach(([u, v], i) => pigment.setXYZW(i, .5 + .5 * u, .5 + .5 * v, ry / .921, 21));
+  const cx = .0605, cy = .4535, rx = .0165, ry = .0205;
+  // The paint is centred on the closing line, not on the iris, so the catchlight stays clear of the low lid.
+  const line = closed(EYE.x);
+  lens(s, 21, 12, [.0034, .0054, .007, .0076], (ring, a, lift) => {
+    const r = [1, .96, .55, 0][ring]!, full = cx + d * rx * Math.cos(a);
+    // Both lids cut into the round iris. The inner rings shrink from that cut outline, so none of them fold over.
+    const rim = Math.min(upperLid(full), Math.max(lowerLid(full) + .001, cy + ry * Math.sin(a)));
+    const x = cx + (full - cx) * r, y = cy + (rim - cy) * r;
+    return [d * x, y, front(x, y) + lift, .5 + .5 * r * Math.cos(a), .5 + .5 * (y - line) / ry, ry / LID];
+  });
+
+  const across = (t: number): number => EYE.x + EYE.half * t;
+  // A thin, dark line under the edge of the lid.
+  const weights = [.0005, .0013, .0017, .002, .0021, .0021, .002, .0016, .0005];
+  const lashes = LIDS.map((t, i): [number, number] => [t, weights[i]!]);
+  const lash = cordage(s, lashes.map(([t, r]): Cord => {
+    const x = across(t), y = upperLid(x) + .0003;
+    return [d * x, y, front(x, y) + .0004 + .0057 * plump(t), r];
+  }), "#3f1f28").getAttribute("pigment");
+  // Keep each ring of the lash whole as it follows the lid. Matte pigment codes from .25 store its drop.
+  for (let i = 0; i < lash.count; i++) {
+    const x = across(lashes[Math.floor(i / 3)]![0]);
+    lash.setW(i, .25 + (upperLid(x) - closed(x)) / LID);
+  }
+  hood(s, d, skin, [[1, 0], [.74, .0036], [.46, .0062], [.2, .0077], [0, .0071], [.02, .002]], (t, rise, lift) => {
+    const x = across(t), y = upperLid(x) + .0002 + .0192 * rise;
+    return [x, y, front(x, y) + lift];
+  });
+}
+
+function feelerEye(s: Sculpt, d: number): void {
+  // Everything closes onto one line, just below the middle of the opening, where the bulb is fullest.
+  const line = .638;
+  lens(s, 23.25, 14, [-.003, .0008, .0022, .0026], (ring, a, lift) => {
+    const r = [1.05, 1, .56, 0][ring]!, u = Math.cos(a), v = Math.sin(a), edge = BULB.x + d * BULB.half * u;
+    // The ivory runs a little way in under the lid, which alone draws the line across it.
+    const rim = v > 0 ? Math.min(BULB.y + .035 * v, hoodLine(edge) + .0015) : BULB.y + .019 * v;
+    const y = BULB.y + (rim - BULB.y) * r;
+    // The bulb leans outwards as it rises, so the lower half of the eye follows it back towards the stalk.
+    const x = BULB.x + (edge - BULB.x) * r + .36 * Math.min(0, y - BULB.y);
+    // The paint darkens under the lid.
+    const k = (v > .1 ? .46 : .4) * Math.min(1, r);
+    return [d * x, y, bulb(x, y) + lift, .5 + k * u, .5 + k * v, .5 + (y - line) / LID];
+  });
+  // A hair outside the middle of the ivory. Any closer to the midline and the two feelers look cross-eyed.
+  // The iris leaves ivory on both sides and below, and its top just touches the lid.
+  const cx = .0935, cy = .6445, rx = .0145, ry = .0155, scale = .0225;
+  lens(s, 21, 12, [.001, .0036, .0054, .006], (ring, a, lift) => {
+    // The buried skirt reaches past the rim, but its paint coordinates must stay within 0 to 1.
+    const r = [1.04, .98, .58, 0][ring]!, k = .5 * Math.min(1, r), u = Math.cos(a), full = cx + d * rx * u;
+    const rim = Math.min(hoodLine(full) + .0005, cy + ry * Math.sin(a));
+    const x = cx + (full - cx) * r, y = cy + (rim - cy) * r;
+    return [d * x, y, bulb(x, y) + lift, .5 + k * u, .5 + .5 * (y - line) / scale, scale / LID];
+  });
+  // A short, thin lid. The bulb falls away steeply here, so the crease has to sink deeper than on the face.
+  hood(s, d, stalk, [[1, -.0015], [.66, .0034], [.28, .0062], [0, .0062], [.02, .002]], (t, rise, lift) => {
+    const x = BULB.x + BULB.half * t, y = hoodLine(x) + .0105 * rise;
+    return [x, y, bulb(x, y) + lift];
+  });
 }
 
 export function drifter(s: Sculpt): void {
   shell(s);
   figure(s);
-  // The tail carries the line of the back out beneath the coil. Its root narrows to stay above the saddle.
+  // The tail is the back of a snail's foot: a short, flat wedge, softly rounded above, that thins to a slim point.
+  // It stays narrower than the gap between the feet for most of its length, so both legs keep their outline from behind.
+  // Its root narrows to stay above the saddle.
   s.loft([
-    [0, 0, 0], [.07, .016, .012], [.3, .035, .025], [.52, .045, .031], [.75, .054, .036], [.95, .046, .029], [1, 0, 0],
-  ], skin, 8, p => {
-    p.set(p.x, .07 + .078 * p.y ** 1.3 - .9 * p.z, -.15 + .168 * p.y + .42 * p.z);
+    [0, 0, 0], [.03, .0075, .0045], [.1, .0145, .0078], [.22, .023, .0118], [.38, .0325, .017], [.58, .0415, .0235],
+    [.8, .047, .0295], [.94, .036, .024], [1, 0, 0],
+  ], stalk, 12, (p, _, __, v) => {
+    const t = p.y, thick = p.z * (v > 0 ? .6 : 1);
+    p.set(p.x, .064 + .08 * t ** 1.15 - .9 * thick, -.135 + .15 * t + .42 * thick);
   });
 
   for (const d of [-1, 1]) {
-    // The shader paints ivory around these centres. Leave some of it visible on both sides of the pupil.
-    const lash = s.eye([d * .06, .452, front(.06, .452) - .003], [.02, .0235, .0125], "onyx");
-    s.curl(([[.029, .461, .0014], [.043, .4725, .0028], [.061, .4755, .0034], [.081, .471, .0032],
-      [.102, .453, .001]] as XYZ[]).map(([x, y, r]) => [d * x, y, front(x, y) + .002, r]), "#4a2430", 3, lash);
-    // A soft, heavy lid covers the top of the painted ivory and lowers the gaze.
-    cordage(s, ([[.027, .464, .001], [.036, .472, .004], [.048, .4785, .006], [.062, .48, .0065],
-      [.078, .4765, .006], [.092, .467, .004], [.105, .453, .001]] as XYZ[])
-      .map(([x, y, r]) => [d * x, y, front(x, y) - .0005, r]), skin, 4);
-    s.curl(([[.047, .5095, .001], [.064, .5115, .0046], [.085, .5, .001]] as XYZ[])
-      .map(([x, y, r]) => [d * x, y, front(x, y) - .0008, r]), "#8a4c35", 3);
-    s.loft(FEELER, skin, 12, undefined, d);
+    faceEye(s, d);
+    // Short, soft and nearly level brows, a touch higher at the inner end. A thin arch would look surprised.
+    cordage(s, ([[.0485, .4968, .0007], [.055, .4987, .0025], [.0625, .499, .003], [.07, .4976, .0025],
+      [.0765, .495, .0007]] as XYZ[]).map(([x, y, r]): Cord => [d * x, y, front(x, y) + .0003, r]), "#a5623f");
+    s.loft(FEELER, stalk, 14, undefined, d);
     feelerEye(s, d);
 
+    // The arm slopes straight out of the neck, hangs a little away from the belly, draws in softly at the wrist
+    // and fills out again at the palm.
     s.loft([
-      [.162, 0, 0, .123, .15], [.17, .017, .017, .121, .151], [.19, .023, .0225, .113, .149],
-      [.216, .0225, .0235, .104, .139], [.246, .026, .027, .095, .123], [.278, .0295, .03, .087, .104],
-      [.306, .029, .03, .08, .086], [.326, .019, .021, .077, .066], [.334, 0, 0, .077, .056],
-    ], skin, 10, undefined, d);
-    // Two loose fingers and a thumb.
-    s.curl([[.143 * d, .178, .129, .0105], [.142 * d, .158, .137, .009], [.142 * d, .15, .138, 0]], skin, 4);
-    s.curl([[.158 * d, .178, .121, .0105], [.16 * d, .157, .125, .009], [.16 * d, .149, .125, 0]], skin, 4);
-    s.curl([[.137 * d, .195, .125, .0095], [.127 * d, .18, .14, .008], [.126 * d, .173, .142, 0]], skin, 4);
-
-    // Each strap leaves the shell at the waist, passes under the arm and returns over the shoulder.
-    // Close stations keep it on the curve of the ribs. The first two are hidden inside the shell.
-    strap(s, [
-      ...([[.192, 146], [.197, 132], [.204, 118], [.212, 105], [.222, 92], [.234, 79], [.247, 66], [.259, 56],
-        [.272, 48], [.3, 45], [.326, 48]] as [number, number][])
-        .map(([y, degrees]) => rib(y, degrees, d)),
-      { at: [.066 * d, .341, .078], out: unit([.5 * d, .85, .15]) },
-      { at: [.071 * d, .338, .04], out: unit([.35 * d, .92, -.15]) },
-      { at: [.07 * d, .326, .008], out: unit([.3 * d, .8, -.5]) },
-    ], .009);
+      [.1465, 0, 0, .1185, .1475], [.151, .0145, .0135, .1182, .1474], [.16, .0225, .0205, .1166, .147],
+      [.174, .0264, .0242, .113, .1455], [.189, .0256, .0244, .1083, .1415], [.206, .0246, .0248, .1028, .1352],
+      [.23, .0258, .0268, .0955, .1245], [.257, .0277, .0284, .0881, .1108], [.282, .0278, .0284, .0822, .0958],
+      [.304, .0238, .025, .079, .0795], [.319, .0145, .0155, .0775, .0655], [.3265, 0, 0, .077, .058],
+    ], skin, 14, undefined, d);
+    // Three short fingers curve around the palm, the middle one longest, and a thumb rests towards the belly.
+    // Neighbours overlap at the root, so each pair parts in a crease instead of a gap.
+    for (const finger of [
+      [[.1415, .168, .126, .0098], [.1402, .154, .1315, .0108], [.1393, .144, .1335, .0102], [.1388, .1375, .134, .0068], [.1386, .1345, .134, 0]],
+      [[.1525, .168, .1215, .01], [.1532, .1525, .1255, .0112], [.1531, .141, .1268, .0105], [.1528, .1345, .127, .007], [.1526, .1313, .127, 0]],
+      [[.1605, .17, .112, .0096], [.1632, .156, .1135, .0106], [.1636, .1465, .1138, .0098], [.1634, .1405, .1138, .0064], [.1632, .1376, .1138, 0]],
+      [[.1335, .19, .12, .0102], [.1255, .178, .131, .0112], [.122, .1695, .1355, .0102], [.1205, .1635, .137, .0066], [.12, .1605, .1372, 0]],
+    ] as Cord[][]) {
+      cordage(s, finger.map(([x, y, z, r]): Cord => [d * x, y, z, r]), skin, 6);
+    }
   }
+  // A small, closed mouth. It is all but straight, and its corners ease down by less than its own thickness.
+  cordage(s, ([[-.0128, .4168, .0004], [-.0066, .4176, .0013], [0, .4178, .0015], [.0066, .4176, .0013],
+    [.0128, .4168, .0004]] as XYZ[]).map(([x, y, r]): Cord => [x, y, front(x, y) + .0006, r]), "#74382f");
 
   // One necklace follows the collarbones around to the sides of the neck.
-  cordage(s, [[.059, .346, .082, .0035],
-    ...[.045, .034, .022, .011, 0, -.011, -.022, -.034, -.045].map((x): [number, number, number, number] => {
+  cordage(s, [[.0575, .345, .094, .0035],
+    ...[.045, .034, .022, .011, 0, -.011, -.022, -.034, -.045].map((x): Cord => {
       const y = .291 + .032 * (Math.abs(x) / .045) ** 1.3;
       return [x, y, front(x, y) + .002, .0035];
     }),
-    [-.059, .346, .082, .0035]], cord);
-  for (const x of [-.031, .031]) s.ball([x, .309, front(x, .309) + .003], [.006, .006, .006], foil, undefined, 5);
+    [-.0575, .345, .094, .0035]], cord);
+  for (const x of [-.0455, -.034, -.0195, .0195, .034, .0455]) {
+    const y = .291 + .032 * (Math.abs(x) / .045) ** 1.3;
+    // Dull brass at the sides, bright gold towards the pendant.
+    s.ball([x, y, front(x, y) + .003], [.0054, .0054, .0054], Math.abs(x) > .04 ? gold : foil, undefined, 5);
+  }
   s.ball([0, .287, front(0, .287) + .004], [.0075, .008, .007], turquoise, undefined, 5);
   emblem(s, [0, .267, front(0, .267) + .006], unit([0, .22, .97]), .018, true);
 }

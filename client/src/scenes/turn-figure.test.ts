@@ -88,6 +88,15 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     }
     const pigment = figure.mesh.geometry.getAttribute("pigment");
     expect(pigment.array.every(value => Number.isFinite(value) && value >= 0)).toBe(true);
+    // Signed lid offsets are biased by .5. A missing bias would move the eye across the head.
+    let maxLidTravel = 0;
+    for (let i = 0; i < pigment.count; i++) {
+      const kind = pigment.getW(i);
+      if (kind === 21.25 || kind === 23.25 || (kind >= 25.0625 && kind <= 25.125)) {
+        maxLidTravel = Math.max(maxLidTravel, Math.abs(pigment.getZ(i) - .5));
+      }
+    }
+    expect(maxLidTravel).toBeLessThan(.08);
     expect(figure.mesh.geometry.getAttribute("normal").array.every(Number.isFinite)).toBe(true);
     expect(figure.mesh.castShadow).toBe(true);
     const access = figure.mesh.geometry.getAttribute("access");
@@ -387,9 +396,14 @@ it.each(["char-b", "char-c"])("moves each upper lash with the closing eye on %s"
   const { mesh } = actor(key).figure;
   const paint = mesh.geometry.getAttribute("pigment");
   const drops = [];
+  let upperLid = 0;
   for (let i = 0; i < paint.count; i++) {
     const code = paint.getW(i);
     if (code >= .25 && code < .375) drops.push(code - .25);
+    if (code === 23 || code === 23.125) {
+      const x = 2 * paint.getX(i) - 1, y = 2 * paint.getY(i) - 1;
+      upperLid = Math.max(upperLid, y * (1 - .18 * x * x) * paint.getZ(i));
+    }
   }
   // Each ring repeats the seam vertex. Pomu also has a shorter outer lash.
   const main = 10 * 7, perEye = main + (key === "char-b" ? 4 * 5 : 0);
@@ -401,8 +415,11 @@ it.each(["char-b", "char-c"])("moves each upper lash with the closing eye on %s"
     i += ring;
   }
   if (key === "char-b") expect(Math.min(...drops.slice(main, perEye))).toBeGreaterThan(0);
-  expect(Math.max(...drops)).toBeGreaterThan(.022);
-  expect(Math.max(...drops)).toBeLessThan(.04);
+  // The lash crest travels with the upper lid, including the small lift above the lens.
+  expect(upperLid).toBeGreaterThan(.009);
+  const lift = Math.max(...drops.slice(0, main)) - upperLid;
+  expect(lift).toBeGreaterThan(0);
+  expect(lift).toBeLessThan(.006);
 });
 
 it("bows toward the seed without moving Pomu's feet or showing the seed in empty hands", () => {

@@ -866,6 +866,11 @@ it.each([
     const turn = (object.rotation.y - Math.PI / 4) * side;
     expect(turn).toBeGreaterThan(.4);
     expect(turn).toBeLessThanOrEqual(1.08);
+    if (["A", "B", "D"].includes(id)) {
+      // A side-on greeting hides the far eye behind the new cheeks.
+      expect(turn).toBeGreaterThan(.68);
+      expect(turn).toBeLessThan(Math.PI / 4);
+    }
     if (id === "C") {
       // Keep the far eye beside the monocle without looking past the player.
       expect(turn).toBeGreaterThan(.8);

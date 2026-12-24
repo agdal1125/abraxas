@@ -9,11 +9,11 @@ type XYZ = [number, number, number];
 type Section = [height: number, halfWidth: number, halfDepth: number, forward?: number, right?: number];
 type Paint = string | [string, number];
 // Finish IDs travel with vertex colour so all surfaces share a single draw.
-// 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 shell and night sky, 7 whorl, 8 cape,
-// 9 dial, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 fire, 19.0–19.3 dog coat, ear, face and tail.
+// 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 shell and night sky, 7 drifter, 8 cape,
+// 9 jade, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 seed, 19.0–19.3 dog coat, ear, face and tail.
 // 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's stone, fur and wood, 27 is Sprout's down, ears and leaves.
-// 23.125 warms Pomu's half-closed iris. 28–28.5 mark plumage and lamps, 28.625 is softly lit ivory over feathers.
-const irises = { amber: 20, onyx: 21, amethyst: 22, bronze: 23, azure: 24, honey: 25, hazel: 25.25 };
+// 21.25 and 21.375 are Tors and Archive, 23.25 is recessed ivory, 25.03–25.13 are the three spirits' eyes and Shore's. 28.125–28.25 mark down, 28.4375–28.5 gold and 28.625 ivory over feathers.
+const irises = { amber: 20, charcoal: 20.75, onyx: 21, ink: 21.125, amethyst: 22, bronze: 23, azure: 24, honey: 25, hazel: 25.25 };
 const origin: XYZ = [0, 0, 0];
 
 // Curves can share vertices. At a junction, one ring can span several branches.
@@ -264,8 +264,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
       vAccess = access;
       vec3 point = position;
       float dy = 0.;
-      if (pigment.a == 25.0625) {
-        // The chick's lens follows the lower lid, independently of the iris coordinates.
+      if ((pigment.a >= 25.0625 && pigment.a <= 25.125) || pigment.a == 21.25 || pigment.a == 23.25) {
+        // These lenses store the signed lid displacement separately from their iris coordinates.
         dy = pigment.b - .5;
       } else if (pigment.a > 19.5 && pigment.a < 25.5) {
         float x = pigment.r * 2. - 1.;
@@ -295,7 +295,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
         + .28 * small * (1. - smoothstep(.0005, .003, width));
     }
     vec3 dogCoat(vec3 p, vec3 shade, float edge, float gloss) {
-      vec3 q = vec3(abs(p.x), p.y - .334, p.z - .096);
+      vec3 q = vec3(abs(p.x), p.y - .272, p.z - .122) / 1.12;
       // Blend separate grooms, never their coordinates. Blended UVs fold into growth rings.
       vec2 front = vec2(p.x * (.84 + .73 * p.y) + .005 * sin(17. * p.y + 7. * p.x), p.y - .2 * p.z);
       vec2 side = vec2(p.z + .43 * q.x + .013 * sin(p.y * 27.), p.y);
@@ -325,12 +325,12 @@ export const turnMaterial = new THREE.ShaderMaterial({
       side = vec2(side.x - .003 * fluff, side.y * 1.52);
       float lay = mix(locks(front), locks(side), blend);
       float velvet = edge * edge;
-      shade *= vec3(1.006, 1.064, .982) * (1. + (.37 + .19 * smoothstep(.04, .19, p.y)) * lay + .053 * fluff);
-      shade += vec3(.088, .112, .115) * (1. - smoothstep(.19, .77, shade.g));
+      shade *= vec3(.885, 1.003, .932) * (1. + (.48 + .23 * smoothstep(.04, .19, p.y)) * lay + .072 * fluff);
+      shade += vec3(.052, .111, .067) * (1. - smoothstep(.19, .77, shade.g));
       shade += vec3(.067, .072, .075) * pow(gloss, 5.) * (.47 + lay) + vec3(.162, .172, .174) * velvet;
       // Short creases above the toe pads, fading before the wrist.
       float forward = step(0., p.z);
-      float pad = abs(abs(q.x - mix(.064, .055, forward)) - .014);
+      float pad = abs(abs(abs(p.x) - mix(.064, .055, forward)) - .014);
       float toes = (1. - smoothstep(.0004, .0034, pad)) * (1. - smoothstep(.009, .033, p.y))
         * smoothstep(.036, .052, p.z - mix(-.151, .085, forward));
       shade *= 1. - .33 * toes;
@@ -342,8 +342,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
       if (region > .15 && region < .25) {
         // Use the same tilted closure arc as Sculpt.eye, including the lens's depth.
         vec3 delta = q - vec3(.05, .031, .0925);
-        float u = dot(delta.xz, vec2(.932, -.362)) / .0202;
-        float lid = abs(dot(delta, vec3(-.141, .921, -.363)) - .00321 * u * u);
+        float u = dot(delta.xz, vec2(.932, -.362)) / .018;
+        float lid = abs(dot(delta, vec3(-.141, .921, -.363)) - .0026 * u * u);
         float width = min(.0035, .55 * fwidth(lid));
         float lash = (1. - smoothstep(.0009 - width, .0024 + width, lid)) * (1. - smoothstep(.72, 1.06, abs(u)));
         shade = mix(shade, vec3(.084, .042, .074), close * lash * smoothstep(.06, .077, q.z));
@@ -411,32 +411,71 @@ export const turnMaterial = new THREE.ShaderMaterial({
       vec2 p = 2. * vPaint.xy - 1.;
       float r = length(p);
       vec3 ink = vec3(.016, .006, .024);
-      vec3 hue = vec3(.57, .166, .023);
+      vec3 hue = vec3(.481, .173, .024);
       if (kind > 24.5) hue = vec3(.54, .155, .046);
       else if (kind > 23.5) hue = vec3(.102, .143, .349);
       else if (kind > 22.5) hue = vec3(.37, .144, .045);
-      else if (kind > 21.5) hue = vec3(.5, .13, .91);
-      else if (kind > 20.5) hue = vec3(.103, .039, .065);
+      else if (kind > 21.5) hue = vec3(.51, .225, .73);
+      else if (kind > 21.2) hue = vec3(.132, .062, .027);
+      else if (abs(kind - 21.125) < .01 || abs(kind - 20.75) < .01) {
+        vec3 dotColor = kind > 21. ? vec3(.047, .061, .142) : vec3(.048, .038, .027);
+        return dotColor * (.68 + .43 * smoothstep(-.44, .7, n.y)) + .033 * smoothstep(.51, .79, n.y - .32 * n.x);
+      } else if (kind > 20.5) {
+        // A single small catchlight keeps the round black eyes legible at village scale.
+        float spark = 1. - smoothstep(.065, .22, length(p - vec2(-.32, .37)));
+        vec3 onyx = vec3(.002, .0015, .003) + vec3(.012, .015, .021) * smoothstep(.26, .87, n.y);
+        return mix(onyx + vec3(.81, .84, .92) * spark, ink, smoothstep(.52, .94, uBlink));
+      }
+      if (abs(kind - 21.25) < .01) {
+        float rim = smoothstep(.51, .64, r) * (1. - smoothstep(.90, .998, r));
+        float glint = 1. - smoothstep(.05, .192, length(p - vec2(-.254, .33)));
+        vec3 eye = vec3(.004, .004, .007) + vec3(.093, .093, .103) * rim * (.67 - .33 * p.y);
+        return eye + vec3(.634, .603, .568) * glint * (1. - uBlink) + .018 * pow(max(n.y, 0.), 3.);
+      }
+      // A broad, dark pupil and a single window reflection hold their expression at village size.
+      if (abs(kind - 25.109375) < .004) {
+        return mix(vec3(.889, .806, .757) * (1. - .3 * vPaint.r), ink, smoothstep(.44, .93, uBlink));
+      }
+      if (kind < 20.5 || abs(kind - 21.375) < .01 || (kind > 25.02 && kind < 25.14)) {
+        vec3 iris = kind < 25.01 ? vec3(.103, .046, .033) : vec3(.17, .064, .021);
+        float lid = 1. - smoothstep(.87, 1., r);
+        if (kind < 20.5) iris = vec3(.505, .18, .045);
+        if (abs(kind - 25.0625) < .01) iris = vec3(.514, .183, .047);
+        if (abs(kind - 25.09375) < .01) iris = vec3(.047, .047, .119);
+        if (abs(kind - 25.125) < .01) iris = vec3(.434, .095, .055);
+        float pupil = kind < 20.5 ? .561 : kind < 25.01 ? .745 : abs(kind - 25.0625) < .01 ? .78 : .617;
+        float rim = smoothstep(pupil - .11, pupil + .06, r);
+        vec3 glass = vec3(.009, .004, .006) + iris * rim * (.54 - .49 * p.y);
+        float glint = 1. - smoothstep(.094, .245, length(p - vec2(-.32, .39)));
+        glass += vec3(.891, .828, .703) * glint + vec3(.033, .026, .032) * smoothstep(.23, .71, n.y);
+        return mix(vec3(.016, .008, .009), glass, lid * (1. - smoothstep(.46, .97, uBlink)));
+      }
+      if (abs(kind - 23.25) < .01) {
+        return mix(vec3(.656, .519, .443) * (.79 + .26 * n.y), ink, max(smoothstep(.85, 1., r), smoothstep(.46, .97, uBlink)));
+      }
       float pupil = length((p + vec2(0., .026)) * vec2(1.19, .98));
       float ring = smoothstep(.34, .51, pupil) * (1. - smoothstep(.66, .85, pupil));
       float rays = .08 * sin(24. * atan(p.y, p.x + 1.e-6)) * (1. - smoothstep(.046, .19, fwidth(r)));
       vec3 colour = ink + hue * ring * (.065 + rays + 1.06 * smoothstep(-.08, .83, .09 - p.y));
-      // The two broad-eyed shapes show a little ivory at their outer corners.
-      if (abs(kind - 20.) < .5 || abs(kind - 23.) < .5) {
-        colour = mix(colour, vec3(.89, .705, .58), smoothstep(.86, 1., pupil) * (1. - smoothstep(.86, 1., r)) * smoothstep(-.96, -.08, -p.y));
+      // A muted rim softens the violet eyes.
+      if (abs(kind - 23.) < .5) {
+        vec3 sclera = abs(kind - 23.) < .01 ? vec3(.704, .557, .773) : vec3(.839, .701, .592);
+        colour = mix(colour, sclera, smoothstep(.766, .946, pupil) * (1. - smoothstep(.91, 1., r)) * smoothstep(-.98, -.16, -p.y));
       }
       if (abs(kind - 23.125) < .01) {
         // Pomu's low lid hides most of the lower iris, so the umber band sits closer to the pupil.
         float light = smoothstep(.12, .46, pupil) * (1. - smoothstep(.68, .84, pupil));
-        colour += vec3(.26, .082, .018) * light * (.41 + smoothstep(.14, .56, -p.y + .15));
+        colour = colour * .37 + vec3(.156, .043, .009) * light * (.42 + smoothstep(.14, .56, -p.y + .15));
       }
       // A broad reflection on the curved lens fades under the upper lid.
       float windowLight = 1. - smoothstep(.43, .64, length((p - vec2(-.16, .53)) * vec2(.82, 1.37)));
       colour += vec3(.044, .032, .072) * smoothstep(.04, .86, n.y) + vec3(.071, .055, .093) * windowLight;
-      colour *= 1. - .62 * smoothstep(.21, .88, p.y + .21 * p.x * p.x);
-      colour += vec3(1., .942, .789) * (1. - smoothstep(.09, .26, length(p - vec2(-.305, .29))));
-      colour += vec3(.47, .348, .258) * (1. - smoothstep(.027, .154, length(p - vec2(.345, -.476))));
-      if (kind > 25.12) {
+      bool violet = abs(kind - 22.) < .01 || abs(kind - 23.) < .01;
+      colour *= 1. - (violet ? .37 : .62) * smoothstep(.21, .88, p.y + .21 * p.x * p.x);
+      float glint = abs(kind - 23.125) < .01 ? .476 : violet ? .95 : .74;
+      colour += vec3(1., .942, .789) * glint * (1. - smoothstep(.066, .217, length(p - vec2(-.305, .29))));
+      colour += vec3(.319, .237, .193) * glint * (1. - smoothstep(.027, .154, length(p - vec2(.345, -.476))));
+      if (kind > 25.2) {
         float lash = p.y - .393 + .17 * p.x * p.x;
         colour += vec3(.174, .075, .015) * ring;
         colour = mix(colour, vec3(.963, .738, .598), smoothstep(.724, .871, pupil));
@@ -451,8 +490,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
     vec3 lens(vec3 n, vec3 pigment) {
       float light = smoothstep(-.15, .86, -n.y);
       float glint = 1. - smoothstep(.09, .26, length(n.xy - vec2(-.34, .45)));
-      return pigment * (.23 + 3.4 * light) + vec3(.057, .04, .105) * smoothstep(.12, .83, n.y)
-        + vec3(1., .96, .87) * glint + vec3(.62, .26, .098) * pow(max(0., -n.y), 7.);
+      return pigment * (.33 + 1.86 * light) + vec3(.023, .02, .026) * smoothstep(.14, .82, n.y)
+        + vec3(.29, .29, .316) * glint;
     }
     vec3 glaze(vec3 shade, vec3 n, float gloss, float edge) {
       vec3 r = reflect(vec3(0., 0., -1.), n);
@@ -485,8 +524,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float kind = vPaint.a;
       vec3 base = vPaint.rgb;
       if (abs(kind - 6.) < .1) base.r = 1.;
-      if (abs(kind - 19.3) < .01) base = vec3(1., .956, .913);
-      if (abs(kind - 26.03125) < .005) base.r = .133;
+      if (abs(kind - 19.3) < .01) base = vec3(.973, .973, 1.);
+      if (abs(kind - 26.03125) < .005) base.r = .19;
       vec3 color = base * mix(vec3(.17, .113, .275), vec3(1.08, .99, .92), diffuse);
       color *= .96 - .16 * edge * edge;
       // A cool skylight rolls over the shadow side. The foot stays grounded.
@@ -497,82 +536,38 @@ export const turnMaterial = new THREE.ShaderMaterial({
       // Soft sky keeps the warm lid and ivory from taking on the open lens's occlusion.
       bool ivory = kind >= .25 && kind < .375 && base.r > .92 && base.g > .59;
       if (ivory) {
-        color = base * (.76 + .28 * diffuse);
+        color = base * (.529 + .232 * diffuse);
       } else if (kind > 27.91) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 28.57) {
-          // Wrap light into the owl's sclera without the deep occlusion of the feathers beneath.
-          color = base * (.69 + .36 * diffuse) + .052 * pow(gloss, 12.);
-        } else if (kind > 28.47) {
-          float height = smoothstep(.567, .67, q.y);
-          float core = 1. - smoothstep(.007, .036, q.x + height * .023);
-          color = vec3(1., .262, .017) + vec3(1., .668, .27) * core;
-          color += vec3(.566, .143, .021) * (pow(gloss, 6.) + .67 * edge);
-        } else if (kind > 28.409) {
-          float glow = 1. - smoothstep(.033, .109, distance(q.xy, vec2(0., .214)));
-          color = vec3(.361, .084, .043) + vec3(.608, .286, .041) * glow;
-        } else if (kind > 28.32) {
-          float centre = 1. - smoothstep(.0, .053, abs(vPoint.x));
-          float glow = 1. - smoothstep(.008, .05, abs(q.y - .2));
-          color = vec3(1., .361, .043) + vec3(.168, .603, .291) * centre * glow;
-          color += vec3(.772, .563, .174) * pow(gloss, 15.);
+          color = base * (.723 + .241 * diffuse) + .034 * pow(gloss, 12.);
+        } else if (kind > 28.4) {
+          float flame = kind > 28.47 ? .61 : .18;
+          color = base * (.74 + .42 * diffuse) + vec3(1., .49, .101) * (flame + .37 * edge + .24 * pow(gloss, 9.));
+        } else if (kind > 28.18) {
+          float vane = locks(vec2(q.y - .61 * q.x + .43 * q.z, q.x));
+          color = color * (1. + 1.12 * vane) + (base + .098) * (.39 * edge * edge + .13 * pow(gloss, 7.));
         } else {
           vec2 uv = vec2(vPoint.x + .33 * q.z, q.y - .3 * q.z);
-          if (kind > 28.18) {
-            float vane = locks(vec2(q.y - .61 * q.x + .43 * q.z, q.x));
-            color = color * (1. + .91 * vane) + (base + .098) * (.39 * edge * edge + .15 * pow(gloss, 7.));
-          } else if (kind > 28.07) {
-            float face = length((q.xy - vec2(.01, .431)) / vec2(.146, .121));
-            float front = smoothstep(.091, .139, q.z);
-            float tufts = fibres(uv * 69.);
-            float feather = locks(vec2(uv.x + .003 * tufts, 2.1 * uv.y));
-            vec3 peach = vec3(1., .685, .496) * (.738 + .353 * diffuse);
-            vec2 socket = (q.xy - vec2(.068, .452)) / vec2(.037, .041);
-            color = mix(color, peach, front * (1. - smoothstep(.584, 1.112, face + .272 * feather)));
-            color *= 1. - vec3(.124, .273, .376) * exp(-dot(socket, socket) * .87) * front * (1. - .87 * uBlink);
-            float blush = length((q.xy - vec2(.093, .407)) / vec2(.046, .034));
-            color = mix(color, vec3(1., .195, .194), .72 * (1. - smoothstep(.07, 1., blush)) * front);
-            float crown = 1. - smoothstep(.064, .145, length(vPoint - vec3(0., .601, .043)));
-            color += vec3(1.2, .41, .052) * crown;
-            color += vec3(.385, .094, .043) * smoothstep(.028, .15, q.z) * (1. - smoothstep(.213, .27, q.y));
-            color *= 1. + .46 * feather + .056 * tufts;
-            if (q.z < -.065) {
-              color = embroider(color, vec2(vPoint.x * .92, q.y - (q.y > .285 ? .461 : .185)));
-            }
-            color = mix(color, vec3(1., .641, .078), sparkle((q.xy - vec2(.156, .401)) / .016) * smoothstep(.042, .081, q.z));
-            color += vec3(.214, .141, .086) * edge * edge + vec3(.91, .483, .087) * motes(vPoint);
-          } else {
-            // Two downy facial discs over the milky blue plumage.
-            float front = smoothstep(.049, .127, q.z);
-            vec2 orbit = (q.xy - vec2(.076, .431)) / vec2(.077, .083);
-            float radius = length(orbit);
-            float strand = fibres(uv * 177.) * (1. - smoothstep(.003, .014, fwidth(uv.x)));
-            vec2 wing = vec2(atan(vPoint.x, -.01 - q.z) * 3.50141, (q.y + .27 * q.z) * 23.);
-            float y = wing.y + .021 * strand;
-            float x = fract(wing.x + .5 * floor(y)) - .5;
-            float arch = abs(fract(y) - .23 - 2.04 * x * x);
-            float vane = (1. - smoothstep(.02, .141, arch)) * (1. - smoothstep(.26, .5, abs(x)));
-            color += vec3(.159, .173, .225) * (pow(edge, 2.) + .33 * vane);
-            color *= 1. + .116 * strand;
-            vec3 tufts = vec3(.621, .703, 1.) * (.49 + .51 * diffuse) * (1. + .316 * strand);
-            color = mix(color, tufts, front * (1. - smoothstep(.88, 1.13, radius + .112 * strand)));
-            vec2 eye = (q.xy - vec2(.075, .435)) / vec2(.049, .051);
-            float socket = length(eye);
-            color *= 1. - .718 * exp(-3.8 * abs(socket - 1.)) * front;
-            color = mix(color, vec3(.985, .802, .629) * (.61 + .408 * diffuse), front * (1. - smoothstep(.84, 1.005, socket)));
-            float halo = 1. - smoothstep(.067, .156, length(q.xy - vec2(.0, .214)));
-            color = mix(color, color * .42 + vec3(.912, .288, .106), halo * front);
-            if (q.z < -.095) {
-              vec2 p = vPoint.xy;
-              float line = max(constellation(p, vec2(-.049, .483), vec2(.047, .401)),
-                constellation(p, vec2(.047, .401), vec2(.034, .332)));
-              line = max(line, constellation(p, vec2(.034, .332), vec2(.076, .232)));
-              line = max(line, constellation(p, vec2(.076, .232), vec2(.078, .23)));
-              line = max(line, sparkle((p - vec2(-.118, .362)) * 34.));
-              color = mix(color, vec3(1., .683, .195), line);
-            }
-            color += vec3(.47, .587, .873) * motes(vPoint);
+          float face = length((q.xy - vec2(0., .457)) / vec2(.134, .111));
+          face += .31 * exp(-pow(q.x / .029, 2.)) * smoothstep(.477, .535, q.y);
+          float front = smoothstep(.082, .135, q.z);
+          float tufts = fibres(uv * 69.);
+          float feather = locks(vec2(uv.x + .003 * tufts, 2.1 * uv.y));
+          vec3 peach = vec3(1., .769, .49) * (.875 + .258 * diffuse);
+          vec2 socket = (q.xy - vec2(.069, .470)) / vec2(.036, .035);
+          color = mix(color, peach, front * (1. - smoothstep(.91, 1.054, face + .235 * feather)));
+          color *= 1. - vec3(.124, .273, .376) * exp(-dot(socket, socket) * .87) * front * (1. - .87 * uBlink);
+          float blush = length((q.xy - vec2(.107, .412)) / vec2(.046, .034));
+          color = mix(color, vec3(1., .195, .14), .78 * (1. - smoothstep(.07, 1., blush)) * front);
+          float crown = 1. - smoothstep(.064, .145, length(vPoint - vec3(0., .601, .025)));
+          color += vec3(.166, .065, .009) * crown;
+          color += vec3(.49, .212, .055) * smoothstep(.028, .15, q.z) * (1. - smoothstep(.18, .315, q.y));
+          color *= vec3(1.07, .984, .9) * (1. + .34 * feather + .18 * tufts);
+          if (q.z < -.065 && q.z > -.20) {
+            color = mix(color, embroider(color, vec2(vPoint.x * .92, q.y - (q.y > .285 ? .461 : .185))), .57);
           }
+          color += vec3(.214, .141, .086) * edge * edge + vec3(.18, .096, .021) * motes(vPoint) * (1. - front);
         }
       } else if (kind > 26.75) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
@@ -586,39 +581,25 @@ export const turnMaterial = new THREE.ShaderMaterial({
           float toe = 1. - smoothstep(.001, .004, abs(pad - .011));
           color *= 1. - .49 * toe * smoothstep(.034, .052, q.z) * (1. - smoothstep(.009, .024, q.y));
           color += vec3(.22, .094, .081) * (pow(gloss, 24.) + .41 * edge);
-        } else if (kind > 27.06 && kind < 27.2) {
-          float inside = q.z - .067 + .405 * (q.x - .162) + .24 * (q.y - .43);
-          float lip = length((q.xy - vec2(.162 + .18 * (q.y - .43), .43)) / vec2(.053, .06));
-          float bowl = smoothstep(-.021, .001, inside) * (1. - smoothstep(.89, 1., lip));
-          color = mix(color, mix(vec3(.728, .128, .096), vec3(.993, .387, .309), lip) * (.67 + .4 * diffuse), bowl);
         } else {
           vec2 p = vec2(vPoint.x + .43 * q.z, q.y - .46 * q.z);
           float flank = smoothstep(.098, .185, q.x) * (1. - smoothstep(.076, .159, abs(q.z)));
+          flank *= smoothstep(.04, .09, length(vec3(q.x - .178, q.y - .445, q.z)));
           float groom = mix(locks(vec2(p.x - .86 * p.y * vPoint.x + .018 * sin(q.y * 21.), p.y)),
             locks(vec2(q.z - .15 * vPoint.x + .012 * sin(q.y * 17.), q.y)), flank);
-          if (kind < 27.06) {
-            float front = smoothstep(.045, .144, q.z);
-            float cheek = length((q.xy - vec2(.077, .283)) / vec2(.097, .052));
-            float bib = length((q.xy - vec2(0., .17)) / vec2(.109, .132));
-            float cream = min(bib, cheek) + .52 * groom;
-            vec3 fur = vec3(.974, .808, .66) * (.432 + diffuse * .586);
-            color = mix(color, fur, front * (1. - smoothstep(.73, 1.143, cream)));
-            vec2 blush = (q.xy - vec2(.116, .305)) / vec2(.041, .021);
-            color = mix(color, vec3(1., .335, .242), .648 * front * exp(-dot(blush, blush)));
-            float brow = length(vec2(q.x - .076, (q.y - .403 + .29 * (q.x - .076)) * 4.6));
-            float lip = min(max(q.x, abs(q.y - .296) - .007),
-              max(q.x - .023, abs(q.y - .287 - 37. * (q.x - .012) * (q.x - .012))));
-            float ink = max(1. - smoothstep(.008, .019, brow), 1. - smoothstep(.0013, .0033, lip));
-            color = mix(color, vec3(.132, .042, .033), ink * front);
-            if (q.z < -.046) color = embroider(color, vec2(vPoint.x * .714, q.y - .27 + .21 * vPoint.x));
-            float star = sparkle((vec2(q.z, q.y) - vec2(.076, .132)) * 57.);
-            color += vec3(1., .614, .086) * smoothstep(.109, .138, q.x) * star;
+          if (q.z < -.222) {
+            vec2 d = vec2(dot(vPoint.xz + vec2(0., .252), vec2(.259, -.966)), q.y - .154);
+            if (length(d) < .09) groom = locks(vec2(length(d), .07 * atan(d.y, d.x + 1.e-6)));
           }
-          color *= 1. + .54 * groom;
-          color += vec3(.075, .093, .083) * edge * edge;
+          // Short, dense pile breaks up highlights on the seed's round cheeks.
+          float grain = fibres(p * 211.) + .66 * fibres((q.xy - q.zy * .32) * 397.);
+          float pile = (1. - smoothstep(.001, .006, fwidth(p.x))) * grain;
+          color = base * (vec3(.46, .487, .409) + vec3(.477, .392, .427) * diffuse);
+          color *= 1. + .53 * groom + .26 * pile;
+          color += base * vec3(.33, .285, .163) * edge * edge;
         }
       } else if (kind > 26.15) {
-        vec2 p = vec2(dot(vPoint.xy, vec2(.881, .473)), dot(vPoint.xy, vec2(-.473, .881)));
+        vec2 p = vec2(dot(vPoint.xy, vec2(.977, .211)), dot(vPoint.xy, vec2(-.211, .977)));
         float grain = fibres(p * vec2(17., 441.) + 59. * vPoint.z);
         float jaw = smoothstep(.225, .275, p.x);
         color = mix(color * (.98 + .42 * grain), gild(base, n, diffuse, gloss, edge), .18 + .47 * jaw);
@@ -630,69 +611,52 @@ export const turnMaterial = new THREE.ShaderMaterial({
         float light = smoothstep(.035, .116, p.z) * step(26.12, kind);
         vec2 belly = (p.xy - vec2(.0, .257)) / vec2(.112, .164);
         float warmth = 1. - smoothstep(.63, 1.1, length(belly) - .57 * fur);
-        float face = smoothstep(.395, .459, p.y);
-        float chin = length((p.xy - vec2(0., .435)) / vec2(.109, .041));
+        float face = smoothstep(.372, .432, p.y);
+        float chin = length((p.xy - vec2(0., .414)) / vec2(.109, .041));
         vec3 honey = vec3(.97, .551, .262) * (.33 + .725 * diffuse);
-        color = mix(color, honey, max(warmth, face * .68) * light);
+        color = mix(color, honey, max(warmth, face * .4) * light);
         color = mix(color, honey + .028, light * (1. - smoothstep(.274, 1.1, chin)));
-        float cheek = length((p.xy - vec2(.089, .461)) / vec2(.039, .022));
+        float cheek = length((p.xy - vec2(.090, .444)) / vec2(.028, .018));
         color += vec3(.31, .044, .036) * (1. - smoothstep(.14, 1., cheek)) * light;
-        float mouth = max(p.x - .026, abs(p.y - .429 - 4.26 * p.x * p.x));
-        color = mix(color, vec3(.162, .026, .019), (1. - smoothstep(.001, .003, mouth)) * smoothstep(.169, .187, p.z));
+        float mouth = max(p.x - .026, abs(p.y - .405 - 4.26 * p.x * p.x));
+        color = mix(color, vec3(.162, .026, .019), (1. - smoothstep(.001, .003, mouth)) * smoothstep(.13, .146, p.z));
         color *= (1. + fur * .71) * (.75 + .25 * smoothstep(.024, .133, p.y));
         color += vec3(.158, .078, .051) * edge * edge;
         color *= .35 + .65 * smoothstep(-.11, .064, p.z) + .25 * (1. - smoothstep(.1, .22, p.y));
       } else if (kind > 25.5) {
-        vec2 p = vPoint.xy;
-        vec2 q = vec2(p.x + .34 * vPoint.z, p.y - .53 * vPoint.z);
-        float crack = abs(sin(38. * q.x + 2.1 * sin(46. * q.y) + .3 * sin(79. * q.x)));
-        float coal = (1. - smoothstep(.0, .14, crack)) * smoothstep(.3, .96, sin(69. * q.y + 25. * p.x));
-        float mark = max(constellation(p, vec2(-.061, .491), vec2(.018, .451)),
-          constellation(p, vec2(.018, .451), vec2(.096, .473)));
-        mark = max(mark, constellation(p, vec2(.096, .473), vec2(.038, .368)));
-        mark = max(mark, constellation(p, vec2(.038, .368), vec2(.12, .29)));
-        mark = max(mark, constellation(p, vec2(.12, .29), vec2(.12, .275)));
+        vec2 q = vec2(vPoint.x + .34 * vPoint.z, vPoint.y - .53 * vPoint.z);
         float stone = fibres(q * 129.) + .63 * fibres(q * 256.);
-        color += vec3(.106, .09, .135) * pow(gloss, 13.) + vec3(.62, .094, .019) * coal;
-        color *= 1. + .348 * stone;
-        if (kind > 26.01) {
-          float bevel = smoothstep(.091, .36, vPaint.r) - smoothstep(.62, .785, vPaint.r);
-          color += vec3(.135, .076, .088) * bevel * (.38 + .62 * diffuse);
-          float ember = smoothstep(.054, .309, fibres(q * 37.) + .273 * stone);
-          color += vec3(1.87, .369, .017) * ember * (1. - smoothstep(.078, .49, vPaint.r));
-        }
-        mark = max(mark, constellation(p, vec2(.038, .368), vec2(-.036, .309)));
-        mark = max(mark, constellation(p, vec2(-.036, .309), vec2(-.127, .301)));
-        mark = max(mark, constellation(p, vec2(-.127, .301), vec2(-.135, .217)));
-        color = mix(color, vec3(1.61, .837, .176), mark * (1. - smoothstep(-.13, -.103, vPoint.z)));
+        float bevel = smoothstep(.091, .36, vPaint.r) - smoothstep(.62, .785, vPaint.r);
+        color += vec3(.106, .09, .135) * pow(gloss, 13.) + vec3(.135, .076, .088) * bevel * (.38 + .62 * diffuse);
+        color *= vec3(.94, 1.13, 1.02) * (1. + .23 * stone);
       } else if (kind > 19.5) {
         color = irisGlass(n, kind);
       } else if (kind > 18.5) {
         color = dogCoat(vPoint, color, edge, gloss);
         color += vec3(.94, .538, .19) * uStoryLight * (.10 + 1.45 * edge * edge + .11 * (1. - smoothstep(.0, .17, vPoint.y)));
       } else if (kind > 17.5) {
-        float flame = smoothstep(.716, .94, vPoint.y);
-        color = mix(vec3(.89, .32, .027), vec3(.94, .076, .022), flame) * (.41 + .65 * diffuse);
-        color += vec3(.87, .43, .109) * (pow(gloss, 14.) + .28 * edge);
-        color += vec3(.61, .32, .043) * (1. - smoothstep(.0, .13, abs(vPoint.y - .785)));
         vec2 q = vPoint.xy;
-        vec2 grain = q * 125.;
-        float ember = dust(vec3(floor(grain), 4.));
-        float mote = 1. - smoothstep(.09, .49, length(fract(grain) - .5));
-        color += vec3(.32, .23, .09) * mote * smoothstep(.91, .99, ember) * (1. - smoothstep(.003, .012, fwidth(q.x)));
-        if (q.y < .4) {
-          float vein = abs(abs(q.x) - (q.y - .197) * .75);
-          float core = 1. - smoothstep(.001, .019, min(abs(q.x), vein));
-          float heart = 1. - smoothstep(.002, .026, abs(q.x) + .54 * abs(q.y - .255));
-          color = vec3(1., .267, .016) * (.53 + .48 * diffuse + .23 * n.z)
-            + vec3(1., .46, .047) * core * core + vec3(.95, .895, .32) * heart
-            + vec3(.46, .281, .045) * edge;
-          color += vec3(1.12, .59, .13) * uStoryLight * (.19 + core + .4 * heart);
-        }
+        float vein = abs(abs(q.x) - (.071 - .044 * exp((.247 - q.y) * 13.)));
+        float core = 1. - smoothstep(.001, .019, min(abs(q.x), vein));
+        float heart = 1. - smoothstep(.002, .026, abs(q.x) + .54 * abs(q.y - .275));
+        color = vec3(1., .526, .035) * (.69 + .32 * diffuse + .13 * n.z)
+          + vec3(1., .628, .103) * core * core + vec3(.95, .895, .32) * heart
+          + vec3(.46, .281, .045) * edge;
+        color += vec3(1.12, .59, .13) * uStoryLight * (.19 + core + .4 * heart);
+      } else if (kind > 17.39) {
+        // Pale, branching mineral veins drawn in the same block as the owl's wings.
+        vec2 uv = vPoint.xy + vec2(.61, -.39) * vPoint.z;
+        float silk = fibres(uv * 96.) + .43 * fibres(uv * 247.);
+        float vein = fibres(uv * 16. + .23 * silk) + .58 * fibres(uv * 38.) + .11 * silk;
+        float pool = 1. - smoothstep(.012, .085, abs(vein));
+        color = color * (.87 + .18 * silk) + base * vec3(.189, .211, .201);
+        color += vec3(.27, .351, .551) * pool * (.41 + .59 * diffuse) * smoothstep(.071, .16, base.r + .2 * silk);
+        color += vec3(.086, .099, .203) * pow(gloss, 8.);
+        color += vec3(.885, .317, .027) * (1. - smoothstep(.048, .10, length(vPoint - vec3(0., .261, .12))));
       } else if (kind > 17.3) {
         vec2 rock = vec2(vPoint.y - .64 * vPoint.x, vPoint.z + .32 * vPoint.y);
         float vein = fibres(rock * 71.) + .5 * fibres(rock * 168.);
-        color *= .98 + .65 * vein;
+        color *= .98 + .31 * vein;
         color += vec3(.15, .121, .098) * smoothstep(.23, .447, vein) * diffuse;
       } else if (kind > 17.2) {
         // Tortoise plastron. The ridges turn upwards under the arms.
@@ -701,12 +665,14 @@ export const turnMaterial = new THREE.ShaderMaterial({
         float line = min(plate, 1. - plate);
         float bevel = smoothstep(.02, .15, line) * (1. - smoothstep(.14, .3, plate));
         float groove = min(line * .065, abs(q.x));
-        color *= .82 + .21 * smoothstep(.0003, .004, groove) + .164 * bevel;
+        color *= 1. + (-.18 + .21 * smoothstep(.0003, .004, groove) + .164 * bevel) * (1. - smoothstep(.395, .446, q.y));
         color += vec3(.137, .072, .029) * pow(gloss, 11.);
       } else if (kind > 16.5) {
+        // Slate skin catches more sky than the warm stone around the shell.
+        color = color * vec3(1.013, .928, 1.02) + base * vec3(.183, .112, .156);
         // Staggered six-sided plates, with a shallow bevel and a cooler lower seam.
         vec2 q = vec2(vPoint.x + .49 * vPoint.z, vPoint.y + .18 * vPoint.z);
-        if (kind > 17.06) q.x = .15 * atan(vPoint.x, vPoint.z - .122);
+        if (vPoint.y > .462 && vPoint.z > .075) q.x = .15 * atan(vPoint.x, vPoint.z - .122);
         q *= vec2(27., 32.);
         q += vec2(.19, .14) * sin(2.7 * q.yx + .46 * q);
         vec2 a = fract(q * vec2(1., .5)) * vec2(1., 2.) - vec2(.5, 1.);
@@ -714,126 +680,57 @@ export const turnMaterial = new THREE.ShaderMaterial({
         vec2 cell = abs(a.y) + .5 * abs(a.x) < abs(b.y) + .5 * abs(b.x) ? a : b;
         float ridge = max(abs(cell.x), dot(abs(cell), vec2(.5, .75)));
         float line = smoothstep(.36, .53, ridge);
-        color *= 1. + (.085 * cell.y - line * (.167 + .23 * cell.y)) * (1. - smoothstep(.26, .77, fwidth(q.y)));
+        color *= 1. + (.085 * cell.y - line * (.221 + .32 * cell.y)) * (1. - smoothstep(.26, .77, fwidth(q.y)));
         color += vec3(.052, .043, .08) * pow(gloss, 10.);
-        if (kind > 17.06) {
+        if (vPoint.y > .462 && vPoint.z > .155) {
           vec2 jaw = vec2(abs(vPoint.x), vPoint.y);
-          vec2 socket = (jaw - vec2(.077, .576)) / vec2(.049, .032);
-          color *= 1. - .57 * exp(-.71 * dot(socket, socket)) * smoothstep(.165, .22, vPoint.z);
-          float pad = smoothstep(.173, .279, vPoint.z) * (1. - smoothstep(.533, .584, jaw.y));
-          color = mix(color, vec3(.735, .488, .308) * (.36 + .74 * diffuse), pad * .82);
-          float nostril = length((jaw - vec2(.018, .546)) * vec2(.93, 1.41));
-          float lip = abs(jaw.y - .514 + .074 * (length(vec2(jaw.x, .016)) - .016));
-          float ink = min(nostril, max(lip * 1.56, jaw.x - .057));
-          color = mix(color, vec3(.065, .026, .026), (1. - smoothstep(.003, .007, ink)) * smoothstep(.249, .282, vPoint.z));
+          float pad = 1. - smoothstep(.48, 1.22, length((jaw - vec2(0., .537)) / vec2(.06, .035)));
+          color = mix(color, vec3(.758, .542, .359) * (.44 + .58 * diffuse), pad * .416);
         }
       } else if (kind > 15.5) {
-        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
-        vec2 p = vPoint.xy;
-        float wall = edge * edge;
-        float light = smoothstep(-.51, .93, n.y);
-        float ripple = .5 + .5 * sin(29. * q.y + 37. * q.x + 1.4 * sin(36. * q.z));
-        vec3 deep = vec3(.07, .228, .431);
-        vec3 frost = vec3(.425, .741, .845);
-        color = mix(deep, frost, .31 * diffuse + .244 * light + .112 * ripple);
-        float clear = kind < 16.06 ? 1. - smoothstep(.101, .243, q.y + .012 * cos(55. * q.x)) : 1.;
-        if (kind < 16.06) {
-          float front = smoothstep(.047, .174, q.z);
-          float face = length((p - vec2(0., .357)) / vec2(.193, .149));
-          vec3 cream = vec3(.983, .784, .679) * (.703 + .35 * diffuse);
-          color = mix(color, cream, front * (1. - smoothstep(.116, 1.19, face)));
-          vec2 blush = (q.xy - vec2(.096, .374)) / vec2(.041, .024);
-          color = mix(color, vec3(.983, .269, .288), .724 * front * exp(-dot(blush, blush)));
-          float lip = max(abs(q.y - .374 - 36. * (q.x - .01) * (q.x - .01)), q.x - .019);
-          color = mix(color, vec3(.052, .016, .092), (1. - smoothstep(.0011, .0033, lip)) * front);
-          color += vec3(.091, .139, .156) * (1. - smoothstep(.001, .036, abs(q.y - .287)));
-          vec2 sky = vec2(vPoint.x, q.y + .28 * q.z);
-          float line = max(constellation(sky, vec2(.115, .547), vec2(.122, .49)),
-            constellation(sky, vec2(.146, .473), vec2(.179, .421)));
-          float star = sparkle((sky - vec2(.115, .547)) * 58.);
-          line = max(line, constellation(sky, vec2(-.036, .231), vec2(.029, .267)));
-          line = max(line, sparkle((sky - vec2(-.142, .479)) * 91.));
-          if (q.z < -.075) {
-            color = embroider(color, vec2(-p.x * .887, q.y - .487));
-          } else color = mix(color, vec3(1.18, .687, .164), max(line, star) * smoothstep(.011, .054, q.z));
-          color += vec3(.625, .496, .207) * motes(vPoint) * smoothstep(.058, .186, face - .514);
-        }
-        if (clear > 0.) {
-          color = mix(color, vec3(.469, .485, .918), clear * (.236 + .147 * ripple));
-          color += clear * vec3(.276, .167, .118) * (1. - light) * (1. - light);
-          if (kind > 16.06 && kind < 16.2) {
-            vec2 fin = q.xy - vec2(.117, .536);
-            float ray = abs(sin(4.63 * atan(fin.x + .0001, fin.y) - 1.92)) * length(fin);
-            color += vec3(.314, .204, .094) * (1. - smoothstep(.001, .027, ray));
-          }
-        }
-        color += vec3(.713, .789, .861) * (wall * .768 + .285 * pow(gloss, 117.));
-        color += vec3(.312, .241, .32) * pow(max(0., -dot(n, key)), 7.);
-        color += vec3(.517, .31, .298) * pow(wall, 1.7) + vec3(.097, .089, .07) * motes(vPoint * 1.74);
+        // Clouded glass transmits blue light through the thin edges and the short tentacles.
+        vec2 cheek = (vec2(abs(vPoint.x), vPoint.y) - vec2(.0935, .4)) / vec2(.029, .018);
+        float front = smoothstep(.051, .122, vPoint.z);
+        color = base * (vec3(.487, .623, .672) + vec3(.543, .493, .359) * diffuse);
+        color = mix(color, vec3(.771, .328, .323), .46 * front * exp(-dot(cheek, cheek)));
+        color += vec3(.115, .178, .214) * edge * edge + vec3(.294, .304, .277) * pow(gloss, 25.);
+        color += vec3(.052, .066, .089) * max(-n.y, 0.) + vec3(.023, .043, .016);
       } else if (kind > 14.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 15.32) {
           float light = 1. - smoothstep(-.93, .72, n.y);
           color = base * (.22 + .61 * diffuse + .37 * light);
-          color += vec3(.27, .46, .55) * (edge * edge + .85 * pow(light, 5.));
-          color += vec3(.89, .96, 1.) * (pow(gloss, 68.) + 1. - smoothstep(.048, .147, length(n.xy - vec2(.56, -.46))));
-          color += vec3(.9, .88, .65) * sparkle((vPoint.xy - vec2(-.228, .049)) * 99.);
-        } else if (kind > 15.06) {
-          color += .032 * pow(gloss, 14.) + vec3(.072, .086, .038) * edge * edge;
-          color += vec3(.87, .51, .066) * motes(vPoint);
-          if (kind < 15.2) {
-            float lip = q.y - .437 - .026 * exp(-q.x * q.x * 155.);
-            float face = smoothstep(.018, .074, q.z);
-            float neck = 1. - smoothstep(.379, .426, q.y);
-            float width = .119 - .033 * exp(-(q.y - .342) * (q.y - .342) * 169.);
-            float belly = length(vec2(q.x / width, (q.y - .284) * 5.78));
-            float ivory = mix(1. - smoothstep(.92, 1., belly), 1. - smoothstep(.002, .006, lip), 1. - neck);
-            float water = 1. - smoothstep(.148, .338, q.y);
-            vec3 chest = mix(vec3(.98, .82, .579), vec3(.248, .531, .889), water);
-            chest *= .53 + .56 * diffuse;
-            chest += .37 * water * glaze(vec3(.1), n, gloss, edge);
-            chest += vec3(1., .84, .45) * motes(vPoint);
-            chest += vec3(.29, .21, .08) * water * constellation(q.xy, vec2(.021, .196), vec2(.059, .219));
-            color = mix(color, chest, face * ivory);
-            color *= 1. - .846 * face * (1. - smoothstep(.0016, .0053, abs(lip)));
-            color += vec3(.33, .24, .109) * face * (1. - smoothstep(.0, .009, abs(lip - .009)));
-            if (vPoint.z < -.068) color = embroider(color, vec2(vPoint.x * 1.23, q.y - .211));
-            color += vec3(1., .689, .118) * face * sparkle(vec2(q.x, q.y - .506) * 91.);
-          }
+          color += vec3(.30, .48, .44) * (edge * edge + .85 * pow(light, 5.));
+          color += vec3(.89, .96, 1.) * (pow(gloss, 68.) + 1. - smoothstep(.048, .147, length(n.xy - vec2(.35, .45))));
         } else {
-          vec2 p = vec2(vPoint.x / .245, (vPoint.z + .019) / .212);
-          float a = atan(p.y, p.x + 1.e-6), r = length(p);
-          float radial = sin(6. * a + .56 * r + .38 * sin(3. * a));
-          float ray = abs(radial) * r;
-          color *= .745 + .334 * r + .061 * cos(12. * a);
-          color += vec3(.197, .173, .037) * (1. - smoothstep(.0, .104, ray));
-          color += vec3(.041, .059, .026) * (1. - smoothstep(.0, .148, abs(sin(38. * r - 5. * abs(radial)))));
-          color += vec3(.36, .262, .072) * smoothstep(.921, 1.031, r);
+          // Green bounce under the lily pad keeps the frog's jaw cream, even in shade.
+          color = base * (vec3(.38, .42, .27) + vec3(.59, .62, .50) * diffuse);
+          color += .037 * pow(gloss, 11.) + vec3(.081, .108, .044) * edge * edge;
+          if (kind > 15.2) color += vec3(.87, .61, .106) * motes(vPoint);
         }
       } else if (kind > 13.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 14.32) {
-          color += vec3(.13, .046, .061) * edge;
+          color += vec3(.13, .046, .061) * edge + base * vec3(.118, .11, .085);
         } else if (kind > 14.06) {
           float mask = 0.;
           if (kind > 14.2) {
             float front = smoothstep(.056, .117, q.z);
-            float muzzle = length((q.xy - vec2(.0, .412)) / vec2(.088, .046));
-            float cheek = length((q.xy - vec2(.067, .473)) / vec2(.058, .061));
-            mask = min(muzzle, cheek) + .043 * sin(q.x * 223.);
+            float muzzle = length((q.xy - vec2(.0, .394)) / vec2(.064, .036));
+            mask = muzzle + .032 * sin(q.x * 223.);
             mask = (1. - smoothstep(.339, 1.26, mask)) * front;
             color = mix(color, vec3(.847, .865, .291) * (.53 + .61 * diffuse), mask);
-            float blush = length((q.xy - vec2(.091, .441)) / vec2(.036, .014));
-            color = mix(color, vec3(1., .228, .177), front * .61 * (1. - smoothstep(.1, 1., blush)));
-            float mouth = min(max(q.x, abs(q.y - .42) - .012), max(abs(q.y - .41 - 3.6 * q.x * q.x), q.x - .026));
+            float blush = length((q.xy - vec2(.100, .403)) / vec2(.034, .016));
+            color = mix(color, vec3(1., .228, .177), front * .35 * (1. - smoothstep(.1, 1., blush)));
+            float mouth = min(max(q.x, abs(q.y - .3993) - .0055), max(abs(q.y - .393 - 4.35 * q.x * q.x), q.x - .024));
             color = mix(color, vec3(.133, .026, .025), (1. - smoothstep(.001, .004, mouth)) * front);
           } else {
-            vec2 p = vec2(q.x, q.y - .192);
-            float bib = length(p / vec2(.084, .119));
+            vec2 p = vec2(q.x, q.y - .162);
+            float bib = length(p / vec2(.074, .085));
             mask = (1. - smoothstep(.376, 1.113, bib)) * smoothstep(.046, .077, q.z);
             color = mix(color, vec3(.717, .776, .208) * (.51 + .58 * diffuse), mask);
             float toe = 1. - smoothstep(.008, .024, q.y - .279 * q.z);
-            color = mix(color, vec3(.924, .366, .229) * (.46 + .64 * diffuse), toe);
+            color = mix(color, vec3(.69, .35, .23) * (.46 + .64 * diffuse), toe);
           }
           vec2 uv = vec2(vPoint.x + .33 * q.z, q.y);
           float nap = locks(uv);
@@ -841,16 +738,13 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color *= 1. + 1.16 * nap + .252 * velvet;
           color += vec3(.034, .061, .009) * edge + vec3(.052, .063, .008) * pow(gloss, 6.);
         } else {
-          vec2 p = vec2(q.x - .192, q.y - .519);
-          float ear = length(p / vec2(.092, .118));
-          float cup = smoothstep(.007, .017, q.z + .01 - .284 * p.x);
-          float vein = abs(p.x - .174 * p.y + .009);
+          vec3 e = q - vec3(.158, .562, -.016);
+          vec2 p = vec2(dot(e, vec3(.7275, -.609, -.3165)), dot(e, vec3(.4913, .784, -.3791)));
+          float vein = abs(p.x + .004 * sin(34. * p.y));
           float rib = abs(fract((p.y - .55 * vein) * 29.) - .5);
           float light = (.51 + .56 * diffuse);
           color += vec3(.144, .127, .014) * (1. - smoothstep(.0, .007, vein));
           color += vec3(.108, .15, .017) * (1. - smoothstep(.019, .087, rib)) * (1. - smoothstep(.076, .094, vein));
-          vec3 shell = mix(vec3(.72, .092, .037), vec3(1., .418, .263), .39 + 3.2 * p.x);
-          color = mix(color, shell * (.69 + .32 * diffuse), cup * (1. - smoothstep(.836, 1., ear)));
           float stars = max(constellation(p, vec2(-.04, .018), vec2(.009, .045)), constellation(p, vec2(.009, .045), vec2(.039, -.011)));
           color = mix(color, vec3(1., .801, .261), stars);
           color += vec3(.18, .174, .02) * edge * light;
@@ -888,30 +782,30 @@ export const turnMaterial = new THREE.ShaderMaterial({
         }
       } else if (kind > 11.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
-        float heat = 1. - smoothstep(.021, .246, length(vPoint - vec3(0., .261, .235)));
+        float heat = 1. - smoothstep(.046, .274, length(vPoint - vec3(0., .292, .212)));
         if (kind > 12.32) {
           float cleft = (1. - smoothstep(.001, .005, abs(q.x - .091))) * (1. - smoothstep(.011, .039, q.y));
           color *= 1. - .47 * cleft * smoothstep(.058, .098, q.z);
           color += vec3(.09, .04, .037) * pow(gloss, 7.);
         } else if (kind > 12.19) {
-          vec3 amber = mix(vec3(.843, .187, .012), vec3(1., .728, .175), smoothstep(.477, .55, q.y));
+          vec3 amber = mix(vec3(.864, .187, .019), vec3(1., .686, .214), smoothstep(.49, .61, q.y));
           float glint = 1. - smoothstep(.056, .205, length(n.xy - vec2(-.246, .46)));
           vec2 uv = vec2(q.x + .7 * q.z, q.y - .6 * q.z);
           float sugar = fibres(uv * 351.);
           color = amber * (.46 + .5 * diffuse + .33 * n.z + .38 * sugar) + vec3(.79, .44, .085) * edge;
           color += vec3(1., .91, .542) * (1.37 * pow(gloss, 36.) + .6 * glint + .39 * smoothstep(.29, .44, sugar));
         } else if (kind > 12.06) {
-          color = mix(color, vec3(1., .758, .564) * (.72 + .35 * diffuse), .74);
-          vec2 cheeks = (q.xy - vec2(.085, .457)) / vec2(.035, .021);
-          color = mix(color, vec3(.964, .179, .179), .69 * exp(-dot(cheeks, cheeks)));
-          vec2 socket = (q.xy - vec2(.066, .506)) / vec2(.04, .031);
-          color *= 1. - vec3(.186, .346, .421) * exp(-.79 * dot(socket, socket));
-          vec2 seed = (q.xy - vec2(.0, .462)) / vec2(.014, .01);
+          color = mix(color, vec3(1., .782, .538) * (.822 + .269 * diffuse), .83);
+          vec2 cheeks = (q.xy - vec2(.096, .474)) / vec2(.024, .016);
+          color = mix(color, vec3(.972, .288, .22), .69 * exp(-dot(cheeks, cheeks)));
+          vec2 socket = (q.xy - vec2(.069, .506)) / vec2(.04, .031);
+          color *= 1. - vec3(.093, .173, .21) * exp(-.79 * dot(socket, socket));
+          vec2 seed = (q.xy - vec2(.0, .471)) / vec2(.0105, .0075);
           float nose = length(vec2(seed.x * (1. - .41 * seed.y), seed.y));
-          color = mix(color, vec3(.736, .207, .123), 1. - smoothstep(.77, 1.12, nose));
-          float mouth = abs(q.y - .44 + .364 * q.x - 15. * q.x * q.x);
-          float smile = min(max(mouth, q.x - .028), max(q.x, abs(q.y - .448) - .009));
-          color = mix(color, vec3(.253, .068, .035), 1. - smoothstep(.001, .0035, smile));
+          color = mix(color, vec3(.901, .324, .315), 1. - smoothstep(.77, 1.12, nose));
+          float mouth = abs(q.y - .4495 + .42 * q.x - 30. * q.x * q.x);
+          float smile = min(max(mouth, q.x - .026), max(q.x, abs(q.y - .457) - .007));
+          color = mix(color, vec3(.353, .125, .062), .857 * (1. - smoothstep(.001, .0028, smile)));
         } else {
           // Soft, crimped yarn has broad shadows and a fuzzier rim than the glazed horns.
           vec2 uv = vec2(vPoint.x + .25 * q.z, q.y - .22 * q.z);
@@ -930,164 +824,89 @@ export const turnMaterial = new THREE.ShaderMaterial({
           float back = (1. - smoothstep(.046, .175, q.z)) * smoothstep(.08, .16, length(q.xz));
           color *= (1. + .072 * fold + .163 * knit + .152 * fluff) * (1. + back * (.045 - .105 * tuft));
           color += vec3(.252, .165, .131) * pow(edge, 1.4) + vec3(.047, .018, .003);
-          color *= mix(vec3(.98, .672, .467), vec3(1.), smoothstep(.011, .471, q.y));
+          color *= mix(vec3(1., .87, .72), vec3(1.), smoothstep(.011, .471, q.y));
           // The asymmetric stitches read as a descending trail, even with the head seen from behind.
           if (vPoint.z < -.102) color = embroider(color, vec2(vPoint.x * .84, .467 - vPoint.y + .19 * vPoint.x - .17 * (vPoint.z + .15)));
-          // Project into the plane of the brow curl, keeping the stitch off the back of the fleece.
-          vec3 curl = q - vec3(.084, .582, .216);
-          vec2 glint = vec2(dot(curl, vec3(.957, -.15, -.247)), dot(curl.yz, vec2(.874, -.486)));
-          float stitch = max(sparkle(glint / vec2(.014, .021)) * smoothstep(.176, .198, q.z),
-            sparkle((q.xy - vec2(.135, .14)) * 43.));
-          stitch = max(stitch, sparkle((q.xy - vec2(.098, .165)) * 83.));
-          color = mix(color, vec3(1., .518, .09), stitch);
+          color = mix(color, vec3(1., .817, .532) * (.631 + .412 * diffuse + .08 * knit), .62);
         }
-        color += (kind > 12.31 ? vec3(.371, .091, .037) : vec3(1.27, .584, .077)) * heat * heat * (1. + uStoryLight);
+        color += (kind > 12.31 ? vec3(.34, .2, .08) : vec3(1.23, .758, .047)) * heat * heat * (1. + uStoryLight);
       } else if (kind > 10.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
-        if (kind > 11.32) {
+        if (kind > 11.41) {
+          color = base * (.67 + .43 * diffuse) + vec3(.18, .123, .025) * edge;
+          color += vec3(.31, .282, .141) * pow(gloss, 9.);
+        } else if (kind > 11.32) {
           // Light passing through the swept tips of the mantle.
           float flame = smoothstep(.081, .18, q.x + abs(q.z - .1));
-          color = base * (.58 + .56 * diffuse) + vec3(.44, .135, .014) * (edge + flame);
-          color += vec3(1., .32, .014) * pow(gloss, 9.);
+          color = base * (.61 + .49 * diffuse) + vec3(.219, .068, .009) * (edge + flame);
+          color += vec3(.41, .118, .009) * pow(gloss, 9.);
         } else if (kind > 11.2) {
-          vec2 p = q.xy - vec2(.097, .562);
-          float x = dot(p, vec2(.54, -.842)), y = dot(p, vec2(.842, .54));
-          float radius = length(vec2(x / .052, (y - .129) / .099));
-          float inner = (1. - smoothstep(.78, 1.05, radius)) * smoothstep(.114, .139, q.z + .224 * x);
-          vec3 shell = mix(vec3(.46, .053, .038), vec3(1., .477, .258), smoothstep(-.032, .032, x));
-          color = mix(color, shell * (.8 + .45 * diffuse), inner);
-          color += vec3(.35, .048, .02) * edge;
+          color = color * .92 + base * .263 + vec3(.13, .055, .02) * edge;
         } else if (kind > 11.07) {
-          float front = smoothstep(.169, .215, q.z);
-          vec2 mask = (q.xy - vec2(.072, .577)) / vec2(.057, .095);
-          vec2 muzzle = (q.xy - vec2(.0, .504)) / vec2(.122, .064);
-          float cream = (1. - smoothstep(.79, 1.19, min(length(mask), length(muzzle)))) * front;
-          color = mix(color, vec3(1., .78, .5) * (.38 + .69 * diffuse), cream);
+          float front = smoothstep(.125, .17, q.z);
+          vec2 mask = (q.xy - vec2(.065, .595)) / vec2(.045, .036);
+          vec2 muzzle = (q.xy - vec2(.0, .515)) / vec2(.062, .038);
+          float bridge = length((q.xy - vec2(.036, .552)) / vec2(.016, .035));
+          float cream = (1. - smoothstep(.63, 1.086, min(bridge, min(length(mask), length(muzzle))))) * front;
+          color = mix(color, vec3(1., .813, .572) * (.69 + .35 * diffuse), .7 * cream);
           color += vec3(.082, .026, .0) * edge;
-          vec2 socket = (q.xy - vec2(.072, .588)) / vec2(.044, .047);
-          color *= 1. - .39 * exp(-.7 * dot(socket, socket)) * front * (1. - .92 * uBlink);
-          vec2 blush = (q.xy - vec2(.096, .535)) / vec2(.031, .014);
-          color = mix(color, vec3(1., .246, .161), .65 * exp(-dot(blush, blush)) * front);
-          float lip = max(abs(q.y - .512 - 4.14 * q.x * q.x), q.x - .041);
-          float smile = min(lip, max(q.x * 1.6, abs(q.y - .522) - .009));
-          color = mix(color, vec3(.17, .024, .046), (1. - smoothstep(.0015, .0059, smile)) * smoothstep(.26, .29, q.z));
-          float star = sparkle((q.xy - vec2(0., .642)) / vec2(.041, .034));
-          color += vec3(.6, .23, .054) * star * front;
-          vec2 back = vec2(vPoint.x, q.y);
-          float dots = max(constellation(back, vec2(-.049, .633), vec2(-.012, .654)),
-            constellation(back, vec2(-.012, .654), vec2(.049, .606)));
-          color += vec3(1., .69, .124) * max(dots, sparkle((back - vec2(.049, .606)) * 61.)) * (1. - smoothstep(.05, .082, q.z));
+          vec2 socket = (q.xy - vec2(.068, .590)) / vec2(.044, .047);
+          color *= 1. - .044 * exp(-.7 * dot(socket, socket)) * front * (1. - .92 * uBlink);
+          vec2 blush = (q.xy - vec2(.084, .540)) / vec2(.031, .014);
+          color = mix(color, vec3(1., .246, .161), .40 * exp(-dot(blush, blush)) * front);
+          float lip = max(abs(q.y - .525 - 7. * q.x * q.x), q.x - .026);
+          float smile = min(lip, max(q.x * 1.6, abs(q.y - .535) - .010));
+          color = mix(color, vec3(.17, .024, .046), (1. - smoothstep(.0013, .0049, smile)) * smoothstep(.205, .23, q.z));
         } else {
-          float light = smoothstep(.105, .152, q.z) * (1. - smoothstep(.02, .061, q.x));
-          color = mix(color, vec3(1., .714, .424) * (.53 + .56 * diffuse), light * smoothstep(.236, .41, q.y));
-          color *= mix(vec3(.76, .39, .34), vec3(1.), smoothstep(.032, .264, q.y));
-          float boot = 1. - smoothstep(.028, .037, q.y + .11 * abs(q.x - .067));
-          color = mix(color, vec3(.19, .049, .038) * (.42 + .7 * diffuse) + vec3(.26, .129, .082) * pow(gloss, 15.), boot);
-          vec2 flank = vPoint.zy;
-          float dots = max(constellation(flank, vec2(-.189, .342), vec2(-.123, .309)),
-            constellation(flank, vec2(-.123, .309), vec2(-.048, .354)));
-          dots = max(dots, sparkle((flank - vec2(-.048, .354)) * 48.));
-          dots = max(dots, sparkle((flank - vec2(-.189, .342)) * 42.));
-          color = mix(color, vec3(1., .66, .184), dots);
-          color += vec3(.125, .052, .001) * smoothstep(.04, .2, q.y);
+          color += .15 * base;
+          color *= mix(vec3(.83, .67, .53), vec3(1.), smoothstep(.043, .235, q.y));
         }
         vec2 hair = vec2(q.x - .39 * q.z + .015 * sin(q.y * 27.), q.y + .16 * q.z);
         float flank = smoothstep(.03, .095, q.x) * (1. - smoothstep(.48, .56, q.y));
-        color *= 1. + .74 * mix(locks(hair), locks(vec2(q.z + .2 * q.y + .031 * sin(15. * q.y), q.y)), flank);
+        if (kind < 11.41) color *= 1. + .34 * mix(locks(hair), locks(vec2(q.z + .2 * q.y + .031 * sin(15. * q.y), q.y)), flank);
       } else if (kind > 9.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
-        if (kind > 10.31) {
-          float h = (q.y - .554) / .194;
-          float w = max(.006, .046 - .034 * h);
-          float x = (q.x - .103 - .056 * h) / w;
-          float petal = abs(x) + abs(h - .372) * 1.069;
-          float front = smoothstep(-.005, .006, q.z + h * .017 + .004 + .006 * x);
-          float glow = 1. - smoothstep(.37, .81, petal);
-          vec3 silk = mix(vec3(.66, .17, .278), vec3(.984, .482, .422), glow * glow);
-          float hairs = locks(vec2(q.x - .29 * q.y, q.y));
-          color = mix(color, silk, front * smoothstep(.01, .21, h) * (1. - smoothstep(.75, 1., petal)));
-          color = color * (1. + hairs) + .64 * nebula(vPoint, 0.);
-        } else if (kind > 10.19) {
-          // The cream marking follows the taper of the muzzle out to the cheek points.
-          float ruff = .481 - .175 * q.x + 1.38 * q.x * q.x;
-          float cheek = (1. - smoothstep(-.012, .012, q.y - ruff)) * smoothstep(.026, .116, q.z + q.x * .2);
-          float bridge = smoothstep(.45, .474, q.y) * (1. - smoothstep(.006, .07, q.x));
-          color = mix(color, vec3(.96, .716, .919) * (.332 + .649 * diffuse), cheek * (1. - bridge));
-          float blush = length((q.xy - vec2(.089, .484)) * vec2(1., 2.25));
-          color += vec3(.291, .072, .115) * (1. - smoothstep(.0, .054, blush)) * smoothstep(.065, .114, q.z);
-          vec2 p = vec2(vPoint.x, q.y - .568);
-          float crescent = max(length(p) - .031, .029 - length(p - vec2(.012, .012)));
-          color = mix(color, vec3(1., .846, .989), (1. - smoothstep(-.001, .001, crescent)) * smoothstep(.055, .087, q.z));
-          float curve = .442 + .094 * q.x + 4.81 * q.x * q.x;
-          float mouth = min(max(abs(q.y - curve), q.x - .046), max(q.x * 1.22, abs(q.y - .452) - .013));
-          color = mix(color, vec3(.067, .02, .068), (1. - smoothstep(.001, .0046, mouth)) * smoothstep(.139, .166, q.z));
-          color *= 1. + .71 * locks(vec2(q.y + .16 * q.z - .24 * q.x, q.x + q.z));
-          float comet = max(constellation(vPoint.xy, vec2(-.07, .551), vec2(-.019, .577)), constellation(vPoint.xy, vec2(-.019, .577), vec2(.046, .551)));
-          color = mix(color, vec3(1., .758, .281), comet * (1. - smoothstep(-.048, .0, q.z)));
-        } else if (kind > 10.06) {
-          float bib = length((q.xy - vec2(0., .293)) / vec2(.065, .153));
-          float warm = smoothstep(.025, .064, q.z) * (1. - smoothstep(.414, 1.12, bib));
-          vec2 uv = vec2(q.x - .38 * q.z + .009 * sin(22. * q.y), q.y);
-          color += vec3(.249, .096, .43) * warm * (.61 + .36 * diffuse);
-          color *= 1. + .78 * locks(uv);
-          float hand = smoothstep(.079, .102, q.x) * (1. - smoothstep(.181, .246, q.y));
-          color *= 1. - .617 * max(hand, 1. - smoothstep(.071, .141, q.y));
-          float star = max(sparkle((vPoint.xy - vec2(-.023, .331)) * 81.), sparkle((vPoint.xy - vec2(.021, .293)) * 112.));
-          color = mix(color, vec3(1., .565, .118), star);
-          color += .44 * nebula(vPoint, 0.);
+        // The cream mask, crescent and stars are modelled on the new coat.
+        vec2 flow = vec2(q.x - .38 * q.z + .009 * sin(22. * q.y), q.y);
+        color *= 1. + mix(.95, .45, smoothstep(.02, .05, q.z)) * locks(flow);
+        if (kind < 10.19) {
+          float tail = 1. - smoothstep(-.18, -.077, q.z);
+          float band = q.y - .19 - .5 * (vPoint.x + .17) + .035 * sin(q.z * 18. + q.y * 8.);
+          float cloud = exp(-abs(band) * 45.);
+          color *= 1. - .4 * tail;
+          color += nebula(vPoint, .136 * cloud * tail) * (.796 + tail * .319);
+          color += vec3(.022, .008, .081) * tail * pow(gloss, 8.);
         } else {
-          // The aurora and the three stars stay on the plume as it sways.
-          vec2 p = vec2(vPoint.z + abs(vPoint.x - .08) * .26, vPoint.y);
-          float wave = p.y - .193 - .036 * sin(24. * p.x) + .017 * sin(41. * p.x + 14. * vPoint.x);
-          float cloud = exp(-abs(wave) * 22.);
-          float mark = max(constellation(p, vec2(-.357, .241), vec2(-.315, .201)),
-            constellation(p, vec2(-.315, .201), vec2(-.251, .132)));
-          mark = max(mark, sparkle((p - vec2(-.251, .132)) * 52.));
-          mark *= smoothstep(.035, .081, abs(vPoint.x - .08));
-          color += nebula(vPoint, .43 * cloud) + vec3(.194, .094, .437) * pow(edge, 2.);
-          float flow = locks(vec2(length(p - vec2(-.164, .267)) + .291 * vPoint.x, p.x + p.y));
-          color *= 1. + .86 * flow;
-          color += vec3(.219, .061, .37) * exp(-abs(wave + .025) * 112.);
-          color = mix(color, vec3(1., .76, .41), mark);
+          color += base * vec3(.182, .168, .213);
         }
-        color += vec3(.072, .042, .157) * pow(edge, 1.7);
+        color += vec3(.046, .029, .096) * pow(edge, 1.9);
       } else if (kind > 8.5) {
         vec2 q = vPoint.xy;
-        if (kind > 9.2) {
-          vec2 dial = vec2((vPoint.z + .127) / .063, (q.y - .344) / .066);
-          float radius = length(dial), a = atan(dial.y, dial.x + 1.e-6);
-          float pinion = max(abs(radius - .619) - .113, -.1);
-          float tooth = max(abs(radius - .758) - .098, .014 - cos(16. * a));
-          float hand = max(radius - .537, .795 - cos(5. * a));
-          float stamp = 1. - smoothstep(-.018, .022, min(min(pinion, tooth), hand));
-          color = mix(color, gild(vec3(.788, .335, .046), n, diffuse, gloss, edge), stamp);
-        } else {
-          vec2 uv = q + .44 * vPoint.z * vec2(.74, -.51);
-          float layer = fibres(uv * 35.) + .5 * fibres(uv * 79.);
-          float frost = max(0., layer) * (.5 - .5 * n.y);
-          vec3 jade = color * (.67 + .46 * layer);
-          jade += vec3(.006, .083, .09) * smoothstep(-.27, .29, n.x + n.y);
-          jade += vec3(.36, .82, .729) * pow(gloss, 53.) + vec3(.088, .191, .162) * frost;
-          jade += vec3(.036, .141, .166) * pow(1. - abs(n.z), 2.);
-          vec3 cell = vPoint * 129.;
-          float fleck = dust(floor(cell));
-          float grain = 1. - smoothstep(.07, .37, length(fract(cell) - .5));
-          jade += vec3(.59, .72, .681) * smoothstep(.78, 1., fleck) * grain * (1. - smoothstep(.27, 1.1, length(fwidth(cell))));
-          if (kind > 9.06) {
-            jade *= .43 + .85 * max(n.y, 0.);
-            jade += vec3(.24, .416, .342) * pow(gloss, 13.);
-          }
-          float glint = smoothstep(.47, .81, dot(n, normalize(vec3(.64, .66, .34))));
-          jade += vec3(.012, .167, .132) * glint * glint;
-          float mark = max(constellation(q, vec2(-.151, .244), vec2(-.092, .326)), constellation(q, vec2(-.092, .326), vec2(-.123, .414)));
-          mark = max(mark, constellation(q, vec2(-.123, .414), vec2(.002, .486)));
-          mark = max(mark, constellation(q, vec2(.002, .486), vec2(.1, .436)));
-          mark = max(mark, constellation(q, vec2(.1, .436), vec2(.15, .27)));
-          mark = max(mark, constellation(q, vec2(.15, .27), vec2(.04, .231)));
-          mark = max(mark, constellation(q, vec2(.04, .231), vec2(-.151, .244)));
-          mark = max(mark, max(sparkle((q - vec2(-.123, .414)) / .026), sparkle((q - vec2(.15, .27)) / .024)));
-          color = mix(jade, vec3(.99, .587, .123) * (.78 + .51 * diffuse), mark * (1. - smoothstep(-.14, -.097, vPoint.z)));
+        vec2 uv = q + .44 * vPoint.z * vec2(.74, -.51);
+        float layer = fibres(uv * 35.) + .5 * fibres(uv * 79.);
+        float frost = max(0., layer) * (.5 - .5 * n.y);
+        vec3 jade = color * vec3(.427, .608, .602) * (1. + .82 * layer);
+        jade += vec3(.002, .064, .072) * smoothstep(-.27, .29, n.x + n.y);
+        jade += vec3(.36, .82, .729) * pow(gloss, 53.) + vec3(.088, .191, .162) * frost;
+        jade += vec3(.010, .085, .066) * pow(1. - abs(n.z), 2.);
+        vec3 cell = vPoint * 129.;
+        float fleck = dust(floor(cell));
+        float grain = 1. - smoothstep(.07, .37, length(fract(cell) - .5));
+        jade += vec3(.21, .29, .263) * smoothstep(.78, 1., fleck) * grain * (1. - smoothstep(.27, 1.1, length(fwidth(cell))));
+        if (kind > 9.06) {
+          jade *= .43 + .85 * max(n.y, 0.);
+          jade += vec3(.24, .416, .342) * pow(gloss, 13.);
         }
+        float glint = smoothstep(.47, .81, dot(n, normalize(vec3(.64, .66, .34))));
+        jade += vec3(.012, .167, .132) * glint * glint;
+        q = vec2(q.x / 1.05, .36 + (q.y - .4) / .86);
+        float mark = max(constellation(q, vec2(-.151, .244), vec2(-.092, .326)), constellation(q, vec2(-.092, .326), vec2(-.123, .414)));
+        mark = max(mark, constellation(q, vec2(-.123, .414), vec2(.002, .486)));
+        mark = max(mark, constellation(q, vec2(.002, .486), vec2(.1, .436)));
+        mark = max(mark, constellation(q, vec2(.1, .436), vec2(.15, .27)));
+        mark = max(mark, constellation(q, vec2(.15, .27), vec2(.04, .231)));
+        mark = max(mark, constellation(q, vec2(.04, .231), vec2(-.151, .244)));
+        color = mix(jade, vec3(.721, .436, .138) * (.58 + .47 * diffuse), mark * (1. - smoothstep(-.14, -.097, vPoint.z)));
       } else if (kind > 7.5) {
         vec2 q = vPoint.xy;
         if (kind > 8.12) {
@@ -1105,45 +924,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
           }
         }
       } else if (kind > 6.5) {
-        vec3 q = vec3(abs(vPoint.x), vPoint.yz);
-        if (kind > 7.31) {
-          float y = q.y - .227 - .032 * sign(vPoint.x);
-          float flame = sparkle(vec2(q.x - .251, y) * 47.);
-          color = base * (.78 + .5 * diffuse) + vec3(1., .82, .275) * flame + vec3(.36, .124, .046) * edge;
-        } else if (kind > 7.06) {
-          float front = smoothstep(.109, .209, q.z);
-          float eye = length((q.xy - vec2(.062, .454)) / vec2(.035, .027));
-          if (kind > 7.18) {
-            eye = length((q.xy - vec2(.11, .626)) / vec2(.029, .031));
-            front = smoothstep(.12, .145, q.z);
-            color += vec3(.357, .123, .081) * (1. - smoothstep(.0, .142, q.y));
-          } else {
-            float chest = (1. - smoothstep(.042, .095, q.x)) * smoothstep(.088, .148, q.z);
-            float blush = length((q.xy - vec2(.083, .412)) / vec2(.041, .028));
-            color += vec3(.516, .208, .152) * (.42 + .64 * diffuse) * chest * (1. - smoothstep(.395, .454, q.y));
-            color += vec3(.41, .058, .032) * (1. - smoothstep(.0, 1., blush)) * front;
-            float lip = max(q.x - .018, abs(q.y - .42 + q.x * q.x * 10.));
-            color = mix(color, vec3(.109, .013, .037), front * (1. - smoothstep(.001, .003, lip)));
-          }
-          color += vec3(.115, .054, .069) * (pow(gloss, 12.) + .74 * edge * edge);
-          color = mix(color, vec3(.944, .654, .536) * (.68 + .36 * diffuse),
-            front * (1. - smoothstep(.912, 1.03, eye + uBlink)));
-        } else {
-          vec2 p = (vPoint.xy - vec2(0., .338)) / vec2(.234, .231);
-          float r = length(p), a = atan(p.y, p.x + .00001);
-          float coil = 14.96 * r + a - .24;
-          float groove = pow(.5 + .5 * cos(coil), 11.) * smoothstep(.068, .201, r);
-          float back = 1. - smoothstep(-.219, -.079, q.z);
-          float band = sin(48. * a + r * 4. + sin(4. * a));
-          color = mix(vec3(.094, .032, .236), vec3(.528, .086, .148), .43 + (.23 * sin(3. * a - r) + .216 * sin(coil)) * smoothstep(.06, .24, r));
-          color *= (.36 + diffuse) * (.933 + .067 * band) * (1. - .77 * groove * back);
-          color += .75 * nebula(vPoint, 0.) + vec3(.346, .211, .194) * pow(gloss, 19.);
-          color += vec3(.27, .15, .066) * motes(vPoint * 1.64);
-          if (q.z < -.16) color = embroider(color, vec2(vPoint.x * .741, q.y - .216));
-          vec2 star = vec2(q.x, q.y - .27 * vPoint.x);
-          color += vec3(1.07, .546, .038) * max(sparkle((star - vec2(.174, .322)) * 53.),
-            sparkle((star - vec2(.15, .44)) * 72.));
-        }
+        if (kind > 7.18) color += vec3(.284, .107, .061) * (1. - smoothstep(.0, .142, vPoint.y));
+        color += vec3(.115, .054, .069) * (pow(gloss, 12.) + .74 * edge * edge);
       } else if (kind > 5.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         float lip = (vPaint.r - .5) * .25;
@@ -1235,50 +1017,41 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color = base;
       } else if (kind > 1.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
-        if (kind > 2.41) {
-          float light = smoothstep(-.012, .0, q.z - .19 * (q.x - .137));
-          float edge = length((q.xy - vec2(.149, .604)) / vec2(.039, .055));
-          color = mix(color, vec3(.966, .268, .124) * (.62 + .57 * diffuse),
-            light * (1. - smoothstep(.68, 1., edge)));
-        } else if (kind > 2.31) {
+        // A cool midnight mantle around the archive keeper's crystal.
+        if (kind < 2.08 || kind > 2.21) color *= vec3(.81, .975, 1.07);
+        if (kind > 2.31) {
           float front = smoothstep(.065, .127, q.z);
-          vec2 cheek = (q.xy - vec2(.078, .51)) / vec2(.052, .064);
-          float nose = length((q.xy - vec2(0., .431)) / vec2(.09, .042));
+          vec2 cheek = (q.xy - vec2(.072, .505)) / vec2(.047, .056);
+          float nose = length((q.xy - vec2(0., .436)) / vec2(.085, .042));
           float mask = min(nose, length(cheek));
-          vec3 ivory = vec3(.99, .716, .553) * (.47 + .47 * diffuse);
+          vec3 ivory = vec3(.804, .841, 1.) * (.49 + .47 * diffuse);
           color = mix(color, ivory, front * (1. - smoothstep(.765, 1.241, mask)));
           vec2 blush = (q.xy - vec2(.096, .465)) / vec2(.036, .016);
           color = mix(color, vec3(.986, .238, .19), .53 * front * exp(-dot(blush, blush)));
           float lip = min(max(abs(q.y - .435 - 3.9 * q.x * q.x), q.x - .026), max(q.x, abs(q.y - .444) - .009));
-          color = mix(color, vec3(.13, .016, .036), (1. - smoothstep(.001, .003, lip)) * smoothstep(.162, .184, q.z));
+          color = mix(color, vec3(.13, .016, .036), (1. - smoothstep(.001, .003, lip)) * smoothstep(.150, .170, q.z));
           color *= 1. + .8 * locks(vec2(q.y - .19 * q.x - .216 * q.z, q.x));
-          float stars = max(sparkle((q.xy - vec2(.133, .477)) / .009), sparkle((q.xy - vec2(.125, .47)) / .005));
-          color += vec3(1., .654, .23) * stars * smoothstep(.041, .075, q.z);
           color += vec3(.474, .427, .344) * motes(vPoint) * (1. - front);
           if (q.z < 0.) color = embroider(color, vec2(atan(vPoint.x, .023 - q.z) * .133, .535 - q.y));
         } else if (kind > 2.21) {
-          float bib = length((q.xy - vec2(0., .255)) / vec2(.088, .163));
-          color = mix(color, vec3(.918, .665, .539) * (.28 + .68 * diffuse), smoothstep(.03, .064, q.z) * (1. - smoothstep(.58, 1., bib)));
+          float bib = length((q.xy - vec2(0., .25)) / vec2(.075, .17));
+          color = mix(color, vec3(.805, .838, .977) * (.46 + .57 * diffuse), smoothstep(.03, .064, q.z) * (1. - smoothstep(.58, 1., bib)));
           color += vec3(.084, .054, .18) * smoothstep(.049, .104, q.z);
           color *= 1. + .9 * locks(vec2(q.x - .169 * q.y, q.y));
           color *= .54 + .46 * smoothstep(.018, .109, q.y);
-          float pad = abs(abs(q.x - .066) - .016);
+          float pad = abs(abs(q.x - .063) - .0095);
           float toes = (1. - smoothstep(.001, .004, pad)) * (1. - smoothstep(.009, .034, q.y));
           color *= 1. - .44 * toes * smoothstep(.04, .059, q.z);
           color += vec3(.682, .464, .226) * motes(vPoint) * smoothstep(.081, .118, q.x);
         } else if (kind > 2.15) {
-          vec2 p = vec2(vPoint.x, q.y - .256);
+          vec2 p = vec2(vPoint.x, q.y - .287);
           vec2 facet = abs(fract(p * 31.) - .5);
           float gleam = length(p) * .97 + .013 * facet.x;
           float iris = 1. - smoothstep(.011, .103, gleam);
-          color = vec3(.22, .064, .269) * (.68 + diffuse) + vec3(.63, .25, .207) * iris;
-          color += vec3(.36, .342, .797) * (pow(gloss, 7.) + .55 * edge + .7 * facet.y);
+          color = base * (.48 + .48 * diffuse) + vec3(.39, .37, .469) * iris;
+          color += vec3(.272, .291, .477) * (pow(gloss, 7.) + .55 * edge + .7 * facet.y);
           color += vec3(.717, .493, .086) * sparkle((p - vec2(.022, .046)) * 42.);
           color += vec3(.526, .428, .392) * motes(vPoint);
-        } else if (kind > 2.07) {
-          float lamp = kind > 2.1 ? 1. : smoothstep(.107, .214, q.y + .088 * q.z + .035 * (q.x - .1));
-          color = mix(vec3(.12, .071, .165), vec3(.983, .219, .087), lamp) * (.47 + .66 * diffuse);
-          color += vec3(.364, .123, .064) * edge + vec3(.412, .239, .296) * motes(vPoint);
         } else {
           color += .68 * nebula(vPoint, 0.) + vec3(.055, .039, .114) * edge * edge;
           if (kind < 2.02) {
@@ -1312,31 +1085,77 @@ export const turnMaterial = new THREE.ShaderMaterial({
       // Lift the darker surfaces enough to read against the violet background at dusk.
       float foot = (1. - smoothstep(.0, .17, vPoint.y)) * .14;
       color *= mix(mix(uTint, vec3(1.), .29), uBounce, foot) * (.83 + .17 * smoothstep(0., .11, vPoint.y));
-      color = mix(color, uRim, edge * edge * max(0., dot(n.xy, vec2(.75, .66))) * uRimStrength * .79);
+      color = mix(color, uRim, edge * edge * max(0., dot(n.xy, vec2(.75, .66))) * uRimStrength * (abs(kind - 9.) < .01 ? .28 : .79));
       // Creases occlude the sky and the reflected rim. The self-lit stars and lenses keep their highlights.
       float cavity = smoothstep(.005, .665, 1. - vAccess);
       if ((kind > 19.5 && kind < 25.5) || abs(kind - 3.) < .5 || abs(kind - 5.) < .5) cavity *= .21;
-      if (ivory) cavity *= .084;
-      if (kind > 28.32) cavity *= kind > 28.57 ? .16 : 0.;
-      if (abs(kind - 28.125) < .01) cavity *= 1. - (.63 + .35 * uBlink) * smoothstep(.084, .146, vPoint.z) * smoothstep(.30, .372, vPoint.y);
-      if (abs(kind - 12.125) < .01) cavity *= .29;
-      // The rest pose's contact bake still contains both open eyes under the closed lids.
-      if (abs(kind - 19.2) < .01) {
-        vec3 socket = vec3(abs(vPoint.x), vPoint.yz) - vec3(.05, .365, .1885);
-        cavity *= 1. - smoothstep(.2, .88, uBlink) * (1. - smoothstep(.026, .052, length(socket)));
+      if (kind >= .25 && kind < .375) {
+        // The open-eye bake should not leave a black socket on a travelling lid.
+        if (ivory) cavity *= .084;
+        else cavity *= 1. - .94 * smoothstep(.06, .8, uBlink);
       }
-      if (abs(kind - 11.125) < .01 && vPoint.z > .165) {
-        float orbit = length(vec2(abs(vPoint.x), vPoint.y) - vec2(.072, .588));
-        cavity *= 1. - uBlink * (1. - smoothstep(.039, .069, orbit));
+      if (uBlink > .01 && vPoint.z > .08) {
+        vec2 face = vec2(abs(vPoint.x), vPoint.y);
+        if (kind < .01 || kind > 28.6) {
+          float r = length(face - vec2(.069, .477));
+          cavity *= 1. - uBlink * (1. - smoothstep(.038, .054, r));
+        }
+        if (abs(kind - 7.25) < .01 || abs(kind - 7.125) < .01) {
+          vec2 centre = kind > 7.2 ? vec2(.0605, .4515) : vec2(.0925, .628);
+          cavity *= 1. - uBlink * (1. - smoothstep(.028, .049, length(face - centre)));
+        }
+        if (abs(kind - 17.) < .01) {
+          float r = length((face - vec2(.067, .591)) / vec2(.055, .046));
+          cavity *= 1. - uBlink * (1. - smoothstep(.74, 1.21, r));
+        }
+        if (abs(kind - 2.375) < .01) {
+          float r = length(face - vec2(.0715, .507));
+          cavity *= 1. - uBlink * (1. - smoothstep(.032, .056, r));
+        }
+        if (abs(kind - 14.25) < .01) {
+          float r = length(face - vec2(.064, .444));
+          cavity *= 1. - uBlink * (1. - smoothstep(.029, .052, r));
+        }
+        if (abs(kind - 26.125) < .01) {
+          float r = length(face - vec2(.066, .472));
+          cavity *= 1. - uBlink * (1. - smoothstep(.028, .06, r));
+        }
+      }
+      if (abs(kind - 26.03125) < .005) {
+        // Red stores the actual height above the seam, so the ember stays under the lip.
+        color *= mix(vec3(1.), vec3(.48, .49, .52), cavity);
+        color += vec3(1.16, .287, .027) * (1. - smoothstep(.09, .55, vPaint.r));
+        cavity = 0.;
+      }
+      if (kind > 28.4) cavity *= kind > 28.57 ? .135 : .28;
+      if (abs(kind - 28.125) < .01) cavity *= 1. - (.63 + .35 * uBlink) * smoothstep(.084, .146, vPoint.z) * smoothstep(.30, .372, vPoint.y);
+      if (abs(kind - 12.375) < .01) cavity *= .5;
+      if (kind > 11.5 && kind < 12.21) {
+        color *= mix(vec3(1.), vec3(.55, .394, .30), cavity * (kind > 12.06 ? .39 : .74));
+        cavity = 0.;
+      }
+      // The rest pose's contact bake still contains both open eyes under the closed lids.
+      if (abs(kind - 19.1) < .01) cavity *= .55;
+      if (abs(kind - 19.) < .01 && vPoint.y > .2 && vPoint.z < 0.) cavity *= .65;
+      if (abs(kind - 19.2) < .01) {
+        vec3 socket = vec3(abs(vPoint.x), vPoint.yz) - vec3(.056, .3067, .2256);
+        cavity *= 1. - smoothstep(.2, .88, uBlink) * (1. - smoothstep(.028, .055, length(socket)));
+      }
+      if (abs(kind - 11.125) < .01 && vPoint.z > .13) {
+        float orbit = length(vec2(abs(vPoint.x), vPoint.y) - vec2(.068, .590));
+        cavity *= 1. - (.73 + .27 * uBlink) * (1. - smoothstep(.045, .075, orbit));
       }
       if (abs(kind - 15.25) < .01 && vPoint.z > .09) {
-        float socket = length(vec2(abs(vPoint.x), vPoint.y) - vec2(.096, .504));
+        float socket = length(vec2(abs(vPoint.x), vPoint.y) - vec2(.080, .483));
         cavity *= 1. - smoothstep(.08, .9, uBlink) * (1. - smoothstep(.042, .058, socket));
       }
-      if (kind > 11.32 && kind < 11.5) cavity *= .38;
-      if (kind > 7.31 && kind < 7.5) cavity *= .085;
-      if (kind > 15.5 && kind < 16.5) cavity *= .472;
-      if (kind > 10.99 && kind < 11.05 && vPoint.z > .118) cavity *= .6;
+      if (kind > 11.32 && kind < 11.41) cavity *= .38;
+      if (kind > 15.5 && kind < 16.5) cavity *= .24;
+      if (abs(kind - 27.25) < .01) cavity *= .59;
+      if (abs(kind - 11.) < .01) {
+        if (vPoint.z > .09) cavity *= vPoint.y > .39 ? .35 : .6;
+        else if (vPoint.y > .42 && vPoint.y < .5) cavity *= .5;
+      }
       color *= mix(vec3(1.), vec3(.225, .136, .29), cavity);
       gl_FragColor = vec4(color, 1.);
       #include <colorspace_fragment>
