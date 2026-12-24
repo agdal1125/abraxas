@@ -89,14 +89,21 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     const pigment = figure.mesh.geometry.getAttribute("pigment");
     expect(pigment.array.every(value => Number.isFinite(value) && value >= 0)).toBe(true);
     // Signed lid offsets are biased by .5. A missing bias would move the eye across the head.
-    let maxLidTravel = 0;
+    const position = figure.mesh.geometry.getAttribute("position");
+    let leftLid = 0, rightLid = 0;
     for (let i = 0; i < pigment.count; i++) {
       const kind = pigment.getW(i);
       if (kind === 21.25 || kind === 23.25 || (kind >= 25.0625 && kind <= 25.125)) {
-        maxLidTravel = Math.max(maxLidTravel, Math.abs(pigment.getZ(i) - .5));
+        const travel = Math.abs(pigment.getZ(i) - .5);
+        if (position.getX(i) < 0) leftLid = Math.max(leftLid, travel);
+        else rightLid = Math.max(rightLid, travel);
       }
     }
-    expect(maxLidTravel).toBeLessThan(.08);
+    expect(Math.max(leftLid, rightLid)).toBeLessThan(.08);
+    if (["char-a", "char-d", "resident-postman", "resident-stage", "resident-tasting",
+      "resident-books", "resident-fisher", "resident-merchant"].includes(key)) {
+      expect(Math.min(leftLid, rightLid)).toBeGreaterThan(0);
+    }
     expect(figure.mesh.geometry.getAttribute("normal").array.every(Number.isFinite)).toBe(true);
     expect(figure.mesh.castShadow).toBe(true);
     const access = figure.mesh.geometry.getAttribute("access");
@@ -105,7 +112,7 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     expect(Math.min(...access.array)).toBeLessThan(155);
     expect(Math.max(...access.array)).toBeGreaterThan(249);
     expect(figure.mesh.geometry.index!.count / 3).toBeLessThanOrEqual(10_000);
-    expect(figure.mesh.geometry.getAttribute("position").array.every(Number.isFinite)).toBe(true);
+    expect(position.array.every(Number.isFinite)).toBe(true);
   });
 
   it("turns through profile, takes the short arc and responds to a reversal immediately", () => {
