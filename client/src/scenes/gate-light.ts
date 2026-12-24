@@ -35,10 +35,58 @@ const veil = () => new THREE.ShaderMaterial({
     }`,
 });
 
+// Light falling through the arch onto the threshold. It is brightest at the sill and widens as it leaves.
+const spill = () => new THREE.ShaderMaterial({
+  uniforms: { uOpen: { value: 0 } },
+  transparent: true, depthWrite: false, toneMapped: false,
+  vertexShader: `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+    }`,
+  fragmentShader: `
+    varying vec2 vUv;
+    uniform float uOpen;
+    void main() {
+      float away = 1. - vUv.y;
+      float side = abs(vUv.x - .5) * 2. / (.62 + .38 * away);
+      float beam = 1. - smoothstep(.2, 1., side);
+      float fall = smoothstep(0., .08, away) * pow(1. - away, 1.8);
+      vec3 colour = mix(vec3(.42, .46, .86), vec3(.96, .84, .66), .35 + .4 * uOpen);
+      gl_FragColor = vec4(colour, beam * fall * (.24 + .2 * uOpen));
+      #include <colorspace_fragment>
+    }`,
+});
+
+// Each facet takes one of three steps from its own direction, so a shard reads as cut crystal while it turns.
+// The light direction is fixed in view space: no lamp, chapter or answer changes it.
+const crystal = () => new THREE.ShaderMaterial({
+  toneMapped: false,
+  vertexShader: `
+    varying vec3 vTone;
+    void main() {
+      mat3 turn = mat3(instanceMatrix);
+      vec3 stretch = max(vec3(dot(turn[0], turn[0]), dot(turn[1], turn[1]), dot(turn[2], turn[2])), 1e-6);
+      vec3 facet = normalize(normalMatrix * (turn * (normal / stretch)));
+      float lit = dot(facet, normalize(vec3(-.55, .62, .56)));
+      vec3 shade = instanceColor * vec3(.62, .45, .58);
+      vTone = mix(mix(shade, instanceColor * .84, smoothstep(-.35, .3, lit)), mix(instanceColor, vec3(1., .92, .8), .5), smoothstep(.45, .95, lit));
+      gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.);
+    }`,
+  fragmentShader: `
+    varying vec3 vTone;
+    void main() {
+      gl_FragColor = vec4(vTone, 1.);
+      #include <colorspace_fragment>
+    }`,
+});
+
 export class GateLight {
   readonly group = new THREE.Group();
   private readonly glow = new THREE.Mesh(new THREE.PlaneGeometry(1.74, 1.74), veil());
-  private readonly shards = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.067), new THREE.MeshBasicMaterial({ toneMapped: false }), MAX_FRAGMENTS);
+  private readonly shards = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.067), crystal(), MAX_FRAGMENTS);
+  private readonly spill = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.5).rotateX(-Math.PI / 2), spill());
   private readonly shape = new THREE.Object3D();
   private readonly heart = new THREE.Vector3();
   private elapsed = 0;
@@ -51,7 +99,9 @@ export class GateLight {
     this.shards.frustumCulled = false;
     this.shards.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     for (let i = 0; i < MAX_FRAGMENTS; i++) this.shards.setColorAt(i, new THREE.Color(i % 3 === 0 ? "#ffce6d" : "#fff4cd"));
-    this.group.add(this.glow, this.shards);
+    this.spill.name = "gate-spill";
+    this.spill.position.set(0, .035, .98);
+    this.group.add(this.glow, this.spill, this.shards);
   }
 
   show(moment: GateMoment, count: number, player: THREE.Vector3, still: boolean): void {
@@ -74,7 +124,7 @@ export class GateLight {
   private pose(time: number): void {
     const opening = this.moment === "release";
     this.glow.material.uniforms.uTime!.value = opening ? 2 : time;
-    this.glow.material.uniforms.uOpen!.value = opening ? THREE.MathUtils.smoothstep(time, 0, .66) : 0;
+    this.glow.material.uniforms.uOpen!.value = this.spill.material.uniforms.uOpen!.value = opening ? THREE.MathUtils.smoothstep(time, 0, .66) : 0;
     if (opening && time >= 2) { this.shards.visible = false; return; }
     // Paired arcs over the shell converge at the same point on the cloak, regardless of the answers.
     for (let i = 0; i < this.shards.count; i++) {

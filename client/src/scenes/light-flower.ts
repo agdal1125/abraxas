@@ -29,7 +29,7 @@ const CARD_VERTEX = `
 varying vec2 vUv;
 void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1. ); }`;
 const HALO_FRAGMENT = `
-uniform vec3 uColor; uniform float uAlpha;
+uniform vec3 uColor; uniform float uAlpha, uFloor;
 varying vec2 vUv;
 void main() {
   vec2 p = ( vUv - .5 ) * 2.;
@@ -37,7 +37,8 @@ void main() {
   // around the flower without a visible edge.
   float r = length( p * vec2( 1., .84 ) );
   float k = max( 0., 1. - r );
-  float a = ( .55 * k * k + .45 * pow( k, 5. ) ) * uAlpha;
+  // The soil cuts the card off at uFloor. Fading out above that line keeps a straight edge from showing.
+  float a = ( .55 * k * k + .45 * pow( k, 5. ) ) * uAlpha * smoothstep( uFloor, uFloor + .42, p.y );
   if ( a < .004 ) discard;
   gl_FragColor = vec4( uColor, a );
   #include <colorspace_fragment>
@@ -84,17 +85,17 @@ void main() {
   #include <colorspace_fragment>
 }`;
 
-function glowCard(fragmentShader: string, color: string, width: number, height: number, blending: THREE.Blending): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
+function glowCard(fragmentShader: string, color: string, width: number, height: number, blending: THREE.Blending, floor = -2): THREE.Mesh<THREE.PlaneGeometry, THREE.ShaderMaterial> {
   const material = new THREE.ShaderMaterial({
     vertexShader: CARD_VERTEX, fragmentShader, transparent: true, depthWrite: false, blending,
-    uniforms: { uColor: { value: new THREE.Color(color) }, uAlpha: { value: 0 } },
+    uniforms: { uColor: { value: new THREE.Color(color) }, uAlpha: { value: 0 }, uFloor: { value: floor } },
   });
   return new THREE.Mesh(new THREE.PlaneGeometry(width, height), material);
 }
 
 export class LightFlower {
   private readonly glow = { value: 0 };
-  private readonly halo = glowCard(HALO_FRAGMENT, "#FFC860", 1.7, 1.7, THREE.AdditiveBlending);
+  private readonly halo = glowCard(HALO_FRAGMENT, "#FFC860", 1.7, 1.7, THREE.AdditiveBlending, -.2);
   // A small glow inside the bud. Depth-tested, so the front petals hide it and it shows through the gaps and the mouth.
   private readonly core = glowCard(HALO_FRAGMENT, "#FFD98A", .5, .5, THREE.AdditiveBlending);
   // The ground is pale and cool, so adding light alone only whitens it; the pool tints it warm instead. It floats a
