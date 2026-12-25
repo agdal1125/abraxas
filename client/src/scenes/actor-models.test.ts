@@ -91,7 +91,9 @@ describe.each(keys)("%s model", key => {
     const sculpt = sculptActor(key).finish(), { geometry, grounded } = getActorModel(key)!;
     sculpt.computeBoundingBox();
     expect(geometry.boundingBox!.min.y).toBeCloseTo(sculpt.boundingBox!.min.y, 3);
-    expect(geometry.boundingBox!.max.y).toBeCloseTo(sculpt.boundingBox!.max.y, 3);
+    const tall = geometry.boundingBox!.max.y / sculpt.boundingBox!.max.y;
+    // Demi is drawn smaller on purpose, but never outgrows the frame or shrinks out of reading size.
+    if (key === "demi") { expect(tall).toBeGreaterThan(.85); expect(tall).toBeLessThan(.95); } else expect(tall).toBeCloseTo(1, 3);
     expect(grounded).toBe(!hovering.includes(key));
   });
 
@@ -210,8 +212,9 @@ describe("with the shipped files", () => {
       if (Math.abs(Math.hypot(x, y * .93) - .0355) < .004 && Math.abs(points.getZ(i) - socket!.z) < .025) ring.add(Math.floor((Math.atan2(y, x) / Math.PI + 1) * 6) % 12);
     }
     expect(ring.size).toBe(12);
-    const pomu = shipped("char-b");
-    expect(nearest(pomu.geometry, pomu.socket!)).toBeLessThan(.03);
+    const pomu = shipped("char-b"), from = pomu.geometry.getAttribute("position"), to = pomu.posed!.getAttribute("position"), sprout = new THREE.Box3();
+    for (let i = 0; i < from.count; i++) if (from.getZ(i) !== to.getZ(i)) sprout.expandByPoint(new THREE.Vector3().fromBufferAttribute(from, i));
+    expect(sprout.getCenter(new THREE.Vector3()).distanceTo(pomu.socket!)).toBeLessThan(.003);
   });
 
   it("lifts Tors's own hand to the bell and leaves the rest of him alone", () => {

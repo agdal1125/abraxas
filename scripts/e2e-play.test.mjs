@@ -146,7 +146,7 @@ test("missing cinematic assets fail the run", () => {
   const classify = responseClassifier();
   assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v6.mp4", 404), "abnormal");
   assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/other.mp4", 404), "abnormal");
-  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v7.mp4", 404), "abnormal");
+  assert.equal(classify("GET", "http://127.0.0.1:5173/cinematics/prelude-v8.mp4", 404), "abnormal");
 });
 
 test("only the known Three.js software renderer warning is nonfatal", () => {

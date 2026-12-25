@@ -12,16 +12,17 @@ type Fit = { top: number; floor?: number; socket?: XYZ; pose?: PartPose };
 /** The separate parts that lie wholly inside the box lift forward about the pivot, then move. */
 type PartPose = { min: XYZ; max: XYZ; pivot: XYZ; lift: number; move: XYZ };
 
-// The camera framing, markers and dialogue clearance were tuned against the sculpted cast. Every model takes its exact height.
+// The camera framing, markers and dialogue clearance were tuned against the sculpted cast. Every model but Demi takes its exact height.
 export const ACTOR_FIT: Record<string, Fit> = {
   "char-a": { top: .9152 },
   // The middle of the sprout between the paws. The leaves stand clear of the body, so a hidden seed also draws them back under the fleece.
-  "char-b": { top: .6915, socket: [.008, .234, .241], pose: { min: [-.09, .16, .21], max: [.09, .31, .28], pivot: [0, 0, 0], lift: 0, move: [0, 0, -.12] } },
+  "char-b": { top: .6915, socket: [.009, .237, .25], pose: { min: [-.09, .16, .21], max: [.09, .31, .28], pivot: [0, 0, 0], lift: 0, move: [0, 0, -.12] } },
   // The centre of the monocle's large ring, over the eye on the character's right.
   "char-c": { top: .842, socket: [-.054, .547, .082] },
   // The free hand hangs too low for the old bell to clear the floor, so that arm lifts and the socket is its raised fist.
   "char-d": { top: .7425, socket: [.166, .362, .285], pose: { min: [.12, .17, -.01], max: [.23, .51, .12], pivot: [.165, .455, .04], lift: 1.02, move: [0, 0, 0] } },
-  demi: { top: .4671 },
+  // A tenth under the sculpt's .4671. The full coat fills more of its height, and Demi has to stay the small one beside the player.
+  demi: { top: .42 },
   "resident-postman": { floor: .012, top: .6139 },
   "resident-stage": { top: .6697 },
   "resident-tasting": { top: .6911 },
@@ -175,9 +176,9 @@ const fragmentShader = /* glsl */`
   void main() {
     // One level finer than the default keeps the eyes and the gold thread crisp at village scale.
     vec3 art = texture2D(map, vUv, -.75).rgb;
-    // A tucked seed sinks into the fleece around it.
+    // A tucked seed takes its painted glow along. The ratio turns that glow back into fleece and keeps the paws' shading.
     float tucked = max(0., -uStoryLight) * (1. - smoothstep(.075, .125, length((vPoint - uSeed) * vec3(1., 1., .6))));
-    art = mix(art, vec3(.86, .56, .38), tucked);
+    art *= mix(vec3(1.), vec3(.92, .8, 1.23), tucked);
     vec3 n = normalize(vNormal);
     float wrap = .5 + .5 * dot(n, uSun);
     vec3 sky = mix(mix(uBounce * .62, uTint, smoothstep(-.7, .5, n.y)), vec3(1.), .3);

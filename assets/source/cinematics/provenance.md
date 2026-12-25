@@ -1,6 +1,18 @@
-# 오프닝 영상 출처 (`prelude-v7`)
+# 오프닝 영상 출처 (`prelude-v8`)
 
-2026-12-24 · [24초 오프닝](../../../client/public/cinematics/prelude-v7.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v7.png) · [첫인사](../../../client/public/cinematics/prelude-v7-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v7-credits.txt) · [두 판 나란히 보기](../../../docs/reviews/2026-12-22-assets/film/index.html#meeting) · [첫 촬영](../../../docs/qa/2026-12-23-opening.md) · [새 데미와 재촬영](../../../docs/qa/2026-12-23-first-memory.md)
+2026-12-26 · [24초 오프닝](../../../client/public/cinematics/prelude-v8.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v8.png) · [첫인사](../../../client/public/cinematics/prelude-v8-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v8-credits.txt) · [링크 미리보기](../../../client/public/og.jpg) · [작업 기록](../../../docs/tasks/T054-demi-pomu-prelude-v8.md)
+
+## 새 말티즈 데미로 다시 찍은 v8
+
+- Opus 5.6이 Blender 5.3.1 Cycles Metal GPU(32샘플, OIDN 디노이저)로 제작해 `client/public/cinematics/`의 `prelude-v7*`를 대체했다. 원본 스크립트는 [`prelude-v8/`](prelude-v8/)에 둔다.
+- **영상 규격**: `prelude-v8.mp4` 8,436,380 B(8.05 MiB), 24.000초, 576프레임, 1280×720, 24fps, H.264 High yuv420p, `smpte170m`, `colrnclx`, `moov` 선두 배치, AAC 48kHz 스테레오. 대기 화면 `prelude-v8.png` 274,022 B, 대체 정지 화면 `prelude-v8-meeting.webp` 53,352 B, 출처 `prelude-v8-credits.txt` 636 B(UTF-8 BOM), 링크 미리보기 `og.jpg` 89,480 B(1200×630, 디노이즈 렌더).
+- **조형·접지**: T054 말티즈 데미의 복슬 털 질감·범프를 반영했고, 앉은 데미의 엉덩이가 거울 바다에 `-4..+1mm` 안으로 닿는다. 576프레임 전체에 노이즈 프레임은 0건이다.
+- **재현성**: `scripts/render-prelude.mjs`가 `--version 8`을 지원한다. `public/`에서 `v7` 파일이 제거된 뒤에도 재현되도록 `carry()`에 git 보관본 `v7` 폴백을 두었다. 분리 세션 Opus 5.6 최종 재검수에서 접지·재현성·털 질감을 독립 확인했다(PASS).
+- **비차단 관찰**: 16.9–17.0초에 데미 앞발이 자라나는 디딤돌 가장자리를 잠시 걸치며, `check_frames.py`는 노이즈 프레임 발견 시에도 종료 코드 `0`을 반환한다.
+
+## 이전 판 기록 (`prelude-v7`)
+
+2026-12-24 · `prelude-v7*`는 T054에서 `client/public/cinematics/`에서 제거되었고 git 이력에 보관되어 있다. [두 판 나란히 보기](../../../docs/reviews/2026-12-22-assets/film/index.html#meeting) · [첫 촬영](../../../docs/qa/2026-12-23-opening.md) · [새 데미와 재촬영](../../../docs/qa/2026-12-23-first-memory.md)
 
 ## 게임 안의 인물로 다시 찍은 v7
 

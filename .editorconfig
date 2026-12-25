@@ -8,7 +8,7 @@ trim_trailing_whitespace = true
 indent_style = space
 indent_size = 2
 
-[client/public/cinematics/prelude-v7-credits.txt]
+[client/public/cinematics/prelude-v8-credits.txt]
 charset = utf-8-bom
 
 [*.go]
