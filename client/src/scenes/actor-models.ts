@@ -8,17 +8,19 @@ import { SPRITES } from "./sprite-figure";
 
 type XYZ = readonly [number, number, number];
 /** `floor` and `top` are the bind-pose bounds of `sculptActor(key)`, before the figure's own scale. */
-type Fit = { top: number; floor?: number; socket?: XYZ };
+type Fit = { top: number; floor?: number; socket?: XYZ; pose?: PartPose };
+/** The separate parts that lie wholly inside the box lift forward about the pivot, then move. */
+type PartPose = { min: XYZ; max: XYZ; pivot: XYZ; lift: number; move: XYZ };
 
 // The camera framing, markers and dialogue clearance were tuned against the sculpted cast. Every model takes its exact height.
 export const ACTOR_FIT: Record<string, Fit> = {
   "char-a": { top: .9152 },
-  // The seed held against the fleece.
-  "char-b": { top: .6915, socket: [0, .255, .25] },
-  // The monocle.
-  "char-c": { top: .842, socket: [-.022, .549, .235] },
-  // The front of the free hand, high enough for the old bell to clear the floor.
-  "char-d": { top: .7425, socket: [.19, .355, .18] },
+  // The middle of the sprout between the paws. The leaves stand clear of the body, so a hidden seed also draws them back under the fleece.
+  "char-b": { top: .6915, socket: [.008, .234, .241], pose: { min: [-.09, .16, .21], max: [.09, .31, .28], pivot: [0, 0, 0], lift: 0, move: [0, 0, -.12] } },
+  // The centre of the monocle's large ring, over the eye on the character's right.
+  "char-c": { top: .842, socket: [-.054, .547, .082] },
+  // The free hand hangs too low for the old bell to clear the floor, so that arm lifts and the socket is its raised fist.
+  "char-d": { top: .7425, socket: [.166, .362, .285], pose: { min: [.12, .17, -.01], max: [.23, .51, .12], pivot: [.165, .455, .04], lift: 1.02, move: [0, 0, 0] } },
   demi: { top: .4671 },
   "resident-postman": { floor: .012, top: .6139 },
   "resident-stage": { top: .6697 },
@@ -39,6 +41,8 @@ export type ActorModel = {
   grounded: boolean;
   height: number;
   socket?: THREE.Vector3;
+  /** The same body in its story pose: Tors with his free arm lifted, Pomu with the sprout tucked away. */
+  posed?: THREE.BufferGeometry;
   /** The few vertices that can touch the floor when the body tips. */
   soles: THREE.Vector3[];
 };
@@ -94,7 +98,39 @@ function fitModel(key: string, geometry: THREE.BufferGeometry, map: THREE.Textur
   const scale = (top - floor) / (max.y - min.y);
   geometry.translate(0, -min.y, 0).scale(scale, scale, scale).translate(0, floor, 0);
   geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-  return { geometry, map, grounded: !floor, height: top - floor, socket: fit.socket && new THREE.Vector3(...fit.socket), soles: findSoles(geometry) };
+  return { geometry, map, grounded: !floor, height: top - floor, socket: fit.socket && new THREE.Vector3(...fit.socket), posed: fit.pose && poseParts(geometry, fit.pose), soles: findSoles(geometry) };
+}
+
+function poseParts(geometry: THREE.BufferGeometry, { min, max, pivot, lift, move }: PartPose): THREE.BufferGeometry {
+  const rest = geometry.getAttribute("position"), index = geometry.index!, point = new THREE.Vector3();
+  // UV seams split a corner into several vertices, so corners are joined by place before the parts are told apart.
+  const corners = new Map<string, number>(), part = Array.from({ length: rest.count }, (_, i) => {
+    const corner = `${rest.getX(i)},${rest.getY(i)},${rest.getZ(i)}`;
+    if (!corners.has(corner)) corners.set(corner, i);
+    return corners.get(corner)!;
+  });
+  const root = (i: number) => { while (part[i] !== i) i = part[i] = part[part[i]!]!; return i; };
+  for (let i = 0; i < index.count; i += 3) for (const j of [1, 2]) part[root(index.getX(i + j))] = root(index.getX(i));
+  const box = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)), outside = new Set<number>();
+  for (let i = 0; i < rest.count; i++) if (!box.containsPoint(point.fromBufferAttribute(rest, i))) outside.add(root(i));
+
+  const position = rest.clone(), normal = geometry.getAttribute("normal").clone();
+  const turn = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -lift);
+  const from = new THREE.Vector3(...pivot), to = new THREE.Vector3(...move).add(from);
+  for (let i = 0; i < rest.count; i++) {
+    if (outside.has(root(i))) continue;
+    point.fromBufferAttribute(rest, i).sub(from).applyQuaternion(turn).add(to);
+    position.setXYZ(i, point.x, point.y, point.z);
+    point.fromBufferAttribute(normal, i).applyQuaternion(turn);
+    normal.setXYZ(i, point.x, point.y, point.z);
+  }
+  // The files leave out faces that two touching parts hide. Once a part moves, the far wall shows through those openings.
+  const faces = Array.from(index.array);
+  for (let i = 0; i < index.count; i += 3) faces.push(index.getX(i), index.getX(i + 2), index.getX(i + 1));
+  const posed = new THREE.BufferGeometry().setIndex(faces);
+  posed.setAttribute("position", position).setAttribute("normal", normal).setAttribute("uv", geometry.getAttribute("uv"));
+  posed.computeBoundingBox(); posed.computeBoundingSphere();
+  return posed;
 }
 
 // For a body tipped by a given slope, one vertex per direction reaches lowest.

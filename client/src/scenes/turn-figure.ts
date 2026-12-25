@@ -131,10 +131,11 @@ export class TurnFigure {
     else prop.removeFromParent();
   }
 
-  // The bell carries its own fingers, so a textured hand only has to meet them.
+  // The bell carries its own fingers, so the lifted hand only has to meet them.
   private hold(prop: THREE.Mesh, raised: boolean): void {
-    const socket = this.model?.socket;
+    const { socket, geometry, posed } = this.model!;
     if (!socket || raised === (prop.parent === this.mesh)) return;
+    this.mesh.geometry = raised && posed ? posed : geometry;
     if (raised) {
       this.propRest = prop.position.clone();
       prop.position.copy(socket);
@@ -250,6 +251,7 @@ export class TurnFigure {
     if (this.key === "char-b") {
       const hidden = this.seedPose === "hidden" || this.seedPose === "tuck";
       this.rimLight = hidden ? -1 : this.seedPose === "rest" ? 0 : 1;
+      this.mesh.geometry = hidden && this.model.posed ? this.model.posed : this.model.geometry;
     }
     this.mesh.material.uniforms.uStoryLight!.value = this.rimLight;
   }

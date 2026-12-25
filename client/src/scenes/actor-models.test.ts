@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { runInNewContext } from "node:vm";
 import * as THREE from "three";
 import type { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -14,6 +16,26 @@ const keys = Object.keys(ACTOR_FIT), hovering = ["resident-postman", "resident-v
 const map = new THREE.Texture();
 // Off-centre and not unit height, like a file that has not been normalised.
 const body = () => new THREE.CapsuleGeometry(.3, .9, 6, 16).translate(.02, 3, .04);
+
+// The loader decodes in a web worker, so the test drives the same decoder directly.
+type Draco = Record<string, any>;
+const context = { module: { exports: {} as () => PromiseLike<Draco> }, exports: {}, console, WebAssembly, TextDecoder, TextEncoder };
+runInNewContext(readFileSync("node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.js", "utf8"), context);
+const draco = await context.module.exports();
+function decode(file: string): THREE.BufferGeometry {
+  const data = readFileSync(file), start = 20 + data.readUInt32LE(12), gltf = JSON.parse(data.subarray(20, start).toString());
+  const { bufferView, attributes } = gltf.meshes[0].primitives[0].extensions.KHR_draco_mesh_compression, { byteOffset = 0, byteLength } = gltf.bufferViews[bufferView];
+  const bytes = data.subarray(start + 8 + byteOffset, start + 8 + byteOffset + byteLength), input = new draco.DecoderBuffer(), decoder = new draco.Decoder(), mesh = new draco.Mesh();
+  input.Init(new Int8Array(bytes), byteLength); decoder.DecodeBufferToMesh(input, mesh);
+  const geometry = new THREE.BufferGeometry(), face = new draco.DracoInt32Array(), index: number[] = [];
+  for (const [name, id, size] of [["position", attributes.POSITION, 3], ["normal", attributes.NORMAL, 3], ["uv", attributes.TEXCOORD_0, 2]] as const) {
+    const values = new draco.DracoFloat32Array();
+    decoder.GetAttributeFloatForAllPoints(mesh, decoder.GetAttributeByUniqueId(mesh, id), values);
+    geometry.setAttribute(name, new THREE.Float32BufferAttribute(Array.from({ length: values.size() }, (_, i) => values.GetValue(i)), size));
+  }
+  for (let i = 0; i < mesh.num_faces(); i++) { decoder.GetFaceFromMesh(mesh, i, face); index.push(face.GetValue(0), face.GetValue(1), face.GetValue(2)); }
+  return geometry.setIndex(index);
+}
 
 beforeEach(() => { for (const key of keys) registerActorModelForTest(key, { geometry: body(), map }); });
 afterEach(() => { clearActorModelsForTest(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -165,6 +187,60 @@ it("puts the old bell in Tors's hand clear of the floor and gives it back", () =
   figure.present(bell, false);
   expect(bell.parent).toBeNull();
   expect(bell.position).toEqual(grip);
+});
+
+describe("with the shipped files", () => {
+  const shipped = (key: string) => {
+    registerActorModelForTest(key, { geometry: decode(`public/assets/abraxas/actors/${SPRITES[key]!.file}.glb`), map });
+    return getActorModel(key)!;
+  };
+  const nearest = (geometry: THREE.BufferGeometry, to: THREE.Vector3) => {
+    const points = geometry.getAttribute("position"), at = new THREE.Vector3();
+    let best = Infinity;
+    for (let i = 0; i < points.count; i++) best = Math.min(best, at.fromBufferAttribute(points, i).distanceTo(to));
+    return best;
+  };
+
+  it("keeps Selen's light inside her monocle and Pomu's glow on the sprout", () => {
+    const { geometry, socket } = shipped("char-c"), points = geometry.getAttribute("position"), ring = new Set<number>();
+    expect(socket!.x).toBeLessThan(0);
+    // The gold ring stands around the light on every side, at the same distance.
+    for (let i = 0; i < points.count; i++) {
+      const x = points.getX(i) - socket!.x, y = points.getY(i) - socket!.y;
+      if (Math.abs(Math.hypot(x, y * .93) - .0355) < .004 && Math.abs(points.getZ(i) - socket!.z) < .025) ring.add(Math.floor((Math.atan2(y, x) / Math.PI + 1) * 6) % 12);
+    }
+    expect(ring.size).toBe(12);
+    const pomu = shipped("char-b");
+    expect(nearest(pomu.geometry, pomu.socket!)).toBeLessThan(.03);
+  });
+
+  it("lifts Tors's own hand to the bell and leaves the rest of him alone", () => {
+    const { geometry, posed, socket } = shipped("char-d");
+    expect(nearest(geometry, socket!)).toBeGreaterThan(.1);
+    expect(nearest(posed!, socket!)).toBeLessThan(.035);
+    const from = geometry.getAttribute("position"), to = posed!.getAttribute("position");
+    let moved = 0;
+    for (let i = 0; i < from.count; i++) if (from.getY(i) !== to.getY(i)) { moved++; expect(from.getX(i)).toBeGreaterThan(.12); }
+    expect(moved / from.count).toBeGreaterThan(.05); expect(moved / from.count).toBeLessThan(.15);
+    const { figure } = actor("char-d"), bell = firstBell();
+    figure.present(bell, true);
+    expect(figure.mesh.geometry).toBe(posed);
+    figure.present(bell, false);
+    expect(figure.mesh.geometry).toBe(geometry);
+  });
+
+  it("draws Pomu's sprout inside the fleece while the seed is hidden", () => {
+    shipped("char-b");
+    const { figure, run } = actor("char-b"), front = () => { figure.mesh.geometry.computeBoundingBox(); return figure.mesh.geometry.boundingBox!.max.z; };
+    run(.1);
+    const shown = front();
+    figure.seedPose = "tuck"; run(.1);
+    expect(front()).toBeLessThan(shown - .02);
+    figure.seedPose = "show"; run(.1);
+    expect(front()).toBe(shown);
+    figure.seedPose = "hidden"; figure.holdForChoice();
+    expect(front()).toBeLessThan(shown - .02);
+  });
 });
 
 it("bows Pomu over the seed, lights it, and hides it in the fleece", () => {
