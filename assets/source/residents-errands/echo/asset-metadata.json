@@ -1,6 +1,6 @@
 {
   "paletteVersion": "astral-sanctum-v2",
-  "blenderVersion": "5.3.0",
+  "blenderVersion": "5.2.6 LTS",
   "colorSpace": "FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication",
   "origin": "ground center; glTF Y-up",
   "targetAssetReuse": {
@@ -14,25 +14,24 @@
   "assets": {
     "prop-echo-book": {
       "path": "assets/abraxas/environment/prop-echo-book.glb",
-      "triangles": 140,
-      "bytes": 2928,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 546,
+      "bytes": 5692,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.27,
         "depth": 0.2,
         "height": 0.075,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.075
       },
-      "rawBuildSize": [
-        0.272,
-        0.2,
-        0.075
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "ink": {
+        "night": {
           "paletteHex": "#2E274D",
           "measuredHex": "#2E274D",
           "measuredSrgb255": [
@@ -47,7 +46,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "stone": {
+        "slate_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
           "measuredSrgb255": [
@@ -62,7 +76,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -77,7 +91,37 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber_soft": {
+          "paletteHex": "#F2A65A",
+          "measuredHex": "#F2A65A",
+          "measuredSrgb255": [
+            242.0,
+            166.0,
+            90.0
+          ],
+          "measuredLinear": [
+            0.8879,
+            0.3813,
+            0.1022
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -92,7 +136,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -108,35 +152,41 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.269,
+        0.2,
+        0.075
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-echo-book.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/echo/previews/prop-echo-book-overview.png",
       "closePreview": "assets/source/residents-errands/echo/previews/prop-echo-book-close.png"
     },
     "prop-echo-books-board": {
       "path": "assets/abraxas/environment/prop-echo-books-board.glb",
-      "triangles": 476,
-      "bytes": 4856,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 2012,
+      "bytes": 15800,
+      "maxTriangles": 4000,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.68,
         "depth": 0.4,
         "height": 0.095,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.095
       },
-      "rawBuildSize": [
-        0.68,
-        0.4,
-        0.0925
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "teal_dark": {
+        "teal_deep": {
           "paletteHex": "#2F7F86",
           "measuredHex": "#2F7F86",
           "measuredSrgb255": [
@@ -151,7 +201,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
+        "slate_deep": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate_dark": {
           "paletteHex": "#5B567D",
           "measuredHex": "#5B567D",
           "measuredSrgb255": [
@@ -166,7 +231,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -181,7 +246,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein": {
           "paletteHex": "#E8D4A6",
           "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
@@ -196,7 +276,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -211,7 +291,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FAF5EE": {
+        "pearl": {
           "paletteHex": "#FAF5EE",
           "measuredHex": "#FAF5EE",
           "measuredSrgb255": [
@@ -225,16 +305,38 @@
             0.855
           ],
           "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.68,
+        0.4,
+        0.095
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-echo-books-board.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/echo/previews/prop-echo-books-board-overview.png",
       "closePreview": "assets/source/residents-errands/echo/previews/prop-echo-books-board-close.png"
     }
   },
-  "totalBytes": 7784
+  "totalBytes": 21492
 }

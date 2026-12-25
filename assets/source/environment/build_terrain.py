@@ -1,49 +1,42 @@
 # -*- coding: utf-8 -*-
+"""Builds the continuous island (terrain.glb) from content/world/village.json (bounds.outer, bounds.holes, paths).
+
+    blender -b --python-exit-code 1 -P assets/source/environment/build_terrain.py
+
+- World coordinates match village.json: x is X and z is Z in Three.js. The turf lies at y = 0, the base at y = -0.35.
+- The rim is masonry: pearl coping stones over a gilt fillet and two courses of slate. The lake has a stone kerb and
+  its bed surface at y = -0.08.
+- The game repaints the turf and draws the roads itself. It takes pale colours above y = -0.012 for road sand and turns
+  them into moss, so every stone top stays below that height (positions are quantised to about 2.3 mm).
+- Palette values are converted to linear once; the exported colours are checked within 6/255.
 """
-Abraxas Continuous Terrain Builder for Blender 5.2+
-Reads content/world/village.json (v2: bounds.outer, bounds.holes, bounds.bridges, paths, coast: organic-v1)
-and generates a single continuous low-poly diorama island mesh (terrain.glb):
-- World coordinates match village.json (x -> X, z -> Z in Three.js after +Y-up glTF export).
-- Origin at (0, 0, 0), top surface at y = 0.0, island thickness 0.35m (minY = -0.35m)
-  with rounded bevel edge, subdivided organic coastline, and warm earth/stone cliff cross-section.
-- Inland pond holes lowered to water level y = -0.08m with beveled banks.
-- Paths use constrained polygon edges and per-face colors around path.width.
-- sRGB palette hex values are converted to Linear-sRGB once, and AO is multiplied once in linear space.
-- Verifies exported GLB vertex colors against the terrain palette within ?6/255.
-- No external ocean plane (rendered by engine).
-"""
+import bisect
+import json
+import math
+import os
+import random
+import struct
+import sys
 
 import bpy
 import bmesh
-import math
-import os
-import sys
-import json
-import struct
-from mathutils import Vector, Euler
+from mathutils import Vector
 from mathutils.geometry import delaunay_2d_cdt
 
-ROOT_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+sys.dont_write_bytecode = True
+
+from sanctum_kit import export_glb, get_or_create_diorama_material, hex_to_linear_rgba, smoothstep, verify_glb_colors
+from sanctum_pipeline import PREVIEWS_ENV_DIR, PUBLIC_ENV_DIR, REVISION_AUTHOR, ROOT_DIR, SOURCE_ENV_DIR, merge_metadata, setup_preview_studio, shoot, view_from
+
 VILLAGE_JSON_PATH = os.path.join(ROOT_DIR, "content", "world", "village.json")
-SOURCE_ENV_DIR = os.path.join(ROOT_DIR, "assets", "source", "environment")
-PREVIEWS_ENV_DIR = os.path.join(ROOT_DIR, "assets", "source", "previews", "environment")
-PUBLIC_ENV_DIR = os.path.join(ROOT_DIR, "client", "public", "assets", "abraxas", "environment")
-BAKES_DIR = os.path.join(SOURCE_ENV_DIR, "bakes")
-
 MAX_TRIANGLES = 30000
-MAX_BYTES = 1024 * 1024  # 1 MiB
+MAX_BYTES = 1024 * 1024
 
-# -----------------------------------------------------------------------------
-# Palette & Color Utilities (sRGB -> Linear sRGB once, matching build_environment.py)
-# -----------------------------------------------------------------------------
 PALETTE = {
-    "cream": "#F6F2FA",
-    "cream_warm": "#EFE8F4",
-    "cream_shadow": "#D5CCE2",
     "shell_pearl": "#EFEAF8",
     "shell_gold": "#E8D4A6",
-    "ink": "#362F54",
-    "wood": "#9E98BF",
+    "bronze_light": "#D4B27A",
     "wood_light": "#BEB8D9",
     "wood_dark": "#5B567D",
     "stone": "#746E96",
@@ -58,103 +51,18 @@ PALETTE = {
     "sea": "#314B73",
     "sea_shallow": "#4A7C89",
     "sea_deep": "#232952",
-    "coral": "#F08CA2",
-    "gold": "#FFE28A",
-    "teal": "#67C7C2",
 }
-
-HEX_TO_PALETTE_NAME = {v: k for k, v in PALETTE.items()}
-
-TERRAIN_VERIFY_HEX_LIST = [
-    PALETTE["grass"],
-    PALETTE["grass_dark"],
-    PALETTE["grass_light"],
-    PALETTE["path"],
-    PALETTE["path_center"],
-    PALETTE["path_edge"],
-]
+TONE_NAMES = {hex_str: name for name, hex_str in PALETTE.items()}
+VERIFIED_TONES = [PALETTE[name] for name in ("grass", "grass_dark", "grass_light", "path", "path_center", "path_edge")]
 
 
-def srgb_to_linear(c: float) -> float:
-    if c <= 0.04045:
-        return c / 12.92
-    return ((c + 0.055) / 1.055) ** 2.4
-
-
-def linear_to_srgb(c: float) -> float:
-    c = max(0.0, min(1.0, c))
-    if c <= 0.0031308:
-        return c * 12.92
-    return 1.055 * (c ** (1.0 / 2.4)) - 0.055
-
-
-def hex_to_srgb_255(hex_str: str):
-    h = hex_str.lstrip("#")
-    return (int(h[0:2], 16), int(h[2:4], 16), int(h[4:6], 16))
-
-
-def hex_to_linear_rgb(hex_str: str, tint: float = 1.0):
-    h = hex_str.lstrip("#")
-    r = int(h[0:2], 16) / 255.0
-    g = int(h[2:4], 16) / 255.0
-    b = int(h[4:6], 16) / 255.0
-    return (
-        max(0.0, min(1.0, srgb_to_linear(r) * tint)),
-        max(0.0, min(1.0, srgb_to_linear(g) * tint)),
-        max(0.0, min(1.0, srgb_to_linear(b) * tint)),
-    )
-
-
-def hex_to_linear_rgba(hex_str: str, tint: float = 1.0):
-    r, g, b = hex_to_linear_rgb(hex_str, tint)
-    return (r, g, b, 1.0)
+def hex_to_linear_rgb(hex_str: str):
+    return hex_to_linear_rgba(hex_str)[:3]
 
 
 def lerp_rgb(c1, c2, t: float):
     t = max(0.0, min(1.0, t))
-    return (
-        c1[0] + (c2[0] - c1[0]) * t,
-        c1[1] + (c2[1] - c1[1]) * t,
-        c1[2] + (c2[2] - c1[2]) * t,
-    )
-
-
-def smoothstep(edge0: float, edge1: float, x: float) -> float:
-    if abs(edge1 - edge0) < 1e-8:
-        return 1.0 if x >= edge1 else 0.0
-    t = max(0.0, min(1.0, (x - edge0) / (edge1 - edge0)))
-    return t * t * (3.0 - 2.0 * t)
-
-
-# -----------------------------------------------------------------------------
-# Material Creation (Opaque PBR reading COLOR_0, matching build_environment.py)
-# -----------------------------------------------------------------------------
-def get_or_create_diorama_material(name="AbraxasEnvMat", roughness=0.88):
-    mat = bpy.data.materials.get(name)
-    if mat is not None:
-        return mat
-    mat = bpy.data.materials.new(name=name)
-    mat.use_backface_culling = True
-    nt = mat.node_tree
-    nt.nodes.clear()
-
-    out_node = nt.nodes.new("ShaderNodeOutputMaterial")
-    out_node.location = (300, 0)
-
-    bsdf = nt.nodes.new("ShaderNodeBsdfPrincipled")
-    bsdf.location = (0, 0)
-    bsdf.inputs["Metallic"].default_value = 0.0
-    bsdf.inputs["Roughness"].default_value = roughness
-    if "Specular IOR Level" in bsdf.inputs:
-        bsdf.inputs["Specular IOR Level"].default_value = 0.22
-
-    vcol = nt.nodes.new("ShaderNodeVertexColor")
-    vcol.location = (-250, 0)
-    vcol.layer_name = "COLOR_0"
-
-    nt.links.new(vcol.outputs["Color"], bsdf.inputs["Base Color"])
-    nt.links.new(bsdf.outputs["BSDF"], out_node.inputs["Surface"])
-    return mat
+    return tuple(a + (b - a) * t for a, b in zip(c1, c2))
 
 
 # -----------------------------------------------------------------------------
@@ -320,24 +228,6 @@ def dist_point_to_segment_xz(px: float, pz: float, ax: float, az: float, bx: flo
     return math.hypot(px - proj_x, pz - proj_z)
 
 
-def dist_point_to_triangle_xz(px: float, pz: float, a, b, c) -> float:
-    ax, az = a
-    bx, bz = b
-    cx, cz = c
-    d1 = (px - bx) * (az - bz) - (ax - bx) * (pz - bz)
-    d2 = (px - cx) * (bz - cz) - (bx - cx) * (pz - cz)
-    d3 = (px - ax) * (cz - az) - (cx - ax) * (pz - az)
-    has_neg = (d1 < 0) or (d2 < 0) or (d3 < 0)
-    has_pos = (d1 > 0) or (d2 > 0) or (d3 > 0)
-    if not (has_neg and has_pos):
-        return 0.0
-    return min(
-        dist_point_to_segment_xz(px, pz, ax, az, bx, bz),
-        dist_point_to_segment_xz(px, pz, bx, bz, cx, cz),
-        dist_point_to_segment_xz(px, pz, cx, cz, ax, az),
-    )
-
-
 def dist_point_to_poly_edges_xz(px: float, pz: float, poly) -> float:
     best = 1e9
     n = len(poly)
@@ -413,220 +303,58 @@ def world_to_blender(x: float, y: float, z: float) -> Vector:
 # -----------------------------------------------------------------------------
 # Color & Self-AO Evaluators (Linear-sRGB once, Linear AO once)
 # -----------------------------------------------------------------------------
-class TerrainColorEvaluator:
-    def __init__(self, outer_poly, holes_polys, path_segments, junction_triangles):
-        self.outer_poly = outer_poly
-        self.holes_polys = holes_polys
-        self.path_segments = path_segments
-        self.junction_triangles = junction_triangles
+class TerrainColors:
+    def __init__(self):
+        for name, hex_str in PALETTE.items():
+            setattr(self, name, hex_to_linear_rgb(hex_str))
+        # Five waves at golden-angle bearings give round, directionless meadow patches.
+        self.waves = [(math.cos(i * 2.39996), math.sin(i * 2.39996), 0.21 + 0.04 * (i % 3), i * 1.7) for i in range(5)]
 
-        # Single sRGB -> Linear-sRGB conversion for each palette color
-        self.c_grass = hex_to_linear_rgb(PALETTE["grass"])
-        self.c_grass_dark = hex_to_linear_rgb(PALETTE["grass_dark"])
-        self.c_grass_light = hex_to_linear_rgb(PALETTE["grass_light"])
-        self.c_path = hex_to_linear_rgb(PALETTE["path"])
-        self.c_path_center = hex_to_linear_rgb(PALETTE["path_center"])
-        self.c_path_edge = hex_to_linear_rgb(PALETTE["path_edge"])
-        self.c_wood = hex_to_linear_rgb(PALETTE["wood"])
-        self.c_wood_light = hex_to_linear_rgb(PALETTE["wood_light"])
-        self.c_wood_dark = hex_to_linear_rgb(PALETTE["wood_dark"])
-        self.c_stone = hex_to_linear_rgb(PALETTE["stone"])
-        self.c_stone_light = hex_to_linear_rgb(PALETTE["stone_light"])
-        self.c_stone_dark = hex_to_linear_rgb(PALETTE["stone_dark"])
-        self.c_shell_pearl = hex_to_linear_rgb(PALETTE["shell_pearl"])
-        self.c_shell_gold = hex_to_linear_rgb(PALETTE["shell_gold"])
-        self.c_sea = hex_to_linear_rgb(PALETTE["sea"])
-        self.c_sea_shallow = hex_to_linear_rgb(PALETTE["sea_shallow"])
-        self.c_sea_deep = hex_to_linear_rgb(PALETTE["sea_deep"])
+    def turf(self, x: float, z: float):
+        wave = sum(math.sin((x * dx + z * dz) * freq + phase) for dx, dz, freq, phase in self.waves)
+        return self.grass_light if wave > 1.0 else self.grass_dark if wave < -1.0 else self.grass
 
-        # Precompute 5 golden-angle wave directions for isotropic meadow patches
-        self.wave_dirs = [
-            (math.cos(i * 2.39996), math.sin(i * 2.39996), 0.21 + 0.04 * (i % 3), i * 1.7)
-            for i in range(5)
-        ]
+    def road(self, x: float, z: float):
+        return (self.path, self.path_center, self.path_edge)[int(abs(math.sin(x * 2.7 + z * 3.1)) * 100) % 3]
 
-    def grass_rgb_at(self, x: float, z: float):
-        """
-        Isotropic sum of 5 rotated waves -> organic round meadow patches:
-        - Near meadow == 0: exact PALETTE["grass"] (#5CC96B)
-        - At sunny wave peaks: reaches PALETTE["grass_light"] (#7EE089)
-        - At shaded wave troughs: reaches PALETTE["grass_dark"] (#3A9E57)
-        """
-        acc = 0.0
-        for dx, dz, freq, phase in self.wave_dirs:
-            acc += math.sin((x * dx + z * dz) * freq + phase)
-        meadow = acc / 3.0
-
-        if meadow >= 0.0:
-            t_light = smoothstep(0.04, 0.58, meadow)
-            return lerp_rgb(self.c_grass, self.c_grass_light, t_light)
-        else:
-            t_dark = smoothstep(0.04, 0.58, -meadow)
-            return lerp_rgb(self.c_grass, self.c_grass_dark, t_dark)
-
-    def path_blend_and_rgb_at(self, x: float, z: float):
-        if not self.path_segments and not self.junction_triangles:
-            return 0.0, self.c_path
-
-        min_norm_d = 1e9
-        for ax, az, bx, bz, hw in self.path_segments:
-            d = dist_point_to_segment_xz(x, z, ax, az, bx, bz) / max(0.1, hw)
-            if d < min_norm_d:
-                min_norm_d = d
-
-        for tri_a, tri_b, tri_c, hw in self.junction_triangles:
-            d = dist_point_to_triangle_xz(x, z, tri_a, tri_b, tri_c) / max(0.1, hw)
-            if d < min_norm_d:
-                min_norm_d = d
-
-        # Feathered edge around d = 1.0 * half_width (width = path.width = 0.9m)
-        if 4.5 < x < 11.5 and -6.2 < z < -1.3:
-            min_norm_d += 0.035 * math.sin(x * 3.1 + z * 2.3)
-        path_weight = 1.0 - smoothstep(0.90, 1.10, min_norm_d)
-        if path_weight <= 1e-4:
-            return 0.0, self.c_path
-
-        # Along path centerline (min_norm_d ~ 0.0), alternate smoothly between
-        # pure PALETTE["path"] (#F2B35E) and PALETTE["path_center"] (#F5C276);
-        # at shoulder (min_norm_d ~ 0.55), transition between #F2B35E and PALETTE["path_edge"] (#D99B4E).
-        center_wave = 0.5 + 0.5 * math.sin(x * 0.45 + z * 0.38)
-        edge_wave = 0.5 + 0.5 * math.cos(x * 0.42 - z * 0.47)
-
-        center_t = (1.0 - smoothstep(0.0, 0.42, min_norm_d)) * smoothstep(0.25, 0.78, center_wave)
-        edge_t = smoothstep(0.32, 0.54, min_norm_d) * smoothstep(0.25, 0.78, edge_wave)
-
-        p_col = lerp_rgb(self.c_path, self.c_path_center, center_t)
-        p_col = lerp_rgb(p_col, self.c_path_edge, edge_t)
-        return path_weight, p_col
-
-    def _distances_to_boundaries(self, x: float, z: float):
-        d_outer = dist_point_to_poly_edges_xz(x, z, self.outer_poly)
-        d_hole = min(
-            (dist_point_to_poly_edges_xz(x, z, h) for h in self.holes_polys),
-            default=1e9,
-        )
-        return d_outer, d_hole
-
-    def top_surface_base_rgb(self, x: float, z: float, d_outer=None, d_hole=None):
-        """
-        Computes unshaded linear RGB on the top surface (without AO).
-        """
-        if d_outer is None or d_hole is None:
-            d_outer, d_hole = self._distances_to_boundaries(x, z)
-
-        grass_col = self.grass_rgb_at(x, z)
-        path_w, path_col = self.path_blend_and_rgb_at(x, z)
-        base_col = lerp_rgb(grass_col, path_col, path_w)
-
-        # A small worn apron joins the bakery entrance to the road.
-        apron_d = math.hypot((x - 6.58) / 0.66, (z + 5.95) / 0.48)
-        apron = 1.0 - smoothstep(0.72, 1.08, apron_d)
-        base_col = lerp_rgb(base_col, self.c_path, apron * 0.82 * (1.0 - path_w))
-
-        for bx, bz, angle in ((6.0, -6.928203230275509, 0.35), (11.0, -5.196152422706632, 0.5)):
-            dx, dz = x - bx, z - bz
-            lx = math.cos(angle) * dx - math.sin(angle) * dz
-            lz = math.sin(angle) * dx + math.cos(angle) * dz
-            d = math.hypot(max(abs(lx) - 0.8, 0.0), max(abs(lz) - 0.7, 0.0))
-            contact = (1.0 - smoothstep(0.02, 0.35, d)) * 0.22
-            base_col = tuple(c * (1.0 - contact) for c in base_col)
-
-        tree_contact = (1.0 - smoothstep(0.10, 0.48, math.hypot(x - 4.0, z + 6.928203230275509))) * 0.15
-        base_col = tuple(c * (1.0 - tree_contact) for c in base_col)
-
-        if d_outer < 1.0 and path_w < 0.8:
-            edge_t = (1.0 - smoothstep(0.05, 1.0, d_outer)) * (1.0 - path_w)
-            base_col = lerp_rgb(base_col, self.c_grass_dark, edge_t * 0.30)
-
-        if d_hole < 0.85 and path_w < 0.8:
-            bank_t = (1.0 - smoothstep(0.05, 0.85, d_hole)) * (1.0 - path_w)
-            base_col = lerp_rgb(base_col, self.c_grass_dark, bank_t * 0.35)
-
-        return base_col
-
-    def top_surface_ao(self, d_outer: float, d_hole: float) -> float:
-        ao_outer = 0.93 + 0.07 * smoothstep(0.0, 0.9, d_outer)
-        ao_hole = 0.91 + 0.09 * smoothstep(0.0, 0.7, d_hole)
-        return max(0.85, min(1.0, ao_outer * ao_hole))
-
-    def top_surface_rgba(self, x: float, z: float):
-        d_outer, d_hole = self._distances_to_boundaries(x, z)
-        base_col = self.top_surface_base_rgb(x, z, d_outer, d_hole)
-        ao = self.top_surface_ao(d_outer, d_hole)
-        return (base_col[0] * ao, base_col[1] * ao, base_col[2] * ao, 1.0)
-
-    def outer_rim_rgba(self, x: float, z: float, ring_idx: int, nx: float, nz: float):
-        """
-        6-ring Astral Sanctum eggshell shoreline & twilight cliff cross-section:
-        0: inner astral moss lip (y = 0.00)
-        1: pearlescent eggshell shoulder bevel (y = -0.025)
-        2: iridescent pearl & gold-veined eggshell shoreline rim (y = -0.070)
-        3: upper pale porcelain-stone cliff (y = -0.145)
-        4: mid constellation slate cliff (y = -0.255)
-        5: deep nebula indigo base (y = -0.350)
-        """
-        if ring_idx == 0:
-            return self.top_surface_rgba(x, z)
-
-        sun_boost = 1.0 + 0.04 * (nx * 0.6 + nz * 0.8)
-        strata = 0.5 + 0.5 * math.sin(x * 0.45 - z * 0.38)
-        gold_vein = smoothstep(0.72, 0.96, 0.5 + 0.5 * math.sin(x * 1.15 + z * 0.92))
-
-        if ring_idx == 1:
-            top_base = self.top_surface_base_rgb(x, z)
-            shell_rim = lerp_rgb(self.c_shell_pearl, self.c_shell_gold, gold_vein * 0.35)
-            col = lerp_rgb(top_base, shell_rim, 0.62)
-            ao = 0.96 * sun_boost
-        elif ring_idx == 2:
-            col = lerp_rgb(self.c_shell_pearl, self.c_shell_gold, gold_vein * 0.42)
-            ao = 0.95 * sun_boost
-        elif ring_idx == 3:
-            col = lerp_rgb(self.c_wood_light, self.c_wood, 0.42 + 0.28 * strata)
-            ao = 0.90 * sun_boost
-        elif ring_idx == 4:
-            col = lerp_rgb(self.c_stone, self.c_wood_dark, 0.36 + 0.24 * strata)
-            ao = 0.84 * sun_boost
-        else:
-            col = lerp_rgb(self.c_wood_dark, self.c_stone_dark, 0.55)
-            ao = 0.79 * sun_boost
-
-        ao = max(0.78, min(1.0, ao))
-        return (
-            col[0] * ao,
-            col[1] * ao,
-            col[2] * ao,
-            1.0,
-        )
-
-    def pond_bank_rgba(self, x: float, z: float, ring_idx: int):
-        if ring_idx == 0:
-            return self.top_surface_rgba(x, z)
-        elif ring_idx == 1:
-            top_base = self.top_surface_base_rgb(x, z)
-            col = lerp_rgb(top_base, self.c_shell_pearl, 0.48)
-            ao = 0.94
-        elif ring_idx == 2:
-            col = lerp_rgb(self.c_shell_pearl, self.c_path_edge, 0.45)
-            ao = 0.91
-        else:
-            col = lerp_rgb(self.c_sea_shallow, self.c_sea, 0.32)
-            ao = 0.92
-        return (col[0] * ao, col[1] * ao, col[2] * ao, 1.0)
-
-    def pond_water_rgba(self, x: float, z: float, hole_poly):
+    def water(self, x: float, z: float, hole_poly):
         d_bank = dist_point_to_poly_edges_xz(x, z, hole_poly)
         t_depth = smoothstep(0.05, 1.35, d_bank)
-        col = lerp_rgb(self.c_sea_shallow, self.c_sea, min(1.0, t_depth * 1.25))
+        col = lerp_rgb(self.sea_shallow, self.sea, min(1.0, t_depth * 1.25))
         if t_depth > 0.55:
-            col = lerp_rgb(col, self.c_sea_deep, (t_depth - 0.55) * 0.50)
-        ao = 0.92 + 0.08 * smoothstep(0.0, 0.6, d_bank)
-        ao = max(0.78, min(1.0, ao))
-        return (
-            col[0] * ao,
-            col[1] * ao,
-            col[2] * ao,
-            1.0,
-        )
+            col = lerp_rgb(col, self.sea_deep, (t_depth - 0.55) * 0.50)
+        return shaded(col, 0.92 + 0.08 * smoothstep(0.0, 0.6, d_bank))
+
+
+def shaded(rgb, factor=1.0):
+    return (rgb[0] * factor, rgb[1] * factor, rgb[2] * factor, 1.0)
+
+
+class Shoreline:
+    """Closed coast curve addressed by arc length. Offsets run along the inward normals of the polygon."""
+
+    def __init__(self, points, inward):
+        self.points, self.inward = points, inward
+        self.marks = [0.0]
+        for i, (x, z) in enumerate(points):
+            nx, nz = points[(i + 1) % len(points)]
+            self.marks.append(self.marks[-1] + math.hypot(nx - x, nz - z))
+        self.length = self.marks[-1]
+
+    def at(self, s, offset, y):
+        s %= self.length
+        i = min(bisect.bisect_right(self.marks, s) - 1, len(self.points) - 1)
+        j, t = (i + 1) % len(self.points), (s - self.marks[i]) / (self.marks[i + 1] - self.marks[i])
+        (ax, az), (bx, bz), (anx, anz), (bnx, bnz) = self.points[i], self.points[j], self.inward[i], self.inward[j]
+        return (ax + (bx - ax) * t + (anx + (bnx - anx) * t) * offset, y, az + (bz - az) * t + (anz + (bnz - anz) * t) * offset)
+
+    def stones(self, size, seed, shift=0.0):
+        """Splits the curve into stones of roughly `size` with uneven joints; yields (index, start, end)."""
+        rng = random.Random(seed)
+        count = round(self.length / size)
+        joints = [(i + shift + rng.uniform(-0.16, 0.16)) * self.length / count for i in range(count)]
+        for i, start in enumerate(joints):
+            yield i, start, joints[i + 1] if i + 1 < count else joints[0] + self.length
 
 
 # -----------------------------------------------------------------------------
@@ -680,63 +408,22 @@ def build_terrain_object():
 
     path_segments, junction_triangles = build_path_primitives(village.get("paths", []))
 
-    # Subdivide outer coastline (160 -> 480 vertices, ~0.24m segment length) and smooth 2 passes
-    # so the organic shoreline curves cleanly without faceted kinks
-    outer_sub = smooth_hex_boundary_xz(
-        subdivide_polygon_xz(outer_smoothed, subdivisions=3),
-        passes=2,
-        weight=0.20,
-        preserve_bbox=True,
-    )
+    # Finer and smoother than the map polygon (about 0.24 m a step), so the coast curves without kinks.
+    outer_sub = smooth_hex_boundary_xz(subdivide_polygon_xz(outer_smoothed, subdivisions=3), passes=2, weight=0.20)
     outer_miters = compute_inward_miter_normals_xz(outer_sub, smooth_passes=3)
+    top_outer_ring = offset_and_smooth_ring_xz(outer_sub, outer_miters, 0.160, 0.16)
 
-    # 6-ring cushion/diorama profile for outer island bevel & 0.35m dirt cliff cross-section:
-    outer_profile = [
-        (0.160, 0.000, 0.16),   # Ring 0: inner grass top at y = 0.00
-        (0.090, -0.025, 0.12),  # Ring 1: rounded bevel upper shoulder
-        (0.035, -0.070, 0.08),  # Ring 2: rounded bevel lower grass lip
-        (0.010, -0.145, 0.04),  # Ring 3: upper warm dirt cross-section
-        (0.000, -0.255, 0.00),  # Ring 4: mid dirt/stone cliff at exact bounds.outer
-        (0.032, -0.350, 0.08),  # Ring 5: bottom beveled base at y = -0.35
-    ]
-    outer_rings_xz = [
-        offset_and_smooth_ring_xz(outer_sub, outer_miters, off, relax)
-        for off, _y, relax in outer_profile
-    ]
+    ponds = []
+    for hole in holes_raw:
+        points = smooth_hex_boundary_xz(subdivide_polygon_xz(hole, subdivisions=2), passes=1, weight=0.16)
+        ponds.append((points, compute_inward_miter_normals_xz(points, smooth_passes=3)))
+    top_hole_rings = [offset_and_smooth_ring_xz(points, miters, -0.120, 0.14) for points, miters in ponds]
 
-    # 4-ring profile for each pond hole lowered to water height y = -0.08m:
-    pond_profile = [
-        (-0.120, 0.000, 0.14),  # Pond Ring 0: land grass lip at y = 0.00
-        (-0.055, -0.018, 0.10), # Pond Ring 1: bank top bevel
-        (0.010, -0.052, 0.08),  # Pond Ring 2: warm shore earth/stone slope
-        (0.075, -0.080, 0.10),  # Pond Ring 3: waterline edge at y = -0.08
-    ]
-    holes_sub_list = []
-    holes_rings_xz = []
-    for h_smoothed in holes_raw:
-        # Subdivide 88-vertex rounded pond into 176 vertices (~0.125m segment length)
-        h_sub = smooth_hex_boundary_xz(
-            subdivide_polygon_xz(h_smoothed, subdivisions=2),
-            passes=1,
-            weight=0.16,
-            preserve_bbox=True,
-        )
-        h_miters = compute_inward_miter_normals_xz(h_sub, smooth_passes=3)
-        h_rings = [
-            offset_and_smooth_ring_xz(h_sub, h_miters, off, relax)
-            for off, _y, relax in pond_profile
-        ]
-        holes_sub_list.append(h_sub)
-        holes_rings_xz.append(h_rings)
-
-    color_eval = TerrainColorEvaluator(outer_sub, holes_sub_list, path_segments, junction_triangles)
+    colors = TerrainColors()
 
     # -------------------------------------------------------------------------
     # Constrained Delaunay Triangulation for Top Surface (y = 0.0)
     # -------------------------------------------------------------------------
-    top_outer_ring = outer_rings_xz[0]
-    top_hole_rings = [hr[0] for hr in holes_rings_xz]
-
     cdt_verts = []
     cdt_edges = []
     shash = SpatialHash2D(cell_size=0.25)
@@ -879,12 +566,9 @@ def build_terrain_object():
             if any(point_in_poly_xz((cx, cz), h) for h in top_hole_rings):
                 continue
             if any(point_in_poly_xz((cx, cz), poly) for poly in road_polys):
-                colors = (color_eval.c_path, color_eval.c_path_center, color_eval.c_path_edge)
-                rgb = colors[int(abs(math.sin(cx * 2.7 + cz * 3.1)) * 100) % 3]
+                rgb = colors.road(cx, cz)
             else:
-                wave = sum(math.sin((cx * dx + cz * dz) * freq + phase)
-                           for dx, dz, freq, phase in color_eval.wave_dirs)
-                rgb = color_eval.c_grass_light if wave > 1.0 else color_eval.c_grass_dark if wave < -1.0 else color_eval.c_grass
+                rgb = colors.turf(cx, cz)
             color = (*rgb, 1.0)
             add_oriented_triangle(
                 (points[0].x, 0.0, points[0].y),
@@ -893,98 +577,94 @@ def build_terrain_object():
                 color, color, color, up_normal_b, is_smooth=False,
             )
 
-    # 2) Add Outer Bevel & Dirt Cliff Cross-Section Strips (Rings 0..5)
-    n_outer = len(outer_sub)
-    outer_ring_colors = []
-    for r_idx in range(len(outer_profile)):
-        ring_xz = outer_rings_xz[r_idx]
-        cols = []
-        for i in range(n_outer):
-            x, z = ring_xz[i]
-            nx_out = -outer_miters[i][0]
-            nz_out = -outer_miters[i][1]
-            cols.append(color_eval.outer_rim_rgba(x, z, r_idx, nx_out, nz_out))
-        outer_ring_colors.append(cols)
+    def add_quad(p, c, expected, smooth):
+        normal = world_to_blender(*expected)
+        add_oriented_triangle(p[0], p[1], p[2], c[0], c[1], c[2], normal, smooth)
+        add_oriented_triangle(p[0], p[2], p[3], c[0], c[2], c[3], normal, smooth)
 
-    for r_idx in range(len(outer_profile) - 1):
-        y_upper = outer_profile[r_idx][1]
-        y_lower = outer_profile[r_idx + 1][1]
-        ring_upper = outer_rings_xz[r_idx]
-        ring_lower = outer_rings_xz[r_idx + 1]
-        cols_upper = outer_ring_colors[r_idx]
-        cols_lower = outer_ring_colors[r_idx + 1]
-        strip_smooth = r_idx < 2
+    def add_band(curve_a, curve_b, tone, out):
+        """Strip between two closed rings; out(i) is a vector on its visible side."""
+        n = len(curve_a)
+        for i in range(n):
+            j = (i + 1) % n
+            add_quad((curve_a[i], curve_a[j], curve_b[j], curve_b[i]), (tone,) * 4, out(i), False)
 
-        for i in range(n_outer):
-            inext = (i + 1) % n_outer
-            u0 = (ring_upper[i][0], y_upper, ring_upper[i][1])
-            u1 = (ring_upper[inext][0], y_upper, ring_upper[inext][1])
-            l0 = (ring_lower[i][0], y_lower, ring_lower[i][1])
-            l1 = (ring_lower[inext][0], y_lower, ring_lower[inext][1])
+    def add_stone(coast, start, end, profile, tone, gap=0.006, bevel=0.014, pinch=0.006):
+        """Curved block swept along the coast. profile: (offset, y, shade) from the turf over the top and down the face;
+        the ends pinch in, which leaves a worn edge at every joint."""
+        co = sum(p[0] for p in profile) / len(profile)
+        cy = sum(p[1] for p in profile) / len(profile)
+        start, end = start + gap * 0.5, end - gap * 0.5
+        cuts = [(start, 1.0), (start + bevel, 0.0), (end - bevel, 0.0), (end, 1.0)]
+        a, m, b = (Vector(coast.at(s, 0.0, 0.0)) for s in (start, (start + end) * 0.5, end))
+        if ((a + b) * 0.5 - m).length > 0.006:
+            cuts.insert(2, ((start + end) * 0.5, 0.0))
+        rings = []
+        for s, worn in cuts:
+            ring = []
+            for offset, y, _ in profile:
+                d = math.hypot(offset - co, y - cy)
+                pull = 1.0 - worn * pinch / max(1e-6, d)
+                ring.append(coast.at(s, co + (offset - co) * pull, cy + (y - cy) * pull))
+            rings.append(ring)
+        tones = [shaded(tone, p[2]) for p in profile]
+        for row, following in zip(rings, rings[1:]):
+            middle = [sum(p[k] for p in row + following) / (2 * len(profile)) for k in range(3)]
+            for k in range(len(profile) - 1):
+                quad = (row[k], row[k + 1], following[k + 1], following[k])
+                centre = [sum(p[axis] for p in quad) * 0.25 for axis in range(3)]
+                add_quad(quad, (tones[k], tones[k + 1], tones[k + 1], tones[k]), [centre[axis] - middle[axis] for axis in range(3)], True)
 
-            out_x = -(outer_miters[i][0] + outer_miters[inext][0]) * 0.5
-            out_z = -(outer_miters[i][1] + outer_miters[inext][1]) * 0.5
-            expected_n = Vector((out_x, -out_z, 0.35 if r_idx < 4 else -0.15))
+    def add_star(coast, s, offset, y, radius, tone):
+        """Flat four-point inlay on a stone, pointing along the coast."""
+        points = []
+        for i in range(8):
+            r, a = radius if i % 2 == 0 else radius * 0.36, i * math.pi / 4.0
+            points.append(coast.at(s + math.cos(a) * r, offset + math.sin(a) * r * 0.72, y))
+        middle = coast.at(s, offset, y)
+        for i in range(8):
+            add_oriented_triangle(middle, points[i], points[(i + 1) % 8], tone, tone, tone, up_normal_b, False)
 
-            add_oriented_triangle(
-                u0, u1, l1,
-                cols_lower[i], cols_lower[i], cols_lower[i],
-                expected_n,
-                is_smooth=False,
-            )
-            add_oriented_triangle(
-                u0, l1, l0,
-                cols_lower[i], cols_lower[i], cols_lower[i],
-                expected_n,
-                is_smooth=False,
-            )
+    # 2) Island rim. A dark bed runs behind the masonry, so joints never show the sky.
+    rng = random.Random(2201)
+    coast = Shoreline(outer_sub, outer_miters)
+    turf_edge = [(x, 0.0, z) for x, z in top_outer_ring]
+    ring_at = lambda offset, y: [(p[0] + m[0] * offset, y, p[1] + m[1] * offset) for p, m in zip(outer_sub, outer_miters)]
+    outward = lambda i: (-outer_miters[i][0], 0.0, -outer_miters[i][1])
+    bed = [turf_edge, ring_at(0.140, -0.040), ring_at(0.050, -0.040), ring_at(0.056, -0.350)]
+    add_band(bed[0], bed[1], shaded(colors.stone_dark, 0.9), outward)
+    add_band(bed[1], bed[2], shaded(colors.stone_dark, 0.8), lambda i: (0.0, 1.0, 0.0))
+    add_band(bed[2], bed[3], shaded(colors.stone_dark, 0.8), outward)
+    coping = ((0.172, -0.019, 0.90), (0.030, -0.019, 1.0), (0.008, -0.030, 1.0), (0.000, -0.050, 0.96), (0.000, -0.088, 0.86), (0.018, -0.106, 0.74))
+    for index, start, end in coast.stones(0.62, 2202):
+        tone = lerp_rgb(colors.shell_pearl, colors.wood_light, rng.choice((0.0, 0.18, 0.40, 0.62)))
+        add_stone(coast, start, end, coping, tone)
+        if index % 6 == 3:
+            add_star(coast, (start + end) * 0.5, 0.090, -0.0145, 0.056, shaded(colors.bronze_light))
+    gilt = shaded(colors.shell_gold, 0.92)
+    add_band(ring_at(0.026, -0.104), ring_at(0.022, -0.122), gilt, outward)
+    for level, (top, bottom, offset, size) in enumerate(((-0.122, -0.226, 0.026, 0.46), (-0.230, -0.350, 0.040, 0.58))):
+        face = ((offset + 0.010, top, 0.92), (offset, top - 0.010, 1.0), (offset, bottom + 0.012, 0.84), (offset + 0.010, bottom, 0.70))
+        for _, start, end in coast.stones(size, 2203 + level, 0.5 * level):
+            tone = lerp_rgb(colors.stone, colors.wood_dark, rng.choice((0.0, 0.35, 0.7))) if level == 0 else lerp_rgb(colors.wood_dark, colors.stone_dark, rng.choice((0.0, 0.35, 0.7)))
+            add_stone(coast, start, end, face, tone, bevel=0.010, pinch=0.005)
 
-    # 3) Add Pond Bank Strips (Pond Rings 0..3) and Water Surface (y = -0.08m) for each hole
-    for h_idx, h_rings in enumerate(holes_rings_xz):
-        h_sub = holes_sub_list[h_idx]
-        n_h = len(h_sub)
-        h_miters = compute_inward_miter_normals_xz(h_sub, smooth_passes=3)
+    # 3) Lake: a rounded pearl kerb on a dark bed, then the bed surface of the water at y = -0.08.
+    kerb = ((-0.132, -0.019, 0.92), (-0.018, -0.019, 1.0), (0.026, -0.028, 0.98), (0.050, -0.050, 0.90), (0.056, -0.092, 0.72))
+    for pond_index, ((points, miters), turf_ring) in enumerate(zip(ponds, top_hole_rings)):
+        shore = Shoreline(points, miters)
+        ring_at = lambda offset, y: [(p[0] + m[0] * offset, y, p[1] + m[1] * offset) for p, m in zip(points, miters)]
+        inward = lambda i: (miters[i][0], 0.0, miters[i][1])
+        lip, floor = ring_at(-0.100, -0.040), ring_at(0.020, -0.040)
+        water_edge = ring_at(0.030, -0.080)
+        add_band([(x, 0.0, z) for x, z in turf_ring], lip, shaded(colors.stone_dark, 0.9), inward)
+        add_band(lip, floor, shaded(colors.stone_dark, 0.8), lambda i: (0.0, 1.0, 0.0))
+        add_band(floor, water_edge, shaded(colors.stone_dark, 0.8), inward)
+        for _, start, end in shore.stones(0.36, 2210 + pond_index):
+            tone = lerp_rgb(colors.shell_pearl, colors.path_edge, rng.choice((0.15, 0.45, 0.75, 1.0)))
+            add_stone(shore, start, end, kerb, tone, bevel=0.012)
 
-        pond_ring_colors = []
-        for r_idx in range(len(pond_profile)):
-            ring_xz = h_rings[r_idx]
-            cols = [color_eval.pond_bank_rgba(x, z, r_idx) for (x, z) in ring_xz]
-            pond_ring_colors.append(cols)
-
-        for r_idx in range(len(pond_profile) - 1):
-            y_upper = pond_profile[r_idx][1]
-            y_lower = pond_profile[r_idx + 1][1]
-            ring_upper = h_rings[r_idx]
-            ring_lower = h_rings[r_idx + 1]
-            cols_upper = pond_ring_colors[r_idx]
-            cols_lower = pond_ring_colors[r_idx + 1]
-
-            for i in range(n_h):
-                inext = (i + 1) % n_h
-                u0 = (ring_upper[i][0], y_upper, ring_upper[i][1])
-                u1 = (ring_upper[inext][0], y_upper, ring_upper[inext][1])
-                l0 = (ring_lower[i][0], y_lower, ring_lower[i][1])
-                l1 = (ring_lower[inext][0], y_lower, ring_lower[inext][1])
-
-                in_x = (h_miters[i][0] + h_miters[inext][0]) * 0.5
-                in_z = (h_miters[i][1] + h_miters[inext][1]) * 0.5
-                expected_n = Vector((in_x, -in_z, 0.85))
-
-                add_oriented_triangle(
-                    u0, u1, l1,
-                    cols_lower[i], cols_lower[i], cols_lower[i],
-                    expected_n,
-                    is_smooth=False,
-                )
-                add_oriented_triangle(
-                    u0, l1, l0,
-                    cols_lower[i], cols_lower[i], cols_lower[i],
-                    expected_n,
-                    is_smooth=False,
-                )
-
-        # Triangulate the pond water surface at y = -0.08m inside Pond Ring 3
-        water_ring = h_rings[3]
+        water_ring = [(x, z) for x, _, z in water_edge]
         w_verts = list(water_ring)
         w_edges = [(i, (i + 1) % len(water_ring)) for i in range(len(water_ring))]
         w_hash = SpatialHash2D(cell_size=0.25)
@@ -1033,9 +713,9 @@ def build_terrain_object():
                 x0, z0 = wv_cdt[i0].x, wv_cdt[i0].y
                 x1, z1 = wv_cdt[i1].x, wv_cdt[i1].y
                 x2, z2 = wv_cdt[i2].x, wv_cdt[i2].y
-                c0 = pond_ring_colors[3][i0] if i0 < len(water_ring) else color_eval.pond_water_rgba(x0, z0, water_ring)
-                c1 = pond_ring_colors[3][i1] if i1 < len(water_ring) else color_eval.pond_water_rgba(x1, z1, water_ring)
-                c2 = pond_ring_colors[3][i2] if i2 < len(water_ring) else color_eval.pond_water_rgba(x2, z2, water_ring)
+                c0 = colors.water(x0, z0, water_ring)
+                c1 = colors.water(x1, z1, water_ring)
+                c2 = colors.water(x2, z2, water_ring)
                 add_oriented_triangle(
                     (x0, water_y, z0),
                     (x1, water_y, z1),
@@ -1053,8 +733,6 @@ def build_terrain_object():
     bm.to_mesh(mesh)
     bm.free()
 
-    # Write linear RGBA colors directly to FLOAT_COLOR corner attribute COLOR_0
-    # (prevents BYTE_COLOR double sRGB->Linear gamma conversion on glTF export)
     col_attr = mesh.color_attributes.new(name="COLOR_0", type='FLOAT_COLOR', domain='CORNER')
     mesh.color_attributes.active_color = col_attr
     mesh.color_attributes.render_color_index = 0
@@ -1064,15 +742,12 @@ def build_terrain_object():
         for loop_idx, rgba in zip(poly.loop_indices, loop_cols):
             col_attr.data[loop_idx].color = rgba
 
-    mat = get_or_create_diorama_material("AbraxasEnvMat", roughness=0.88)
+    mesh.set_sharp_from_angle(angle=math.radians(50.0))
+    mat = get_or_create_diorama_material(roughness=0.88)
     mesh.materials.append(mat)
 
     obj = bpy.data.objects.new("terrain", mesh)
-    obj.location = Vector((0.0, 0.0, 0.0))
-    obj.rotation_euler = Euler((0.0, 0.0, 0.0), 'XYZ')
-    obj.scale = Vector((1.0, 1.0, 1.0))
     obj["coast"] = coast_tag
-    obj["used_palette_colors"] = list(TERRAIN_VERIFY_HEX_LIST)
     bpy.context.collection.objects.link(obj)
     return obj
 
@@ -1080,37 +755,6 @@ def build_terrain_object():
 # -----------------------------------------------------------------------------
 # GLB Export, Position Bounds & Color Verification
 # -----------------------------------------------------------------------------
-def export_terrain_glb(obj):
-    os.makedirs(PUBLIC_ENV_DIR, exist_ok=True)
-    glb_path = os.path.join(PUBLIC_ENV_DIR, "terrain.glb")
-
-    bpy.ops.object.select_all(action='DESELECT')
-    obj.select_set(True)
-    bpy.context.view_layer.objects.active = obj
-
-    bpy.ops.export_scene.gltf(
-        filepath=glb_path,
-        export_format='GLB',
-        use_selection=True,
-        export_yup=True,
-        export_apply=True,
-        export_texcoords=True,
-        export_normals=True,
-        export_materials='EXPORT',
-        export_all_vertex_colors=True,
-        export_active_vertex_color_when_no_material=True,
-        export_cameras=False,
-        export_lights=False,
-        export_draco_mesh_compression_enable=True,
-        export_draco_mesh_compression_level=6,
-        export_draco_position_quantization=14,
-        export_draco_normal_quantization=10,
-        export_draco_texcoord_quantization=12,
-        export_draco_color_quantization=12,
-    )
-    return glb_path
-
-
 def inspect_glb_position_bounds(glb_path: str):
     """
     Reads the glTF 2.0 JSON chunk from the exported GLB to verify exact
@@ -1133,251 +777,42 @@ def inspect_glb_position_bounds(glb_path: str):
     return acc["min"], acc["max"], acc["count"], tri_total
 
 
-def verify_glb_colors(glb_path: str, key: str, expected_hex_list: list):
-    """
-    Re-imports the exported GLB, reads COLOR_0 linear values, converts them back
-    to sRGB 0..255, and verifies each expected palette color (grass #5CC96B family,
-    path #F2B35E family) matches within ?6/255. Exits with code 1 on failure.
-    """
-    prev_objs = set(bpy.data.objects)
-    prev_meshes = set(bpy.data.meshes)
-    prev_mats = set(bpy.data.materials)
-    prev_active = bpy.context.view_layer.objects.active
-    prev_sel = [o for o in bpy.data.objects if o.select_get()]
-
-    bpy.ops.import_scene.gltf(filepath=glb_path)
-
-    new_objs = set(bpy.data.objects) - prev_objs
-    imp_mesh_objs = [o for o in new_objs if o.type == "MESH" and len(o.data.color_attributes) > 0]
-    if not imp_mesh_objs:
-        print(f"[COLOR VERIFY FAIL] COLOR_0 missing on imported mesh in {glb_path}")
-        sys.exit(1)
-
-    linear_colors = []
-    for mo in imp_mesh_objs:
-        ca = mo.data.color_attributes.get("COLOR_0") or mo.data.color_attributes[0]
-        for item in ca.data:
-            c = item.color
-            linear_colors.append((c[0], c[1], c[2]))
-
-    for o in new_objs:
-        bpy.data.objects.remove(o, do_unlink=True)
-    for m in set(bpy.data.meshes) - prev_meshes:
-        bpy.data.meshes.remove(m, do_unlink=True)
-    for mat in set(bpy.data.materials) - prev_mats:
-        bpy.data.materials.remove(mat, do_unlink=True)
-
-    bpy.ops.object.select_all(action='DESELECT')
-    for o in prev_sel:
-        if o.name in bpy.data.objects:
-            o.select_set(True)
-    if prev_active and prev_active.name in bpy.data.objects:
-        bpy.context.view_layer.objects.active = prev_active
-
-    results = {}
-    for hex_str in expected_hex_list:
-        label = HEX_TO_PALETTE_NAME.get(hex_str, hex_str)
-        exp_rl, exp_gl, exp_bl, _ = hex_to_linear_rgba(hex_str, 1.0)
-        exp_r, exp_g, exp_b = hex_to_srgb_255(hex_str)
-
-        best_lin = min(
-            linear_colors,
-            key=lambda c: (c[0] - exp_rl) ** 2 + (c[1] - exp_gl) ** 2 + (c[2] - exp_bl) ** 2,
-        )
-        srgb_r_f = linear_to_srgb(best_lin[0]) * 255.0
-        srgb_g_f = linear_to_srgb(best_lin[1]) * 255.0
-        srgb_b_f = linear_to_srgb(best_lin[2]) * 255.0
-        meas_r = int(round(srgb_r_f))
-        meas_g = int(round(srgb_g_f))
-        meas_b = int(round(srgb_b_f))
-        meas_hex = f"#{meas_r:02X}{meas_g:02X}{meas_b:02X}"
-
-        max_diff = max(
-            abs(srgb_r_f - exp_r),
-            abs(srgb_g_f - exp_g),
-            abs(srgb_b_f - exp_b),
-        )
-        print(
-            f"[COLOR VERIFY] {key:16s} | {label:14s} | palette={hex_str} ({exp_r:3d},{exp_g:3d},{exp_b:3d}) "
-            f"| measured={meas_hex} ({srgb_r_f:6.2f},{srgb_g_f:6.2f},{srgb_b_f:6.2f}) "
-            f"| linear=({best_lin[0]:.4f},{best_lin[1]:.4f},{best_lin[2]:.4f}) | max_diff={max_diff:.2f}/255"
-        )
-        if max_diff > 6.0:
-            print(f"[COLOR VERIFY FAIL] {key} ({label}): max_diff {max_diff:.2f}/255 exceeds ?6/255")
-            sys.exit(1)
-        results[label] = {
-            "paletteHex": hex_str,
-            "measuredHex": meas_hex,
-            "measuredSrgb255": [round(srgb_r_f, 2), round(srgb_g_f, 2), round(srgb_b_f, 2)],
-            "measuredLinear": [round(best_lin[0], 4), round(best_lin[1], 4), round(best_lin[2], 4)],
-            "maxDiff255": round(max_diff, 2),
-        }
-    return results
-
-
-# -----------------------------------------------------------------------------
-# Quarter-View Preview Render (assets/source/previews/environment/terrain.png)
-# -----------------------------------------------------------------------------
-def render_terrain_quarter_view(terrain_obj):
-    os.makedirs(PREVIEWS_ENV_DIR, exist_ok=True)
-    os.makedirs(BAKES_DIR, exist_ok=True)
-    scene = bpy.context.scene
-    scene.render.engine = 'BLENDER_EEVEE'
-    scene.render.resolution_x = 1024
-    scene.render.resolution_y = 1024
-    scene.render.resolution_percentage = 100
-    scene.render.film_transparent = False
-    scene.view_settings.view_transform = 'Standard'
-
-    world = bpy.data.worlds.get("TerrainPreviewWorld") or bpy.data.worlds.new("TerrainPreviewWorld")
-    scene.world = world
-    bg = world.node_tree.nodes.get("Background")
-    if bg:
-        bg.inputs[0].default_value = hex_to_linear_rgba("#241F3E")
-        bg.inputs[1].default_value = 1.0
-
-    cam_data = bpy.data.cameras.new("TerrainPreviewCam")
-    cam_data.type = 'ORTHO'
-    cam_data.clip_start = 0.1
-    cam_data.clip_end = 200.0
-    cam_data.ortho_scale = 42.5
-    cam_obj = bpy.data.objects.new("TerrainPreviewCam", cam_data)
-    bpy.context.collection.objects.link(cam_obj)
-    scene.camera = cam_obj
-
-    target = Vector((0.0, 0.0, -0.10))
-    cam_pos = Vector((26.0, -26.0, 23.5))
-    cam_obj.location = cam_pos
-    cam_obj.rotation_euler = (target - cam_pos).normalized().to_track_quat('-Z', 'Y').to_euler()
-
-    sun_data = bpy.data.lights.new("TerrainSun", type='SUN')
-    sun_data.color = hex_to_linear_rgb("#FFE8D6")
-    sun_data.energy = 2.75
-    sun_obj = bpy.data.objects.new("TerrainSun", sun_data)
-    sun_obj.rotation_euler = Euler((math.radians(48), math.radians(-20), math.radians(35)), 'XYZ')
-    bpy.context.collection.objects.link(sun_obj)
-
-    fill_data = bpy.data.lights.new("TerrainFill", type='SUN')
-    fill_data.color = hex_to_linear_rgb("#B8B4E8")
-    fill_data.energy = 1.25
-    fill_obj = bpy.data.objects.new("TerrainFill", fill_data)
-    fill_obj.rotation_euler = Euler((math.radians(60), math.radians(30), math.radians(-140)), 'XYZ')
-    bpy.context.collection.objects.link(fill_obj)
-
-    out_preview = os.path.join(PREVIEWS_ENV_DIR, "terrain.png")
-    scene.render.filepath = out_preview
-    bpy.ops.render.render(write_still=True)
-
-    bpy.data.objects.remove(cam_obj, do_unlink=True)
-    bpy.data.objects.remove(sun_obj, do_unlink=True)
-    bpy.data.objects.remove(fill_obj, do_unlink=True)
-    return out_preview
-
-
-# -----------------------------------------------------------------------------
-# Main Pipeline
-# -----------------------------------------------------------------------------
 def main():
-    print(f"[INFO] Running build_terrain.py on Blender {bpy.app.version_string}")
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    bpy.context.preferences.filepaths.save_version = 0
+    print(f"[INFO] build_terrain.py on Blender {bpy.app.version_string}")
+    camera = setup_preview_studio()
+    terrain = build_terrain_object()
+    path = export_glb(terrain, PUBLIC_ENV_DIR, "terrain")
+    colours = verify_glb_colors(path, "terrain", VERIFIED_TONES, TONE_NAMES)
+    shoot(camera, Vector((0.0, 0.0, -0.1)), view_from(45.0, 35.0), 42.5, os.path.join(PREVIEWS_ENV_DIR, "terrain.png"), 1024)
 
-    terrain_obj = build_terrain_object()
-    glb_path = export_terrain_glb(terrain_obj)
-    color_verify = verify_glb_colors(glb_path, "terrain", list(terrain_obj.get("used_palette_colors", TERRAIN_VERIFY_HEX_LIST)))
-    preview_path = render_terrain_quarter_view(terrain_obj)
-
-    byte_size = os.path.getsize(glb_path)
-    gltf_min, gltf_max, gltf_vert_count, tri_count = inspect_glb_position_bounds(glb_path)
-
-    # gltf_min / gltf_max are in Three.js world space: [X, Y, Z]
-    min_x, min_y, min_z = [round(v, 4) for v in gltf_min]
-    max_x, max_y, max_z = [round(v, 4) for v in gltf_max]
-    bounds = {
-        "width": round(max_x - min_x, 4),
-        "depth": round(max_z - min_z, 4),
-        "height": round(max_y - min_y, 4),
-        "minX": min_x,
-        "maxX": max_x,
-        "minY": min_y,
-        "maxY": max_y,
-        "minZ": min_z,
-        "maxZ": max_z,
-    }
-
-    if tri_count > MAX_TRIANGLES:
-        print(f"[BUDGET FAIL] terrain exceeded tri budget: {tri_count} > {MAX_TRIANGLES}")
-        sys.exit(1)
-    if byte_size > MAX_BYTES:
-        print(f"[BUDGET FAIL] terrain exceeded byte budget: {byte_size} > {MAX_BYTES}")
-        sys.exit(1)
-
-    # Update assets/source/environment/asset-metadata.json
-    meta_path = os.path.join(SOURCE_ENV_DIR, "asset-metadata.json")
-    if os.path.exists(meta_path):
-        with open(meta_path, "r", encoding="utf-8") as f:
-            meta_doc = json.load(f)
-    else:
-        meta_doc = {
-            "version": 1,
-            "blenderVersion": bpy.app.version_string,
-            "colorSpaceNote": "????????(2026-11-01): sRGB ???????? Linear-sRGB??????? ????? COLOR_0(FLOAT_COLOR)???????? ??? ?????? AO ??? ????? ???",
-            "phase1Only": False,
-            "buildTerrain": True,
-            "summary": {},
-            "assets": {},
-        }
-
-    meta_doc["version"] = 2
-    meta_doc["paletteVersion"] = "astral-sanctum-v1"
-    meta_doc["blenderVersion"] = bpy.app.version_string
-    meta_doc["colorSpaceNote"] = "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용"
-    meta_doc["buildTerrain"] = True
-    meta_doc.setdefault("assets", {})["terrain"] = {
+    low, high, vertices, triangles = inspect_glb_position_bounds(path)
+    (min_x, min_y, min_z), (max_x, max_y, max_z) = ([round(v, 4) for v in corner] for corner in (low, high))
+    size = os.path.getsize(path)
+    assert triangles <= MAX_TRIANGLES, f"terrain exceeded its triangle budget: {triangles} > {MAX_TRIANGLES}"
+    assert size <= MAX_BYTES, f"terrain exceeded its byte budget: {size} > {MAX_BYTES}"
+    merge_metadata({"terrain": {
         "path": "assets/abraxas/environment/terrain.glb",
         "scale": 1,
-        "coast": str(terrain_obj.get("coast", "organic-v1")),
+        "coast": terrain["coast"],
         "collision": [],
-        "triangles": tri_count,
-        "bytes": byte_size,
+        "triangles": triangles,
+        "bytes": size,
         "maxTriangles": MAX_TRIANGLES,
         "maxBytes": MAX_BYTES,
-        "bounds": bounds,
-        "materials": len(terrain_obj.data.materials),
+        "bounds": {
+            "width": round(max_x - min_x, 4), "depth": round(max_z - min_z, 4), "height": round(max_y - min_y, 4),
+            "minX": min_x, "maxX": max_x, "minY": min_y, "maxY": max_y, "minZ": min_z, "maxZ": max_z,
+        },
+        "materials": len(terrain.data.materials),
         "vertexColorAttribute": "COLOR_0",
         "colorAttributeType": "FLOAT_COLOR",
         "dracoCompressed": True,
         "preview": "assets/source/previews/environment/terrain.png",
-        "colorVerification": color_verify,
-    }
-
-    all_assets = meta_doc["assets"]
-    tot_tris = sum(int(a.get("triangles", 0)) for a in all_assets.values())
-    tot_bytes = sum(int(a.get("bytes", 0)) for a in all_assets.values())
-    meta_doc["summary"] = {
-        "assetCount": len(all_assets),
-        "totalTriangles": tot_tris,
-        "totalBytes": tot_bytes,
-        "totalKiB": round(tot_bytes / 1024.0, 2),
-    }
-
-    with open(meta_path, "w", encoding="utf-8") as f:
-        json.dump(meta_doc, f, indent=2, ensure_ascii=False)
-        f.write("\n")
-
-    blend_path = os.path.join(SOURCE_ENV_DIR, "terrain.blend")
-    blend1_path = os.path.join(SOURCE_ENV_DIR, "terrain.blend1")
-    if os.path.exists(blend_path):
-        os.remove(blend_path)
-    bpy.ops.wm.save_as_mainfile(filepath=blend_path)
-    if os.path.exists(blend1_path):
-        os.remove(blend1_path)
-
-    print(
-        f"[OK] terrain | coast={terrain_obj.get('coast', 'organic-v1')} | tri={tri_count}/{MAX_TRIANGLES} "
-        f"| gltf_verts={gltf_vert_count} | bytes={byte_size}/{MAX_BYTES} ({round(byte_size/1024.0, 2)} KiB) "
-        f"| bounds={bounds} | preview={preview_path}"
-    )
+        "revisionAuthor": REVISION_AUTHOR,
+        "colorVerification": colours,
+    }})
+    bpy.ops.wm.save_as_mainfile(filepath=os.path.join(SOURCE_ENV_DIR, "terrain.blend"), compress=True)
+    print(f"[OK] terrain | tri={triangles}/{MAX_TRIANGLES} | vertices={vertices} | bytes={size}/{MAX_BYTES} | x {min_x}..{max_x} y {min_y}..{max_y} z {min_z}..{max_z}")
 
 
 if __name__ == "__main__":

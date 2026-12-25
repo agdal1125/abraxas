@@ -1,237 +1,202 @@
 # -*- coding: utf-8 -*-
-"""Build Pomu's Hearth of Warmth ritual crafts using the environment kit pipeline.
+"""Builds Pomu's Hearth of Warmth ritual crafts with the environment kit.
 
-File names, ids, origins, contract sizes, collision and the 0.51 m set-down height are unchanged;
-only the craft forms change (2026-12-05, T028 area B).
+    blender -b --python-exit-code 1 -P assets/source/moka-errand/build_moka_props.py
+
+File names, ids, origins, contract sizes, collision and the 0.51 m set-down height are fixed by the game.
 """
-import importlib.util
-import functools
-import json
 import math
-import os
-import struct
 import sys
 from pathlib import Path
 
-import bpy
-from mathutils import Vector
-
-ROOT = Path(__file__).resolve().parents[3]
 SOURCE = Path(__file__).resolve().parent
-PUBLIC = ROOT / 'client/public/assets/abraxas/environment'
-PREVIEWS = SOURCE / 'previews'
+sys.path.insert(0, str(SOURCE.parent / 'residents-errands'))
 sys.dont_write_bytecode = True
 
+import sanctum_craft as craft
+from sanctum_craft import P, asterism, front_star, slab, star, studs
+from sanctum_kit import lerp, rect, star as star_outline
 
-def load(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-env = load('environment', ROOT / 'assets/source/environment/build_environment.py')
-craft = load('sanctum_craft', ROOT / 'assets/source/residents-errands/sanctum_craft.py')
-env.PUBLIC_ENV_DIR = str(PUBLIC)
-# Astral Sanctum ritual palette, kept local so environment palette edits cannot rename a key under these props.
-P = {
-    'pearl': '#FAF5EE', 'pearl_cool': '#EFEAF8', 'vein': '#E8D4A6', 'vein_light': '#F3D9A4', 'star': '#FFF6D6',
-    'amber': '#FFB020', 'amber_soft': '#F2A65A',
-    'slate_deep': '#423E63', 'slate_dark': '#5B567D', 'slate': '#746E96', 'slate_light': '#A6A0C4',
-    'bronze': '#B08D57',
-    'teal_deep': '#2F7F86', 'lavender': '#C9B8F5', 'lavender_deep': '#9E8FC7', 'night': '#2E274D',
-}
-PREVIEW_BACKDROP = '#4B3F72'
-QUARTER = math.pi / 4
+PREVIEWS = SOURCE / 'previews'
 
 
-def basket(p):
-    # Warmth cradle: octagonal porcelain censer on a slate foot, gold rim, dark well holding two dream seeds,
-    # and a slate crescent arch so it still carries like a basket.
-    craft.slab(p, .22, .16, 0, .04, P['slate_dark'], cut=.05)
-    craft.slab(p, .30, .21, .04, .19, P['pearl'], cut=.07, top=1.32)
-    craft.slab(p, .40, .29, .19, .215, P['vein'], cut=.09)
-    craft.slab(p, .33, .22, .215, .222, P['night'], cut=.075)
-    craft.front_glint(p, .06, 0, -.124, .12, P['lavender_deep'])
-    p.add_sphere(.085, (-.075, 0, .245), P['amber'], subdivisions=1, scale=(1, .85, .75))
-    p.add_sphere(.075, (.08, 0, .24), P['lavender'], subdivisions=1, scale=(1, .85, .75))
-    radius, steps = .155, 7
-    for i in range(steps):
-        a0, a1 = math.pi * i / steps, math.pi * (i + 1) / steps
-        x0, z0 = radius * math.cos(a0), .215 + radius * math.sin(a0) * 1.05
-        x1, z1 = radius * math.cos(a1), .215 + radius * math.sin(a1) * 1.05
-        craft.segment(p, (x0, 0, z0), (x1, 0, z1), .016, .016, P['slate_dark'], vertices=4)
-    p.add_box((.034, .02, .034), (0, 0, .385), P['star'], bevel=0, rot_euler=(0, QUARTER, 0))
+def dream_seed(pb, at, radius, tones, kernel, squash=.80):
+    # Eight plump gores under a star-cream kernel.
+    x, y, z = at
+    profile = [(0.0, -.96), (.52, -.80), (.92, -.34), (1.0, .02), (.88, .40), (.58, .72), (.30, .86)]
+    pb.lathe([(r * radius, h * radius * squash) for r, h in profile], (x, y, z), tones, n=24, crease=70.0, flute=lambda i, t: 1.0 - .075 * (i % 3 == 0) * math.sin(math.pi * min(1.0, t)), caps=(False, False))
+    pb.lathe([(.36 * radius, .78 * radius * squash), (.33 * radius, .92 * radius * squash), (.16 * radius, 1.02 * radius * squash), (0.0, 1.05 * radius * squash)], (x, y, z), kernel, n=12, crease=60.0, caps=(False, False))
 
 
-def display(p):
-    # Offering altar tier: two tapered slate trestles, a chamfered porcelain slab with a gold lip,
-    # and a lavender crest with three star studs. Tiers stack every 0.29 m; the slab top stays at 0.31 m.
+def basket(pb):
+    # Warmth cradle: a porcelain censer on a slate foot, a gold rim around a dark well with three dream seeds, and a
+    # slate arch so it still carries like a basket.
+    slab(pb, .24, .175, 0, .026, P['slate_dark'], cut=.055, bevel=.006)
+    slab(pb, .205, .145, .022, .046, P['slate'], cut=.048, bevel=.005)
+    bowl = rect(.150, .105, .040)
+    pb.moulding(bowl, [(-.022, .040), (-.006, .052), (.014, .096), (.028, .150), (.034, .192)], (P['pearl_cool'], P['pearl']), crease=30.0)
+    pb.moulding(bowl, [(-.007, .050), (.003, .054), (.006, .064), (-.001, .070)], P['vein'], caps=(False, False))
+    pb.moulding(bowl, [(.024, .186), (.050, .194), (.050, .212), (.042, .220), (.016, .220), (.010, .210), (.010, .180)], P['vein_light'], caps=(False, False))
+    slab(pb, .33, .24, .186, .196, P['night'], cut=.05, bevel=0)
+    for x, size in ((-.095, .026), (0.0, .040), (.095, .026)):
+        front_star(pb, size, x, -.121, .124, P['lavender_deep'], depth=.010, lean=.255)
+    for x, y, z, r, tones, kernel in ((-.078, -.022, .238, .078, (P['amber_deep'], P['amber']), P['star']), (.074, -.018, .234, .070, (P['lavender_deep'], P['lavender']), P['star']), (.004, .060, .230, .058, (P['amber_deep'], P['amber_soft']), P['star'])):
+        dream_seed(pb, (x, y, z), r, tones, kernel)
+    points = [(math.cos(math.pi * i / 16) * .160, 0.0, .206 + math.sin(math.pi * i / 16) * .170) for i in range(17)]
+    pb.tube(points, [lerp(.017, .012, math.sin(math.pi * i / 16)) for i in range(17)], (P['slate_deep'], P['slate_dark']), n=8)
+    for i in (2, 5, 11, 14):
+        a = math.pi * i / 16
+        pb.ring(.0155, .008, .012, points[i], P['vein'], n=10, rot=(0.0, -a, 0.0))
+    with pb.at((0.0, 0.0, .376), (math.pi / 2, 0.0, 0.0)):
+        for flip in (1, -1):
+            pb.skin([[(x, y, 0.0) for x, y in star_outline(4, .034, .013)], [(0.0, 0.0, .014 * flip)] * 8] if flip > 0 else [[(0.0, 0.0, -.014)] * 8, [(x, y, 0.0) for x, y in star_outline(4, .034, .013)]], P['star'], crease=20.0, caps=(False, False))
+
+
+def display(pb):
+    # Offering tier: two slate trestles tied by a verdigris stretcher, a porcelain slab with a scalloped gold lip and a
+    # lavender crest. Tiers stack every 0.29 m; the slab top stays at 0.31 m.
     for x in (-.30, .30):
-        p.add_box((.09, .32, .26), (x, 0, .13), P['slate_dark'], bevel=0, taper_top=(.7, .86))
-        craft.front_glint(p, .05, x, -.155, .15, P['vein_light'])
-    p.add_box((.51, .05, .04), (0, 0, .07), P['teal_deep'], bevel=0)
-    craft.slab(p, .76, .372, .26, .31, P['pearl'], cut=.05, at=(0, -.006))
-    p.add_box((.70, .014, .058), (0, -.193, .285), P['vein'], bevel=0)
-    p.add_box((.76, .03, .035), (0, .185, .3275), P['lavender_deep'], bevel=0)
-    for x in (-.22, 0, .22):
-        p.add_box((.034, .012, .034), (x, .166, .318), P['star'], bevel=0, rot_euler=(0, QUARTER, 0))
+        pb.box((.115, .350, .030), (x, 0, .015), P['slate_deep'], bevel=.007)
+        pb.box((.078, .310, .205), (x, 0, .128), P['slate_dark'], taper=(.80, .88), bevel=.009)
+        pb.box((.098, .330, .030), (x, 0, .244), P['slate'], bevel=.007)
+        front_star(pb, .032, x, -.143, .130, P['vein_light'], depth=.010, lean=-.09)
+    pb.box((.54, .036, .036), (0, 0, .078), P['teal_deep'], bevel=.007, cuts=(3, 1, 1))
+    pb.lathe([(.034, -.026), (.040, 0.0), (.034, .026)], (0, 0, .078), P['vein'], n=16, rot=(math.pi / 2, 0, 0), crease=40.0)
+    slab(pb, .76, .372, .262, .310, P['pearl'], cut=.05, at=(0, -.006), bevel=.010, base=.008)
+    # Scalloped lip hanging from the front edge.
+    lip = [(-.335, .296)]
+    for i in range(7):
+        lip += [(-.335 + (i + k / 5) * .670 / 7, .272 - .016 * math.sin(math.pi * k / 5)) for k in range(0 if i == 0 else 1, 6)]
+    with pb.at((0, 0, 0), (math.pi / 2, 0, 0)):
+        pb.prism(lip + [(.335, .296)], .188, .200, P['vein'], bevel=.003)
+    pb.box((.74, .026, .030), (0, .183, .325), P['lavender_deep'], bevel=.007, cuts=(4, 1, 1))
+    for x in (-.24, -.12, 0, .12, .24):
+        front_star(pb, .017 if x else .020, x, .171, .322, P['star'], depth=.007)
+    for x in (-.33, .33):
+        pb.ball(.015, (x, .183, .330), P['vein'], n=10, m=6)
 
 
-def bread_round(p):
-    # Dream seed: an eight-facet amber bicone with a star-cream kernel.
-    p.add_cylinder(.085, .14, .05, (0, 0, .025), P['amber_soft'], vertices=8)
-    p.add_cylinder(.14, .07, .065, (0, 0, .0825), P['amber'], vertices=8)
-    p.add_cylinder(.07, .012, .035, (0, 0, .1325), P['star'], vertices=8)
+def bread_round(pb):
+    # Dream seed: eight plump amber gores with deep seams under a star-cream kernel.
+    gore = (.84, .95, 1.0, 1.0, .95)
+    pb.lathe([(.058, 0.0), (.092, .006), (.128, .034), (.141, .062), (.130, .088), (.098, .112), (.060, .124)], (0, 0, 0), (P['amber_deep'], P['amber'], P['amber']), n=40, crease=46.0, flute=lambda i, t: lerp(1.0, gore[i % 5], math.sin(math.pi * lerp(.12, .88, t))), caps=(False, False))
+    pb.lathe([(.070, .108), (.068, .124), (.050, .134), (.030, .140), (0.0, .142)], (0, 0, 0), P['star'], n=16, crease=60.0, flute=lambda i, t: 1.0 if i % 2 else .88, caps=(False, False))
+    star(pb, 4, .026, .010, .138, .150, P['vein'], bevel=.004)
 
 
-def bread_long(p):
-    # Round cloud confection: three faceted pearl-lavender puffs on a gold ring, so it reads as a cloud, not a bun.
-    p.add_cylinder(.13, .13, .02, (0, 0, .01), P['vein_light'], vertices=8, scale_xy=(1.55, .6))
-    for x, z, r, color in ((-.12, .062, .07, P['lavender']), (.12, .062, .07, P['lavender']), (0, .072, .09, P['pearl_cool'])):
-        p.add_sphere(r, (x, 0, z), color, subdivisions=1, scale=(1.1, .86, .75))
-    craft.glint(p, .03, .015, -.02, .136, P['star'])
+def bread_long(pb):
+    # Cloud confection: overlapping pearl and lavender puffs on a gold dish, so it reads as a cloud, not a bun.
+    pb.lathe([(.110, 0.0), (.128, .004), (.132, .014), (.122, .020), (.100, .018)], (0, 0, 0), P['vein_light'], n=32, sxy=(1.55, .60), crease=42.0)
+    for x, y, z, r, tones in ((-.150, .004, .046, .050, (P['lavender_deep'], P['lavender'])), (.152, -.002, .044, .048, (P['lavender_deep'], P['lavender'])), (-.086, -.012, .062, .064, (P['lavender'], P['pearl_cool'])), (.090, .008, .064, .066, (P['lavender'], P['pearl_cool'])), (.004, -.002, .074, .078, (P['lavender'], P['pearl_cool'], P['pearl'])), (-.044, .032, .070, .050, (P['lavender'], P['pearl_cool'])), (.050, -.030, .058, .048, (P['lavender'], P['pearl_cool']))):
+        pb.ball(r, (x, y, z), tones, scale=(1.05, .84, .80), n=16, m=10)
+    star(pb, 4, .024, .010, .130, .142, P['star'], bevel=.004)
+    studs(pb, ((-.088, -.022), (.096, -.004)), .112, .010, P['vein'])
 
 
-def bread_flower(p):
-    # Starflower crystal: five diamond-section spikes around a pentagonal hub.
+def crystal_ray(pb, azimuth, start, length, width, height, z, tones):
+    # Diamond-section spike with a sharp ridge, lying outward.
+    with pb.at((0, 0, z), (0, 0, azimuth)):
+        rings = [[(x, y * w, h * w) for y, h in ((-width / 2, 0.0), (0.0, -height * .4), (width / 2, 0.0), (0.0, height * .6))] for x, w in ((start, .55), (start + length * .34, 1.0))]
+        pb.skin([[(x, y, h) for x, y, h in ring] for ring in rings] + [[(start + length, 0.0, height * .1)] * 4], tones, crease=16.0)
+
+
+def bread_flower(pb):
+    # Starflower crystal: five long rays, five short ones between them and a cut hub.
     for i in range(5):
         a = math.pi / 2 + i * math.tau / 5
-        p.add_cylinder(.05, .004, .10, (.085 * math.cos(a), .085 * math.sin(a), .035), P['lavender'],
-                       vertices=4, rot_euler=(0, math.pi / 2, a), scale_xy=(.55, 1))
-    p.add_cylinder(.07, .035, .05, (0, 0, .045), P['lavender_deep'], vertices=5, rot_euler=(0, 0, math.pi / 2))
-    p.add_cylinder(.04, .005, .035, (0, 0, .085), P['star'], vertices=5, rot_euler=(0, 0, math.pi / 2))
+        crystal_ray(pb, a, .022, .126, .066, .070, .032, (P['lavender_deep'], P['lavender'], P['pearl_cool']))
+        crystal_ray(pb, a + math.tau / 10, .022, .068, .050, .062, .040, (P['lavender_deep'], P['lavender']))
+    pb.lathe([(.052, .034), (.056, .052), (.040, .070), (.030, .074)], (0, 0, 0), P['lavender_deep'], n=10, phase=math.pi / 2, crease=20.0, caps=(False, True))
+    pb.lathe([(.032, .070), (.034, .080), (.020, .094), (0.0, .100)], (0, 0, 0), P['star'], n=10, crease=24.0, caps=(False, False))
 
 
-def dropoff(p):
-    # Star pedestal: stepped slate plinth, a hexagonal column banded in gold, a bronze capital,
-    # and a chamfered porcelain top with a lavender star inlay. The top stays flat at 0.51 m.
-    craft.slab(p, .50, .36, 0, .05, P['slate_deep'], cut=.06)
-    craft.slab(p, .38, .26, .05, .09, P['slate_dark'], cut=.05, top=.94)
-    p.add_cylinder(.11, .085, .31, (0, 0, .245), P['slate'], vertices=6)
-    for z, r in ((.13, .102), (.36, .09)):
-        p.add_cylinder(r, r, .02, (0, 0, z), P['vein_light'], vertices=6)
-    craft.front_glint(p, .055, 0, -.088, .245, P['star'])
-    craft.slab(p, .34, .24, .40, .45, P['bronze'], cut=.05, top=1.18)
-    craft.slab(p, .54, .386, .45, .508, P['pearl'], cut=.06, at=(0, .007))
-    p.add_box((.42, .014, .06), (0, -.193, .48), P['vein'], bevel=0)
-    craft.star(p, 4, .07, .025, .5, .51, P['lavender_deep'], turn=0)
+def dropoff(pb):
+    # Star pedestal: stepped slate plinth, a banded hexagonal shaft, a bronze capital and a porcelain top whose star
+    # inlay is flush. The top stays flat at 0.51 m.
+    slab(pb, .50, .36, 0, .030, P['slate_deep'], cut=.06, bevel=.007)
+    slab(pb, .44, .31, .026, .058, P['slate_dark'], cut=.055, bevel=.007)
+    slab(pb, .36, .25, .054, .090, P['slate'], cut=.05, bevel=.008)
+    for sx in (-1, 1):
+        for sy in (-1, 1):
+            star(pb, 4, .018, .007, .056, .064, P['vein'], at=(sx * .186, sy * .122))
+    phase = math.pi / 6
+    pb.lathe([(.128, .086), (.132, .100), (.112, .118), (.106, .122), (.088, .384), (.098, .398)], (0, 0, 0), P['slate'], n=6, phase=phase, crease=24.0)
+    for i in range(6):
+        a = phase + (i + .5) * math.tau / 6
+        with pb.at((math.cos(a) * .0795, math.sin(a) * .0795, .245), (0, 0, a + math.pi / 2)):
+            pb.box((.056, .014, .170), (0, .004, 0), P['slate_dark'], rot=(-.06, 0, 0), bevel=.005)
+            with pb.at((0, -.0025, 0), (math.pi / 2, 0, 0)):
+                pb.prism(star_outline(4, .028, .011), 0.0, .009, P['star'], bevel=.004)
+    for z, r in ((.142, .116), (.352, .102)):
+        pb.lathe([(r - .010, z - .012), (r, z - .008), (r, z + .008), (r - .010, z + .012)], (0, 0, 0), P['vein_light'], n=6, phase=phase, crease=24.0, caps=(False, False))
+    pb.moulding(rect(.150, .100, .040), [(-.030, .388), (-.004, .400), (.004, .414), (.018, .426), (.040, .436), (.040, .452)], P['bronze'])
+    slab(pb, .54, .386, .448, .508, P['pearl'], cut=.06, at=(0, .007), bevel=.012, base=.010)
+    # Gold inlay band around the edge, and a flush lavender star.
+    pb.moulding(rect(.262, .186, .056, at=(0, .007)), [(.0065, .468), (.011, .471), (.011, .486), (.0065, .489)], P['vein'], caps=(False, False))
+    star(pb, 4, .075, .026, .500, .510, P['lavender_deep'], turn=0, bevel=.002)
+    star(pb, 4, .042, .016, .500, .510, P['lavender'], turn=math.pi / 4, bevel=.002)
 
 
-def ledger(p):
-    # Promise tablet: chamfered slate bed, porcelain face, a gold header line, a three-star vow constellation
-    # and an amber seal.
-    craft.slab(p, .28, .20, 0, .03, P['slate_dark'], cut=.035)
-    craft.slab(p, .25, .17, .03, .046, P['pearl'], cut=.028)
-    p.add_box((.20, .012, .006), (0, .055, .049), P['vein'], bevel=0)
-    stars = ((-.09, -.04), (-.04, .01), (.02, -.03))
-    for a, b in zip(stars, stars[1:]):
-        craft.bar(p, a, b, .007, .048, .004, P['vein'])
-    for x, y in stars:
-        craft.glint(p, .022, x, y, .05, P['slate_deep'])
-    craft.star(p, 8, .036, .02, .046, .06, P['amber_soft'], at=(.075, -.03))
+def ledger(pb):
+    # Promise tablet: slate bed, porcelain face, ruled gold lines, a vow of three stars and an amber seal.
+    slab(pb, .28, .20, 0, .030, P['slate_dark'], cut=.035, bevel=.007)
+    slab(pb, .25, .17, .026, .046, P['pearl'], cut=.028, bevel=.005)
+    for y, w in ((.058, .190), (.042, .150)):
+        pb.box((w, .007, .005), ((w - .190) / 2, y, .0475), P['vein'], bevel=.0015)
+    asterism(pb, ((-.090, -.045), (-.040, .008), (.018, -.032)), .045, P['vein'], P['slate_deep'], size=.016)
+    pb.lathe([(.038, .044), (.040, .050), (.034, .055), (.026, .053)], (.078, -.030, 0), P['amber_soft'], n=20, crease=40.0, flute=lambda i, t: 1.0 + .03 * math.sin(i * 2.6))
+    star(pb, 4, .022, .009, .052, .060, P['star'], at=(.078, -.030))
+    studs(pb, ((-.1165, -.0765), (.1165, -.0765), (-.1165, .0765), (.1165, .0765)), .030, .0065, P['vein'])
 
 
-def plate(p):
-    # Nebula dish: slate foot, flared octagonal porcelain bowl, gold rim, night well and a star-cream star.
-    p.add_cylinder(.085, .085, .012, (0, 0, .006), P['slate_dark'], vertices=8)
-    p.add_cylinder(.11, .15, .022, (0, 0, .023), P['pearl'], vertices=8)
-    p.add_cylinder(.125, .125, .003, (0, 0, .0355), P['night'], vertices=8)
-    p.add_ring(.1375, .025, .006, (0, 0, .037), P['vein'], vertices=8)
-    craft.star(p, 5, .06, .026, .036, .04, P['star'])
+def plate(pb):
+    # Nebula dish: slate foot, fluted porcelain bowl, gold rim, a night well and a star.
+    pb.lathe([(.082, 0.0), (.088, .003), (.082, .012)], (0, 0, 0), P['slate_dark'], n=28, crease=40.0)
+    pb.lathe([(.080, .010), (.118, .015), (.142, .025), (.150, .033)], (0, 0, 0), P['pearl'], n=40, crease=60.0, flute=lambda i, t: 1.0 - .02 * (i % 2) * t, caps=(False, False))
+    pb.lathe([(.148, .031), (.150, .037), (.142, .040), (.128, .036)], (0, 0, 0), P['vein'], n=40, crease=42.0, caps=(False, False))
+    pb.lathe([(.130, .037), (.110, .032), (.070, .030), (0.0, .030)], (0, 0, 0), (P['slate_deep'], P['night']), n=32, crease=80.0, caps=(False, False))
+    star(pb, 5, .062, .026, .028, .037, P['star'], bevel=.004)
+    for i in range(10):
+        a = (i + .5) * math.tau / 10
+        star(pb, 4, .010, .004, .031, .037, P['vein_light'], at=(math.cos(a) * .098, math.sin(a) * .098), bevel=.002)
 
 
-def mold(p):
-    # Starlight mold: an eight-point slate star with a gold rim, a dark star well and an amber star pour.
-    craft.star(p, 8, .13, .085, 0, .05, P['slate_dark'])
-    craft.star(p, 8, .13, .085, .05, .058, P['vein_light'])
-    craft.star(p, 8, .105, .066, .058, .062, P['night'])
-    craft.star(p, 8, .07, .038, .062, .07, P['amber'])
+def mold(pb):
+    # Starlight mold: an eight-point slate star, a gold rim around a dark well and an amber pour with a raised heart.
+    outer = star_outline(8, .130, .086)
+    pb.prism(outer, 0, .050, (P['slate_dark'], P['slate']), bevel=.006)
+    pb.prism(star_outline(8, .122, .080), .046, .060, P['vein_light'], bevel=.004)
+    pb.prism(star_outline(8, .104, .066), .050, .0615, P['night'])
+    pb.prism(star_outline(8, .082, .050), .056, .067, (P['amber_deep'], P['amber']), bevel=.006)
+    star(pb, 4, .034, .014, .064, .070, P['star'], bevel=.003)
 
 
 # Dimensions are Blender X, Y, Z; the exported glTF is Y-up.
 ASSETS = {
-    'basket': (basket, (.40, .29, .40), []),
-    'display': (display, (.76, .40, .345), [{'type': 'box', 'x': 0, 'z': 0, 'halfX': .38, 'halfZ': .20}]),
-    'bread-round': (bread_round, (.28, .28, .15), []),
-    'bread-long': (bread_long, (.42, .16, .14), []),
-    'bread-flower': (bread_flower, (.28, .28, .10), []),
-    'dropoff': (dropoff, (.54, .40, .51), [{'type': 'box', 'x': 0, 'z': 0, 'halfX': .27, 'halfZ': .20}]),
-    'ledger': (ledger, (.28, .20, .06), []),
-    'plate': (plate, (.30, .30, .04), []),
-    'mold': (mold, (.26, .26, .07), []),
+    'basket': (basket, (.40, .29, .40), 4500, []),
+    'display': (display, (.76, .40, .345), 2500, [{'type': 'box', 'x': 0, 'z': 0, 'halfX': .38, 'halfZ': .20}]),
+    'bread-round': (bread_round, (.28, .28, .15), 1500, []),
+    'bread-long': (bread_long, (.42, .16, .14), 2500, []),
+    'bread-flower': (bread_flower, (.28, .28, .10), 1000, []),
+    'dropoff': (dropoff, (.54, .40, .51), 2500, [{'type': 'box', 'x': 0, 'z': 0, 'halfX': .27, 'halfZ': .20}]),
+    'ledger': (ledger, (.28, .20, .06), 1500, []),
+    'plate': (plate, (.30, .30, .04), 2000, []),
+    'mold': (mold, (.26, .26, .07), 1500, []),
 }
 
 
-def glb_json(path):
-    with open(path, 'rb') as f:
-        magic, version, length, json_length, chunk = struct.unpack('<IIIII', f.read(20))
-        assert magic == 0x46546c67 and version == 2 and length == os.path.getsize(path) and chunk == 0x4e4f534a
-        return json.loads(f.read(json_length))
-
-
 def main():
-    PREVIEWS.mkdir(parents=True, exist_ok=True)
-    PUBLIC.mkdir(parents=True, exist_ok=True)
-    bpy.ops.object.select_all(action='SELECT')
-    bpy.ops.object.delete(use_global=False)
-    camera, sun, fill, marker = env.setup_preview_studio()
-    sun.data.energy = 2.2
-    fill.data.energy = .8
-    marker.hide_render = True
-    scene = bpy.context.scene
-    backdrop = scene.world.node_tree.nodes.get('Background') if scene.world and scene.world.node_tree else None
-    if backdrop:
-        backdrop.inputs[0].default_value = env.hex_to_linear_rgba(PREVIEW_BACKDROP)
-    scene.render.resolution_x = scene.render.resolution_y = 512
-    scene.render.image_settings.file_format = 'PNG'
-    metadata = {'paletteVersion': 'astral-sanctum-v2', 'blenderVersion': bpy.app.version_string,
-                'colorSpace': 'FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication',
-                'basketAttachment': {'coordinateSystem': 'player local, glTF Y-up',
-                                     'offset': [0, .30, .30], 'scale': 1,
-                                     'status': 'initial proposal; verify player forward direction, clipping and face visibility in game'},
-                'displayStack': {'count': [1, 3], 'stepY': .29,
-                                 'collision': 'one base footprint regardless of tier count'},
-                'assets': {}}
-    for name, (builder, dims, collision) in ASSETS.items():
+    camera = craft.pipeline.setup_preview_studio(craft.PREVIEW_BACKDROP)
+    records = {}
+    for name, (builder, dims, budget, collision) in ASSETS.items():
         key = 'prop-moka-' + name
-        p = env.PartBuilder()
-        p.add_box = functools.partial(p.add_box, bevel=0)
-        p.add_cylinder = functools.partial(p.add_cylinder, bevel=0, smooth=False)
-        p.add_sphere = functools.partial(p.add_sphere, smooth=False)
-        builder(p)
-        raw = craft.check_stretch(key, p, dims)
-        obj = p.build_combined_object(key, dims)
-        glb = Path(env.export_asset_glb(obj, key))
-        gltf = glb_json(glb)
-        primitives = [primitive for mesh in gltf['meshes'] for primitive in mesh['primitives']]
-        assert primitives and all('KHR_draco_mesh_compression' in p.get('extensions', {}) and 'COLOR_0' in p['attributes'] for p in primitives)
-        triangles = sum(gltf['accessors'][p['indices']]['count'] // 3 for p in primitives)
-        assert 0 < triangles <= 700 and glb.stat().st_size <= 40960, (key, triangles, glb.stat().st_size)
-        positions = [gltf['accessors'][p['attributes']['POSITION']] for p in primitives]
-        minimum = [min(a['min'][i] for a in positions) for i in range(3)]
-        maximum = [max(a['max'][i] for a in positions) for i in range(3)]
-        assert all(abs((maximum[i] - minimum[i]) - (dims[0], dims[2], dims[1])[i]) < .001 for i in range(3))
-        verification = env.verify_glb_colors(str(glb), key, obj['used_palette_colors'])
-        span = max(dims)
-        target = Vector((0, 0, dims[2] * .48))
-        camera.location = target + Vector((2.8, -2.8, 2.3)) * span
-        camera.rotation_euler = (target - camera.location).to_track_quat('-Z', 'Y').to_euler()
-        camera.data.ortho_scale = span * 1.65
-        scene.render.filepath = str(PREVIEWS / (key + '.png'))
-        bpy.ops.render.render(write_still=True)
-        path = 'assets/abraxas/environment/' + key + '.glb'
-        metadata['assets'][key] = {
-            'path': path, 'triangles': triangles, 'bytes': glb.stat().st_size, 'maxTriangles': 700, 'maxBytes': 40960,
-            'bounds': {'width': round(maximum[0] - minimum[0], 4), 'depth': round(maximum[2] - minimum[2], 4), 'height': round(maximum[1] - minimum[1], 4), 'minY': round(minimum[1], 4), 'maxY': round(maximum[1], 4)},
-            'rawBuildSize': list(raw),
-            'collision': collision, 'colorVerification': verification,
-            'manifestDraft': {'path': path, 'scale': 1, 'collision': collision},
-            'preview': 'assets/source/moka-errand/previews/' + key + '.png'}
-        bpy.data.objects.remove(obj, do_unlink=True)
-        print(f'[OK] {key} | tri={triangles}/700 | bytes={glb.stat().st_size}/40960 | raw={raw} contract={dims}')
-    metadata['totalBytes'] = sum(a['bytes'] for a in metadata['assets'].values())
-    (SOURCE / 'asset-metadata.json').write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
+        records[key] = {**craft.build_prop(key, builder, dims, budget, camera, [(PREVIEWS / (key + '.png'), 1.65)], collision),
+                        'preview': 'assets/source/moka-errand/previews/' + key + '.png'}
+    craft.write_metadata(
+        SOURCE, records,
+        basketAttachment={'coordinateSystem': 'player local, glTF Y-up', 'offset': [0, .30, .30], 'scale': 1,
+                          'status': 'initial proposal; verify player forward direction, clipping and face visibility in game'},
+        displayStack={'count': [1, 3], 'stepY': .29, 'collision': 'one base footprint regardless of tier count'})
 
 
 if __name__ == '__main__':

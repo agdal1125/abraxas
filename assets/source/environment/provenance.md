@@ -1,5 +1,26 @@
 # Abraxas 원본 환경 키트 제작 출처 및 이력 (Provenance)
 
+## 2026-12-22 환경 45종 정교화 (`art/refine-environment`)
+
+Claude가 환경 GLB 45종을 Blender 5.2.6 LTS에서 전부 다시 만들었다. 외부 모델, 이미지 생성, AI 3D 생성은 쓰지 않았다. 파일명, 원점, 치수, 충돌, 배율과 재질 1개·`COLOR_0`·Draco 출력 방식은 그대로다. 팔레트도 `astral-sanctum-v1`이며 청동 세 단계(`#7A5E3C`, `#B08D57`, `#D4B27A`)만 더했다.
+
+- **공용 도형**: 네 생성기에 흩어져 있던 도형을 [`sanctum_kit.py`](sanctum_kit.py) 하나로 모았다. 상자에는 실제 모따기가 있고, 원통과 아치는 둥글게 나뉘며, 각도로 매끈한 면과 접힌 모서리를 가른다. 게임 카메라가 볼 수 없는 면은 지운 뒤 정점마다 차폐를 굽는다.
+- **건물 6종**([`sanctum_architecture.py`](sanctum_architecture.py), [`sanctum_masonry.py`](sanctum_masonry.py)): 돌을 켜켜이 쌓은 벽, 겹친 비늘 지붕과 살 두른 돔, 문짝의 널과 경첩, 창살과 창턱, 처마 돌림띠, 홈을 판 기둥을 넣었다. 빵집 처마의 구름은 이어진 구름 덩어리로 바꿨다.
+- **무대·문·다리·우물과 생활 소품**([`sanctum_landmarks.py`](sanctum_landmarks.py)): 널과 못, 석재 줄눈, 금빛 별자리 상감, 밧줄과 테를 만들었다. 걷는 높이와 지나가는 폭은 그대로다.
+- **나무·관목·꽃·돌**([`sanctum_flora.py`](sanctum_flora.py)): 안쪽 덩어리 위에 잎을 겹쳐 윗면은 밝고 아랫면은 깊게 했다. 잎의 법선은 덩어리를 따르므로 색이 바뀌는 곳에서 명암이 끊기지 않는다. 나무껍질 골과 뿌리 턱, 갈라진 바위와 이끼를 더했다.
+- **지형**(`build_terrain.py`): 섬 가장자리에 덮개돌과 금빛 띠, 석재 두 켜를 두르고 호숫가에 경계석을 놓았다. 잔디와 길의 삼각형 나눔은 그대로다. 바깥 경계는 최대 3.5mm 달라졌다.
+- **수치**: 45종 합계가 49,737삼각형·533,420바이트에서 214,334삼각형·1,548,728바이트로 늘었다. 상한은 [메타데이터](asset-metadata.json)에 함께 올렸다.
+- **명령**: 저장소 루트에서 아래 순서로 실행한다. `ABRAXAS_ENV_TARGETS=key,key`를 주면 일부만 만들고 `environment_kit.blend`와 전체 미리보기는 건드리지 않는다. 같은 원본으로 10종을 두 번 만들어 바이트가 같은 것을 확인했다.
+
+```
+blender -b --python-exit-code 1 -P assets/source/environment/build_environment.py
+blender -b --python-exit-code 1 -P assets/source/environment/build_flowers.py
+blender -b --python-exit-code 1 -P assets/source/environment/build_terrain.py
+```
+
+- **정리**: 원본 스크립트가 더는 만들지 않는 `bakes/*_ao.png` 음영 진단 그림과 옛 시안 불러오기 코드를 지웠다. 메타데이터의 `phase1Only`, `buildTerrain` 항목도 읽는 곳이 없어 뺐다.
+- **알려진 약점**: 기억의 문과 중심 신전 지붕의 비늘 색이 가까이서 조금 얼룩져 보인다. 실제 휴대전화의 프레임 속도는 재지 않았다.
+
 ## 2026-12-21 돌 모서리, 나뭇잎 그늘과 들꽃 (T040)
 
 Blender 5.2.3 LTS에서 기존 생성기로 19종을 다시 만들었다. 새 외부 원본을 쓰지 않았다. GLB·정점 색·메타데이터와 해당 미리보기를 갱신했다.
