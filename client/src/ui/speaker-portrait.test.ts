@@ -1,4 +1,5 @@
 import { describe, expect, it, onTestFinished, vi } from "vitest";
+import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { SPRITES } from "../scenes/sprite-figure";
 import { data, translations } from "../content";
@@ -40,12 +41,14 @@ describe("speaker portraits", () => {
     }
   });
 
-  it("uses the unmodified December 16 illustrations for every NPC, including both Pomu states", () => {
+  it("uses the unmodified December 16 illustrations for every NPC but Demi, including both Pomu states", () => {
     const originals = new URL("../../../docs/reviews/2026-12-24-cast/portraits-1216/", import.meta.url);
     for (const file of PORTRAIT_FILES) {
       if (file === "player") continue;
       const name = file === "pomu-tucked" ? "pomu" : file;
       const actual = readFileSync(new URL(`../../public/assets/abraxas/portraits/${file}.webp`, import.meta.url));
+      // Demi was redrawn in T054 together with the new model.
+      if (file === "demi") { expect(createHash("sha256").update(actual).digest("hex")).toBe("1448525ef974c48f1cd28086ebe4d0ce8d0a545a624e076381428897abae58d0"); continue; }
       expect(actual.equals(readFileSync(new URL(name + ".webp", originals))), file).toBe(true);
     }
   });

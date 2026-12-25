@@ -1,7 +1,7 @@
 import { assetUrl } from "../asset-url";
 import type { UI } from "../content";
 
-// Keep the December 16 illustrations for all NPCs. Both Pomu states use the same illustration.
+// Keep the December 16 illustrations for all NPCs but Demi, redrawn in T054. Both Pomu states use the same illustration.
 export const PORTRAIT_FILES = ["player", "sola", "pomu", "pomu-tucked", "selen", "tors", "demi", "wisp", "garland", "hearth", "archive", "anvil", "shore", "little-a", "little-b"] as const;
 export type PortraitFile = typeof PORTRAIT_FILES[number];
 
