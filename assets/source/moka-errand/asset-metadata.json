@@ -1,6 +1,6 @@
 {
   "paletteVersion": "astral-sanctum-v2",
-  "blenderVersion": "5.3.0",
+  "blenderVersion": "5.2.6 LTS",
   "colorSpace": "FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication",
   "basketAttachment": {
     "coordinateSystem": "player local, glTF Y-up",
@@ -23,25 +23,24 @@
   "assets": {
     "prop-moka-basket": {
       "path": "assets/abraxas/environment/prop-moka-basket.glb",
-      "triangles": 260,
-      "bytes": 5020,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 1910,
+      "bytes": 13848,
+      "maxTriangles": 4500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.4,
         "depth": 0.29,
         "height": 0.4,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.4
       },
-      "rawBuildSize": [
-        0.4,
-        0.29,
-        0.409
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "ink": {
+        "night": {
           "paletteHex": "#2E274D",
           "measuredHex": "#2E274D",
           "measuredSrgb255": [
@@ -56,531 +55,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
-          "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
-          ],
-          "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
-          ],
-          "maxDiff255": 0.0
-        },
-        "violet_muted": {
-          "paletteHex": "#9E8FC7",
-          "measuredHex": "#9E8FC7",
-          "measuredSrgb255": [
-            158.0,
-            143.0,
-            199.0
-          ],
-          "measuredLinear": [
-            0.3419,
-            0.2747,
-            0.5711
-          ],
-          "maxDiff255": 0.0
-        },
-        "violet": {
-          "paletteHex": "#C9B8F5",
-          "measuredHex": "#C9B8F5",
-          "measuredSrgb255": [
-            201.0,
-            184.0,
-            245.0
-          ],
-          "measuredLinear": [
-            0.5841,
-            0.4793,
-            0.9131
-          ],
-          "maxDiff255": 0.0
-        },
-        "shell_gold": {
-          "paletteHex": "#E8D4A6",
-          "measuredHex": "#E8D4A6",
-          "measuredSrgb255": [
-            232.0,
-            212.0,
-            166.0
-          ],
-          "measuredLinear": [
-            0.807,
-            0.6584,
-            0.3813
-          ],
-          "maxDiff255": 0.0
-        },
-        "#FAF5EE": {
-          "paletteHex": "#FAF5EE",
-          "measuredHex": "#FAF5EE",
-          "measuredSrgb255": [
-            250.0,
-            245.0,
-            238.0
-          ],
-          "measuredLinear": [
-            0.956,
-            0.9131,
-            0.855
-          ],
-          "maxDiff255": 0.0
-        },
-        "amber": {
-          "paletteHex": "#FFB020",
-          "measuredHex": "#FFB020",
-          "measuredSrgb255": [
-            255.0,
-            176.0,
-            32.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.4342,
-            0.0144
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
-          "measuredSrgb255": [
-            255.0,
-            246.0,
-            214.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9216,
-            0.6724
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-moka-basket.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/moka-errand/previews/prop-moka-basket.png"
-    },
-    "prop-moka-display": {
-      "path": "assets/abraxas/environment/prop-moka-display.glb",
-      "triangles": 148,
-      "bytes": 2888,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.76,
-        "depth": 0.4,
-        "height": 0.345,
-        "minY": 0,
-        "maxY": 0.345
-      },
-      "rawBuildSize": [
-        0.76,
-        0.4,
-        0.345
-      ],
-      "collision": [
-        {
-          "type": "box",
-          "x": 0,
-          "z": 0,
-          "halfX": 0.38,
-          "halfZ": 0.2
-        }
-      ],
-      "colorVerification": {
-        "teal_dark": {
-          "paletteHex": "#2F7F86",
-          "measuredHex": "#2F7F86",
-          "measuredSrgb255": [
-            47.0,
-            127.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.0284,
-            0.2122,
-            0.2384
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
-          "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
-          ],
-          "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
-          ],
-          "maxDiff255": 0.0
-        },
-        "violet_muted": {
-          "paletteHex": "#9E8FC7",
-          "measuredHex": "#9E8FC7",
-          "measuredSrgb255": [
-            158.0,
-            143.0,
-            199.0
-          ],
-          "measuredLinear": [
-            0.3419,
-            0.2747,
-            0.5711
-          ],
-          "maxDiff255": 0.0
-        },
-        "shell_gold": {
-          "paletteHex": "#E8D4A6",
-          "measuredHex": "#E8D4A6",
-          "measuredSrgb255": [
-            232.0,
-            212.0,
-            166.0
-          ],
-          "measuredLinear": [
-            0.807,
-            0.6584,
-            0.3813
-          ],
-          "maxDiff255": 0.0
-        },
-        "#F3D9A4": {
-          "paletteHex": "#F3D9A4",
-          "measuredHex": "#F3D9A4",
-          "measuredSrgb255": [
-            243.0,
-            217.0,
-            164.0
-          ],
-          "measuredLinear": [
-            0.8963,
-            0.6939,
-            0.3712
-          ],
-          "maxDiff255": 0.0
-        },
-        "#FAF5EE": {
-          "paletteHex": "#FAF5EE",
-          "measuredHex": "#FAF5EE",
-          "measuredSrgb255": [
-            250.0,
-            245.0,
-            238.0
-          ],
-          "measuredLinear": [
-            0.956,
-            0.9131,
-            0.855
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
-          "measuredSrgb255": [
-            255.0,
-            246.0,
-            214.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9216,
-            0.6724
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-moka-display.glb",
-        "scale": 1,
-        "collision": [
-          {
-            "type": "box",
-            "x": 0,
-            "z": 0,
-            "halfX": 0.38,
-            "halfZ": 0.2
-          }
-        ]
-      },
-      "preview": "assets/source/moka-errand/previews/prop-moka-display.png"
-    },
-    "prop-moka-bread-round": {
-      "path": "assets/abraxas/environment/prop-moka-bread-round.glb",
-      "triangles": 84,
-      "bytes": 2312,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.28,
-        "depth": 0.28,
-        "height": 0.15,
-        "minY": 0,
-        "maxY": 0.15
-      },
-      "rawBuildSize": [
-        0.28,
-        0.28,
-        0.15
-      ],
-      "collision": [],
-      "colorVerification": {
-        "#F2A65A": {
-          "paletteHex": "#F2A65A",
-          "measuredHex": "#F2A65A",
-          "measuredSrgb255": [
-            242.0,
-            166.0,
-            90.0
-          ],
-          "measuredLinear": [
-            0.8879,
-            0.3813,
-            0.1022
-          ],
-          "maxDiff255": 0.0
-        },
-        "amber": {
-          "paletteHex": "#FFB020",
-          "measuredHex": "#FFB020",
-          "measuredSrgb255": [
-            255.0,
-            176.0,
-            32.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.4342,
-            0.0144
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
-          "measuredSrgb255": [
-            255.0,
-            246.0,
-            214.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9216,
-            0.6724
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-moka-bread-round.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/moka-errand/previews/prop-moka-bread-round.png"
-    },
-    "prop-moka-bread-long": {
-      "path": "assets/abraxas/environment/prop-moka-bread-long.glb",
-      "triangles": 100,
-      "bytes": 3124,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.42,
-        "depth": 0.16,
-        "height": 0.14,
-        "minY": 0,
-        "maxY": 0.14
-      },
-      "rawBuildSize": [
-        0.403,
-        0.156,
-        0.14
-      ],
-      "collision": [],
-      "colorVerification": {
-        "violet": {
-          "paletteHex": "#C9B8F5",
-          "measuredHex": "#C9B8F5",
-          "measuredSrgb255": [
-            201.0,
-            184.0,
-            245.0
-          ],
-          "measuredLinear": [
-            0.5841,
-            0.4793,
-            0.9131
-          ],
-          "maxDiff255": 0.0
-        },
-        "#EFEAF8": {
-          "paletteHex": "#EFEAF8",
-          "measuredHex": "#EFEAF8",
-          "measuredSrgb255": [
-            239.0,
-            234.0,
-            248.0
-          ],
-          "measuredLinear": [
-            0.8632,
-            0.8228,
-            0.9387
-          ],
-          "maxDiff255": 0.0
-        },
-        "#F3D9A4": {
-          "paletteHex": "#F3D9A4",
-          "measuredHex": "#F3D9A4",
-          "measuredSrgb255": [
-            243.0,
-            217.0,
-            164.0
-          ],
-          "measuredLinear": [
-            0.8963,
-            0.6939,
-            0.3712
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
-          "measuredSrgb255": [
-            255.0,
-            246.0,
-            214.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9216,
-            0.6724
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-moka-bread-long.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/moka-errand/previews/prop-moka-bread-long.png"
-    },
-    "prop-moka-bread-flower": {
-      "path": "assets/abraxas/environment/prop-moka-bread-flower.glb",
-      "triangles": 92,
-      "bytes": 2848,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.28,
-        "depth": 0.28,
-        "height": 0.1,
-        "minY": 0,
-        "maxY": 0.1
-      },
-      "rawBuildSize": [
-        0.2593,
-        0.2466,
-        0.095
-      ],
-      "collision": [],
-      "colorVerification": {
-        "violet_muted": {
-          "paletteHex": "#9E8FC7",
-          "measuredHex": "#9E8FC7",
-          "measuredSrgb255": [
-            158.0,
-            143.0,
-            199.0
-          ],
-          "measuredLinear": [
-            0.3419,
-            0.2747,
-            0.5711
-          ],
-          "maxDiff255": 0.0
-        },
-        "violet": {
-          "paletteHex": "#C9B8F5",
-          "measuredHex": "#C9B8F5",
-          "measuredSrgb255": [
-            201.0,
-            184.0,
-            245.0
-          ],
-          "measuredLinear": [
-            0.5841,
-            0.4793,
-            0.9131
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
-          "measuredSrgb255": [
-            255.0,
-            246.0,
-            214.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9216,
-            0.6724
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-moka-bread-flower.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/moka-errand/previews/prop-moka-bread-flower.png"
-    },
-    "prop-moka-dropoff": {
-      "path": "assets/abraxas/environment/prop-moka-dropoff.glb",
-      "triangles": 224,
-      "bytes": 3820,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.54,
-        "depth": 0.4,
-        "height": 0.51,
-        "minY": 0,
-        "maxY": 0.51
-      },
-      "rawBuildSize": [
-        0.54,
-        0.4,
-        0.51
-      ],
-      "collision": [
-        {
-          "type": "box",
-          "x": 0,
-          "z": 0,
-          "halfX": 0.27,
-          "halfZ": 0.2
-        }
-      ],
-      "colorVerification": {
-        "stone_dark": {
+        "slate_deep": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
           "measuredSrgb255": [
@@ -595,7 +70,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
+        "slate_dark": {
           "paletteHex": "#5B567D",
           "measuredHex": "#5B567D",
           "measuredSrgb255": [
@@ -610,7 +85,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "stone": {
+        "slate": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
           "measuredSrgb255": [
@@ -625,7 +100,718 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
+          "measuredSrgb255": [
+            158.0,
+            143.0,
+            199.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.2747,
+            0.5711
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl_cool": {
+          "paletteHex": "#EFEAF8",
+          "measuredHex": "#EFEAF8",
+          "measuredSrgb255": [
+            239.0,
+            234.0,
+            248.0
+          ],
+          "measuredLinear": [
+            0.8632,
+            0.8228,
+            0.9387
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber_soft": {
+          "paletteHex": "#F2A65A",
+          "measuredHex": "#F2A65A",
+          "measuredSrgb255": [
+            242.0,
+            166.0,
+            90.0
+          ],
+          "measuredLinear": [
+            0.8879,
+            0.3813,
+            0.1022
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl": {
+          "paletteHex": "#FAF5EE",
+          "measuredHex": "#FAF5EE",
+          "measuredSrgb255": [
+            250.0,
+            245.0,
+            238.0
+          ],
+          "measuredLinear": [
+            0.956,
+            0.9131,
+            0.855
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber": {
+          "paletteHex": "#FFB020",
+          "measuredHex": "#FFB020",
+          "measuredSrgb255": [
+            255.0,
+            176.0,
+            32.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.4342,
+            0.0144
+          ],
+          "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "rawBuildSize": [
+        0.4,
+        0.31,
+        0.41
+      ],
+      "collision": [],
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-moka-basket.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
+      "preview": "assets/source/moka-errand/previews/prop-moka-basket.png"
+    },
+    "prop-moka-display": {
+      "path": "assets/abraxas/environment/prop-moka-display.glb",
+      "scale": 1,
+      "triangles": 1071,
+      "bytes": 7208,
+      "maxTriangles": 2500,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.76,
+        "depth": 0.4,
+        "height": 0.345,
+        "minY": 0.0,
+        "maxY": 0.345
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "colorVerification": {
+        "teal_deep": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
+          "measuredSrgb255": [
+            47.0,
+            127.0,
+            134.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.2122,
+            0.2384
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate_deep": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_deep": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
+          "measuredSrgb255": [
+            158.0,
+            143.0,
+            199.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.2747,
+            0.5711
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl": {
+          "paletteHex": "#FAF5EE",
+          "measuredHex": "#FAF5EE",
+          "measuredSrgb255": [
+            250.0,
+            245.0,
+            238.0
+          ],
+          "measuredLinear": [
+            0.956,
+            0.9131,
+            0.855
+          ],
+          "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "rawBuildSize": [
+        0.76,
+        0.3973,
+        0.345
+      ],
+      "collision": [
+        {
+          "type": "box",
+          "x": 0,
+          "z": 0,
+          "halfX": 0.38,
+          "halfZ": 0.2
+        }
+      ],
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-moka-display.glb",
+        "scale": 1,
+        "collision": [
+          {
+            "type": "box",
+            "x": 0,
+            "z": 0,
+            "halfX": 0.38,
+            "halfZ": 0.2
+          }
+        ]
+      },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
+      "preview": "assets/source/moka-errand/previews/prop-moka-display.png"
+    },
+    "prop-moka-bread-round": {
+      "path": "assets/abraxas/environment/prop-moka-bread-round.glb",
+      "scale": 1,
+      "triangles": 604,
+      "bytes": 6452,
+      "maxTriangles": 1500,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.28,
+        "depth": 0.28,
+        "height": 0.15,
+        "minY": 0.0,
+        "maxY": 0.15
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "colorVerification": {
+        "amber_deep": {
+          "paletteHex": "#C9782F",
+          "measuredHex": "#C9782F",
+          "measuredSrgb255": [
+            201.0,
+            120.0,
+            47.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.1878,
+            0.0284
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "amber": {
+          "paletteHex": "#FFB020",
+          "measuredHex": "#FFB020",
+          "measuredSrgb255": [
+            255.0,
+            176.0,
+            32.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.4342,
+            0.0144
+          ],
+          "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "rawBuildSize": [
+        0.2682,
+        0.2682,
+        0.15
+      ],
+      "collision": [],
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-moka-bread-round.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
+      "preview": "assets/source/moka-errand/previews/prop-moka-bread-round.png"
+    },
+    "prop-moka-bread-long": {
+      "path": "assets/abraxas/environment/prop-moka-bread-long.glb",
+      "scale": 1,
+      "triangles": 1442,
+      "bytes": 9524,
+      "maxTriangles": 2500,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.42,
+        "depth": 0.16,
+        "height": 0.14,
+        "minY": 0.0,
+        "maxY": 0.14
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "colorVerification": {
+        "lavender": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl_cool": {
+          "paletteHex": "#EFEAF8",
+          "measuredHex": "#EFEAF8",
+          "measuredSrgb255": [
+            239.0,
+            234.0,
+            248.0
+          ],
+          "measuredLinear": [
+            0.8632,
+            0.8228,
+            0.9387
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl": {
+          "paletteHex": "#FAF5EE",
+          "measuredHex": "#FAF5EE",
+          "measuredSrgb255": [
+            250.0,
+            245.0,
+            238.0
+          ],
+          "measuredLinear": [
+            0.956,
+            0.9131,
+            0.855
+          ],
+          "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "rawBuildSize": [
+        0.4092,
+        0.1584,
+        0.142
+      ],
+      "collision": [],
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-moka-bread-long.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
+      "preview": "assets/source/moka-errand/previews/prop-moka-bread-long.png"
+    },
+    "prop-moka-bread-flower": {
+      "path": "assets/abraxas/environment/prop-moka-bread-flower.glb",
+      "scale": 1,
+      "triangles": 230,
+      "bytes": 5528,
+      "maxTriangles": 1000,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.28,
+        "depth": 0.28,
+        "height": 0.1,
+        "minY": 0.0,
+        "maxY": 0.1
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "colorVerification": {
+        "lavender_deep": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
+          "measuredSrgb255": [
+            158.0,
+            143.0,
+            199.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.2747,
+            0.5711
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl_cool": {
+          "paletteHex": "#EFEAF8",
+          "measuredHex": "#EFEAF8",
+          "measuredSrgb255": [
+            239.0,
+            234.0,
+            248.0
+          ],
+          "measuredLinear": [
+            0.8632,
+            0.8228,
+            0.9387
+          ],
+          "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "rawBuildSize": [
+        0.2815,
+        0.2677,
+        0.096
+      ],
+      "collision": [],
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-moka-bread-flower.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
+      "preview": "assets/source/moka-errand/previews/prop-moka-bread-flower.png"
+    },
+    "prop-moka-dropoff": {
+      "path": "assets/abraxas/environment/prop-moka-dropoff.glb",
+      "scale": 1,
+      "triangles": 936,
+      "bytes": 10472,
+      "maxTriangles": 2500,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.54,
+        "depth": 0.4,
+        "height": 0.51,
+        "minY": 0.0,
+        "maxY": 0.51
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "colorVerification": {
+        "slate_deep": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -655,7 +841,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
+        "lavender": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein": {
           "paletteHex": "#E8D4A6",
           "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
@@ -670,7 +871,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -685,7 +886,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FAF5EE": {
+        "pearl": {
           "paletteHex": "#FAF5EE",
           "measuredHex": "#FAF5EE",
           "measuredSrgb255": [
@@ -700,7 +901,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -716,6 +917,20 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.546,
+        0.394,
+        0.51
+      ],
+      "collision": [
+        {
+          "type": "box",
+          "x": 0,
+          "z": 0,
+          "halfX": 0.27,
+          "halfZ": 0.2
+        }
+      ],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-moka-dropoff.glb",
         "scale": 1,
@@ -729,29 +944,29 @@
           }
         ]
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/moka-errand/previews/prop-moka-dropoff.png"
     },
     "prop-moka-ledger": {
       "path": "assets/abraxas/environment/prop-moka-ledger.glb",
-      "triangles": 188,
-      "bytes": 3192,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 598,
+      "bytes": 5052,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.28,
         "depth": 0.2,
         "height": 0.06,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.06
       },
-      "rawBuildSize": [
-        0.28,
-        0.2,
-        0.06
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "stone_dark": {
+        "slate_deep": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
           "measuredSrgb255": [
@@ -766,7 +981,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
+        "slate_dark": {
           "paletteHex": "#5B567D",
           "measuredHex": "#5B567D",
           "measuredSrgb255": [
@@ -781,7 +996,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
+        "vein": {
           "paletteHex": "#E8D4A6",
           "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
@@ -796,7 +1011,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F2A65A": {
+        "amber_soft": {
           "paletteHex": "#F2A65A",
           "measuredHex": "#F2A65A",
           "measuredSrgb255": [
@@ -811,95 +1026,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FAF5EE": {
-          "paletteHex": "#FAF5EE",
-          "measuredHex": "#FAF5EE",
-          "measuredSrgb255": [
-            250.0,
-            245.0,
-            238.0
-          ],
-          "measuredLinear": [
-            0.956,
-            0.9131,
-            0.855
-          ],
-          "maxDiff255": 0.0
-        }
-      },
-      "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-moka-ledger.glb",
-        "scale": 1,
-        "collision": []
-      },
-      "preview": "assets/source/moka-errand/previews/prop-moka-ledger.png"
-    },
-    "prop-moka-plate": {
-      "path": "assets/abraxas/environment/prop-moka-plate.glb",
-      "triangles": 184,
-      "bytes": 3008,
-      "maxTriangles": 700,
-      "maxBytes": 40960,
-      "bounds": {
-        "width": 0.3,
-        "depth": 0.3,
-        "height": 0.04,
-        "minY": 0,
-        "maxY": 0.04
-      },
-      "rawBuildSize": [
-        0.3,
-        0.3,
-        0.04
-      ],
-      "collision": [],
-      "colorVerification": {
-        "ink": {
-          "paletteHex": "#2E274D",
-          "measuredHex": "#2E274D",
-          "measuredSrgb255": [
-            46.0,
-            39.0,
-            77.0
-          ],
-          "measuredLinear": [
-            0.0273,
-            0.0203,
-            0.0742
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
-          "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
-          ],
-          "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
-          ],
-          "maxDiff255": 0.0
-        },
-        "shell_gold": {
-          "paletteHex": "#E8D4A6",
-          "measuredHex": "#E8D4A6",
-          "measuredSrgb255": [
-            232.0,
-            212.0,
-            166.0
-          ],
-          "measuredLinear": [
-            0.807,
-            0.6584,
-            0.3813
-          ],
-          "maxDiff255": 0.0
-        },
-        "#FAF5EE": {
+        "pearl": {
           "paletteHex": "#FAF5EE",
           "measuredHex": "#FAF5EE",
           "measuredSrgb255": [
@@ -914,7 +1041,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -930,34 +1057,40 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.28,
+        0.2,
+        0.06
+      ],
+      "collision": [],
       "manifestDraft": {
-        "path": "assets/abraxas/environment/prop-moka-plate.glb",
+        "path": "assets/abraxas/environment/prop-moka-ledger.glb",
         "scale": 1,
         "collision": []
       },
-      "preview": "assets/source/moka-errand/previews/prop-moka-plate.png"
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
+      "preview": "assets/source/moka-errand/previews/prop-moka-ledger.png"
     },
-    "prop-moka-mold": {
-      "path": "assets/abraxas/environment/prop-moka-mold.glb",
-      "triangles": 240,
-      "bytes": 3468,
-      "maxTriangles": 700,
+    "prop-moka-plate": {
+      "path": "assets/abraxas/environment/prop-moka-plate.glb",
+      "scale": 1,
+      "triangles": 1100,
+      "bytes": 7856,
+      "maxTriangles": 2000,
       "maxBytes": 40960,
       "bounds": {
-        "width": 0.26,
-        "depth": 0.26,
-        "height": 0.07,
-        "minY": 0,
-        "maxY": 0.07
+        "width": 0.3,
+        "depth": 0.3,
+        "height": 0.04,
+        "minY": 0.0,
+        "maxY": 0.04
       },
-      "rawBuildSize": [
-        0.26,
-        0.26,
-        0.07
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "ink": {
+        "night": {
           "paletteHex": "#2E274D",
           "measuredHex": "#2E274D",
           "measuredSrgb255": [
@@ -972,7 +1105,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
+        "slate_deep": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate_dark": {
           "paletteHex": "#5B567D",
           "measuredHex": "#5B567D",
           "measuredSrgb255": [
@@ -987,7 +1135,146 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
+          "paletteHex": "#F3D9A4",
+          "measuredHex": "#F3D9A4",
+          "measuredSrgb255": [
+            243.0,
+            217.0,
+            164.0
+          ],
+          "measuredLinear": [
+            0.8963,
+            0.6939,
+            0.3712
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl": {
+          "paletteHex": "#FAF5EE",
+          "measuredHex": "#FAF5EE",
+          "measuredSrgb255": [
+            250.0,
+            245.0,
+            238.0
+          ],
+          "measuredLinear": [
+            0.956,
+            0.9131,
+            0.855
+          ],
+          "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "rawBuildSize": [
+        0.3,
+        0.3,
+        0.04
+      ],
+      "collision": [],
+      "manifestDraft": {
+        "path": "assets/abraxas/environment/prop-moka-plate.glb",
+        "scale": 1,
+        "collision": []
+      },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
+      "preview": "assets/source/moka-errand/previews/prop-moka-plate.png"
+    },
+    "prop-moka-mold": {
+      "path": "assets/abraxas/environment/prop-moka-mold.glb",
+      "scale": 1,
+      "triangles": 270,
+      "bytes": 4576,
+      "maxTriangles": 1500,
+      "maxBytes": 40960,
+      "bounds": {
+        "width": 0.26,
+        "depth": 0.26,
+        "height": 0.07,
+        "minY": 0.0,
+        "maxY": 0.07
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "colorVerification": {
+        "night": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
+          "measuredSrgb255": [
+            46.0,
+            39.0,
+            77.0
+          ],
+          "measuredLinear": [
+            0.0273,
+            0.0203,
+            0.0742
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "slate": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -1016,15 +1303,37 @@
             0.0144
           ],
           "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.26,
+        0.26,
+        0.07
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-moka-mold.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/moka-errand/previews/prop-moka-mold.png"
     }
   },
-  "totalBytes": 29680
+  "totalBytes": 70516
 }

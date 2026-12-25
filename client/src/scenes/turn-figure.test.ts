@@ -1,8 +1,8 @@
 import { type BufferAttribute, Camera, Group, Scene, type WebGLRenderer } from "three";
 import { describe, expect, it, onTestFinished, vi } from "vitest";
 import { angleBetween } from "./motion";
-import { sculptActor } from "./turn-figures";
 import { TurnFigure } from "./turn-figure";
+import { MAX_TRIANGLES } from "./turn-refine";
 import { SPRITES } from "./sprite-figure";
 
 function actor(key: string) {
@@ -44,7 +44,7 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     expect(access.count).toBe(pigment.count);
     expect(Math.min(...access.array)).toBeLessThan(155);
     expect(Math.max(...access.array)).toBeGreaterThan(249);
-    expect(figure.mesh.geometry.index!.count / 3).toBeLessThan(6500);
+    expect(figure.mesh.geometry.index!.count / 3).toBeLessThanOrEqual(MAX_TRIANGLES);
     expect(figure.mesh.geometry.getAttribute("position").array.every(Number.isFinite)).toBe(true);
   });
 
@@ -271,7 +271,7 @@ it("keeps the fore and hind pads apart on both sides of Demi's full stride", () 
   const { figure, face } = actor("demi");
   const p = figure.mesh.geometry.getAttribute("position");
   const rest = figure.mesh.geometry.getAttribute("restPoint");
-  const legs = sculptActor("demi").limbs.filter(part => part.motion === "stride");
+  const legs = figure.limbs.filter(part => part.motion === "stride");
   const pads = (side: number, end: number) => {
     const { start, end: stop } = legs.find(({ joint }) => joint[0] * side > 0 && joint[2] * end > 0)!;
     return Array.from({ length: stop - start }, (_, i) => start + i).filter(i => rest.getY(i) <= .03);
@@ -293,7 +293,7 @@ it.each(walkers)("%s keeps the planted foot still at changing speeds and within 
   const { face, figure } = actor(key);
   const position = figure.mesh.geometry.getAttribute("position");
   if (key === "resident-villager-a") figure.object.scale.setScalar(.86);
-  const leg = sculptActor(key).limbs.find(part => part.motion === "stride" && part.swing === 1)!;
+  const leg = figure.limbs.find(part => part.motion === "stride" && part.swing === 1)!;
   const sole = Array.from({ length: leg.end - leg.start }, (_, i) => leg.start + i)
     .find(i => position.getY(i) < .001)!;
   expect(sole).toBeDefined();

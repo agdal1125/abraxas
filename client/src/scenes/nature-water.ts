@@ -90,23 +90,31 @@ function shoreField(shore: Vec2[]): { texture: THREE.DataTexture; origin: THREE.
   return { texture, origin: new THREE.Vector2(minX, minZ), size: new THREE.Vector2(cols * SHORE_TEXEL, rows * SHORE_TEXEL) };
 }
 
-function padGeometry(): THREE.BufferGeometry {
-  // A cupped, notched fan. Wind the triangles upwards so the pads catch the same light as the shore.
-  const positions = [0, 0, 0], colors = [.21, .42, .34], indices: number[] = [];
-  const sides = 24;
-  for (let i = 0; i <= sides; i++) {
-    const a = .21 + (Math.PI * 2 - .42) * i / sides;
-    const fold = Math.cos(9 * a), r = .104 + .005 * fold;
-    positions.push(Math.cos(a) * r, .009 + .003 * fold, Math.sin(a) * r * .93);
-    const light = i % 3 === 0 ? 1.2 : .88;
-    colors.push(.072 * light, .32 * light, .29 * light);
-    if (i > 0) indices.push(0, i + 1, i);
-  }
+/** A round lily pad: a notch on one side, pale veins that fork from the stalk, and a rippled rim that curls up a little. */
+export function padGeometry(): THREE.BufferGeometry {
+  const SIDES = 72, VEINS = 9, RINGS = [.012, .035, .062, .086, .1, .106], positions = [0, .002, 0], colors = [.3, .5, .36], normals = [0, 1, 0], indices: number[] = [];
+  RINGS.forEach((r, ring) => {
+    // The notch opens toward the rim, where its shoulders are rounded off.
+    const t = r / .106, open = .1 + .17 * t ** 1.6;
+    for (let i = 0; i <= SIDES; i++) {
+      const u = i / SIDES, a = open + (Math.PI * 2 - open * 2) * u, vein = Math.max(0, Math.cos(VEINS * (Math.PI * 2 * u))) ** 14, R = r * (1 + .035 * Math.cos(VEINS * a) * t ** 3) * (t > .9 ? 1 - .05 * Math.exp(-(Math.min(u, 1 - u) * 26)) : 1);
+      const curl = Math.max(0, t - .72) / .28;
+      positions.push(Math.cos(a) * R, .002 + .0032 * t * t + .0055 * curl * curl * (1 + .5 * Math.cos(VEINS * a)), Math.sin(a) * R * .95);
+      const tilt = .12 * t + .22 * curl, side = .1 * Math.sin(VEINS * Math.PI * 2 * u) * t;
+      const nx = -Math.cos(a) * tilt - Math.sin(a) * side, nz = -Math.sin(a) * tilt + Math.cos(a) * side, n = Math.hypot(nx, 1, nz);
+      normals.push(nx / n, 1 / n, nz / n);
+      const light = (.84 + .3 * t) * (ring === RINGS.length - 1 ? 1.22 : 1), pale = vein * (1 - .35 * t);
+      colors.push((.066 + .13 * pale) * light, (.3 + .2 * pale) * light, (.27 + .1 * pale) * light);
+      if (!i) continue;
+      const here = 1 + ring * (SIDES + 1) + i, inner = here - SIDES - 1;
+      if (ring === 0) indices.push(0, here, here - 1); else indices.push(inner - 1, here, here - 1, inner - 1, inner, here);
+    }
+  });
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setIndex(indices);
-  geometry.computeVertexNormals();
   return geometry;
 }
 

@@ -1,3 +1,4 @@
+import { eyes, form, front, trace } from "./turn-face";
 import type { Sculpt } from "./turn-rig";
 
 type Point = [number, number, number];
@@ -19,25 +20,37 @@ function feather(s: Sculpt, side: number, from: Point, to: Point, width: number,
 
 export function wisp(s: Sculpt): void {
   // Leave the lantern's well open below the breast and carve the two facial discs into the brow.
-  s.loft([
-    [.087, 0, 0], [.091, .083, .085, -.006], [.106, .123, .116, -.008],
-    [.132, .147, .136, -.012], [.165, .166, .15, -.013], [.201, .178, .158, -.014],
-    [.241, .183, .166, -.014], [.283, .185, .171, -.013], [.307, .182, .17, -.01],
-    [.332, .178, .171, -.008], [.354, .173, .172, -.004], [.38, .175, .172, .007],
-    [.416, .179, .167, .008], [.452, .174, .159, .008], [.487, .163, .149, .004],
-    [.521, .144, .125], [.546, .11, .094], [.563, .069, .064], [.57, 0, 0],
-  ], ["#7267c6", 28], 40, (p, row, u, v) => {
-    if (v <= 0 || !row) return;
-    const disc = Math.hypot((Math.abs(p.x) - .077) / .076, (p.y - .435) / .082);
-    const well = Math.hypot(p.x, p.y - .219);
-    p.z += .029 * Math.exp(-((disc - .81) ** 2) * 7) - .013 * Math.exp(-disc * disc * 4);
-    p.z -= .051 * Math.max(0, 1 - (well / .108) ** 4);
-    p.z += .011 * Math.exp(-((well - .113) ** 2) * 1322);
-    p.z += .006 * Math.sin(u * 22) ** 2 * v * Math.exp(-((p.y - .322) ** 2) * 2367);
+  const body = form(s, [
+    [.087, 0, 0, -.006], [.095, .1, .098, -.006], [.12, .137, .128, -.01], [.16, .165, .149, -.013], [.205, .179, .159, -.014],
+    [.255, .184, .168, -.014], [.31, .182, .171, -.01], [.36, .176, .171, -.002], [.41, .178, .168, .007], [.455, .174, .16, .008],
+    [.497, .158, .144, .004], [.532, .127, .114, .001], [.557, .08, .073, 0], [.57, 0, 0, 0],
+  ], ["#7267c6", 28], {
+    rows: 34, sides: 44,
+    // A ridge between the discs runs down into the beak, and each disc is a shallow bowl with a raised rim.
+    masses: [[[0, .465, .17], [.018, .05, .06], [0, 0, .013]], [[.066, .52, .13], [.05, .02, .06], [0, .004, .014]]],
+    shape: (p, u, v) => {
+      if (v <= 0) return;
+      const disc = Math.hypot((Math.abs(p.x) - .076) / .074, (p.y - .434) / .08), well = Math.hypot(p.x, p.y - .219);
+      p.z += .017 * Math.exp(-((disc - .95) ** 2) * 16) - .013 * Math.exp(-disc * disc * 2.6);
+      p.z -= .051 * Math.max(0, 1 - (well / .108) ** 4);
+      p.z += .011 * Math.exp(-((well - .113) ** 2) * 1322);
+      p.z += .005 * Math.sin(u * 22) ** 2 * v * Math.exp(-((p.y - .322) ** 2) * 2367);
+    },
   });
+  eyes(s, body, "wisp", [.07, .436], .0405, .3, .45);
   s.star([0, .521, .132], .026, true);
+  // Covert feathers lie like shingles down the flanks and back. They carry the body's own paint, so the stars run across them.
+  for (let row = 0; row < 4; row++) {
+    const y = .158 + .066 * row;
+    for (let i = 0; i < 5; i++) for (const d of [-1, 1]) {
+      const a = 1.31 + (i + .5 * (row % 2)) * (Math.PI - 1.31) / 4.5;
+      if (a > Math.PI + .01 || (a > Math.PI - .02 && d > 0)) continue;
+      const reach = (h: number) => h < .2 ? .152 + .7 * (h - .13) : h < .3 ? .183 : .183 - .2 * (h - .3), x = d * Math.sin(a), z = Math.cos(a);
+      const top = reach(y + .068) - .014, tip = reach(y - .038) + .003;
+      s.lock([x * top, y + .068, z * top * .93 - .012], [x * tip, y - .038, z * tip * .93 - .013], [x, .1, z], .055 - .003 * row, ["#7267c6", 28], .03, 8);
+    }
+  }
   for (const d of [-1, 1]) {
-    s.eye([d * .064, .436, .164], [.033, .041, .015], "azure");
     for (let i = 0; i < 3; i++) {
       feather(s, d, [.075 + i * .012, .493 - i * .007, .083],
         [.153 + i * .02, .614 - i * .034, .035], .031, i === 1 ? "#9baff9" : "#7d7edb");
@@ -109,30 +122,40 @@ export function wisp(s: Sculpt): void {
 
 export function hearth(s: Sculpt): void {
   const rose: [string, number] = ["#fb8885", 28.125], copper: [string, number] = ["#ec792d", 13];
-  // Tuck the throat under the cheek feathers and let the back fall away to a short tail.
-  s.loft([
-    [.061, 0, 0, -.018], [.071, .075, .088, -.018], [.098, .121, .119, -.021],
-    [.135, .163, .149, -.038], [.177, .165, .157, -.042],
-    [.209, .152, .147, -.032], [.253, .126, .131, -.014], [.277, .108, .117, -.004],
-    [.305, .083, .101, .006], [.326, .112, .119, .031], [.351, .153, .146, .044],
-    [.385, .178, .151, .052], [.411, .169, .144, .053], [.435, .159, .143, .049],
-    [.466, .151, .141, .042], [.51, .133, .124, .037],
-    [.549, .113, .102, .033], [.57, .082, .083, .029], [.585, .042, .049, .026], [.59, 0, 0, .026],
-  ], rose, 52, (p, row, u, v) => {
-    const a = Math.atan2(u, v), cheek = Math.exp(-((p.y - .406) ** 2) * 186);
-    const fluff = .01 * Math.cos(a * 10 + 5 * p.y) * Math.sin(Math.PI * row / 19);
-    const ruff = Math.abs(u) ** 5 * cheek;
-    p.x += u * (.57 * fluff + .012 * ruff * Math.sin(97 * p.y));
-    p.y += (.72 * fluff + .006 * ruff * Math.cos(88 * p.y)) * (1 - Math.max(v, 0));
-    if (v > 0) {
-      const face = Math.exp(-((Math.abs(p.x) - .067) ** 2) * 557);
-      p.z += .016 * v ** 6 * cheek + face * .015 * Math.sin(40 * (p.y - .346)) * cheek;
-    } else p.z += .004 * Math.sin(row * 1.46) * v + fluff * v;
-  }, 1, 1);
+  // One plump body runs up into a wide, downy head. The cheeks are the widest part and the face lies flat between them.
+  const body = form(s, [
+    [.061, 0, 0, -.018], [.075, .082, .092, -.019], [.105, .13, .126, -.024], [.145, .163, .15, -.037], [.185, .165, .156, -.041],
+    [.225, .147, .145, -.028], [.262, .125, .131, -.012], [.294, .115, .12, .001], [.328, .137, .132, .017], [.368, .171, .149, .032],
+    [.408, .185, .156, .039], [.449, .182, .154, .04], [.49, .167, .145, .036], [.53, .137, .123, .031], [.564, .087, .083, .027],
+    [.583, .04, .04, .026], [.589, 0, 0, .026],
+  ], rose, {
+    rows: 36, sides: 46, masses: [
+      [[.104, .397, .15], [.044, .036, .07], [.005, -.002, .013]], [[0, .408, .19], [.04, .03, .05], [0, 0, .009]],
+      [[.066, .449, .18], [.036, .032, .05], [0, 0, -.007]], [[.06, .492, .16], [.06, .02, .05], [0, 0, .006]],
+    ],
+    shape: (p, u, v) => {
+      // The down of the head ends below the cheeks and the nape in soft points.
+      const a = Math.atan2(u, v), hem = Math.exp(-(((p.y - .322) / .026) ** 2)) * Math.min(1, 1.5 - 1.5 * v);
+      const tip = hem * Math.abs(Math.cos(6 * a + .4 * Math.sin(3 * a))) ** 1.6;
+      p.y -= .02 * tip; p.x += .011 * tip * u; p.z += .011 * tip * v;
+    },
+  });
+  // Coverts lie flat over the back and flanks, like shingles, and leave the breast smooth.
+  const back: [number, number, number, number][] = [[.1, .122, .12, -.021], [.135, .163, .149, -.038], [.177, .165, .157, -.042],
+    [.209, .152, .147, -.032], [.253, .126, .131, -.014], [.277, .108, .117, -.004], [.33, .1, .112, .01]];
+  const skin = (h: number) => {
+    const i = Math.max(1, back.findIndex(row => row[0] >= h)), low = back[i - 1]!, high = back[i]!, t = (h - low[0]) / (high[0] - low[0]);
+    return low.map((v, k) => v + (high[k]! - v) * t) as typeof low;
+  };
+  for (let row = 0; row < 3; row++) for (let i = 0; i < 5; i++) for (const d of [-1, 1]) {
+    const y = .139 + .051 * row, a = 1.34 + (i + .5 * (row % 2)) * (Math.PI - 1.34) / 4.5, x = d * Math.sin(a), z = Math.cos(a);
+    if (a > Math.PI + .01 || (a > Math.PI - .02 && d > 0)) continue;
+    const [, rootX, rootZ, rootAt] = skin(y + .057), [, tipX, tipZ, tipAt] = skin(Math.max(.1, y - .027));
+    s.lock([x * (rootX - .012), y + .057, rootAt + z * (rootZ - .012)], [x * (tipX + .004), y - .027, tipAt + z * (tipZ + .004)], [x, .1, z], .047 - .006 * row, rose, .03);
+  }
+  eyes(s, body, "hearth", [.066, .447], .0345, .3, .5);
+  trace(s, body, [[.045, .492, 0], [.062, .5, .0028], [.082, .498, .0028], [.098, .488, 0]], "#aa4250");
   for (const d of [-1, 1]) {
-    s.eye([d * .068, .456, .179], [.038, .033, .013], "honey", -.051);
-    s.curl([[.033 * d, .499, .161, 0], [.058 * d, .51, .155, .004],
-      [.079 * d, .506, .146, .004], [.097 * d, .491, .125, 0]], "#aa4250", 6);
     for (let i = 0; i < 3; i++) {
       feather(s, d, [.098, .219 - .012 * i, -.01],
         [.272 - i * .031, .251 - i * .052, -.062 - .016 * i], .039, i === 1 ? "#ed5c75" : "#ff7c81");
@@ -161,21 +184,21 @@ export function hearth(s: Sculpt): void {
         [.071, .014, .016, 0, .058], [.099, .021, .02, .006, .058], [.118, 0, 0, .006, .058],
       ], copper, 10, undefined, d);
       for (let i = -1; i <= 1; i++) {
-        s.loft([[0, 0, 0], [0, .008, .022], [.01, .011, .03], [.018, .009, .023], [.024, 0, 0]], copper, 8,
+        s.loft([[0, 0, 0], [0, .008, .022], [.01, .011, .03], [.018, .009, .023], [.024, 0, 0]], copper, 10,
           p => { p.set(.059 + i * (.015 + .38 * p.z), p.y, p.z + .027 - .008 * i * i - .7 * p.y); }, d);
       }
     });
     feather(s, d, [.005, .543, .103], [.085, .584, .07], .026, "#ff7841");
     feather(s, d, [.034, .546, .095], [.055, .601, .049], .021, "#ffab44");
+    feather(s, d, [.02, .56, .06], [.047, .632, .021], .017, "#ff8f3a");
   }
-  s.loft([
-    [.382, 0, 0, .21], [.39, .016, .021, .217],
-    [.404, .032, .031, .216], [.407, .028, .024, .216], [.41, 0, 0, .216],
-  ], ["#d35a23", 13], 12);
-  s.loft([
-    [.407, 0, 0, .212], [.408, .038, .039, .216], [.414, .037, .036, .217],
-    [.426, .022, .024, .215], [.433, 0, 0, .206],
-  ], ["#ffab31", 13], 12, (p, _, u) => { p.y += .011 * u * u; });
+  // A small beak, parted just enough to show the warm inside.
+  const root = front(body, 0, .415)! - .011;
+  s.ball([0, .4115, root + .009], [.0185, .008, .012], "#9c2a34", undefined, 12);
+  s.loft([[0, 0, 0], [.004, .025, .014], [.013, .0235, .0135], [.025, .0155, .0105], [.037, .006, .005], [.0425, 0, 0]], ["#ffab31", 13], 18,
+    p => { p.set(p.x, .4215 - p.z * (p.z > 0 ? .5 : 1) - 7.6 * p.y * p.y - 8 * p.x * p.x, root + p.y); });
+  s.loft([[0, 0, 0], [.004, .0165, .007], [.012, .0145, .0065], [.02, .008, .0045], [.025, 0, 0]], ["#ef8a2b", 13], 16,
+    p => { p.set(p.x, .404 - p.z * (p.z < 0 ? .5 : 1) - .16 * p.y, root + p.y); });
   s.limb([0, .559, .035], 1, () => {
     s.loft([
       [.551, 0, 0], [.567, .029, .026], [.59, .041, .039], [.614, .037, .031],

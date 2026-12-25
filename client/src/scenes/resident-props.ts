@@ -2,6 +2,7 @@ import * as THREE from "three";
 import type { GLTF } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import type { ResidentView } from "../core/residents";
+import { atticDoor, displayCase, mailbox } from "./resident-fixtures";
 
 type Npc = "lumi" | "echo" | "or";
 type Placement = { id: string; asset: string; x: number; z: number; rot?: number; scale?: number };
@@ -47,8 +48,7 @@ export class ResidentProps {
         const card = this.objects.get(id); if (!card) continue;
         card.position.y = .46; card.rotation.set(.91, Math.PI / 4, 0, "YXZ"); card.scale.setScalar(1.6);
       }
-      const mailbox = new THREE.Mesh(new THREE.BoxGeometry(.3, .23, .2), new THREE.MeshStandardMaterial({ color: "#9E8FC7" }));
-      mailbox.position.y = .625; this.objects.get("lumi-mailbox")?.add(mailbox);
+      const box = mailbox(); box.position.y = .625; this.objects.get("lumi-mailbox")?.add(box);
     }
     if (npc === "echo") {
       for (const id of ["book", "record", "notebook", "legend"]) {
@@ -56,10 +56,8 @@ export class ResidentProps {
       }
       const door = this.objects.get("echo-attic-door");
       door?.traverse(child => { if (child instanceof THREE.Mesh) child.visible = false; });
-      const panel = new THREE.Mesh(new THREE.BoxGeometry(.48, .8, .06), new THREE.MeshStandardMaterial({ color: "#5B567D" }));
-      panel.position.y = .4; panel.castShadow = true; door?.add(panel);
-      const glass = new THREE.Mesh(new THREE.BoxGeometry(.42, .3, .32), new THREE.MeshStandardMaterial({ color: "#BDEBF5", transparent: true, opacity: .26, depthWrite: false }));
-      glass.position.y = .65; this.objects.get("echo-glass-case")?.add(glass);
+      const panel = atticDoor(); panel.position.y = .4; door?.add(panel);
+      const glass = displayCase(); glass.position.y = .65; this.objects.get("echo-glass-case")?.add(glass);
     }
     const board = this.objects.get(boards[npc]);
     if (!board) throw new Error(`Missing resident board: ${boards[npc]}`);

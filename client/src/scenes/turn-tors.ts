@@ -1,4 +1,5 @@
-import { Vector3 } from "three";
+import { eyes, form } from "./turn-face";
+import { CatmullRomCurve3, Vector3 } from "three";
 import { type Sculpt, Surface } from "./turn-rig";
 
 const brass: [string, number] = ["#df9c49", 4];
@@ -16,12 +17,24 @@ function carapace(s: Sculpt): void {
     const h = (y - .36) * scale;
     return new Vector3(x * scale, .36 + h, .25 * h - depth);
   });
+  // The leather rim runs through the same corners as the plates, in three-point scutes with a seam between them.
+  const curve = new CatmullRomCurve3(outline.map(([x, y]) => new Vector3(x, y, 0)), true, "centripetal");
+  const RIM = 48;
+  const rounded = Array.from({ length: RIM }, (_, i) => {
+    const t = i / 3, whole = Math.floor(t + 1e-6);
+    return i % 3 === 0 ? new Vector3(...outline[whole]!, 0) : curve.getPoint(t / 16);
+  });
+  const hoop = (scale: number, depth: number, seam: number) => rounded.map(({ x, y }, i) => {
+    const notch = i % 6 === 0 ? 1 - .03 * seam : i % 6 === 3 ? 1 + .006 * seam : 1;
+    const h = (y - .36) * scale * notch;
+    return new Vector3(x * scale * notch, .36 + h, .25 * h - depth + (i % 6 === 0 ? .008 * seam : 0));
+  });
   const rim = new Surface();
   const hoops = [[.93, .126], [.99, .112], [1.025, .081], [1.017, .044], [.969, .024],
     [.886, .019], [.826, .029], [.63, .014], [.25, .015]] as const;
   let row = [rim.point(0, .36, -.113)];
-  for (const [size, z] of hoops) {
-    const loop = section(size, z).map(p => rim.point(p.x, p.y, p.z));
+  for (const [i, [size, z]] of hoops.entries()) {
+    const loop = hoop(size, z, i > 0 && i < 5 ? 1 : 0).map(p => rim.point(p.x, p.y, p.z));
     rim.join(row, loop);
     row = loop;
   }
@@ -32,7 +45,7 @@ function carapace(s: Sculpt): void {
   for (let i = 0; i < 16; i += 2) {
     const [x, y] = outline[i]!;
     const dy = y - .36;
-    s.loft([[-.009, 0, 0], [0, .011, .011], [.006, .008, .008], [.009, 0, 0]], brass, 6,
+    s.loft([[-.009, 0, 0], [0, .012, .012], [.006, .009, .009], [.01, 0, 0]], brass, 10,
       p => { p.set(x * .804 + p.x, .36 + dy * .804 + p.z, .201 * dy - .201 - p.y + p.z * .25); });
   }
 
@@ -61,20 +74,27 @@ function carapace(s: Sculpt): void {
 
   for (const d of [-1, 1]) {
     // The winding mechanism faces out along the side, above a suspended bell.
-    const axis = (p: Vector3) => { p.set(p.y, .344 - p.x, -.127 + p.z); };
+    const axis = (p: Vector3) => { p.set(p.y + .014, .344 - p.x, -.131 + p.z); };
     s.loft([
       [.218, 0, 0], [.237, .074, .071], [.251, .085, .081], [.268, .086, .081],
       [.281, .079, .074], [.282, .069, .065], [.275, .064, .062], [.274, 0, 0],
-    ], brass, 20, axis, d);
-    s.loft([[.275, 0, 0], [.276, .066, .063], [.276, 0, 0]], ["#392630", 9.25], 20, axis, d);
-    s.loft([[.275, 0, 0], [.277, .019, .019], [.289, .018, .018], [.294, .013, .013], [.294, 0, 0]], brass, 8, axis, d);
+    ], brass, 40, (p, row) => {
+      // Twenty square teeth of the great wheel.
+      if (row === 2 || row === 3) {
+        const tooth = Math.floor(((Math.atan2(p.x, p.z) / (2 * Math.PI) + 1) * 40) + .5) % 2 ? 1.1 : .97;
+        p.x *= tooth; p.z *= tooth;
+      }
+      axis(p);
+    }, d);
+    s.loft([[.275, 0, 0], [.276, .066, .063], [.276, 0, 0]], ["#392630", 9.25], 40, axis, d);
+    s.loft([[.275, 0, 0], [.277, .019, .019], [.289, .018, .018], [.294, .013, .013], [.294, 0, 0]], brass, 14, axis, d);
     s.limb([.254 * d, .246, -.099], 1, () => {
       s.loft([
         [.137, 0, 0], [.14, .013, .013], [.152, .011, .011],
         [.155, .035, .035], [.164, .035, .035], [.17, .03, .03],
         [.2, .024, .024], [.211, .011, .011], [.213, .006, .006],
         [.267, .006, .006], [.269, 0, 0],
-      ], brass, 10, p => { p.x += .253; p.z -= .092; }, d);
+      ], brass, 16, p => { p.x += .253; p.z -= .092; }, d);
     }, "lean");
   }
 }
@@ -85,7 +105,10 @@ function hammer(s: Sculpt): void {
     [-.069, 0, 0], [-.069, .036, .036], [-.06, .045, .045], [-.043, .045, .045],
     [-.038, .041, .041], [.035, .041, .041], [.045, .047, .047],
     [.061, .047, .047], [.069, .038, .038], [.069, 0, 0],
-  ], ["#895448", 13.125], 8, p => {
+  ], ["#895448", 13.125], 16, p => {
+    // A square head with worn corners.
+    const corner = .82 / Math.max(Math.abs(p.x), Math.abs(p.z), 1e-6) * Math.hypot(p.x, p.z);
+    p.x *= Math.min(1.16, corner); p.z *= Math.min(1.16, corner);
     p.set(-.102 + .372 * p.x - .929 * p.y, .309 + .929 * p.x + .372 * p.y, .211 + p.z);
   });
   s.taper([-.141, .325, .211], .047, .047, .011, 1, brass, [0, 0, 1.19], 8);
@@ -113,33 +136,24 @@ export function tors(s: Sculpt): void {
     p.y -= Math.max(0, v) * (row > 5 ? .035 : .012) * (1 - Math.abs(u));
   });
 
-  // A wide, shallow jaw and an angled brow grow out of the neck.
-  s.loft([
-    [.418, 0, 0, .134], [.433, .081, .086, .132], [.453, .122, .113, .141],
-    [.48, .144, .119, .154], [.501, .165, .124, .162],
-    [.526, .171, .128, .157], [.546, .169, .13, .147],
-    [.568, .166, .126, .137], [.591, .164, .124, .131],
-    [.614, .156, .13, .122], [.636, .145, .122, .117],
-    [.656, .121, .106, .114], [.677, .084, .076, .112], [.685, 0, 0, .109],
-  ], ["#909cac", 17.125], 38, (p, row, u, v) => {
-    if (v <= 0) {
-      p.z += v * .026 * Math.exp(-((p.y - .553) ** 2) * 135);
-      return;
-    }
-    const brow = v * Math.exp(-((Math.abs(u) - .52) ** 2) * 20);
-    const chin = Math.max(0, 1 - Math.abs(row - 5) / 3);
-    p.z += .017 * v ** 6 * chin + (row === 7 || row === 8 ? -.008 : row === 9 ? .003 : 0) * brow;
-    p.y += .011 * v ** 4 * chin;
+  // A boulder of a head: full jowls, a blunt beak of a muzzle and one heavy fold of brow over each eye.
+  const head = form(s, [
+    [.419, 0, 0, .136], [.431, .074, .079, .137], [.46, .13, .114, .145], [.5, .164, .127, .151], [.542, .172, .131, .147],
+    [.587, .166, .129, .136], [.63, .146, .12, .124], [.665, .102, .091, .115], [.682, .05, .046, .111], [.687, 0, 0, .109],
+  ], ["#909cac", 17.125], {
+    rows: 23, sides: 38, masses: [
+      [[0, .516, .28], [.072, .046, .08], [0, .002, .03]], [[.112, .474, .2], [.05, .036, .09], [.007, -.003, .011]],
+      [[.094, .589, .235], [.062, .02, .07], [.002, -.005, .019]], [[.095, .55, .235], [.046, .02, .06], [0, 0, -.011]],
+      [[0, .622, .23], [.07, .04, .08], [0, 0, .007]], [[0, .455, .25], [.05, .018, .07], [0, 0, .006]],
+    ],
   });
+  eyes(s, head, "tors", [.093, .55], .042, .22, .75);
   for (const d of [-1, 1]) {
-    s.eye([.078 * d, .576, .243], [.043, .023, .011], "bronze", .007);
-    s.curl([[.031 * d, .589, .246, 0], [.055 * d, .596, .245, .011],
-      [.085 * d, .6, .235, .012], [.115 * d, .597, .217, .009], [.131 * d, .589, .194, 0]], ["#8895a2", 17], 6);
     s.loft([
       [.639, 0, 0, .138, .082], [.653, .047, .051, .136, .082],
       [.679, .044, .044, .137, .086], [.7, .035, .03, .128, .09],
       [.711, .015, .019, .122, .085], [.715, 0, 0, .119, .083],
-    ], ["#8d7e77", 17.375], 11, (p, row, u, v) => { p.y += .004 * Math.sin(8 * u + v + row) * v; }, d);
+    ], ["#8d7e77", 17.375], 18, (p, row, u, v) => { p.y += .004 * Math.sin(8 * u + v + row) * v; }, d);
     s.limb([d * .11, .204, .023], d, () => {
       s.loft([
         [0, 0, 0, .034, .123], [0, .073, .083, .04, .123],
@@ -150,9 +164,9 @@ export function tors(s: Sculpt): void {
       ], hide, 16, undefined, d);
       for (let toe = -1; toe <= 1; toe++) {
         s.loft([
-          [.001, 0, 0], [.006, .02, .027], [.021, .022, .022],
-          [.037, .016, .015], [.049, 0, 0],
-        ], "#e0c49b", 7, p => { p.x += .122 + toe * .043; p.z += .137 - .013 * toe * toe - .31 * p.y; }, d);
+          [.001, 0, 0], [.004, .017, .023], [.011, .021, .027], [.021, .022, .022],
+          [.031, .019, .018], [.041, .012, .012], [.049, 0, 0],
+        ], "#e0c49b", 10, p => { p.x += .122 + toe * .043; p.z += .137 - .013 * toe * toe - .31 * p.y; }, d);
       }
     });
     s.loft([
@@ -169,8 +183,8 @@ export function tors(s: Sculpt): void {
     [.221, .02, .024, .192, -.117], [.236, .014, .017, .197, -.115], [.244, 0, 0, .196, -.113],
   ], hide, 10);
   for (let i = -1; i <= 1; i++) {
-    s.loft([[.178, 0, 0], [.186, .012, .015], [.198, .014, .021], [.216, .013, .021], [.229, 0, 0]], hide, 8,
+    s.loft([[.178, 0, 0], [.186, .012, .015], [.198, .014, .021], [.216, .013, .021], [.229, 0, 0]], hide, 10,
       p => { p.x += .139 + i * .024; p.z += .194 - .006 * i * i; });
-    s.ball([-.14 + i * .007, .219 + .016 * i, .213], [.026, .011, .017], hide, [0, 0, -.27], 8);
+    s.ball([-.14 + i * .007, .219 + .016 * i, .213], [.026, .011, .017], hide, [0, 0, -.27], 10);
   }
 }

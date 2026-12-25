@@ -1,19 +1,27 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
 import { clutterFactor, ObjectClearance } from "./nature-flora";
+import { ViewRect } from "./nature-layer";
 import { applyReveal } from "./nature-reveal";
 import { applyWind, windDepthMaterial } from "./nature-wind";
 import type { PathField } from "./path-field";
 
 type Loaded = { scene: THREE.Object3D; scale: number };
-type Item = { x: number; z: number; start: number; count: number };
 type Placed = { asset: string; x: number; z: number; rot?: number; scale?: number };
-type Piece = { x: number; z: number; position: number[]; normal: number[]; color: number[] };
-type Arrays = { position: Float32Array; normal: Float32Array; color: Float32Array; pivot?: Float32Array };
 /** Wind for a field of plants: the sway at the top of the tallest one, and that height. */
 export type Sway = { amp: number; height: number };
+export type SceneryOptions = {
+  pathField?: PathField;
+  clearObjects?: Vec2[];
+  name?: string;
+  /** Pieces bend in the wind (planted groves); without it they stand still (stones and fences). */
+  sway?: Sway;
+  /** Lifts each piece onto the meadow's mounds. */
+  heightAt?: (x: number, z: number) => number;
+  /** Lets characters show through what stands in front of them. */
+  seeThrough?: boolean;
+};
 
-const MARGIN = 1.48;
 const VARIANT_FAMILIES: Record<string, readonly string[]> = {
   bush: ["bush", "bush-tall", "bush-spread"],
   "tree-young": ["tree-young", "tree-young-twin", "tree-young-lean"],
@@ -26,68 +34,94 @@ function hashRoll(x: number, z: number): number {
   return s - Math.floor(s);
 }
 
+const IDENTITY = new THREE.Matrix4();
+
+/** Every placement of one asset: the model's own geometry once, and one matrix and one bounding sphere per placement. */
+class Kind {
+  readonly parts: THREE.InstancedMesh[] = [];
+  readonly total: number;
+  private readonly spheres: Float32Array;
+  private readonly live: THREE.InstancedBufferAttribute;
+  /** Which placement each live slot holds, so a slot is rewritten only when it changes. */
+  private readonly drawn: Int32Array;
+  private readonly offscreen: Int32Array;
+  private main = 0;
+  private all = 0;
+
+  constructor(name: string, model: THREE.Object3D, private readonly matrices: Float32Array, dress: (source: THREE.Material) => THREE.Material, sway: number) {
+    this.total = matrices.length / 16;
+    this.live = new THREE.InstancedBufferAttribute(new Float32Array(matrices), 16).setUsage(THREE.DynamicDrawUsage);
+    this.drawn = Int32Array.from({ length: this.total }, (_, i) => i);
+    this.offscreen = new Int32Array(this.total);
+    this.spheres = new Float32Array(this.total * 4);
+    const bounds = new THREE.Box3();
+    model.updateMatrixWorld(true);
+    model.traverse(child => {
+      if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) return;
+      let geometry = child.geometry as THREE.BufferGeometry;
+      // Asset files keep their vertices in model space, so the loaded buffers are shared as they are.
+      if (!child.matrixWorld.equals(IDENTITY)) geometry = geometry.clone().applyMatrix4(child.matrixWorld);
+      if (!geometry.getAttribute("normal")) geometry.computeVertexNormals();
+      geometry.computeBoundingBox(); bounds.union(geometry.boundingBox!);
+      const material = dress(child.material as THREE.Material);
+      const mesh = new THREE.InstancedMesh(geometry, material, 0);
+      mesh.instanceMatrix = this.live;
+      mesh.name = name; mesh.castShadow = mesh.receiveShadow = true;
+      mesh.frustumCulled = false; mesh.matrixAutoUpdate = false;
+      mesh.customDepthMaterial = windDepthMaterial(material);
+      // Placements past the edge of the view are drawn only into the shadow map, where their shadow may still fall in view.
+      mesh.onBeforeShadow = () => { mesh.count = this.all; };
+      mesh.onAfterShadow = () => { mesh.count = this.main; };
+      this.parts.push(mesh);
+    });
+    const sphere = bounds.getBoundingSphere(new THREE.Sphere()), placed = new THREE.Sphere(), matrix = new THREE.Matrix4();
+    for (let i = 0; i < this.total; i++) {
+      placed.copy(sphere).applyMatrix4(matrix.fromArray(matrices, i * 16));
+      placed.center.toArray(this.spheres, i * 4); this.spheres[i * 4 + 3] = placed.radius + sway;
+    }
+  }
+
+  update(view: ViewRect): void {
+    let main = 0, late = 0;
+    for (let i = 0; i < this.total; i++) {
+      if (view.seen(this.spheres, i * 4)) this.write(main++, i);
+      else if (view.shades(this.spheres, i * 4)) this.offscreen[late++] = i;
+    }
+    for (let k = 0; k < late; k++) this.write(main + k, this.offscreen[k]!);
+    this.main = main; this.all = main + late;
+    for (const mesh of this.parts) { mesh.count = main; mesh.visible = this.all > 0; }
+  }
+
+  private write(slot: number, i: number): void {
+    if (this.drawn[slot] === i) return;
+    this.drawn[slot] = i;
+    (this.live.array as Float32Array).set(this.matrices.subarray(i * 16, i * 16 + 16), slot * 16);
+    this.live.needsUpdate = true;
+  }
+
+  get counts(): { main: number; shadow: number } { return { main: this.main, shadow: this.all }; }
+}
+
 /**
- * Static roadside rocks, pebbles, and fence pieces, or a planted grove field. Every piece is pre-transformed once; each
- * refresh copies only the pieces near the view into one shared buffer. So the whole set costs one draw call (plus one
- * in the shadow pass) and the triangle count follows the screen, however many pieces the map holds.
+ * The map's scattered pieces: roadside rocks, pebbles and fences, or the planted groves. Each asset is one instanced
+ * mesh over its own loaded geometry, so memory follows the number of assets, not the number of placements, and only
+ * the placements that reach into the view (or whose shadow does) are drawn.
  */
 export class SceneryField {
-  readonly mesh: THREE.Mesh;
-  private readonly items: Item[] = [];
-  private readonly source: Arrays;
-  private readonly live: Partial<Record<keyof Arrays, THREE.BufferAttribute>>;
-  private readonly point = new THREE.Vector3();
-  private lastX = Infinity;
-  private lastZ = Infinity;
-  private lastExtent = 0;
-  vertices = 0;
+  private readonly view = new ViewRect();
 
-  private constructor(scene: THREE.Scene, pieces: Piece[], material: THREE.Material, name: string, sway?: Sway, seeThrough = false) {
-    const total = pieces.reduce((sum, piece) => sum + piece.position.length / 3, 0);
-    this.source = { position: new Float32Array(total * 3), normal: new Float32Array(total * 3), color: new Float32Array(total * 3), ...sway ? { pivot: new Float32Array(total * 2) } : {} };
-    let at = 0;
-    for (const piece of pieces) {
-      const count = piece.position.length / 3;
-      this.source.position.set(piece.position, at * 3); this.source.normal.set(piece.normal, at * 3); this.source.color.set(piece.color, at * 3);
-      // Each plant sways around its own base: the wind shader reads this instead of the (shared) model matrix origin.
-      if (this.source.pivot) for (let i = 0; i < count; i++) { this.source.pivot[(at + i) * 2] = piece.x; this.source.pivot[(at + i) * 2 + 1] = piece.z; }
-      this.items.push({ x: piece.x, z: piece.z, start: at, count }); at += count;
-    }
-    const geometry = new THREE.BufferGeometry();
-    const attribute = (size: number) => new THREE.BufferAttribute(new Float32Array(total * size), size).setUsage(THREE.DynamicDrawUsage);
-    this.live = { position: attribute(3), normal: attribute(3), color: attribute(3), ...sway ? { pivot: attribute(2) } : {} };
-    for (const [key, live] of Object.entries(this.live)) geometry.setAttribute(key, live);
-    geometry.setDrawRange(0, 0);
-    if (sway || seeThrough) material = material.clone();
-    if (sway) applyWind(material, { ...sway, pivot: true });
-    if (seeThrough) applyReveal(material);
-    this.mesh = new THREE.Mesh(geometry, material);
-    this.mesh.frustumCulled = false; this.mesh.castShadow = true; this.mesh.receiveShadow = true; this.mesh.name = name;
-    if (sway) this.mesh.customDepthMaterial = windDepthMaterial(material);
-    scene.add(this.mesh);
-  }
+  private constructor(readonly kinds: readonly Kind[]) {}
 
-  /** A field from ready-made world-space pieces (the meadow's mounds), drawn with the given material. */
-  static fromPieces(scene: THREE.Scene, pieces: Piece[], material: THREE.Material, name: string): SceneryField {
-    const field = new SceneryField(scene, pieces, material, name);
-    field.mesh.castShadow = false;
-    return field;
-  }
-
-  /**
-   * With `sway` the pieces bend in the wind (planted groves); without it they stand still (stones and fences).
-   * `heightAt` lifts each piece onto the meadow's mounds; `seeThrough` lets characters show through what stands in front.
-   */
-  static async build(scene: THREE.Scene, props: Placed[], load: (asset: string) => Promise<Loaded>, options?: { pathField?: PathField; clearObjects?: Vec2[]; name?: string; sway?: Sway; heightAt?: (x: number, z: number) => number; seeThrough?: boolean }): Promise<SceneryField | undefined> {
-    const matrix = new THREE.Matrix4(), quaternion = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), normals = new THREE.Matrix3();
-    const pieces: Piece[] = [];
-    const objects = options?.clearObjects?.length ? new ObjectClearance(options.clearObjects) : undefined;
+  static async build(scene: THREE.Scene, props: Placed[], load: (asset: string) => Promise<Loaded>, options: SceneryOptions = {}): Promise<SceneryField | undefined> {
+    const { pathField, clearObjects, name = "scenery", sway, heightAt, seeThrough } = options;
+    const objects = clearObjects?.length ? new ObjectClearance(clearObjects) : undefined;
     const placedVariants: { x: number; z: number; family: string; asset: string }[] = [];
-    let material: THREE.Material | undefined;
+    const placements = new Map<string, { model: THREE.Object3D; matrices: number[] }>();
+    const matrix = new THREE.Matrix4(), position = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
     for (const prop of props) {
       // Structural fences and large landmark boulders stay; small scattered pebbles/rocks follow clutter clustering and clearances.
       if (prop.asset === "pebbles" || prop.asset === "rock-small") {
-        const edge = options?.pathField ? options.pathField.edgeDistance(prop.x, prop.z) : Infinity;
+        const edge = pathField ? pathField.edgeDistance(prop.x, prop.z) : Infinity;
         if (hashRoll(prop.x, prop.z) >= clutterFactor(prop.x, prop.z, edge, objects)) continue;
       }
       let asset = prop.asset;
@@ -104,44 +138,31 @@ export class SceneryField {
       let loaded: Loaded;
       try { loaded = await load(asset); } catch { asset = prop.asset; loaded = await load(asset); }
       if (family) placedVariants.push({ x: prop.x, z: prop.z, family, asset });
-      const { scene: model, scale } = loaded;
-      model.updateMatrixWorld(true);
-      const placement = new THREE.Matrix4().compose(new THREE.Vector3(prop.x, options?.heightAt?.(prop.x, prop.z) ?? 0, prop.z), quaternion.setFromAxisAngle(up, prop.rot ?? 0), new THREE.Vector3().setScalar(scale * (prop.scale ?? 1)));
-      const piece: Piece = { x: prop.x, z: prop.z, position: [], normal: [], color: [] };
-      model.traverse(child => {
-        if (!(child instanceof THREE.Mesh)) return;
-        material ??= child.material as THREE.Material;
-        const flat = child.geometry.index ? child.geometry.toNonIndexed() : child.geometry.clone();
-        if (!flat.getAttribute("normal")) flat.computeVertexNormals();
-        matrix.multiplyMatrices(placement, child.matrixWorld); normals.getNormalMatrix(matrix);
-        const position = flat.getAttribute("position"), normal = flat.getAttribute("normal"), color = flat.getAttribute("color"), v = new THREE.Vector3();
-        for (let i = 0; i < position.count; i++) {
-          v.fromBufferAttribute(position, i).applyMatrix4(matrix); piece.position.push(v.x, v.y, v.z);
-          v.fromBufferAttribute(normal, i).applyMatrix3(normals).normalize(); piece.normal.push(v.x, v.y, v.z);
-          if (color) piece.color.push(color.getX(i), color.getY(i), color.getZ(i)); else piece.color.push(1, 1, 1);
-        }
-      });
-      if (piece.position.length) pieces.push(piece);
+      let entry = placements.get(asset);
+      if (!entry) placements.set(asset, entry = { model: loaded.scene, matrices: [] });
+      matrix.compose(position.set(prop.x, heightAt?.(prop.x, prop.z) ?? 0, prop.z), turn.setFromAxisAngle(up, prop.rot ?? 0), size.setScalar(loaded.scale * (prop.scale ?? 1)));
+      entry.matrices.push(...matrix.elements);
     }
-    return material && pieces.length ? new SceneryField(scene, pieces, material, options?.name ?? "scenery", options?.sway, options?.seeThrough) : undefined;
+    const dress = (source: THREE.Material): THREE.Material => {
+      if (!sway && !seeThrough) return source;
+      const material = source.clone();
+      if (sway) applyWind(material, { ...sway, world: true });
+      if (seeThrough) applyReveal(material);
+      return material;
+    };
+    const kinds = [...placements].map(([asset, { model, matrices }]) => new Kind(`${name}:${asset}`, model, Float32Array.from(matrices), dress, sway?.amp ?? 0)).filter(kind => kind.parts.length);
+    if (!kinds.length) return undefined;
+    for (const kind of kinds) scene.add(...kind.parts);
+    return new SceneryField(kinds);
   }
 
   update(camera: THREE.OrthographicCamera): void {
-    const extent = camera.right - camera.left + camera.top - camera.bottom;
-    if (Math.hypot(camera.position.x - this.lastX, camera.position.z - this.lastZ) < .18 && Math.abs(extent - this.lastExtent) < .01) return;
-    this.lastX = camera.position.x; this.lastZ = camera.position.z; this.lastExtent = extent;
-    let at = 0;
-    for (const item of this.items) {
-      this.point.set(item.x, .2, item.z).project(camera);
-      if (Math.abs(this.point.x) > MARGIN || Math.abs(this.point.y) > MARGIN) continue;
-      for (const [key, attribute] of Object.entries(this.live) as [keyof Arrays, THREE.BufferAttribute][]) {
-        const size = attribute.itemSize;
-        (attribute.array as Float32Array).set(this.source[key]!.subarray(item.start * size, (item.start + item.count) * size), at * size);
-      }
-      at += item.count;
-    }
-    this.vertices = at;
-    this.mesh.geometry.setDrawRange(0, at);
-    for (const attribute of Object.values(this.live)) attribute.needsUpdate = true;
+    this.view.set(camera);
+    for (const kind of this.kinds) kind.update(this.view);
+  }
+
+  /** Placements drawn now, on screen and in the shadow pass, per asset. */
+  get debug(): Record<string, { main: number; shadow: number; total: number }> {
+    return Object.fromEntries(this.kinds.map(kind => [kind.parts[0]!.name, { ...kind.counts, total: kind.total }]));
   }
 }

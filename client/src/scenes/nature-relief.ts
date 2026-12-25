@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import type { Vec2 } from "../core/world/types";
 import { seeded } from "./nature-grass";
+import { ViewRect } from "./nature-layer";
 
 /** A low, round rise in the meadow: centre, radius, and height at the top (world units). */
 export type Mound = { x: number; z: number; r: number; h: number };
@@ -18,8 +19,8 @@ export type ReliefSite = {
 };
 
 const CELL = 4;
-const RINGS = 6;
-const SEGMENTS = 18;
+const RINGS = 9;
+const SEGMENTS = 28;
 // Where the height runs out (at the rim, along a path, around a hall) the mesh drops this far under the terrain, so the
 // seam never flickers. From SINK_ABOVE up it follows the height function exactly, which grass and walkers stand on.
 const SINK = .025;
@@ -68,9 +69,6 @@ class Hash<T extends Vec2> {
   }
   near(x: number, z: number): T[] | undefined { return this.cells.get(Math.floor(x / CELL) * 4099 + Math.floor(z / CELL)); }
 }
-
-/** One mound's share of the field mesh, in world space, for `SceneryField`. */
-export type MoundPiece = { x: number; z: number; position: number[]; normal: number[]; color: number[] };
 
 /**
  * Low mounds that roll the meadow. They are visuals with a height function: walkers, grass, and planted groves are
@@ -135,31 +133,66 @@ export class Relief {
    * Each mound as a disc of smooth-shaded triangles in world space, coloured like the terrain under it. Drawn with the
    * terrain's own material, the colour patches, zone tints, and shadows run across the seam.
    */
-  pieces(color: (x: number, z: number, into: THREE.Color) => THREE.Color): MoundPiece[] {
+  field(scene: THREE.Scene, material: THREE.Material, color: (x: number, z: number, into: THREE.Color) => THREE.Color): MoundField {
     const c = new THREE.Color(), n = new THREE.Vector3(), e = .05;
-    return this.list.map(m => {
-      const piece: MoundPiece = { x: m.x, z: m.z, position: [], normal: [], color: [] };
-      const ring = (k: number) => m.r * Math.sqrt(k / RINGS);
-      const corner = (k: number, s: number): [number, number] => k === 0 ? [m.x, m.z] : [m.x + Math.cos(s / SEGMENTS * Math.PI * 2) * ring(k), m.z + Math.sin(s / SEGMENTS * Math.PI * 2) * ring(k)];
-      // Each disc draws only its own mound; corners are shared by up to six triangles, so each is worked out once.
-      const done = new Map<number, number[]>();
-      const vertex = ([x, z]: [number, number], key: number) => {
-        let v = done.get(key);
-        if (!v) {
-          n.set(this.own(m, x - e, z) - this.own(m, x + e, z), 2 * e, this.own(m, x, z - e) - this.own(m, x, z + e)).normalize();
-          color(x, z, c);
-          const y = this.own(m, x, z);
-          done.set(key, v = [x, y - SINK * Math.max(0, 1 - y / SINK_ABOVE), z, n.x, n.y, n.z, c.r, c.g, c.b]);
-        }
-        piece.position.push(v[0]!, v[1]!, v[2]!); piece.normal.push(v[3]!, v[4]!, v[5]!); piece.color.push(v[6]!, v[7]!, v[8]!);
-      };
-      const at = (k: number, s: number) => vertex(corner(k, s), k === 0 ? 0 : k * 100 + s % SEGMENTS);
-      for (let s = 0; s < SEGMENTS; s++) {
-        // Counter-clockwise seen from above, so the faces point up.
-        at(0, 0); at(1, s + 1); at(1, s);
-        for (let k = 1; k < RINGS; k++) { at(k, s); at(k, s + 1); at(k + 1, s); at(k, s + 1); at(k + 1, s + 1); at(k + 1, s); }
+    const position: number[] = [], normal: number[] = [], tint: number[] = [];
+    // Each disc draws only its own mound: the middle, then ring after ring outward.
+    for (const m of this.list) for (let k = 0; k <= RINGS; k++) for (let s = 0; s < (k ? SEGMENTS : 1); s++) {
+      const angle = s / SEGMENTS * Math.PI * 2, r = m.r * Math.sqrt(k / RINGS), x = m.x + Math.cos(angle) * r, z = m.z + Math.sin(angle) * r;
+      const y = this.own(m, x, z);
+      n.set(this.own(m, x - e, z) - this.own(m, x + e, z), 2 * e, this.own(m, x, z - e) - this.own(m, x, z + e)).normalize();
+      color(x, z, c);
+      position.push(x, y - SINK * Math.max(0, 1 - y / SINK_ABOVE), z); normal.push(n.x, n.y, n.z); tint.push(c.r, c.g, c.b);
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(position, 3));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normal, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(tint, 3));
+    return new MoundField(scene, this.list, geometry, material);
+  }
+}
+
+/** The mounds as one mesh. Their vertices are uploaded once; only the short list of triangles to draw follows the view. */
+export class MoundField {
+  readonly mesh: THREE.Mesh;
+  private readonly spheres: Float32Array;
+  private readonly disc: number[] = [];
+  private readonly view = new ViewRect();
+  private readonly drawn: Int32Array;
+
+  constructor(scene: THREE.Scene, list: Mound[], geometry: THREE.BufferGeometry, material: THREE.Material) {
+    this.spheres = Float32Array.from(list.flatMap(m => [m.x, 0, m.z, m.r]));
+    this.drawn = new Int32Array(list.length).fill(-1);
+    // Counter-clockwise seen from above, so the faces point up.
+    const at = (k: number, s: number) => k ? 1 + (k - 1) * SEGMENTS + s % SEGMENTS : 0;
+    for (let s = 0; s < SEGMENTS; s++) {
+      this.disc.push(0, at(1, s + 1), at(1, s));
+      for (let k = 1; k < RINGS; k++) this.disc.push(at(k, s), at(k, s + 1), at(k + 1, s), at(k, s + 1), at(k + 1, s + 1), at(k + 1, s));
+    }
+    const size = this.disc.length * list.length;
+    geometry.setIndex(new THREE.BufferAttribute(geometry.getAttribute("position").count > 65535 ? new Uint32Array(size) : new Uint16Array(size), 1).setUsage(THREE.DynamicDrawUsage));
+    geometry.setDrawRange(0, 0);
+    this.mesh = new THREE.Mesh(geometry, material);
+    this.mesh.name = "meadow-mounds"; this.mesh.frustumCulled = false; this.mesh.receiveShadow = true;
+    scene.add(this.mesh);
+  }
+
+  update(camera: THREE.OrthographicCamera): void {
+    const { geometry } = this.mesh, index = geometry.index!, vertices = 1 + RINGS * SEGMENTS, triangles = this.disc.length;
+    this.view.set(camera);
+    let n = 0, changed = false;
+    for (let i = 0; i < this.drawn.length; i++) {
+      if (!this.view.seen(this.spheres, i * 4)) continue;
+      if (this.drawn[n] !== i) {
+        this.drawn[n] = i;
+        for (let k = 0; k < triangles; k++) index.array[n * triangles + k] = i * vertices + this.disc[k]!;
+        changed = true;
       }
-      return piece;
-    });
+      n++;
+    }
+    // Ranges add up until the next draw uploads them, so nothing written in between is lost.
+    if (changed) { index.addUpdateRange(0, n * triangles); index.needsUpdate = true; }
+    geometry.setDrawRange(0, n * triangles);
+    this.mesh.visible = n > 0;
   }
 }

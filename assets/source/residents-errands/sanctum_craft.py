@@ -1,78 +1,96 @@
-"""Shared shape helpers for the sanctum errand crafts (Pomu, Sola, Selen, Tors).
+# -*- coding: utf-8 -*-
+"""Shared vocabulary and build step for the sanctum errand props (Pomu, Sola, Selen, Tors).
 
-Every helper adds flat-shaded, unbevelled parts to an environment PartBuilder so the
-errand props share one vocabulary: chamfered slabs, star prisms, gold veins and glints.
+The props are made with the environment kit (assets/source/environment/sanctum_kit.py): bevelled slabs, star inlays,
+gold veins. Contract sizes are fixed; geometry that would have to stretch more than 15% to fit is refused.
 """
+import json
 import math
+import sys
+from pathlib import Path
 
-QUARTER = math.pi / 4
+import bpy
+from mathutils import Vector
 
+ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(ROOT / 'assets/source/environment'))
+sys.dont_write_bytecode = True
 
-def chamfer_rect(width, depth, cut):
-    # Eight-point outline of a rectangle with its corners cut at 45 degrees.
-    w, d, c = width / 2, depth / 2, min(cut, width / 2, depth / 2)
-    return [(-w + c, -d), (w - c, -d), (w, -d + c), (w, d - c), (w - c, d), (-w + c, d), (-w, d - c), (-w, -d + c)]
+import sanctum_kit as kit
+import sanctum_pipeline as pipeline
+from sanctum_kit import rect, star as star_outline
 
-
-def star_points(points, outer, inner, turn=math.pi / 2):
-    # Alternating outer and inner radii; the first outer point sits at `turn`.
-    return [((outer if i % 2 == 0 else inner) * math.cos(turn + i * math.pi / points),
-             (outer if i % 2 == 0 else inner) * math.sin(turn + i * math.pi / points)) for i in range(points * 2)]
-
-
-def prism(p, outline, z0, z1, color, top=1.0, at=(0.0, 0.0)):
-    # Vertical prism through a 2D outline; `top` scales the upper ring for a tapered plinth.
-    ox, oy = at
-    p.add_loft([[(ox + x, oy + y, z0) for x, y in outline], [(ox + x * top, oy + y * top, z1) for x, y in outline]], color)
-
-
-def slab(p, width, depth, z0, z1, color, cut=.03, top=1.0, at=(0.0, 0.0)):
-    prism(p, chamfer_rect(width, depth, cut), z0, z1, color, top, at)
-
-
-def star(p, points, outer, inner, z0, z1, color, at=(0.0, 0.0), turn=math.pi / 2):
-    prism(p, star_points(points, outer, inner, turn), z0, z1, color, at=at)
+# Ritual palette, kept local so environment palette edits cannot rename a tone under these props.
+P = {
+    'pearl': '#FAF5EE', 'pearl_cool': '#EFEAF8', 'vein': '#E8D4A6', 'vein_light': '#F3D9A4', 'star': '#FFF6D6',
+    'amber_deep': '#C9782F', 'amber': '#FFB020', 'amber_soft': '#F2A65A',
+    'slate_deep': '#423E63', 'slate_dark': '#5B567D', 'slate': '#746E96', 'slate_light': '#A6A0C4',
+    'bronze_dark': '#8C6E4A', 'bronze': '#B08D57', 'teal_deep': '#2F7F86', 'teal': '#4FA3A5',
+    'lavender': '#C9B8F5', 'lavender_deep': '#9E8FC7', 'night': '#2E274D',
+}
+NAMES = {hex_str: name for name, hex_str in P.items()}
+PREVIEW_BACKDROP = '#4B3F72'
+MAX_BYTES = 40960
 
 
-def glint(p, size, x, y, z, color, depth=.008):
-    # Flat diamond lying on a top face, centred at height z.
-    p.add_box((size, size, depth), (x, y, z), color, bevel=0, rot_euler=(0, 0, QUARTER))
+def slab(pb, width, depth, z0, z1, tone, cut=.03, at=(0.0, 0.0), bevel=.006, base=0.0):
+    pb.prism(rect(width / 2, depth / 2, cut, at), z0, z1, tone, bevel=bevel, base_bevel=base)
 
 
-def front_glint(p, size, x, y, z, color, depth=.01):
-    # Upright diamond on a face that looks toward -Y (the camera side).
-    p.add_box((size, depth, size), (x, y, z), color, bevel=0, rot_euler=(0, QUARTER, 0))
+def star(pb, points, outer, inner, z0, z1, tone, at=(0.0, 0.0), turn=math.pi / 2, bevel=.003):
+    pb.prism(star_outline(points, outer, inner, turn, at), z0, z1, tone, bevel=bevel)
 
 
-def bar(p, a, b, width, z, height, color):
-    # Thin inlaid line between two points on a top face.
+def front_star(pb, size, x, y, z, tone, depth=.010, lean=0.0):
+    # Four-point star on a face that looks toward -Y (the camera side); lean > 0 for a wall that overhangs.
+    with pb.at((x, y, z), (math.pi / 2 + lean, 0.0, 0.0)):
+        pb.prism(star_outline(4, size, size * .4), 0.0, depth, tone, bevel=min(.004, depth * .5))
+
+
+def bar(pb, a, b, width, z0, height, tone):
+    # Raised line between two points on a top face.
     (ax, ay), (bx, by) = a, b
-    p.add_box((math.hypot(bx - ax, by - ay), width, height), ((ax + bx) / 2, (ay + by) / 2, z), color,
-              bevel=0, rot_euler=(0, 0, math.atan2(by - ay, bx - ax)))
+    pb.box((math.hypot(bx - ax, by - ay), width, height), ((ax + bx) / 2, (ay + by) / 2, z0 + height / 2), tone, rot=(0, 0, math.atan2(by - ay, bx - ax)), bevel=min(.002, height * .4))
 
 
-def segment(p, start, end, r0, r1, color, vertices=8):
-    # Faceted frustum from `start` (radius r0) to `end` (radius r1) in the XZ plane.
-    (sx, sy, sz), (ex, ey, ez) = start, end
-    dx, dz = ex - sx, ez - sz
-    length = math.hypot(dx, dz)
-    p.add_cylinder(r0, r1, length, ((sx + ex) / 2, (sy + ey) / 2, (sz + ez) / 2), color, vertices=vertices,
-                   bevel=0, smooth=False, rot_euler=(0, math.atan2(dx, dz), 0))
+def asterism(pb, points, z, line, node, width=.007, height=.004, size=.017):
+    for a, b in zip(points, points[1:]):
+        bar(pb, a, b, width, z, height, line)
+    for i, at in enumerate(points):
+        star(pb, 4, size, size * .42, z, z + height * 1.8, node, at=at, turn=math.pi / 2 + i * .35, bevel=.0025)
 
 
-def raw_dims(p):
-    # Bounding size of the parts before build_combined_object rescales them to the contract size.
-    lo, hi = [math.inf] * 3, [-math.inf] * 3
-    for mesh, _ in p.parts:
-        for v in mesh.vertices:
-            for i in range(3):
-                lo[i], hi[i] = min(lo[i], v.co[i]), max(hi[i], v.co[i])
-    return tuple(round(hi[i] - lo[i], 4) for i in range(3))
+def studs(pb, spots, z, radius, tone):
+    for x, y in spots:
+        pb.ball(radius, (x, y, z), tone, scale=(1.0, 1.0, .55), n=8, m=4)
 
 
-def check_stretch(key, p, dims, limit=.15):
-    # The contract size is fixed; refuse geometry that would be visibly squashed to fit it.
-    raw = raw_dims(p)
-    ratios = [dims[i] / raw[i] for i in range(3)]
-    assert all(abs(r - 1) <= limit for r in ratios), (key, 'raw', raw, 'contract', dims)
-    return raw
+def build_prop(key, builder, dims, max_triangles, camera, shots, collision=()):
+    """Builds one prop, writes its GLB and previews, and returns its metadata record.
+
+    shots: (path, zoom) pairs, rendered at the game angle.
+    """
+    parts = kit.PartBuilder()
+    builder(parts)
+    corners = [v for part in parts.parts for v in part.verts]
+    raw = tuple(round(float(max(v[i] for v in corners) - min(v[i] for v in corners)), 4) for i in range(3))
+    assert all(abs(dims[i] / raw[i] - 1) <= .15 for i in range(3)), (key, 'raw', raw, 'contract', dims)
+    obj = kit.build_mesh(parts, key, dims)
+    record = pipeline.export_record(obj, key, max_triangles, MAX_BYTES, NAMES)
+    b = record['bounds']
+    assert all(abs(got - want) < .001 for got, want in zip((b['width'], b['depth'], b['height'], b['minY']), (*dims, 0.0))), (key, b, dims)
+    span = max(dims)
+    for path, zoom in shots:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        pipeline.shoot(camera, Vector((0, 0, dims[2] * .48)), pipeline.view_from(45.0, 35.0), span * zoom, str(path), 512)
+    bpy.data.objects.remove(obj, do_unlink=True)
+    return {**record, 'rawBuildSize': list(raw), 'collision': list(collision),
+            'manifestDraft': {'path': record['path'], 'scale': 1, 'collision': list(collision)},
+            'revisionAuthor': pipeline.REVISION_AUTHOR}
+
+
+def write_metadata(folder, assets, **extra):
+    document = {'paletteVersion': 'astral-sanctum-v2', 'blenderVersion': bpy.app.version_string,
+                'colorSpace': 'FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication',
+                **extra, 'assets': assets, 'totalBytes': sum(a['bytes'] for a in assets.values())}
+    (folder / 'asset-metadata.json').write_text(json.dumps(document, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')

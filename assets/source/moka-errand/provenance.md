@@ -7,14 +7,8 @@
 - 2026-12-02, Claude가 같은 스크립트에서 '온기의 화로' 의식 소품으로 다시 만들었다. 파일명·키·원점·치수·충돌·예산은 그대로이고 조형과 팔레트(`astral-sanctum-v1`: 백자·금맥·남보라 석조·호박·라벤더)만 바꿨다. 빵 세 종은 호박빛 꿈씨앗(둥근 보석), 초승달 구름열매(기울여 세운 초승달), 별꽃 결정(다섯 갈래 별)이고, 바구니는 봉헌 요람, 진열대는 제단 단, 받침은 성소 받침대, 장부는 약속 서판, 틀은 화로 불씨 틀이다. 외부 모델이나 이미지 생성 결과는 사용하지 않았다.
 - 2026-12-05, Claude가 같은 스크립트에서 T028 영역 B로 조형을 성소 의식 공예로 다시 짰다. 파일명·키·원점·치수·충돌·0.51 m 받침 높이·예산은 그대로다. 바구니는 팔각 백자 향로 그릇에 남보라 초승 손잡이와 별 꼭지를 단 '온기 요람', 진열대는 탁자 다리 대신 기운 석조 받침 두 개와 라벤더 별 머리띠를 단 제단 단, 받침은 계단 석대·육각 기둥·청동 주두·라벤더 별 상감의 별빛 받침대, 장부는 맹세 별자리 세 개와 팔각 별 봉인의 약속 서판, 접시는 팔각 성운 그릇(밤빛 우물·별), 틀은 여덟 갈래 별빛 빚는 틀이다. 둥근 구름과자(`bread-long`)는 화면 문구 '둥근 구름과자'에 맞춰 초승달 조각을 금빛 받침 위 구름 세 덩이로 바꿨다. 공용 조형 도우미는 `assets/source/residents-errands/sanctum_craft.py`이며, 계약 치수에 맞추려고 15% 넘게 늘이거나 줄여야 하면 빌드가 멈춘다. 외부 모델·이미지 생성 결과는 사용하지 않았다.
 
+- 2026-12-22, Claude가 9종을 Blender 5.2.6 LTS에서 다시 만들었다. 2026-12-05의 형태와 색, 파일명·원점·치수·충돌·0.51 m 받침 높이는 그대로 두고 환경 공용 도형([`sanctum_kit.py`](../environment/sanctum_kit.py))으로 옮겨 모따기와 둥근 면을 넣었다. 바구니에는 꿈씨앗 세 알과 손잡이 고리, 진열대에는 물결 장식 처마, 꿈씨앗에는 골, 구름과자에는 겹친 구름, 받침대에는 여섯 면의 별판과 청동 주두를 더했다. 합계는 1,520삼각형·29,680바이트에서 8,161삼각형·70,516바이트가 됐다. 명령은 `blender -b --python-exit-code 1 -P assets/source/moka-errand/build_moka_props.py`다. 외부 모델·이미지 생성 결과는 사용하지 않았다.
+
 ## 소품 예산 근거
 
-- `prop-moka-basket`: 기존 `bread-crate`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-display`: 기존 `bread-crate`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-bread-round`: 기존 `bread-crate`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-bread-long`: 기존 `bread-crate`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-bread-flower`: 기존 `bread-crate`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-dropoff`: 기존 `bread-crate`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-ledger`: 기존 `book-stack`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-plate`: 기존 `barrel`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
-- `prop-moka-mold`: 기존 `barrel`와 같은 소품 등급으로 최대 700 triangles, 40,960 bytes.
+2026-12-22부터 삼각형 상한은 소품마다 다르며 [메타데이터](asset-metadata.json)의 `maxTriangles`에 있다. 바구니 4,500개를 빼면 모두 2,500개 이하다. 파일 상한은 40,960바이트 그대로다.

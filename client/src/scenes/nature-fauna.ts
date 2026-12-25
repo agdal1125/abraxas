@@ -1,77 +1,111 @@
 import * as THREE from "three";
 import type { Collider, Vec2 } from "../core/world/types";
+import { Form, type Dot, type V3 } from "./nature-form";
 import { blocked, seeded, type GroundSampler } from "./nature-grass";
 
-type Vertex = [number, number, number];
-
-/** Collects flat-shaded triangles with a per-vertex color and wing weight. */
-class Mesher {
-  positions: number[] = []; colors: number[] = []; wings: number[] = [];
-  tri(a: Vertex, b: Vertex, c: Vertex, color: Vertex, wing: [number, number, number] = [0, 0, 0]): this {
-    [a, b, c].forEach((v, i) => { this.positions.push(...v); this.colors.push(...color); this.wings.push(wing[i]!); });
-    return this;
-  }
-  build(): THREE.BufferGeometry {
-    const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute("position", new THREE.Float32BufferAttribute(this.positions, 3));
-    geometry.setAttribute("color", new THREE.Float32BufferAttribute(this.colors, 3));
-    geometry.setAttribute("aWing", new THREE.Float32BufferAttribute(this.wings, 1));
-    geometry.computeVertexNormals();
-    return geometry;
-  }
-}
-
 // Vertex colors are read as linear; THREE.Color turns these sRGB hex values into linear once.
-const linear = (hex: string): Vertex => new THREE.Color(hex).toArray() as Vertex;
+const linear = (hex: string): V3 => new THREE.Color(hex).toArray() as V3;
+const mix = (a: V3, b: V3, t: number): V3 => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 // Sanctum starling: silver-blue back, lavender wings, pearl breast, alchemy-gold beak and tail.
-const SILVER = linear("#9FBADB"), PEARL = linear("#EEE8F4"), WING = linear("#9A88D4"), WING_TIP = linear("#7565B0"), BEAK = linear("#E6BE68"), TAIL = linear("#D9B062");
+const SILVER = linear("#9FBADB"), PEARL = linear("#EEE8F4"), WING = linear("#9A88D4"), WING_TIP = linear("#7565B0"), BEAK = linear("#E6BE68"), TAIL = linear("#D9B062"), FEATHER = linear("#C4B1EE"), INK = linear("#231833");
 
-function birdGeometry(): THREE.BufferGeometry {
-  const m = new Mesher();
-  const feather = linear("#c4b1ee"), eye = linear("#231833");
-  const plumage = (y: number, z: number, width: number, height: number, depth: number) => {
-    const p = new THREE.SphereGeometry(1, 7, 4).scale(width, height, depth).translate(0, y, z).toNonIndexed().getAttribute("position");
-    const vertex = (i: number): Vertex => [p.getX(i), p.getY(i), p.getZ(i)];
-    for (let i = 0; i < p.count; i += 3) m.tri(vertex(i), vertex(i + 1), vertex(i + 2), p.getY(i) < y ? PEARL : SILVER);
-  };
-  plumage(.048, -.006, .052, .046, .083);
-  plumage(.084, .061, .041, .042, .046);
-  for (const s of [-1, 1]) {
-    m.tri([0, .074, .142], [s * .019, .077, .097], [0, .093, .091], BEAK)
-      .tri([0, .074, .142], [0, .064, .089], [s * .019, .077, .097], BEAK);
-    const x = s * .036;
-    m.tri([x, .101, .078], [x + .005 * s, .083, .071], [x - .011 * s, .086, .099], eye);
-    m.tri([0, .04, -.047], [s * .023, .052, -.046], [s * .045, .053, -.146], TAIL)
-      .tri([0, .04, -.047], [s * .045, .053, -.146], [0, .05, -.117], WING_TIP);
-    // The roots sit inside the breast, including at the top and bottom of a wingbeat.
-    const shoulder: Vertex = [s * .023, .066, .03], back: Vertex = [s * .023, .054, -.043];
-    const bend: Vertex = [s * .09, .077, .054], tip: Vertex = [s * .171, .062, -.013], rear: Vertex = [s * .117, .056, -.078];
-    m.tri(shoulder, bend, back, WING, [0, .45, 0]).tri(bend, tip, rear, WING_TIP, [.45, 1, .8])
-      .tri(bend, rear, back, feather, [.45, .8, 0]);
-  }
-  return m.build();
+/** Finishes a flyer: every colour of `Form` is a fixed one here, and moving parts carry a weight and a folded pose. */
+function flyer(form: Form, wings: readonly { weight: number; folded: V3 }[], first: number): THREE.BufferGeometry {
+  const geometry = form.build(), position = geometry.getAttribute("position"), color = geometry.getAttribute("color");
+  const weight = new Float32Array(position.count), folded = new Float32Array(position.array);
+  wings.forEach((wing, i) => { weight[first + i] = wing.weight; folded.set(wing.folded, (first + i) * 3); });
+  for (let i = 0; i < color.array.length; i++) color.array[i] = Math.abs(color.array[i]!);
+  geometry.setAttribute("aWing", new THREE.BufferAttribute(weight, 1));
+  geometry.setAttribute("aFolded", new THREE.BufferAttribute(folded, 3));
+  return geometry;
 }
 
-function butterflyGeometry(): THREE.BufferGeometry {
-  const m = new Mesher(), body = linear("#2B2448"); // indigo ink, so the body reads as a dark stroke against the night meadow
-  m.tri([0, .007, .045], [0, .007, -.04], [-.007, 0, -.035], body).tri([0, .007, .045], [0, .007, -.04], [.007, 0, -.035], body);
-  for (const s of [-1, 1]) {
-    m.tri([s * .008, 0, .02], [s * .09, 0, .045], [s * .075, 0, -.01], [1, 1, 1], [1, 1, 1]).tri([s * .008, 0, .02], [s * .075, 0, -.01], [s * .008, 0, -.01], [.8, .8, .8], [1, 1, 1]);
-    m.tri([s * .008, 0, -.005], [s * .07, 0, -.012], [s * .045, 0, -.065], [.9, .9, .9], [1, 1, 1]).tri([s * .008, 0, -.005], [s * .045, 0, -.065], [s * .008, 0, -.04], [.7, .7, .7], [1, 1, 1]);
+export function birdGeometry(): THREE.BufferGeometry {
+  const form = new Form(), LEGS = .018, SIDES = 12;
+  // Tail to throat as one plump loft: [z, height of the middle, half width, half height].
+  const BODY = [[-.1, .058, .004, .004], [-.082, .055, .02, .016], [-.052, .051, .04, .034], [-.014, .05, .053, .046], [.022, .057, .054, .05], [.05, .072, .045, .046], [.066, .09, .032, .034]] as const;
+  const plumage = (up: number, z: number) => mix(PEARL, mix(SILVER, WING, .25 * (1 - (z + .1) / .2)), THREE.MathUtils.smoothstep(up, -.15, .55));
+  const loft = (rows: readonly (readonly [number, number, number, number])[]) => form.sheet(rows.map(([z, y, w, h]) => Array.from({ length: SIDES }, (_, i) => {
+    const a = i / SIDES * Math.PI * 2;
+    return { at: [Math.cos(a) * w, LEGS + y + Math.sin(a) * h, z] as V3, shade: plumage(Math.sin(a), z) };
+  })), { closed: true, away: [0, LEGS + .055, 0] });
+  loft(BODY);
+  form.lump(2, u => [u.x * .042, LEGS + .102 + u.y * .042, .056 + u.z * .044], u => plumage(u.y - .3 * u.z, .09), [0, LEGS + .102, .056]);
+  form.tube([[0, LEGS + .099, .092], [0, LEGS + .096, .108], [0, LEGS + .089, .127]], [.0125, .0088, 0], t => mix(BEAK, TAIL, t), 6);
+  for (const side of [-1, 1]) {
+    form.lump(1, u => [side * .0355 + u.x * .0085, LEGS + .109 + u.y * .0095, .076 + u.z * .0095], () => INK, [side * .0355, LEGS + .109, .076]);
+    form.lump(0, u => [side * .042 + u.x * .003, LEGS + .1135 + u.y * .003, .0795 + u.z * .003], () => PEARL, [side * .0415, LEGS + .112, .079]);
+    form.tube([[side * .02, LEGS + .02, .008], [side * .021, .002, .014]], [.0035, .0028], () => TAIL, 4);
+    for (const toe of [-.6, 0, .6]) form.leaf({ at: [side * .021, .002, .014], yaw: Math.PI / 2 + toe, length: .021, width: .006, rise: .05, segments: 1, shape: t => 1 - .6 * t, shade: () => TAIL, up: .6 });
   }
-  return m.build();
+  for (let k = -2; k <= 2; k++) form.leaf({
+    at: [k * .004, LEGS + .059 - Math.abs(k) * .002, -.078], yaw: -Math.PI / 2 + k * .15, length: .1 - Math.abs(k) * .007, width: .026, rise: .1, droop: .12, fold: .1, segments: 3,
+    shape: t => t >= 1 ? .3 : .55 + .45 * t, shade: t => mix(k ? TAIL : BEAK, WING_TIP, THREE.MathUtils.smoothstep(t, .7, 1) * .7), up: .5,
+  });
+
+  const first = form.vertices, wings: { weight: number; folded: V3 }[] = [];
+  /** `reach` runs from 0 at the shoulder to 1 at the wing tip. Folded, the same feathers lie back along the flank like tiles. */
+  const feather = (side: number, reach: number, length: number, width: number, layer: number, color: V3, tip: V3) => {
+    const lead = reach < .5 ? [.022 + .136 * reach, .068 + .02 * reach, .034 + .05 * reach] : [.09 + .16 * (reach - .5), .078 - .028 * (reach - .5), .059 - .11 * (reach - .5)];
+    const fan = .06 + 1.02 * reach ** 1.4, out = Math.sin(fan), back = -Math.cos(fan);
+    const rows = ([[0, .75], [.5, 1], [.84, .78], [1, 0]] as const).map(([t, w]) => (w ? [-1, 1] : [0]).map((across): Dot => {
+      const d = length * t, half = width / 2 * w * across;
+      wings.push({ weight: THREE.MathUtils.clamp((lead[0]! + out * d - .022) / .16, .002, 1.1), folded: fold(side, reach, d * (1 + .25 * reach), half, layer) });
+      return { at: [side * (lead[0]! + out * d - back * half), LEGS + lead[1]! + .004 - .12 * d + layer * .0028 + reach * .001, lead[2]! + back * d + out * half], shade: mix(color, tip, t * t) };
+    }));
+    form.sheet(rows, { up: .55 });
+  };
+  const fold = (side: number, reach: number, d: number, half: number, layer: number): V3 => {
+    const z = .046 - .03 * reach - d, y = .078 - .026 * reach - d * (.3 - .22 * reach) + half * .6;
+    const round = 1 - ((y - .053) / .05) ** 2 - ((z - .004) / .1) ** 2;
+    return [side * (Math.max(.012 + .02 * Math.max(0, z + .13) / .1, .054 * Math.sqrt(Math.max(0, round))) + .003 + layer * .002 + reach * .002), LEGS + y, z];
+  };
+  for (const side of [-1, 1]) {
+    for (let k = 0; k < 9; k++) feather(side, k / 8, .084 + .03 * Math.sin(k / 8 * 2.6), .037, 0, WING, WING_TIP);
+    for (let k = 0; k < 7; k++) feather(side, k / 7, .055, .034, 1, FEATHER, WING);
+    for (let k = 0; k < 5; k++) feather(side, k / 6.5, .026, .03, 2, SILVER, FEATHER);
+  }
+  return flyer(form, wings, first);
+}
+
+export function butterflyGeometry(): THREE.BufferGeometry {
+  // Indigo ink, so the body reads as a dark stroke against the night meadow.
+  const form = new Form(), ink = linear("#2B2448"), margin: V3 = [.34, .3, .5], heart: V3 = [.74, .7, .82], cell: V3 = [1, 1, 1], pale: V3 = [1.12, 1.1, 1.06];
+  form.tube([[0, .001, .032], [0, .003, .018], [0, .002, 0], [0, -.001, -.044]], [.004, .0062, .0052, 0], () => ink, 6);
+  form.lump(0, u => [u.x * .006, .004 + u.y * .006, .036 + u.z * .006], () => ink, [0, .004, .036]);
+  for (const side of [-1, 1]) {
+    form.tube([[side * .002, .007, .038], [side * .011, .017, .056], [side * .021, .02, .072]], [.0013, .0011, .0011], () => ink, 3);
+    form.lump(0, u => [side * .0215 + u.x * .0027, .0202 + u.y * .0027, .0735 + u.z * .0027], () => ink, [side * .0215, .0202, .0735]);
+  }
+  const first = form.vertices, wings: { weight: number; folded: V3 }[] = [];
+  // Outlines from the leading edge round to the trailing one; the little dips between them scallop the margin.
+  const FORE = [[.03, .034], [.068, .052], [.096, .052], [.1, .036], [.092, .024], [.094, .01], [.082, .002], [.074, -.008], [.042, -.01]] as const;
+  const HIND = [[.044, -.004], [.074, -.01], [.08, -.024], [.07, -.034], [.072, -.05], [.058, -.056], [.052, -.074], [.038, -.068], [.022, -.05]] as const;
+  for (const side of [-1, 1]) for (const [outline, z, y] of [[FORE, .012, .002], [HIND, -.006, 0]] as const) {
+    const at = (t: number, [ox, oz]: readonly [number, number], shade: V3): Dot => {
+      const p: V3 = [side * (.004 + (ox - .004) * t), y + .004 * Math.sin(t * Math.PI), z + (oz - z) * t];
+      wings.push({ weight: 1, folded: p });
+      return { at: p, shade };
+    };
+    form.sheet([[at(0, outline[0], heart)], outline.map(p => at(.46, p, cell)), outline.map((p, i) => at(.8, p, i % 2 ? pale : cell)), outline.map(p => at(1, p, margin))], { up: .5 });
+  }
+  return flyer(form, wings, first);
 }
 
 // Wings fold in and flap in the vertex shader, driven by one per-instance vec2: (flap phase, wing spread 0..1).
 function faunaMaterial(kind: "bird" | "butterfly"): THREE.MeshLambertMaterial {
-  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide, flatShading: true });
+  const material = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
   material.customProgramCacheKey = () => `nature-${kind}`;
   material.onBeforeCompile = shader => {
-    const motion = kind === "bird"
-      ? `if (aWing > .01) { float s = sign(position.x); transformed.x = s * mix(.054, abs(position.x), aFlap.y); transformed.y += aWing * sin(aFlap.x) * .1 * aFlap.y; transformed.z += aWing * (1. - aFlap.y) * -.03; }`
-      : `float a = sin(aFlap.x) * .95; float ax = abs(position.x); transformed.x = sign(position.x) * ax * cos(a); transformed.y += ax * sin(a);`;
-    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aWing;\nattribute vec2 aFlap;")
-      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${motion}`);
+    const bird = kind === "bird";
+    // Folding turns a wing over, so its feathers show their back faces and the folded normal points inward.
+    shader.vertexShader = shader.vertexShader.replace("#include <common>", "#include <common>\nattribute float aWing;\nattribute vec3 aFolded;\nattribute vec2 aFlap;")
+      .replace("#include <beginnormal_vertex>", `#include <beginnormal_vertex>\n${bird
+        ? "if (aWing > .001) objectNormal = normalize(mix(vec3(-sign(position.x) * .6, -.8, 0.), objectNormal, aFlap.y));"
+        : "if (aWing > .5) { float a = sin(aFlap.x) * .95; objectNormal = normalize(objectNormal * vec3(1., cos(a), 1.) + vec3(-sign(position.x) * sin(a), 0., 0.)); }"}`)
+      .replace("#include <begin_vertex>", `#include <begin_vertex>\n${bird
+        ? "transformed = mix(aFolded, transformed, aFlap.y); transformed.y += aWing * sin(aFlap.x) * .1 * aFlap.y;"
+        : "if (aWing > .5) { float a = sin(aFlap.x) * .95; float ax = abs(position.x); transformed.x = sign(position.x) * ax * cos(a); transformed.y += ax * sin(a); }"}`);
   };
   return material;
 }

@@ -1,33 +1,22 @@
 {
   "version": 2,
-  "blenderVersion": "5.2.3 LTS",
+  "blenderVersion": "5.2.6 LTS",
   "paletteVersion": "astral-sanctum-v1",
   "colorSpaceNote": "경계의 성소 팔레트 v1(2026-12-01): sRGB 팔레트 값을 Linear-sRGB로 한 번만 변환해 COLOR_0(FLOAT_COLOR)에 기록하고 선형 공간에서 AO 곱을 한 번만 적용",
-  "phase1Only": false,
-  "buildTerrain": false,
   "summary": {
     "assetCount": 45,
-    "totalTriangles": 49737,
-    "totalBytes": 533420,
-    "totalKiB": 520.92
+    "totalTriangles": 215147,
+    "totalBytes": 1554408,
+    "totalKiB": 1517.98
   },
   "assets": {
     "entrance-house": {
       "path": "assets/abraxas/environment/entrance-house.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.65,
-          "halfZ": 0.55
-        }
-      ],
-      "triangles": 3120,
-      "bytes": 31600,
-      "maxTriangles": 4000,
-      "maxBytes": 184320,
+      "triangles": 15623,
+      "bytes": 121904,
+      "maxTriangles": 20000,
+      "maxBytes": 153600,
       "bounds": {
         "width": 1.4,
         "depth": 1.2,
@@ -39,9 +28,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/buildings-part1.png",
-      "preview": "assets/source/previews/environment/entrance-house.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "ink": {
           "paletteHex": "#2E274D",
@@ -133,6 +119,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "violet_muted": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
+          "measuredSrgb255": [
+            158.0,
+            143.0,
+            199.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.2747,
+            0.5711
+          ],
+          "maxDiff255": 0.0
+        },
         "stone_light": {
           "paletteHex": "#A6A0C4",
           "measuredHex": "#A6A0C4",
@@ -160,6 +161,21 @@
             0.4342,
             0.2664,
             0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_stone_light": {
+          "paletteHex": "#B4B0D2",
+          "measuredHex": "#B4B0D2",
+          "measuredSrgb255": [
+            180.0,
+            176.0,
+            210.0
+          ],
+          "measuredLinear": [
+            0.4564,
+            0.4342,
+            0.6445
           ],
           "maxDiff255": 0.0
         },
@@ -268,23 +284,26 @@
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "plaza-hall": {
-      "path": "assets/abraxas/environment/plaza-hall.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "box",
           "x": 0.0,
           "z": 0.0,
-          "halfX": 0.85,
-          "halfZ": 0.7
+          "halfX": 0.65,
+          "halfZ": 0.55
         }
       ],
-      "triangles": 2800,
-      "bytes": 25384,
-      "maxTriangles": 5000,
+      "concept": "assets/source/concepts/environment/buildings-part1.png",
+      "preview": "assets/source/previews/environment/entrance-house.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "plaza-hall": {
+      "path": "assets/abraxas/environment/plaza-hall.glb",
+      "scale": 1,
+      "triangles": 19888,
+      "bytes": 122336,
+      "maxTriangles": 25000,
       "maxBytes": 184320,
       "bounds": {
         "width": 1.8,
@@ -297,9 +316,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/buildings-part1.png",
-      "preview": "assets/source/previews/environment/plaza-hall.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "indigo": {
           "paletteHex": "#3D3278",
@@ -376,6 +392,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "violet_muted": {
+          "paletteHex": "#9E8FC7",
+          "measuredHex": "#9E8FC7",
+          "measuredSrgb255": [
+            158.0,
+            143.0,
+            199.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.2747,
+            0.5711
+          ],
+          "maxDiff255": 0.0
+        },
         "stone_light": {
           "paletteHex": "#A6A0C4",
           "measuredHex": "#A6A0C4",
@@ -403,6 +434,21 @@
             0.4342,
             0.2664,
             0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_stone_light": {
+          "paletteHex": "#B4B0D2",
+          "measuredHex": "#B4B0D2",
+          "measuredSrgb255": [
+            180.0,
+            176.0,
+            210.0
+          ],
+          "measuredLinear": [
+            0.4564,
+            0.4342,
+            0.6445
           ],
           "maxDiff255": 0.0
         },
@@ -541,23 +587,26 @@
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "bakery": {
-      "path": "assets/abraxas/environment/bakery.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "box",
           "x": 0.0,
           "z": 0.0,
-          "halfX": 0.75,
-          "halfZ": 0.65
+          "halfX": 0.85,
+          "halfZ": 0.7
         }
       ],
-      "triangles": 3360,
-      "bytes": 39168,
-      "maxTriangles": 5000,
+      "concept": "assets/source/concepts/environment/buildings-part1.png",
+      "preview": "assets/source/previews/environment/plaza-hall.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "bakery": {
+      "path": "assets/abraxas/environment/bakery.glb",
+      "scale": 1,
+      "triangles": 15779,
+      "bytes": 119332,
+      "maxTriangles": 25000,
       "maxBytes": 184320,
       "bounds": {
         "width": 1.6,
@@ -570,10 +619,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/buildings-part1.png",
-      "preview": "assets/source/previews/environment/bakery.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
+          "measuredSrgb255": [
+            46.0,
+            39.0,
+            77.0
+          ],
+          "measuredLinear": [
+            0.0273,
+            0.0203,
+            0.0742
+          ],
+          "maxDiff255": 0.0
+        },
         "stone_dark": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
@@ -586,6 +647,21 @@
             0.0545,
             0.0482,
             0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
           ],
           "maxDiff255": 0.0
         },
@@ -616,6 +692,21 @@
             0.1946,
             0.1119,
             0.0452
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_wood": {
+          "paletteHex": "#8B84B0",
+          "measuredHex": "#8B84B0",
+          "measuredSrgb255": [
+            139.0,
+            132.0,
+            176.0
+          ],
+          "measuredLinear": [
+            0.2582,
+            0.2307,
+            0.4342
           ],
           "maxDiff255": 0.0
         },
@@ -829,24 +920,27 @@
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "library": {
-      "path": "assets/abraxas/environment/library.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "box",
           "x": 0.0,
           "z": 0.0,
-          "halfX": 0.85,
-          "halfZ": 0.7
+          "halfX": 0.75,
+          "halfZ": 0.65
         }
       ],
-      "triangles": 3248,
-      "bytes": 28920,
-      "maxTriangles": 5000,
-      "maxBytes": 184320,
+      "concept": "assets/source/concepts/environment/buildings-part1.png",
+      "preview": "assets/source/previews/environment/bakery.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "library": {
+      "path": "assets/abraxas/environment/library.glb",
+      "scale": 1,
+      "triangles": 23250,
+      "bytes": 133472,
+      "maxTriangles": 28000,
+      "maxBytes": 194560,
       "bounds": {
         "width": 1.8,
         "depth": 1.5,
@@ -858,9 +952,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/buildings-part2.png",
-      "preview": "assets/source/previews/environment/library.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "ink": {
           "paletteHex": "#2E274D",
@@ -949,6 +1040,21 @@
             0.1356,
             0.5711,
             0.5395
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet_slate": {
+          "paletteHex": "#6F5FA8",
+          "measuredHex": "#6F5FA8",
+          "measuredSrgb255": [
+            111.0,
+            95.0,
+            168.0
+          ],
+          "measuredLinear": [
+            0.159,
+            0.1144,
+            0.3916
           ],
           "maxDiff255": 0.0
         },
@@ -1192,23 +1298,26 @@
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "smithy": {
-      "path": "assets/abraxas/environment/smithy.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "box",
           "x": 0.0,
           "z": 0.0,
           "halfX": 0.85,
-          "halfZ": 0.65
+          "halfZ": 0.7
         }
       ],
-      "triangles": 3208,
-      "bytes": 33928,
-      "maxTriangles": 5000,
+      "concept": "assets/source/concepts/environment/buildings-part2.png",
+      "preview": "assets/source/previews/environment/library.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "smithy": {
+      "path": "assets/abraxas/environment/smithy.glb",
+      "scale": 1,
+      "triangles": 20878,
+      "bytes": 129720,
+      "maxTriangles": 25000,
       "maxBytes": 184320,
       "bounds": {
         "width": 1.8,
@@ -1221,9 +1330,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/buildings-part2.png",
-      "preview": "assets/source/previews/environment/smithy.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "ink": {
           "paletteHex": "#2E274D",
@@ -1267,6 +1373,324 @@
             0.0467,
             0.0319,
             0.1878
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_muted": {
+          "paletteHex": "#3FA39E",
+          "measuredHex": "#3FA39E",
+          "measuredSrgb255": [
+            63.0,
+            163.0,
+            158.0
+          ],
+          "measuredLinear": [
+            0.0497,
+            0.3663,
+            0.3419
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_dark": {
+          "paletteHex": "#5B567D",
+          "measuredHex": "#5B567D",
+          "measuredSrgb255": [
+            91.0,
+            86.0,
+            125.0
+          ],
+          "measuredLinear": [
+            0.1046,
+            0.0931,
+            0.2051
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal": {
+          "paletteHex": "#67C7C2",
+          "measuredHex": "#67C7C2",
+          "measuredSrgb255": [
+            103.0,
+            199.0,
+            194.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.5711,
+            0.5395
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet_slate": {
+          "paletteHex": "#6F5FA8",
+          "measuredHex": "#6F5FA8",
+          "measuredSrgb255": [
+            111.0,
+            95.0,
+            168.0
+          ],
+          "measuredLinear": [
+            0.159,
+            0.1144,
+            0.3916
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze_dark": {
+          "paletteHex": "#7A5E3C",
+          "measuredHex": "#7A5E3C",
+          "measuredSrgb255": [
+            122.0,
+            94.0,
+            60.0
+          ],
+          "measuredLinear": [
+            0.1946,
+            0.1119,
+            0.0452
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
+          "measuredSrgb255": [
+            159.0,
+            227.0,
+            220.0
+          ],
+          "measuredLinear": [
+            0.3467,
+            0.7682,
+            0.7157
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
+          ],
+          "maxDiff255": 0.0
+        },
+        "violet": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
+          "measuredSrgb255": [
+            212.0,
+            178.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.6584,
+            0.4452,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral_leaf_dark": {
+          "paletteHex": "#D9708C",
+          "measuredHex": "#D9708C",
+          "measuredSrgb255": [
+            217.0,
+            112.0,
+            140.0
+          ],
+          "measuredLinear": [
+            0.6939,
+            0.162,
+            0.2623
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
+          "measuredSrgb255": [
+            240.0,
+            140.0,
+            162.0
+          ],
+          "measuredLinear": [
+            0.8714,
+            0.2623,
+            0.3613
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
+        }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.85,
+          "halfZ": 0.65
+        }
+      ],
+      "concept": "assets/source/concepts/environment/buildings-part2.png",
+      "preview": "assets/source/previews/environment/smithy.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "lake-pavilion": {
+      "path": "assets/abraxas/environment/lake-pavilion.glb",
+      "scale": 1,
+      "triangles": 13555,
+      "bytes": 82404,
+      "maxTriangles": 18000,
+      "maxBytes": 133120,
+      "bounds": {
+        "width": 1.6,
+        "depth": 1.4,
+        "height": 1.4,
+        "minY": 0.0,
+        "maxY": 1.4
+      },
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
+      "colorVerification": {
+        "teal_dark": {
+          "paletteHex": "#2F7F86",
+          "measuredHex": "#2F7F86",
+          "measuredSrgb255": [
+            47.0,
+            127.0,
+            134.0
+          ],
+          "measuredLinear": [
+            0.0284,
+            0.2122,
+            0.2384
           ],
           "maxDiff255": 0.0
         },
@@ -1390,249 +1814,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet": {
-          "paletteHex": "#C9B8F5",
-          "measuredHex": "#C9B8F5",
-          "measuredSrgb255": [
-            201.0,
-            184.0,
-            245.0
-          ],
-          "measuredLinear": [
-            0.5841,
-            0.4793,
-            0.9131
-          ],
-          "maxDiff255": 0.0
-        },
-        "bronze_light": {
-          "paletteHex": "#D4B27A",
-          "measuredHex": "#D4B27A",
-          "measuredSrgb255": [
-            212.0,
-            178.0,
-            122.0
-          ],
-          "measuredLinear": [
-            0.6584,
-            0.4452,
-            0.1946
-          ],
-          "maxDiff255": 0.0
-        },
-        "shell_gold": {
-          "paletteHex": "#E8D4A6",
-          "measuredHex": "#E8D4A6",
-          "measuredSrgb255": [
-            232.0,
-            212.0,
-            166.0
-          ],
-          "measuredLinear": [
-            0.807,
-            0.6584,
-            0.3813
-          ],
-          "maxDiff255": 0.0
-        },
-        "coral": {
-          "paletteHex": "#F08CA2",
-          "measuredHex": "#F08CA2",
-          "measuredSrgb255": [
-            240.0,
-            140.0,
-            162.0
-          ],
-          "measuredLinear": [
-            0.8714,
-            0.2623,
-            0.3613
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold": {
-          "paletteHex": "#FFE28A",
-          "measuredHex": "#FFE28A",
-          "measuredSrgb255": [
-            255.0,
-            226.0,
-            138.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.7605,
-            0.2542
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
-          "measuredSrgb255": [
-            255.0,
-            246.0,
-            214.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9216,
-            0.6724
-          ],
-          "maxDiff255": 0.0
-        }
-      }
-    },
-    "lake-pavilion": {
-      "path": "assets/abraxas/environment/lake-pavilion.glb",
-      "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.75,
-          "halfZ": 0.65
-        }
-      ],
-      "triangles": 2724,
-      "bytes": 24508,
-      "maxTriangles": 4000,
-      "maxBytes": 184320,
-      "bounds": {
-        "width": 1.6,
-        "depth": 1.4,
-        "height": 1.4,
-        "minY": 0.0,
-        "maxY": 1.4
-      },
-      "materials": 1,
-      "vertexColorAttribute": "COLOR_0",
-      "colorAttributeType": "FLOAT_COLOR",
-      "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/buildings-part2.png",
-      "preview": "assets/source/previews/environment/lake-pavilion.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
-      "colorVerification": {
-        "teal_dark": {
-          "paletteHex": "#2F7F86",
-          "measuredHex": "#2F7F86",
-          "measuredSrgb255": [
-            47.0,
-            127.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.0284,
-            0.2122,
-            0.2384
-          ],
-          "maxDiff255": 0.0
-        },
-        "teal_muted": {
-          "paletteHex": "#3FA39E",
-          "measuredHex": "#3FA39E",
-          "measuredSrgb255": [
-            63.0,
-            163.0,
-            158.0
-          ],
-          "measuredLinear": [
-            0.0497,
-            0.3663,
-            0.3419
-          ],
-          "maxDiff255": 0.0
-        },
-        "stone_dark": {
-          "paletteHex": "#423E63",
-          "measuredHex": "#423E63",
-          "measuredSrgb255": [
-            66.0,
-            62.0,
-            99.0
-          ],
-          "measuredLinear": [
-            0.0545,
-            0.0482,
-            0.1248
-          ],
-          "maxDiff255": 0.0
-        },
-        "teal": {
-          "paletteHex": "#67C7C2",
-          "measuredHex": "#67C7C2",
-          "measuredSrgb255": [
-            103.0,
-            199.0,
-            194.0
-          ],
-          "measuredLinear": [
-            0.1356,
-            0.5711,
-            0.5395
-          ],
-          "maxDiff255": 0.0
-        },
-        "stone": {
-          "paletteHex": "#746E96",
-          "measuredHex": "#746E96",
-          "measuredSrgb255": [
-            116.0,
-            110.0,
-            150.0
-          ],
-          "measuredLinear": [
-            0.1746,
-            0.1559,
-            0.305
-          ],
-          "maxDiff255": 0.0
-        },
-        "bronze_dark": {
-          "paletteHex": "#7A5E3C",
-          "measuredHex": "#7A5E3C",
-          "measuredSrgb255": [
-            122.0,
-            94.0,
-            60.0
-          ],
-          "measuredLinear": [
-            0.1946,
-            0.1119,
-            0.0452
-          ],
-          "maxDiff255": 0.0
-        },
-        "teal_light": {
-          "paletteHex": "#9FE3DC",
-          "measuredHex": "#9FE3DC",
-          "measuredSrgb255": [
-            159.0,
-            227.0,
-            220.0
-          ],
-          "measuredLinear": [
-            0.3467,
-            0.7682,
-            0.7157
-          ],
-          "maxDiff255": 0.0
-        },
-        "stone_light": {
-          "paletteHex": "#A6A0C4",
-          "measuredHex": "#A6A0C4",
-          "measuredSrgb255": [
-            166.0,
-            160.0,
-            196.0
-          ],
-          "measuredLinear": [
-            0.3813,
-            0.3515,
-            0.552
-          ],
-          "maxDiff255": 0.0
-        },
         "cream_shadow": {
           "paletteHex": "#CFC6DE",
           "measuredHex": "#CFC6DE",
@@ -1738,23 +1919,27 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.75,
+          "halfZ": 0.65
+        }
+      ],
+      "concept": "assets/source/concepts/environment/buildings-part2.png",
+      "preview": "assets/source/previews/environment/lake-pavilion.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "tree-round": {
       "path": "assets/abraxas/environment/tree-round.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.16
-        }
-      ],
-      "triangles": 1060,
-      "bytes": 9956,
-      "maxTriangles": 1200,
-      "maxBytes": 61440,
+      "triangles": 3565,
+      "bytes": 43328,
+      "maxTriangles": 7000,
+      "maxBytes": 81920,
       "bounds": {
         "width": 1.02,
         "depth": 1.02,
@@ -1766,9 +1951,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/tree-round.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -1797,21 +1979,6 @@
             0.0497,
             0.2705,
             0.2961
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
-          "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
-          ],
-          "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
           ],
           "maxDiff255": 0.0
         },
@@ -1845,101 +2012,59 @@
           ],
           "maxDiff255": 0.0
         },
-        "nature_wood": {
-          "paletteHex": "#8B84B0",
-          "measuredHex": "#8B84B0",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            139.0,
-            132.0,
-            176.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.2582,
-            0.2307,
-            0.4342
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
-        "silver_leaf_light": {
-          "paletteHex": "#A9C4E0",
-          "measuredHex": "#A9C4E0",
-          "measuredSrgb255": [
-            169.0,
-            196.0,
-            224.0
-          ],
-          "measuredLinear": [
-            0.3968,
-            0.552,
-            0.7454
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
-          "measuredSrgb255": [
-            190.0,
-            184.0,
-            217.0
-          ],
-          "measuredLinear": [
-            0.5149,
-            0.4793,
-            0.6939
-          ],
-          "maxDiff255": 0.0
-        },
-        "pale_gold_light": {
-          "paletteHex": "#F6E7BE",
-          "measuredHex": "#F6E7BE",
-          "measuredSrgb255": [
-            246.0,
-            231.0,
-            190.0
-          ],
-          "measuredLinear": [
-            0.9216,
-            0.7991,
-            0.5149
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold": {
-          "paletteHex": "#FFE28A",
-          "measuredHex": "#FFE28A",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            226.0,
-            138.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.7605,
-            0.2542
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "tree-layered": {
-      "path": "assets/abraxas/environment/tree-layered.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.2
+          "radius": 0.16
         }
       ],
-      "triangles": 1112,
-      "bytes": 9920,
-      "maxTriangles": 1200,
-      "maxBytes": 61440,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-round.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "tree-layered": {
+      "path": "assets/abraxas/environment/tree-layered.glb",
+      "scale": 1,
+      "triangles": 4979,
+      "bytes": 52880,
+      "maxTriangles": 7000,
+      "maxBytes": 81920,
       "bounds": {
-        "width": 1.1,
-        "depth": 1.1,
+        "width": 1.0981,
+        "depth": 1.0996,
         "height": 1.8,
         "minY": 0.0,
         "maxY": 1.8
@@ -1948,9 +2073,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/tree-layered.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "wood_dark": {
           "paletteHex": "#5B567D",
@@ -1969,18 +2091,18 @@
         },
         "lavender_leaf_dark": {
           "paletteHex": "#7565B0",
-          "measuredHex": "#7666B0",
+          "measuredHex": "#7565B0",
           "measuredSrgb255": [
-            118.0,
-            102.0,
+            117.0,
+            101.0,
             176.0
           ],
           "measuredLinear": [
-            0.1812,
-            0.1329,
+            0.1779,
+            0.1301,
             0.4342
           ],
-          "maxDiff255": 1.0
+          "maxDiff255": 0.0
         },
         "nature_wood": {
           "paletteHex": "#8B84B0",
@@ -2012,21 +2134,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
-          "measuredSrgb255": [
-            190.0,
-            184.0,
-            217.0
-          ],
-          "measuredLinear": [
-            0.5149,
-            0.4793,
-            0.6939
-          ],
-          "maxDiff255": 0.0
-        },
         "violet": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
@@ -2042,55 +2149,58 @@
           ],
           "maxDiff255": 0.0
         },
-        "pale_gold_light": {
-          "paletteHex": "#F6E7BE",
-          "measuredHex": "#F6E7BE",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            246.0,
-            231.0,
-            190.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.9216,
-            0.7991,
-            0.5149
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
-        "gold": {
-          "paletteHex": "#FFE28A",
-          "measuredHex": "#FFE28A",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            226.0,
-            138.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.7605,
-            0.2542
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "tree-slender": {
-      "path": "assets/abraxas/environment/tree-slender.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.16
+          "radius": 0.2
         }
       ],
-      "triangles": 804,
-      "bytes": 7508,
-      "maxTriangles": 1200,
-      "maxBytes": 61440,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-layered.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "tree-slender": {
+      "path": "assets/abraxas/environment/tree-slender.glb",
+      "scale": 1,
+      "triangles": 2622,
+      "bytes": 33828,
+      "maxTriangles": 7000,
+      "maxBytes": 81920,
       "bounds": {
-        "width": 0.7,
+        "width": 0.6989,
         "depth": 0.7,
         "height": 1.6,
         "minY": 0.0,
@@ -2100,25 +2210,7 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/tree-slender.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#5B567D",
-          "measuredSrgb255": [
-            91.0,
-            86.0,
-            125.0
-          ],
-          "measuredLinear": [
-            0.1046,
-            0.0931,
-            0.2051
-          ],
-          "maxDiff255": 0.0
-        },
         "silver_leaf_dark": {
           "paletteHex": "#5F86AE",
           "measuredHex": "#5F86AE",
@@ -2149,21 +2241,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "nature_wood": {
-          "paletteHex": "#8B84B0",
-          "measuredHex": "#8B84B0",
-          "measuredSrgb255": [
-            139.0,
-            132.0,
-            176.0
-          ],
-          "measuredLinear": [
-            0.2582,
-            0.2307,
-            0.4342
-          ],
-          "maxDiff255": 0.0
-        },
         "silver_leaf_light": {
           "paletteHex": "#A9C4E0",
           "measuredHex": "#A9C4E0",
@@ -2179,67 +2256,55 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            190.0,
-            184.0,
-            217.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.4793,
-            0.6939
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
-        "pale_gold_light": {
-          "paletteHex": "#F6E7BE",
-          "measuredHex": "#F6E7BE",
-          "measuredSrgb255": [
-            246.0,
-            231.0,
-            190.0
-          ],
-          "measuredLinear": [
-            0.9216,
-            0.7991,
-            0.5149
-          ],
-          "maxDiff255": 0.0
-        },
-        "gold": {
-          "paletteHex": "#FFE28A",
-          "measuredHex": "#FFE28A",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            226.0,
-            138.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.7605,
-            0.2542
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "tree-young": {
-      "path": "assets/abraxas/environment/tree-young.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.12
+          "radius": 0.16
         }
       ],
-      "triangles": 566,
-      "bytes": 5888,
-      "maxTriangles": 1200,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-slender.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "tree-young": {
+      "path": "assets/abraxas/environment/tree-young.glb",
+      "scale": 1,
+      "triangles": 2333,
+      "bytes": 26448,
+      "maxTriangles": 5000,
       "maxBytes": 61440,
       "bounds": {
         "width": 0.66,
@@ -2252,24 +2317,21 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/tree-young.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "wood_dark": {
           "paletteHex": "#5B567D",
-          "measuredHex": "#575277",
+          "measuredHex": "#5B567D",
           "measuredSrgb255": [
-            87.0,
-            82.0,
-            119.0
+            91.0,
+            86.0,
+            125.0
           ],
           "measuredLinear": [
-            0.0953,
-            0.0844,
-            0.1845
+            0.1046,
+            0.0931,
+            0.2051
           ],
-          "maxDiff255": 6.0
+          "maxDiff255": 0.0
         },
         "nature_wood": {
           "paletteHex": "#8B84B0",
@@ -2286,35 +2348,35 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
+        "coral_leaf_dark": {
+          "paletteHex": "#D9708C",
+          "measuredHex": "#D9708C",
           "measuredSrgb255": [
-            190.0,
-            184.0,
-            217.0
+            217.0,
+            112.0,
+            140.0
           ],
           "measuredLinear": [
-            0.5149,
-            0.4793,
-            0.6939
+            0.6939,
+            0.162,
+            0.2623
           ],
           "maxDiff255": 0.0
         },
-        "coral_leaf_dark": {
-          "paletteHex": "#D9708C",
-          "measuredHex": "#D76F8B",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            215.0,
-            111.0,
-            139.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.6795,
-            0.159,
-            0.2582
+            0.807,
+            0.6584,
+            0.3813
           ],
-          "maxDiff255": 2.0
+          "maxDiff255": 0.0
         },
         "coral": {
           "paletteHex": "#F08CA2",
@@ -2328,21 +2390,6 @@
             0.8714,
             0.2623,
             0.3613
-          ],
-          "maxDiff255": 0.0
-        },
-        "pale_gold_light": {
-          "paletteHex": "#F6E7BE",
-          "measuredHex": "#F6E7BE",
-          "measuredSrgb255": [
-            246.0,
-            231.0,
-            190.0
-          ],
-          "measuredLinear": [
-            0.9216,
-            0.7991,
-            0.5149
           ],
           "maxDiff255": 0.0
         },
@@ -2360,24 +2407,42 @@
             0.521
           ],
           "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
-      }
-    },
-    "bush": {
-      "path": "assets/abraxas/environment/bush.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.22
+          "radius": 0.12
         }
       ],
-      "triangles": 452,
-      "bytes": 5112,
-      "maxTriangles": 500,
-      "maxBytes": 30720,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-young.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "bush": {
+      "path": "assets/abraxas/environment/bush.glb",
+      "scale": 1,
+      "triangles": 1508,
+      "bytes": 21152,
+      "maxTriangles": 3000,
+      "maxBytes": 40960,
       "bounds": {
         "width": 0.6,
         "depth": 0.5,
@@ -2389,9 +2454,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/bush.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -2483,6 +2545,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
         "pale_gold_light": {
           "paletteHex": "#F6E7BE",
           "measuredHex": "#F6E7BE",
@@ -2498,31 +2575,41 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold": {
-          "paletteHex": "#FFE28A",
-          "measuredHex": "#FFE28A",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            226.0,
-            138.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.7605,
-            0.2542
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.22
+        }
+      ],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/bush.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "flower-bed": {
       "path": "assets/abraxas/environment/flower-bed.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 560,
-      "bytes": 12052,
-      "maxTriangles": 600,
-      "maxBytes": 35840,
+      "triangles": 2598,
+      "bytes": 28564,
+      "maxTriangles": 3500,
+      "maxBytes": 40960,
       "bounds": {
         "width": 0.7,
         "depth": 0.5,
@@ -2534,10 +2621,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/flower-bed.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
+          "measuredSrgb255": [
+            46.0,
+            39.0,
+            77.0
+          ],
+          "measuredLinear": [
+            0.0273,
+            0.0203,
+            0.0742
+          ],
+          "maxDiff255": 0.0
+        },
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
           "measuredHex": "#2F6F7A",
@@ -2583,36 +2682,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "teal_muted": {
-          "paletteHex": "#3FA39E",
-          "measuredHex": "#3FA39E",
-          "measuredSrgb255": [
-            63.0,
-            163.0,
-            158.0
-          ],
-          "measuredLinear": [
-            0.0497,
-            0.3663,
-            0.3419
-          ],
-          "maxDiff255": 0.0
-        },
-        "stone_dark": {
-          "paletteHex": "#423E63",
-          "measuredHex": "#423E63",
-          "measuredSrgb255": [
-            66.0,
-            62.0,
-            99.0
-          ],
-          "measuredLinear": [
-            0.0545,
-            0.0482,
-            0.1248
-          ],
-          "maxDiff255": 0.0
-        },
         "stone": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
@@ -2628,18 +2697,33 @@
           ],
           "maxDiff255": 0.0
         },
-        "silver_leaf": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
           "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
+            143.0,
+            184.0,
+            255.0
           ],
           "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
+            0.2747,
+            0.4793,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
           ],
           "maxDiff255": 0.0
         },
@@ -2703,6 +2787,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "coral": {
+          "paletteHex": "#F08CA2",
+          "measuredHex": "#F08CA2",
+          "measuredSrgb255": [
+            240.0,
+            140.0,
+            162.0
+          ],
+          "measuredLinear": [
+            0.8714,
+            0.2623,
+            0.3613
+          ],
+          "maxDiff255": 0.0
+        },
         "pale_gold_light": {
           "paletteHex": "#F6E7BE",
           "measuredHex": "#F6E7BE",
@@ -2748,15 +2847,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/flower-bed.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "grass-tuft": {
       "path": "assets/abraxas/environment/grass-tuft.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 140,
-      "bytes": 2252,
-      "maxTriangles": 160,
+      "triangles": 360,
+      "bytes": 5284,
+      "maxTriangles": 600,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.22,
@@ -2769,9 +2871,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/grass-tuft.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -2785,21 +2884,6 @@
             0.0284,
             0.159,
             0.1946
-          ],
-          "maxDiff255": 0.0
-        },
-        "nature_leaf": {
-          "paletteHex": "#3F8E94",
-          "measuredHex": "#3F8E94",
-          "measuredSrgb255": [
-            63.0,
-            142.0,
-            148.0
-          ],
-          "measuredLinear": [
-            0.0497,
-            0.2705,
-            0.2961
           ],
           "maxDiff255": 0.0
         },
@@ -2848,36 +2932,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "silver_leaf": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
-          "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
-          ],
-          "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
-          ],
-          "maxDiff255": 0.0
-        },
-        "lavender_leaf": {
-          "paletteHex": "#9A88D4",
-          "measuredHex": "#9A88D4",
-          "measuredSrgb255": [
-            154.0,
-            136.0,
-            212.0
-          ],
-          "measuredLinear": [
-            0.3231,
-            0.2462,
-            0.6584
-          ],
-          "maxDiff255": 0.0
-        },
         "silver_leaf_light": {
           "paletteHex": "#A9C4E0",
           "measuredHex": "#A9C4E0",
@@ -2908,15 +2962,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/grass-tuft.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "mushroom": {
       "path": "assets/abraxas/environment/mushroom.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 92,
-      "bytes": 3036,
-      "maxTriangles": 160,
+      "triangles": 773,
+      "bytes": 8968,
+      "maxTriangles": 1200,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.24,
@@ -2929,9 +2986,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/mushroom.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
@@ -3038,15 +3092,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/mushroom.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "pebbles": {
       "path": "assets/abraxas/environment/pebbles.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 124,
-      "bytes": 2152,
-      "maxTriangles": 160,
+      "triangles": 360,
+      "bytes": 4656,
+      "maxTriangles": 600,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.26,
@@ -3059,9 +3116,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/pebbles.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
@@ -3108,38 +3162,33 @@
           ],
           "maxDiff255": 0.0
         },
-        "cream": {
-          "paletteHex": "#F4EFF2",
-          "measuredHex": "#F4EFF2",
+        "cream_shadow": {
+          "paletteHex": "#CFC6DE",
+          "measuredHex": "#CFC6DE",
           "measuredSrgb255": [
-            244.0,
-            239.0,
-            242.0
+            207.0,
+            198.0,
+            222.0
           ],
           "measuredLinear": [
-            0.9047,
-            0.8632,
-            0.8879
+            0.624,
+            0.5647,
+            0.7305
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/pebbles.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "fence": {
       "path": "assets/abraxas/environment/fence.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.5,
-          "halfZ": 0.06
-        }
-      ],
-      "triangles": 260,
-      "bytes": 4332,
-      "maxTriangles": 400,
+      "triangles": 1148,
+      "bytes": 6748,
+      "maxTriangles": 1800,
       "maxBytes": 25600,
       "bounds": {
         "width": 1.0,
@@ -3152,9 +3201,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/fence.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "stone_dark": {
           "paletteHex": "#423E63",
@@ -3216,6 +3262,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "bronze_light": {
+          "paletteHex": "#D4B27A",
+          "measuredHex": "#D4B27A",
+          "measuredSrgb255": [
+            212.0,
+            178.0,
+            122.0
+          ],
+          "measuredLinear": [
+            0.6584,
+            0.4452,
+            0.1946
+          ],
+          "maxDiff255": 0.0
+        },
         "star_blue_light": {
           "paletteHex": "#DCEEFF",
           "measuredHex": "#DCEEFF",
@@ -3261,22 +3322,26 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.5,
+          "halfZ": 0.06
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/fence.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "rock-small": {
       "path": "assets/abraxas/environment/rock-small.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.18
-        }
-      ],
-      "triangles": 236,
-      "bytes": 3424,
-      "maxTriangles": 300,
+      "triangles": 551,
+      "bytes": 6704,
+      "maxTriangles": 900,
       "maxBytes": 20480,
       "bounds": {
         "width": 0.4,
@@ -3289,24 +3354,36 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/rock-small.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "nature_stone_dark": {
-          "paletteHex": "#5E5A82",
-          "measuredHex": "#5D5980",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            93.0,
-            89.0,
-            128.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1095,
-            0.0999,
-            0.2159
+            0.0545,
+            0.0482,
+            0.1248
           ],
-          "maxDiff255": 2.0
+          "maxDiff255": 0.0
+        },
+        "nature_stone_dark": {
+          "paletteHex": "#5E5A82",
+          "measuredHex": "#5E5A82",
+          "measuredSrgb255": [
+            94.0,
+            90.0,
+            130.0
+          ],
+          "measuredLinear": [
+            0.1119,
+            0.1022,
+            0.2232
+          ],
+          "maxDiff255": 0.0
         },
         "nature_stone": {
           "paletteHex": "#8A86AE",
@@ -3320,21 +3397,6 @@
             0.2542,
             0.2384,
             0.4233
-          ],
-          "maxDiff255": 0.0
-        },
-        "nature_stone_light": {
-          "paletteHex": "#B4B0D2",
-          "measuredHex": "#B4B0D2",
-          "measuredSrgb255": [
-            180.0,
-            176.0,
-            210.0
-          ],
-          "measuredLinear": [
-            0.4564,
-            0.4342,
-            0.6445
           ],
           "maxDiff255": 0.0
         },
@@ -3368,22 +3430,25 @@
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "rock-large": {
-      "path": "assets/abraxas/environment/rock-large.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.36
+          "radius": 0.18
         }
       ],
-      "triangles": 488,
-      "bytes": 5232,
-      "maxTriangles": 600,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/rock-small.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "rock-large": {
+      "path": "assets/abraxas/environment/rock-large.glb",
+      "scale": 1,
+      "triangles": 868,
+      "bytes": 9512,
+      "maxTriangles": 1500,
       "maxBytes": 35840,
       "bounds": {
         "width": 0.8,
@@ -3396,24 +3461,36 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/rock-large.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "nature_stone_dark": {
-          "paletteHex": "#5E5A82",
-          "measuredHex": "#5D5980",
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
           "measuredSrgb255": [
-            93.0,
-            89.0,
-            128.0
+            66.0,
+            62.0,
+            99.0
           ],
           "measuredLinear": [
-            0.1095,
-            0.0999,
-            0.2159
+            0.0545,
+            0.0482,
+            0.1248
           ],
-          "maxDiff255": 2.0
+          "maxDiff255": 0.0
+        },
+        "nature_stone_dark": {
+          "paletteHex": "#5E5A82",
+          "measuredHex": "#5E5A82",
+          "measuredSrgb255": [
+            94.0,
+            90.0,
+            130.0
+          ],
+          "measuredLinear": [
+            0.1119,
+            0.1022,
+            0.2232
+          ],
+          "maxDiff255": 0.0
         },
         "nature_stone": {
           "paletteHex": "#8A86AE",
@@ -3427,21 +3504,6 @@
             0.2542,
             0.2384,
             0.4233
-          ],
-          "maxDiff255": 0.0
-        },
-        "nature_stone_light": {
-          "paletteHex": "#B4B0D2",
-          "measuredHex": "#B4B0D2",
-          "measuredSrgb255": [
-            180.0,
-            176.0,
-            210.0
-          ],
-          "measuredLinear": [
-            0.4564,
-            0.4342,
-            0.6445
           ],
           "maxDiff255": 0.0
         },
@@ -3475,22 +3537,25 @@
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "streetlight": {
-      "path": "assets/abraxas/environment/streetlight.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.1
+          "radius": 0.36
         }
       ],
-      "triangles": 312,
-      "bytes": 4932,
-      "maxTriangles": 650,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/rock-large.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "streetlight": {
+      "path": "assets/abraxas/environment/streetlight.glb",
+      "scale": 1,
+      "triangles": 1579,
+      "bytes": 11404,
+      "maxTriangles": 2500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.34,
@@ -3503,10 +3568,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/streetlight.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
+          "measuredSrgb255": [
+            61.0,
+            50.0,
+            120.0
+          ],
+          "measuredLinear": [
+            0.0467,
+            0.0319,
+            0.1878
+          ],
+          "maxDiff255": 0.0
+        },
         "stone_dark": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
@@ -3552,18 +3629,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "bronze_dark": {
-          "paletteHex": "#7A5E3C",
-          "measuredHex": "#7A5E3C",
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
           "measuredSrgb255": [
-            122.0,
-            94.0,
-            60.0
+            176.0,
+            141.0,
+            87.0
           ],
           "measuredLinear": [
-            0.1946,
-            0.1119,
-            0.0452
+            0.4342,
+            0.2664,
+            0.0953
           ],
           "maxDiff255": 0.0
         },
@@ -3627,23 +3704,25 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.1
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/streetlight.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "bench": {
       "path": "assets/abraxas/environment/bench.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.4,
-          "halfZ": 0.18
-        }
-      ],
-      "triangles": 236,
-      "bytes": 4004,
-      "maxTriangles": 800,
+      "triangles": 2014,
+      "bytes": 10220,
+      "maxTriangles": 3000,
       "maxBytes": 46080,
       "bounds": {
         "width": 0.8,
@@ -3656,10 +3735,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/bench.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "stone_dark": {
+          "paletteHex": "#423E63",
+          "measuredHex": "#423E63",
+          "measuredSrgb255": [
+            66.0,
+            62.0,
+            99.0
+          ],
+          "measuredLinear": [
+            0.0545,
+            0.0482,
+            0.1248
+          ],
+          "maxDiff255": 0.0
+        },
         "stone": {
           "paletteHex": "#746E96",
           "measuredHex": "#746E96",
@@ -3687,6 +3778,21 @@
             0.3419,
             0.2747,
             0.5711
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood": {
+          "paletteHex": "#9E98BF",
+          "measuredHex": "#9E98BF",
+          "measuredSrgb255": [
+            158.0,
+            152.0,
+            191.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.314,
+            0.521
           ],
           "maxDiff255": 0.0
         },
@@ -3750,22 +3856,26 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.4,
+          "halfZ": 0.18
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/bench.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "well": {
       "path": "assets/abraxas/environment/well.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.38
-        }
-      ],
-      "triangles": 528,
-      "bytes": 8412,
-      "maxTriangles": 1500,
+      "triangles": 4278,
+      "bytes": 30952,
+      "maxTriangles": 6000,
       "maxBytes": 71680,
       "bounds": {
         "width": 0.8,
@@ -3778,9 +3888,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/well.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "stone_dark": {
           "paletteHex": "#423E63",
@@ -3872,21 +3979,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "cream_shadow": {
-          "paletteHex": "#CFC6DE",
-          "measuredHex": "#CFC6DE",
-          "measuredSrgb255": [
-            207.0,
-            198.0,
-            222.0
-          ],
-          "measuredLinear": [
-            0.624,
-            0.5647,
-            0.7305
-          ],
-          "maxDiff255": 0.0
-        },
         "star_blue_light": {
           "paletteHex": "#DCEEFF",
           "measuredHex": "#DCEEFF",
@@ -3914,21 +4006,6 @@
             0.807,
             0.6584,
             0.3813
-          ],
-          "maxDiff255": 0.0
-        },
-        "cream_warm": {
-          "paletteHex": "#E9E3F1",
-          "measuredHex": "#E9E3F1",
-          "measuredSrgb255": [
-            233.0,
-            227.0,
-            241.0
-          ],
-          "measuredLinear": [
-            0.8148,
-            0.7682,
-            0.8796
           ],
           "maxDiff255": 0.0
         },
@@ -3977,23 +4054,25 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.38
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/well.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "festival-stage": {
       "path": "assets/abraxas/environment/festival-stage.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.9,
-          "halfZ": 0.6
-        }
-      ],
-      "triangles": 1764,
-      "bytes": 16292,
-      "maxTriangles": 2500,
+      "triangles": 7751,
+      "bytes": 51524,
+      "maxTriangles": 12000,
       "maxBytes": 102400,
       "bounds": {
         "width": 1.8,
@@ -4006,10 +4085,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/festival-stage.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
+        "ink": {
+          "paletteHex": "#2E274D",
+          "measuredHex": "#2E274D",
+          "measuredSrgb255": [
+            46.0,
+            39.0,
+            77.0
+          ],
+          "measuredLinear": [
+            0.0273,
+            0.0203,
+            0.0742
+          ],
+          "maxDiff255": 0.0
+        },
         "indigo": {
           "paletteHex": "#3D3278",
           "measuredHex": "#3D3278",
@@ -4097,6 +4188,36 @@
             0.1946,
             0.1119,
             0.0452
+          ],
+          "maxDiff255": 0.0
+        },
+        "star_blue": {
+          "paletteHex": "#8FB8FF",
+          "measuredHex": "#8FB8FF",
+          "measuredSrgb255": [
+            143.0,
+            184.0,
+            255.0
+          ],
+          "measuredLinear": [
+            0.2747,
+            0.4793,
+            1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "teal_light": {
+          "paletteHex": "#9FE3DC",
+          "measuredHex": "#9FE3DC",
+          "measuredSrgb255": [
+            159.0,
+            227.0,
+            220.0
+          ],
+          "measuredLinear": [
+            0.3467,
+            0.7682,
+            0.7157
           ],
           "maxDiff255": 0.0
         },
@@ -4220,21 +4341,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "amber": {
-          "paletteHex": "#FFB020",
-          "measuredHex": "#FFB020",
-          "measuredSrgb255": [
-            255.0,
-            176.0,
-            32.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.4342,
-            0.0144
-          ],
-          "maxDiff255": 0.0
-        },
         "gold": {
           "paletteHex": "#FFE28A",
           "measuredHex": "#FFE28A",
@@ -4265,33 +4371,29 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.9,
+          "halfZ": 0.6
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/festival-stage.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "memory-gate": {
       "path": "assets/abraxas/environment/memory-gate.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": -0.55,
-          "z": 0.0,
-          "halfX": 0.15,
-          "halfZ": 0.25
-        },
-        {
-          "type": "box",
-          "x": 0.55,
-          "z": 0.0,
-          "halfX": 0.15,
-          "halfZ": 0.25
-        }
-      ],
-      "triangles": 1812,
-      "bytes": 31692,
-      "maxTriangles": 2500,
+      "triangles": 7574,
+      "bytes": 74172,
+      "maxTriangles": 12000,
       "maxBytes": 102400,
       "bounds": {
-        "width": 1.4,
+        "width": 1.4027,
         "depth": 0.5,
         "height": 1.6,
         "minY": 0.0,
@@ -4301,10 +4403,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/memory-gate.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
+          "measuredSrgb255": [
+            61.0,
+            50.0,
+            120.0
+          ],
+          "measuredLinear": [
+            0.0467,
+            0.0319,
+            0.1878
+          ],
+          "maxDiff255": 0.0
+        },
         "stone_dark": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
@@ -4440,30 +4554,33 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": -0.55,
+          "z": 0.0,
+          "halfX": 0.15,
+          "halfZ": 0.25
+        },
+        {
+          "type": "box",
+          "x": 0.55,
+          "z": 0.0,
+          "halfX": 0.15,
+          "halfZ": 0.25
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/memory-gate.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "bridge": {
       "path": "assets/abraxas/environment/bridge.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": -0.48,
-          "z": 0.0,
-          "halfX": 0.05,
-          "halfZ": 1.0
-        },
-        {
-          "type": "box",
-          "x": 0.48,
-          "z": 0.0,
-          "halfX": 0.05,
-          "halfZ": 1.0
-        }
-      ],
-      "triangles": 1388,
-      "bytes": 12264,
-      "maxTriangles": 1800,
+      "triangles": 8118,
+      "bytes": 30228,
+      "maxTriangles": 12000,
       "maxBytes": 81920,
       "bounds": {
         "width": 1.0,
@@ -4476,9 +4593,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/bridge.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "stone_dark": {
           "paletteHex": "#423E63",
@@ -4507,6 +4621,21 @@
             0.1746,
             0.1559,
             0.305
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood": {
+          "paletteHex": "#9E98BF",
+          "measuredHex": "#9E98BF",
+          "measuredSrgb255": [
+            158.0,
+            152.0,
+            191.0
+          ],
+          "measuredLinear": [
+            0.3419,
+            0.314,
+            0.521
           ],
           "maxDiff255": 0.0
         },
@@ -4585,6 +4714,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "cream": {
+          "paletteHex": "#F4EFF2",
+          "measuredHex": "#F4EFF2",
+          "measuredSrgb255": [
+            244.0,
+            239.0,
+            242.0
+          ],
+          "measuredLinear": [
+            0.9047,
+            0.8632,
+            0.8879
+          ],
+          "maxDiff255": 0.0
+        },
         "gold": {
           "paletteHex": "#FFE28A",
           "measuredHex": "#FFE28A",
@@ -4599,31 +4743,34 @@
             0.2542
           ],
           "maxDiff255": 0.0
-        },
-        "gold_light": {
-          "paletteHex": "#FFF6D6",
-          "measuredHex": "#FFF6D6",
-          "measuredSrgb255": [
-            255.0,
-            246.0,
-            214.0
-          ],
-          "measuredLinear": [
-            1.0,
-            0.9216,
-            0.6724
-          ],
-          "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": -0.48,
+          "z": 0.0,
+          "halfX": 0.05,
+          "halfZ": 1.0
+        },
+        {
+          "type": "box",
+          "x": 0.48,
+          "z": 0.0,
+          "halfX": 0.05,
+          "halfZ": 1.0
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/bridge.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "water-reed": {
       "path": "assets/abraxas/environment/water-reed.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 304,
-      "bytes": 8484,
-      "maxTriangles": 500,
+      "triangles": 1022,
+      "bytes": 12200,
+      "maxTriangles": 1500,
       "maxBytes": 30720,
       "bounds": {
         "width": 0.26,
@@ -4636,9 +4783,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/water-reed.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -4655,21 +4799,6 @@
           ],
           "maxDiff255": 0.0
         },
-        "teal_dark": {
-          "paletteHex": "#2F7F86",
-          "measuredHex": "#2F7F86",
-          "measuredSrgb255": [
-            47.0,
-            127.0,
-            134.0
-          ],
-          "measuredLinear": [
-            0.0284,
-            0.2122,
-            0.2384
-          ],
-          "maxDiff255": 0.0
-        },
         "nature_leaf": {
           "paletteHex": "#3F8E94",
           "measuredHex": "#3F8E94",
@@ -4682,6 +4811,21 @@
             0.0497,
             0.2705,
             0.2961
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf_light": {
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
+          "measuredSrgb255": [
+            103.0,
+            185.0,
+            180.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.4851,
+            0.4564
           ],
           "maxDiff255": 0.0
         },
@@ -4745,15 +4889,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/water-reed.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "water-flower": {
       "path": "assets/abraxas/environment/water-flower.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 312,
-      "bytes": 8652,
-      "maxTriangles": 500,
+      "triangles": 954,
+      "bytes": 10796,
+      "maxTriangles": 1500,
       "maxBytes": 30720,
       "bounds": {
         "width": 0.28,
@@ -4766,9 +4913,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/water-flower.png",
-      "revisionAuthor": "Claude + agy Neon (asset refinement T031/T032, 2026-12-07)",
       "colorVerification": {
         "teal_dark": {
           "paletteHex": "#2F7F86",
@@ -4785,18 +4929,33 @@
           ],
           "maxDiff255": 0.0
         },
-        "teal_muted": {
-          "paletteHex": "#3FA39E",
-          "measuredHex": "#3FA39E",
+        "nature_leaf": {
+          "paletteHex": "#3F8E94",
+          "measuredHex": "#3F8E94",
           "measuredSrgb255": [
             63.0,
-            163.0,
-            158.0
+            142.0,
+            148.0
           ],
           "measuredLinear": [
             0.0497,
-            0.3663,
-            0.3419
+            0.2705,
+            0.2961
+          ],
+          "maxDiff255": 0.0
+        },
+        "lavender_leaf": {
+          "paletteHex": "#9A88D4",
+          "measuredHex": "#9A88D4",
+          "measuredSrgb255": [
+            154.0,
+            136.0,
+            212.0
+          ],
+          "measuredLinear": [
+            0.3231,
+            0.2462,
+            0.6584
           ],
           "maxDiff255": 0.0
         },
@@ -4815,6 +4974,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "blossom_pink": {
+          "paletteHex": "#F7B3BF",
+          "measuredHex": "#F7B3BF",
+          "measuredSrgb255": [
+            247.0,
+            179.0,
+            191.0
+          ],
+          "measuredLinear": [
+            0.9301,
+            0.4508,
+            0.521
+          ],
+          "maxDiff255": 0.0
+        },
         "blossom_white": {
           "paletteHex": "#FAF5FF",
           "measuredHex": "#FAF5FF",
@@ -4827,6 +5001,21 @@
             0.956,
             0.9131,
             1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "gold": {
+          "paletteHex": "#FFE28A",
+          "measuredHex": "#FFE28A",
+          "measuredSrgb255": [
+            255.0,
+            226.0,
+            138.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.7605,
+            0.2542
           ],
           "maxDiff255": 0.0
         },
@@ -4845,22 +5034,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/water-flower.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "shore-post": {
       "path": "assets/abraxas/environment/shore-post.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.08
-        }
-      ],
-      "triangles": 148,
-      "bytes": 2880,
-      "maxTriangles": 500,
+      "triangles": 658,
+      "bytes": 5428,
+      "maxTriangles": 1000,
       "maxBytes": 30720,
       "bounds": {
         "width": 0.24,
@@ -4873,9 +5058,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/shore-post.png",
-      "revisionAuthor": "Claude (astral sanctum overhaul, 2026-12-02)",
       "colorVerification": {
         "teal_muted": {
           "paletteHex": "#3FA39E",
@@ -4904,6 +5086,21 @@
             0.0545,
             0.0482,
             0.1248
+          ],
+          "maxDiff255": 0.0
+        },
+        "stone": {
+          "paletteHex": "#746E96",
+          "measuredHex": "#746E96",
+          "measuredSrgb255": [
+            116.0,
+            110.0,
+            150.0
+          ],
+          "measuredLinear": [
+            0.1746,
+            0.1559,
+            0.305
           ],
           "maxDiff255": 0.0
         },
@@ -4952,23 +5149,25 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.08
+        }
+      ],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/shore-post.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "bread-crate": {
       "path": "assets/abraxas/environment/bread-crate.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.18,
-          "halfZ": 0.14
-        }
-      ],
-      "triangles": 204,
-      "bytes": 4540,
-      "maxTriangles": 700,
+      "triangles": 888,
+      "bytes": 8092,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.36,
@@ -4981,9 +5180,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/life-props.png",
-      "preview": "assets/source/previews/environment/bread-crate.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "stone_dark": {
           "paletteHex": "#423E63",
@@ -5120,11 +5316,7 @@
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "book-stack": {
-      "path": "assets/abraxas/environment/book-stack.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "box",
@@ -5134,9 +5326,16 @@
           "halfZ": 0.14
         }
       ],
-      "triangles": 162,
-      "bytes": 3968,
-      "maxTriangles": 700,
+      "concept": "assets/source/concepts/environment/life-props.png",
+      "preview": "assets/source/previews/environment/bread-crate.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "book-stack": {
+      "path": "assets/abraxas/environment/book-stack.glb",
+      "scale": 1,
+      "triangles": 627,
+      "bytes": 9832,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.36,
@@ -5149,10 +5348,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/life-props.png",
-      "preview": "assets/source/previews/environment/book-stack.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
+          "measuredSrgb255": [
+            61.0,
+            50.0,
+            120.0
+          ],
+          "measuredLinear": [
+            0.0467,
+            0.0319,
+            0.1878
+          ],
+          "maxDiff255": 0.0
+        },
         "stone_dark": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
@@ -5213,6 +5424,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
+          ],
+          "maxDiff255": 0.0
+        },
         "star_blue_light": {
           "paletteHex": "#DCEEFF",
           "measuredHex": "#DCEEFF",
@@ -5225,6 +5451,21 @@
             0.7157,
             0.855,
             1.0
+          ],
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
@@ -5242,24 +5483,42 @@
             0.2542
           ],
           "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
-      }
-    },
-    "tool-rack": {
-      "path": "assets/abraxas/environment/tool-rack.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "box",
           "x": 0.0,
           "z": 0.0,
-          "halfX": 0.28,
-          "halfZ": 0.16
+          "halfX": 0.18,
+          "halfZ": 0.14
         }
       ],
-      "triangles": 424,
-      "bytes": 5796,
-      "maxTriangles": 700,
+      "concept": "assets/source/concepts/environment/life-props.png",
+      "preview": "assets/source/previews/environment/book-stack.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "tool-rack": {
+      "path": "assets/abraxas/environment/tool-rack.glb",
+      "scale": 1,
+      "triangles": 2225,
+      "bytes": 12596,
+      "maxTriangles": 3500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.56,
@@ -5272,25 +5531,7 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/life-props.png",
-      "preview": "assets/source/previews/environment/tool-rack.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
-        "ink": {
-          "paletteHex": "#2E274D",
-          "measuredHex": "#2E274D",
-          "measuredSrgb255": [
-            46.0,
-            39.0,
-            77.0
-          ],
-          "measuredLinear": [
-            0.0273,
-            0.0203,
-            0.0742
-          ],
-          "maxDiff255": 0.0
-        },
         "stone_dark": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
@@ -5351,6 +5592,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "stone_light": {
+          "paletteHex": "#A6A0C4",
+          "measuredHex": "#A6A0C4",
+          "measuredSrgb255": [
+            166.0,
+            160.0,
+            196.0
+          ],
+          "measuredLinear": [
+            0.3813,
+            0.3515,
+            0.552
+          ],
+          "maxDiff255": 0.0
+        },
         "bronze": {
           "paletteHex": "#B08D57",
           "measuredHex": "#B08D57",
@@ -5363,6 +5619,21 @@
             0.4342,
             0.2664,
             0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "wood_light": {
+          "paletteHex": "#BEB8D9",
+          "measuredHex": "#BEB8D9",
+          "measuredSrgb255": [
+            190.0,
+            184.0,
+            217.0
+          ],
+          "measuredLinear": [
+            0.5149,
+            0.4793,
+            0.6939
           ],
           "maxDiff255": 0.0
         },
@@ -5411,22 +5682,26 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.28,
+          "halfZ": 0.16
+        }
+      ],
+      "concept": "assets/source/concepts/environment/life-props.png",
+      "preview": "assets/source/previews/environment/tool-rack.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "barrel": {
       "path": "assets/abraxas/environment/barrel.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.15
-        }
-      ],
-      "triangles": 220,
-      "bytes": 5004,
-      "maxTriangles": 700,
+      "triangles": 598,
+      "bytes": 9548,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.3,
@@ -5439,9 +5714,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/life-props.png",
-      "preview": "assets/source/previews/environment/barrel.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "teal_muted": {
           "paletteHex": "#3FA39E",
@@ -5593,23 +5865,25 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.15
+        }
+      ],
+      "concept": "assets/source/concepts/environment/life-props.png",
+      "preview": "assets/source/previews/environment/barrel.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "log": {
       "path": "assets/abraxas/environment/log.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.3,
-          "halfZ": 0.1
-        }
-      ],
-      "triangles": 164,
-      "bytes": 4116,
-      "maxTriangles": 700,
+      "triangles": 614,
+      "bytes": 8796,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.6,
@@ -5622,10 +5896,22 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/life-props.png",
-      "preview": "assets/source/previews/environment/log.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
+        "indigo": {
+          "paletteHex": "#3D3278",
+          "measuredHex": "#3D3278",
+          "measuredSrgb255": [
+            61.0,
+            50.0,
+            120.0
+          ],
+          "measuredLinear": [
+            0.0467,
+            0.0319,
+            0.1878
+          ],
+          "maxDiff255": 0.0
+        },
         "teal_muted": {
           "paletteHex": "#3FA39E",
           "measuredHex": "#3FA39E",
@@ -5776,33 +6062,46 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.3,
+          "halfZ": 0.1
+        }
+      ],
+      "concept": "assets/source/concepts/environment/life-props.png",
+      "preview": "assets/source/previews/environment/log.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "terrain": {
       "path": "assets/abraxas/environment/terrain.glb",
       "scale": 1,
       "coast": "organic-v3",
       "collision": [],
-      "triangles": 12987,
-      "bytes": 89216,
+      "triangles": 29407,
+      "bytes": 131740,
       "maxTriangles": 30000,
       "maxBytes": 1048576,
       "bounds": {
-        "width": 38.3077,
-        "depth": 38.0369,
+        "width": 38.304,
+        "depth": 38.0301,
         "height": 0.35,
-        "minX": -18.8726,
-        "maxX": 19.4351,
+        "minX": -18.8702,
+        "maxX": 19.4338,
         "minY": -0.35,
         "maxY": 0,
-        "minZ": -18.8651,
-        "maxZ": 19.1718
+        "minZ": -18.8617,
+        "maxZ": 19.1684
       },
       "materials": 1,
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
       "preview": "assets/source/previews/environment/terrain.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "colorVerification": {
         "grass": {
           "paletteHex": "#557082",
@@ -5899,10 +6198,9 @@
     "flower-cluster-red": {
       "path": "assets/abraxas/environment/flower-cluster-red.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 282,
-      "bytes": 6560,
-      "maxTriangles": 300,
+      "triangles": 702,
+      "bytes": 9248,
+      "maxTriangles": 1600,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
@@ -5915,11 +6213,8 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/flowers.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "#2F6F7A": {
+        "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
           "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
@@ -5934,7 +6229,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#3F8E94": {
+        "nature_leaf": {
           "paletteHex": "#3F8E94",
           "measuredHex": "#3F8E94",
           "measuredSrgb255": [
@@ -5949,18 +6244,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "#7FA6C9": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
+        "#DB6D8C": {
+          "paletteHex": "#DB6D8C",
+          "measuredHex": "#DB6D8C",
           "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
+            219.0,
+            109.0,
+            140.0
           ],
           "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
+            0.7084,
+            0.1529,
+            0.2623
           ],
           "maxDiff255": 0.0
         },
@@ -5979,7 +6274,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FFF6D6": {
+        "gold_light": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -5994,15 +6289,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "flower-cluster-yellow": {
       "path": "assets/abraxas/environment/flower-cluster-yellow.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 282,
-      "bytes": 6488,
-      "maxTriangles": 300,
+      "triangles": 715,
+      "bytes": 9392,
+      "maxTriangles": 1600,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
@@ -6015,11 +6313,8 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/flowers.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "#2F6F7A": {
+        "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
           "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
@@ -6034,7 +6329,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#3F8E94": {
+        "nature_leaf": {
           "paletteHex": "#3F8E94",
           "measuredHex": "#3F8E94",
           "measuredSrgb255": [
@@ -6049,22 +6344,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#7FA6C9": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
+        "#F2C46E": {
+          "paletteHex": "#F2C46E",
+          "measuredHex": "#F2C46E",
           "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
+            242.0,
+            196.0,
+            110.0
           ],
           "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
+            0.8879,
+            0.552,
+            0.1559
           ],
           "maxDiff255": 0.0
         },
-        "#FFD27A": {
+        "amber_light": {
           "paletteHex": "#FFD27A",
           "measuredHex": "#FFD27A",
           "measuredSrgb255": [
@@ -6094,15 +6389,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "flower-cluster-white": {
       "path": "assets/abraxas/environment/flower-cluster-white.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 282,
-      "bytes": 6648,
-      "maxTriangles": 300,
+      "triangles": 698,
+      "bytes": 9360,
+      "maxTriangles": 1600,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
@@ -6115,11 +6413,8 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/flowers.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "#2F6F7A": {
+        "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
           "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
@@ -6134,7 +6429,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#3F8E94": {
+        "nature_leaf": {
           "paletteHex": "#3F8E94",
           "measuredHex": "#3F8E94",
           "measuredSrgb255": [
@@ -6149,22 +6444,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#7FA6C9": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
+        "#CFC2EA": {
+          "paletteHex": "#CFC2EA",
+          "measuredHex": "#CFC2EA",
           "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
+            207.0,
+            194.0,
+            234.0
           ],
           "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
+            0.624,
+            0.5395,
+            0.8228
           ],
           "maxDiff255": 0.0
         },
-        "#FAF5FF": {
+        "blossom_white": {
           "paletteHex": "#FAF5FF",
           "measuredHex": "#FAF5FF",
           "measuredSrgb255": [
@@ -6179,7 +6474,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FFE28A": {
+        "gold": {
           "paletteHex": "#FFE28A",
           "measuredHex": "#FFE28A",
           "measuredSrgb255": [
@@ -6194,15 +6489,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "flower-cluster-pink": {
       "path": "assets/abraxas/environment/flower-cluster-pink.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 282,
-      "bytes": 6536,
-      "maxTriangles": 300,
+      "triangles": 712,
+      "bytes": 9416,
+      "maxTriangles": 1600,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
@@ -6215,11 +6513,8 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/flowers.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "#2F6F7A": {
+        "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
           "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
@@ -6234,7 +6529,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#3F8E94": {
+        "nature_leaf": {
           "paletteHex": "#3F8E94",
           "measuredHex": "#3F8E94",
           "measuredSrgb255": [
@@ -6249,18 +6544,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "#7FA6C9": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
+        "#D79FDD": {
+          "paletteHex": "#D79FDD",
+          "measuredHex": "#D79FDD",
           "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
+            215.0,
+            159.0,
+            221.0
           ],
           "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
+            0.6795,
+            0.3467,
+            0.7231
           ],
           "maxDiff255": 0.0
         },
@@ -6279,7 +6574,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FFE28A": {
+        "gold": {
           "paletteHex": "#FFE28A",
           "measuredHex": "#FFE28A",
           "measuredSrgb255": [
@@ -6294,15 +6589,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "flower-cluster-purple": {
       "path": "assets/abraxas/environment/flower-cluster-purple.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 282,
-      "bytes": 6516,
-      "maxTriangles": 300,
+      "triangles": 707,
+      "bytes": 9332,
+      "maxTriangles": 1600,
       "maxBytes": 20000,
       "bounds": {
         "width": 0.28,
@@ -6315,11 +6613,8 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/flowers.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "#2F6F7A": {
+        "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
           "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
@@ -6334,7 +6629,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#3F8E94": {
+        "nature_leaf": {
           "paletteHex": "#3F8E94",
           "measuredHex": "#3F8E94",
           "measuredSrgb255": [
@@ -6349,22 +6644,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#7FA6C9": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
+        "#9080D0": {
+          "paletteHex": "#9080D0",
+          "measuredHex": "#9080D0",
           "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
+            144.0,
+            128.0,
+            208.0
           ],
           "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
+            0.2789,
+            0.2159,
+            0.6308
           ],
           "maxDiff255": 0.0
         },
-        "#C9B8F5": {
+        "violet": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
@@ -6379,7 +6674,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FFF6D6": {
+        "gold_light": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -6394,15 +6689,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "grass-small": {
       "path": "assets/abraxas/environment/grass-small.glb",
       "scale": 1,
-      "collision": [],
-      "triangles": 120,
-      "bytes": 3024,
-      "maxTriangles": 120,
+      "triangles": 260,
+      "bytes": 4164,
+      "maxTriangles": 400,
       "maxBytes": 15360,
       "bounds": {
         "width": 0.18,
@@ -6415,11 +6713,8 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/flowers.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "#2F6F7A": {
+        "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
           "measuredHex": "#2F6F7A",
           "measuredSrgb255": [
@@ -6434,68 +6729,63 @@
           ],
           "maxDiff255": 0.0
         },
-        "#4A8E96": {
-          "paletteHex": "#4A8E96",
-          "measuredHex": "#4A8E96",
+        "silver_leaf_dark": {
+          "paletteHex": "#5F86AE",
+          "measuredHex": "#5F86AE",
           "measuredSrgb255": [
-            74.0,
-            142.0,
-            150.0
-          ],
-          "measuredLinear": [
-            0.0685,
-            0.2705,
-            0.305
-          ],
-          "maxDiff255": 0.0
-        },
-        "#7FA6C9": {
-          "paletteHex": "#7FA6C9",
-          "measuredHex": "#7FA6C9",
-          "measuredSrgb255": [
-            127.0,
-            166.0,
-            201.0
-          ],
-          "measuredLinear": [
-            0.2122,
-            0.3813,
-            0.5841
-          ],
-          "maxDiff255": 0.0
-        },
-        "#8E86C4": {
-          "paletteHex": "#8E86C4",
-          "measuredHex": "#8E86C4",
-          "measuredSrgb255": [
-            142.0,
+            95.0,
             134.0,
-            196.0
+            174.0
           ],
           "measuredLinear": [
-            0.2705,
+            0.1144,
             0.2384,
-            0.552
+            0.4233
+          ],
+          "maxDiff255": 0.0
+        },
+        "nature_leaf_light": {
+          "paletteHex": "#67B9B4",
+          "measuredHex": "#67B9B4",
+          "measuredSrgb255": [
+            103.0,
+            185.0,
+            180.0
+          ],
+          "measuredLinear": [
+            0.1356,
+            0.4851,
+            0.4564
+          ],
+          "maxDiff255": 0.0
+        },
+        "silver_leaf_light": {
+          "paletteHex": "#A9C4E0",
+          "measuredHex": "#A9C4E0",
+          "measuredSrgb255": [
+            169.0,
+            196.0,
+            224.0
+          ],
+          "measuredLinear": [
+            0.3968,
+            0.552,
+            0.7454
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/flowers.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "signboard": {
       "path": "assets/abraxas/environment/signboard.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "box",
-          "x": 0.0,
-          "z": 0.0,
-          "halfX": 0.22,
-          "halfZ": 0.1
-        }
-      ],
-      "triangles": 228,
-      "bytes": 3824,
-      "maxTriangles": 600,
+      "triangles": 900,
+      "bytes": 8052,
+      "maxTriangles": 1500,
       "maxBytes": 35840,
       "bounds": {
         "width": 0.48,
@@ -6508,9 +6798,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/landmarks-props.png",
-      "preview": "assets/source/previews/environment/signboard.png",
-      "revisionAuthor": "Claude (astral sanctum props, 2026-12-05)",
       "colorVerification": {
         "indigo": {
           "paletteHex": "#3D3278",
@@ -6632,22 +6919,26 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "box",
+          "x": 0.0,
+          "z": 0.0,
+          "halfX": 0.22,
+          "halfZ": 0.1
+        }
+      ],
+      "concept": "assets/source/concepts/environment/landmarks-props.png",
+      "preview": "assets/source/previews/environment/signboard.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     },
     "tree-young-twin": {
       "path": "assets/abraxas/environment/tree-young-twin.glb",
       "scale": 1,
-      "collision": [
-        {
-          "type": "circle",
-          "x": 0.0,
-          "z": 0.0,
-          "radius": 0.12
-        }
-      ],
-      "triangles": 532,
-      "bytes": 5492,
-      "maxTriangles": 1200,
+      "triangles": 2411,
+      "bytes": 28152,
+      "maxTriangles": 5000,
       "maxBytes": 61440,
       "bounds": {
         "width": 0.74,
@@ -6660,39 +6951,21 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/tree-young-twin.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#575378",
-          "measuredSrgb255": [
-            87.0,
-            83.0,
-            120.0
-          ],
-          "measuredLinear": [
-            0.0953,
-            0.0865,
-            0.1878
-          ],
-          "maxDiff255": 5.0
-        },
         "lavender_leaf_dark": {
           "paletteHex": "#7565B0",
-          "measuredHex": "#7464AE",
+          "measuredHex": "#7565B0",
           "measuredSrgb255": [
-            116.0,
-            100.0,
-            174.0
+            117.0,
+            101.0,
+            176.0
           ],
           "measuredLinear": [
-            0.1746,
-            0.1274,
-            0.4233
+            0.1779,
+            0.1301,
+            0.4342
           ],
-          "maxDiff255": 2.0
+          "maxDiff255": 0.0
         },
         "nature_wood": {
           "paletteHex": "#8B84B0",
@@ -6706,36 +6979,6 @@
             0.2582,
             0.2307,
             0.4342
-          ],
-          "maxDiff255": 0.0
-        },
-        "lavender_leaf": {
-          "paletteHex": "#9A88D4",
-          "measuredHex": "#9A88D4",
-          "measuredSrgb255": [
-            154.0,
-            136.0,
-            212.0
-          ],
-          "measuredLinear": [
-            0.3231,
-            0.2462,
-            0.6584
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
-          "measuredSrgb255": [
-            190.0,
-            184.0,
-            217.0
-          ],
-          "measuredLinear": [
-            0.5149,
-            0.4793,
-            0.6939
           ],
           "maxDiff255": 0.0
         },
@@ -6756,18 +6999,33 @@
         },
         "coral_leaf_dark": {
           "paletteHex": "#D9708C",
-          "measuredHex": "#D76F8A",
+          "measuredHex": "#D9708C",
           "measuredSrgb255": [
-            215.0,
-            111.0,
-            138.0
+            217.0,
+            112.0,
+            140.0
           ],
           "measuredLinear": [
-            0.6795,
-            0.159,
-            0.2542
+            0.6939,
+            0.162,
+            0.2623
           ],
-          "maxDiff255": 2.0
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
         },
         "coral": {
           "paletteHex": "#F08CA2",
@@ -6781,21 +7039,6 @@
             0.8714,
             0.2623,
             0.3613
-          ],
-          "maxDiff255": 0.0
-        },
-        "pale_gold_light": {
-          "paletteHex": "#F6E7BE",
-          "measuredHex": "#F6E7BE",
-          "measuredSrgb255": [
-            246.0,
-            231.0,
-            190.0
-          ],
-          "measuredLinear": [
-            0.9216,
-            0.7991,
-            0.5149
           ],
           "maxDiff255": 0.0
         },
@@ -6813,12 +7056,23 @@
             0.521
           ],
           "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
-      }
-    },
-    "tree-young-lean": {
-      "path": "assets/abraxas/environment/tree-young-lean.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
@@ -6827,9 +7081,16 @@
           "radius": 0.12
         }
       ],
-      "triangles": 674,
-      "bytes": 6844,
-      "maxTriangles": 1200,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-young-twin.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "tree-young-lean": {
+      "path": "assets/abraxas/environment/tree-young-lean.glb",
+      "scale": 1,
+      "triangles": 2472,
+      "bytes": 28316,
+      "maxTriangles": 5000,
       "maxBytes": 61440,
       "bounds": {
         "width": 0.58,
@@ -6842,69 +7103,36 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/tree-young-lean.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
-        "wood_dark": {
-          "paletteHex": "#5B567D",
-          "measuredHex": "#575277",
-          "measuredSrgb255": [
-            87.0,
-            82.0,
-            119.0
-          ],
-          "measuredLinear": [
-            0.0953,
-            0.0844,
-            0.1845
-          ],
-          "maxDiff255": 6.0
-        },
-        "nature_wood": {
-          "paletteHex": "#8B84B0",
-          "measuredHex": "#8B84B0",
-          "measuredSrgb255": [
-            139.0,
-            132.0,
-            176.0
-          ],
-          "measuredLinear": [
-            0.2582,
-            0.2307,
-            0.4342
-          ],
-          "maxDiff255": 0.0
-        },
-        "wood_light": {
-          "paletteHex": "#BEB8D9",
-          "measuredHex": "#BEB8D9",
-          "measuredSrgb255": [
-            190.0,
-            184.0,
-            217.0
-          ],
-          "measuredLinear": [
-            0.5149,
-            0.4793,
-            0.6939
-          ],
-          "maxDiff255": 0.0
-        },
         "coral_leaf_dark": {
           "paletteHex": "#D9708C",
-          "measuredHex": "#D76F8B",
+          "measuredHex": "#D9708C",
           "measuredSrgb255": [
-            215.0,
-            111.0,
-            139.0
+            217.0,
+            112.0,
+            140.0
           ],
           "measuredLinear": [
-            0.6795,
-            0.159,
-            0.2582
+            0.6939,
+            0.162,
+            0.2623
           ],
-          "maxDiff255": 2.0
+          "maxDiff255": 0.0
+        },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
         },
         "coral": {
           "paletteHex": "#F08CA2",
@@ -6918,21 +7146,6 @@
             0.8714,
             0.2623,
             0.3613
-          ],
-          "maxDiff255": 0.0
-        },
-        "pale_gold_light": {
-          "paletteHex": "#F6E7BE",
-          "measuredHex": "#F6E7BE",
-          "measuredSrgb255": [
-            246.0,
-            231.0,
-            190.0
-          ],
-          "measuredLinear": [
-            0.9216,
-            0.7991,
-            0.5149
           ],
           "maxDiff255": 0.0
         },
@@ -6951,38 +7164,41 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold": {
-          "paletteHex": "#FFE28A",
-          "measuredHex": "#FFE28A",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            226.0,
-            138.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.7605,
-            0.2542
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "bush-tall": {
-      "path": "assets/abraxas/environment/bush-tall.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
           "x": 0.0,
           "z": 0.0,
-          "radius": 0.22
+          "radius": 0.12
         }
       ],
-      "triangles": 324,
-      "bytes": 4220,
-      "maxTriangles": 500,
-      "maxBytes": 30720,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/tree-young-lean.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "bush-tall": {
+      "path": "assets/abraxas/environment/bush-tall.glb",
+      "scale": 1,
+      "triangles": 1294,
+      "bytes": 17916,
+      "maxTriangles": 3000,
+      "maxBytes": 40960,
       "bounds": {
         "width": 0.48,
         "depth": 0.44,
@@ -6994,9 +7210,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/bush-tall.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -7073,18 +7286,18 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet": {
-          "paletteHex": "#C9B8F5",
-          "measuredHex": "#C9B8F5",
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
-            201.0,
-            184.0,
-            245.0
+            232.0,
+            212.0,
+            166.0
           ],
           "measuredLinear": [
-            0.5841,
-            0.4793,
-            0.9131
+            0.807,
+            0.6584,
+            0.3813
           ],
           "maxDiff255": 0.0
         },
@@ -7103,26 +7316,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold": {
-          "paletteHex": "#FFE28A",
-          "measuredHex": "#FFE28A",
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
             255.0,
-            226.0,
-            138.0
+            246.0,
+            214.0
           ],
           "measuredLinear": [
             1.0,
-            0.7605,
-            0.2542
+            0.9216,
+            0.6724
           ],
           "maxDiff255": 0.0
         }
-      }
-    },
-    "bush-spread": {
-      "path": "assets/abraxas/environment/bush-spread.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
@@ -7131,10 +7340,17 @@
           "radius": 0.22
         }
       ],
-      "triangles": 324,
-      "bytes": 3956,
-      "maxTriangles": 500,
-      "maxBytes": 30720,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/bush-tall.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "bush-spread": {
+      "path": "assets/abraxas/environment/bush-spread.glb",
+      "scale": 1,
+      "triangles": 1460,
+      "bytes": 20484,
+      "maxTriangles": 3000,
+      "maxBytes": 40960,
       "bounds": {
         "width": 0.74,
         "depth": 0.52,
@@ -7146,9 +7362,6 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/bush-spread.png",
-      "revisionAuthor": "Codex (T040, 2026-12-21)",
       "colorVerification": {
         "nature_leaf_dark": {
           "paletteHex": "#2F6F7A",
@@ -7240,6 +7453,21 @@
           ],
           "maxDiff255": 0.0
         },
+        "shell_gold": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
         "pale_gold_light": {
           "paletteHex": "#F6E7BE",
           "measuredHex": "#F6E7BE",
@@ -7254,12 +7482,23 @@
             0.5149
           ],
           "maxDiff255": 0.0
+        },
+        "gold_light": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
-      }
-    },
-    "light-flower": {
-      "path": "assets/abraxas/environment/light-flower.glb",
-      "scale": 1,
+      },
       "collision": [
         {
           "type": "circle",
@@ -7268,9 +7507,16 @@
           "radius": 0.22
         }
       ],
-      "triangles": 806,
-      "bytes": 8688,
-      "maxTriangles": 900,
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/bush-spread.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
+    },
+    "light-flower": {
+      "path": "assets/abraxas/environment/light-flower.glb",
+      "scale": 1,
+      "triangles": 3871,
+      "bytes": 25808,
+      "maxTriangles": 5000,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.6,
@@ -7283,40 +7529,7 @@
       "vertexColorAttribute": "COLOR_0",
       "colorAttributeType": "FLOAT_COLOR",
       "dracoCompressed": true,
-      "concept": "assets/source/concepts/environment/nature-foliage.png",
-      "preview": "assets/source/previews/environment/light-flower.png",
-      "revisionAuthor": "Codex (curved petals T039, 2026-12-20) after Claude (plaza light flower, 2026-12-12)",
       "colorVerification": {
-        "nature_leaf_dark": {
-          "paletteHex": "#2F6F7A",
-          "measuredHex": "#2F6F7A",
-          "measuredSrgb255": [
-            47.0,
-            111.0,
-            122.0
-          ],
-          "measuredLinear": [
-            0.0284,
-            0.159,
-            0.1946
-          ],
-          "maxDiff255": 0.0
-        },
-        "nature_leaf": {
-          "paletteHex": "#3F8E94",
-          "measuredHex": "#3F8E94",
-          "measuredSrgb255": [
-            63.0,
-            142.0,
-            148.0
-          ],
-          "measuredLinear": [
-            0.0497,
-            0.2705,
-            0.2961
-          ],
-          "maxDiff255": 0.0
-        },
         "nature_stone_dark": {
           "paletteHex": "#5E5A82",
           "measuredHex": "#5E5A82",
@@ -7332,35 +7545,20 @@
           ],
           "maxDiff255": 0.0
         },
-        "nature_stone": {
-          "paletteHex": "#8A86AE",
-          "measuredHex": "#8A86AE",
-          "measuredSrgb255": [
-            138.0,
-            134.0,
-            174.0
-          ],
-          "measuredLinear": [
-            0.2542,
-            0.2384,
-            0.4233
-          ],
-          "maxDiff255": 0.0
-        },
         "lf_leaf_warm": {
           "paletteHex": "#9CC77A",
-          "measuredHex": "#9CC77A",
+          "measuredHex": "#9BC67A",
           "measuredSrgb255": [
-            156.0,
-            199.0,
+            155.0,
+            198.0,
             122.0
           ],
           "measuredLinear": [
-            0.3325,
-            0.5711,
+            0.3278,
+            0.5647,
             0.1946
           ],
-          "maxDiff255": 0.0
+          "maxDiff255": 1.0
         },
         "lf_leaf_warm_light": {
           "paletteHex": "#C6DE8E",
@@ -7374,21 +7572,6 @@
             0.5647,
             0.7305,
             0.2705
-          ],
-          "maxDiff255": 0.0
-        },
-        "bronze_light": {
-          "paletteHex": "#D4B27A",
-          "measuredHex": "#D4B27A",
-          "measuredSrgb255": [
-            212.0,
-            178.0,
-            122.0
-          ],
-          "measuredLinear": [
-            0.6584,
-            0.4452,
-            0.1946
           ],
           "maxDiff255": 0.0
         },
@@ -7467,7 +7650,18 @@
           ],
           "maxDiff255": 0.0
         }
-      }
+      },
+      "collision": [
+        {
+          "type": "circle",
+          "x": 0.0,
+          "z": 0.0,
+          "radius": 0.22
+        }
+      ],
+      "concept": "assets/source/concepts/environment/nature-foliage.png",
+      "preview": "assets/source/previews/environment/light-flower.png",
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)"
     }
   }
 }

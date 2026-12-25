@@ -1,6 +1,6 @@
 {
   "paletteVersion": "astral-sanctum-v2",
-  "blenderVersion": "5.3.0",
+  "blenderVersion": "5.2.6 LTS",
   "colorSpace": "FLOAT_COLOR COLOR_0: sRGB to linear once, one linear AO multiplication",
   "origin": "ground center; glTF Y-up",
   "targetAssetReuse": {
@@ -21,25 +21,24 @@
   "assets": {
     "prop-lumi-notice": {
       "path": "assets/abraxas/environment/prop-lumi-notice.glb",
-      "triangles": 188,
-      "bytes": 3132,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 706,
+      "bytes": 7392,
+      "maxTriangles": 2000,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.25,
         "depth": 0.18,
         "height": 0.065,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.065
       },
-      "rawBuildSize": [
-        0.25,
-        0.18,
-        0.065
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -54,7 +53,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet": {
+        "lavender": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
@@ -69,7 +68,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#EFEAF8": {
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl_cool": {
           "paletteHex": "#EFEAF8",
           "measuredHex": "#EFEAF8",
           "measuredSrgb255": [
@@ -84,7 +98,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -99,7 +113,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "pearl": {
+          "paletteHex": "#FAF5EE",
+          "measuredHex": "#FAF5EE",
+          "measuredSrgb255": [
+            250.0,
+            245.0,
+            238.0
+          ],
+          "measuredLinear": [
+            0.956,
+            0.9131,
+            0.855
+          ],
+          "maxDiff255": 0.0
+        },
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -115,35 +144,41 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.2446,
+        0.1805,
+        0.065
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-notice.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-notice-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-notice-close.png"
     },
     "prop-lumi-horn": {
       "path": "assets/abraxas/environment/prop-lumi-horn.glb",
-      "triangles": 364,
-      "bytes": 6188,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 2526,
+      "bytes": 14700,
+      "maxTriangles": 4500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.31,
         "depth": 0.24,
         "height": 0.22,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.22
       },
-      "rawBuildSize": [
-        0.3065,
-        0.216,
-        0.215
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "ink": {
+        "night": {
           "paletteHex": "#2E274D",
           "measuredHex": "#2E274D",
           "measuredSrgb255": [
@@ -158,7 +193,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "stone_dark": {
+        "slate_deep": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
           "measuredSrgb255": [
@@ -173,7 +208,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
+        "slate_dark": {
           "paletteHex": "#5B567D",
           "measuredHex": "#5B567D",
           "measuredSrgb255": [
@@ -188,7 +223,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -203,7 +238,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet": {
+        "lavender": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
@@ -218,7 +253,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
+        "vein": {
           "paletteHex": "#E8D4A6",
           "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
@@ -233,22 +268,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#EFEAF8": {
-          "paletteHex": "#EFEAF8",
-          "measuredHex": "#EFEAF8",
-          "measuredSrgb255": [
-            239.0,
-            234.0,
-            248.0
-          ],
-          "measuredLinear": [
-            0.8632,
-            0.8228,
-            0.9387
-          ],
-          "maxDiff255": 0.0
-        },
-        "#F3D9A4": {
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -263,7 +283,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FAF5EE": {
+        "pearl": {
           "paletteHex": "#FAF5EE",
           "measuredHex": "#FAF5EE",
           "measuredSrgb255": [
@@ -279,35 +299,41 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.31,
+        0.2252,
+        0.2248
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-horn.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-horn-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-horn-close.png"
     },
     "prop-lumi-material": {
       "path": "assets/abraxas/environment/prop-lumi-material.glb",
-      "triangles": 164,
-      "bytes": 2884,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 2788,
+      "bytes": 17120,
+      "maxTriangles": 4500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.27,
         "depth": 0.17,
         "height": 0.14,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.14
       },
-      "rawBuildSize": [
-        0.24,
-        0.184,
-        0.14
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "wood_dark": {
+        "slate_dark": {
           "paletteHex": "#5B567D",
           "measuredHex": "#5B567D",
           "measuredSrgb255": [
@@ -322,7 +348,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -337,7 +363,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet": {
+        "lavender": {
           "paletteHex": "#C9B8F5",
           "measuredHex": "#C9B8F5",
           "measuredSrgb255": [
@@ -352,7 +378,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#EFEAF8": {
+        "vein": {
+          "paletteHex": "#E8D4A6",
+          "measuredHex": "#E8D4A6",
+          "measuredSrgb255": [
+            232.0,
+            212.0,
+            166.0
+          ],
+          "measuredLinear": [
+            0.807,
+            0.6584,
+            0.3813
+          ],
+          "maxDiff255": 0.0
+        },
+        "pearl_cool": {
           "paletteHex": "#EFEAF8",
           "measuredHex": "#EFEAF8",
           "measuredSrgb255": [
@@ -367,7 +408,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -382,7 +423,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -398,35 +439,41 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.27,
+        0.17,
+        0.144
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-material.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-material-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-material-close.png"
     },
     "prop-lumi-score": {
       "path": "assets/abraxas/environment/prop-lumi-score.glb",
-      "triangles": 212,
-      "bytes": 3272,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 1212,
+      "bytes": 11464,
+      "maxTriangles": 2000,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.27,
         "depth": 0.19,
         "height": 0.04,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.04
       },
-      "rawBuildSize": [
-        0.2752,
-        0.19,
-        0.038
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "stone_dark": {
+        "slate_deep": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
           "measuredSrgb255": [
@@ -441,7 +488,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "stone_light": {
+        "slate_light": {
           "paletteHex": "#A6A0C4",
           "measuredHex": "#A6A0C4",
           "measuredSrgb255": [
@@ -456,7 +503,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
+        "vein": {
           "paletteHex": "#E8D4A6",
           "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
@@ -471,7 +518,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -486,7 +533,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -502,35 +549,41 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.27,
+        0.19,
+        0.038
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-score.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-score-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-score-close.png"
     },
     "prop-lumi-decoration-board": {
       "path": "assets/abraxas/environment/prop-lumi-decoration-board.glb",
-      "triangles": 356,
-      "bytes": 3988,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 1472,
+      "bytes": 10512,
+      "maxTriangles": 3500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.68,
         "depth": 0.4,
         "height": 0.085,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.085
       },
-      "rawBuildSize": [
-        0.68,
-        0.4,
-        0.082
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "stone_dark": {
+        "slate_deep": {
           "paletteHex": "#423E63",
           "measuredHex": "#423E63",
           "measuredSrgb255": [
@@ -545,7 +598,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "wood_dark": {
+        "slate_dark": {
           "paletteHex": "#5B567D",
           "measuredHex": "#5B567D",
           "measuredSrgb255": [
@@ -560,7 +613,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "shell_gold": {
+        "bronze": {
+          "paletteHex": "#B08D57",
+          "measuredHex": "#B08D57",
+          "measuredSrgb255": [
+            176.0,
+            141.0,
+            87.0
+          ],
+          "measuredLinear": [
+            0.4342,
+            0.2664,
+            0.0953
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein": {
           "paletteHex": "#E8D4A6",
           "measuredHex": "#E8D4A6",
           "measuredSrgb255": [
@@ -575,7 +643,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -590,7 +658,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "#FAF5EE": {
+        "pearl": {
           "paletteHex": "#FAF5EE",
           "measuredHex": "#FAF5EE",
           "measuredSrgb255": [
@@ -604,37 +672,58 @@
             0.855
           ],
           "maxDiff255": 0.0
+        },
+        "star": {
+          "paletteHex": "#FFF6D6",
+          "measuredHex": "#FFF6D6",
+          "measuredSrgb255": [
+            255.0,
+            246.0,
+            214.0
+          ],
+          "measuredLinear": [
+            1.0,
+            0.9216,
+            0.6724
+          ],
+          "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.68,
+        0.4,
+        0.085
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-decoration-board.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-board-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-board-close.png"
     },
     "prop-lumi-decoration-circle": {
       "path": "assets/abraxas/environment/prop-lumi-decoration-circle.glb",
-      "triangles": 176,
-      "bytes": 2708,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 942,
+      "bytes": 5044,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.15,
         "depth": 0.15,
         "height": 0.035,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.035
       },
-      "rawBuildSize": [
-        0.171,
-        0.171,
-        0.0335
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "ink": {
+        "night": {
           "paletteHex": "#2E274D",
           "measuredHex": "#2E274D",
           "measuredSrgb255": [
@@ -649,7 +738,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -664,7 +753,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "lavender": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -679,7 +783,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -695,35 +799,41 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.15,
+        0.15,
+        0.035
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-decoration-circle.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-circle-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-circle-close.png"
     },
     "prop-lumi-decoration-triangle": {
       "path": "assets/abraxas/environment/prop-lumi-decoration-triangle.glb",
-      "triangles": 32,
-      "bytes": 1856,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 180,
+      "bytes": 2668,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.15,
         "depth": 0.15,
         "height": 0.035,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.035
       },
-      "rawBuildSize": [
-        0.1711,
-        0.1482,
-        0.0335
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "ink": {
+        "night": {
           "paletteHex": "#2E274D",
           "measuredHex": "#2E274D",
           "measuredSrgb255": [
@@ -738,7 +848,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -753,7 +863,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "lavender": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -768,7 +893,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -784,35 +909,41 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.15,
+        0.15,
+        0.035
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-decoration-triangle.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-triangle-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-triangle-close.png"
     },
     "prop-lumi-decoration-square": {
       "path": "assets/abraxas/environment/prop-lumi-decoration-square.glb",
-      "triangles": 48,
-      "bytes": 1892,
-      "maxTriangles": 700,
+      "scale": 1,
+      "triangles": 206,
+      "bytes": 2832,
+      "maxTriangles": 1500,
       "maxBytes": 40960,
       "bounds": {
         "width": 0.15,
         "depth": 0.15,
         "height": 0.035,
-        "minY": 0,
+        "minY": 0.0,
         "maxY": 0.035
       },
-      "rawBuildSize": [
-        0.152,
-        0.152,
-        0.0335
-      ],
-      "collision": [],
+      "materials": 1,
+      "vertexColorAttribute": "COLOR_0",
+      "colorAttributeType": "FLOAT_COLOR",
+      "dracoCompressed": true,
       "colorVerification": {
-        "ink": {
+        "night": {
           "paletteHex": "#2E274D",
           "measuredHex": "#2E274D",
           "measuredSrgb255": [
@@ -827,7 +958,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "violet_muted": {
+        "lavender_deep": {
           "paletteHex": "#9E8FC7",
           "measuredHex": "#9E8FC7",
           "measuredSrgb255": [
@@ -842,7 +973,22 @@
           ],
           "maxDiff255": 0.0
         },
-        "#F3D9A4": {
+        "lavender": {
+          "paletteHex": "#C9B8F5",
+          "measuredHex": "#C9B8F5",
+          "measuredSrgb255": [
+            201.0,
+            184.0,
+            245.0
+          ],
+          "measuredLinear": [
+            0.5841,
+            0.4793,
+            0.9131
+          ],
+          "maxDiff255": 0.0
+        },
+        "vein_light": {
           "paletteHex": "#F3D9A4",
           "measuredHex": "#F3D9A4",
           "measuredSrgb255": [
@@ -857,7 +1003,7 @@
           ],
           "maxDiff255": 0.0
         },
-        "gold_light": {
+        "star": {
           "paletteHex": "#FFF6D6",
           "measuredHex": "#FFF6D6",
           "measuredSrgb255": [
@@ -873,14 +1019,21 @@
           "maxDiff255": 0.0
         }
       },
+      "rawBuildSize": [
+        0.15,
+        0.15,
+        0.035
+      ],
+      "collision": [],
       "manifestDraft": {
         "path": "assets/abraxas/environment/prop-lumi-decoration-square.glb",
         "scale": 1,
         "collision": []
       },
+      "revisionAuthor": "Claude (environment refinement, 2026-12-22)",
       "preview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-square-overview.png",
       "closePreview": "assets/source/residents-errands/lumi/previews/prop-lumi-decoration-square-close.png"
     }
   },
-  "totalBytes": 25920
+  "totalBytes": 71732
 }

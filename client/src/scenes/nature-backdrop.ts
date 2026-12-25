@@ -29,24 +29,24 @@ function eggPoint(R: number, u: number, v: number): V3 {
   return [Math.cos(theta) * ring, Math.cos(phi) * R * 1.3, Math.sin(theta) * ring];
 }
 
-// Split a long edge on the egg's surface without adding teeth to the broken rim.
-function shellMidpoint(a: V3, b: V3, R: number): V3 {
-  const x = (a[0] + b[0]) / 2, y = (a[1] + b[1]) / 2.6, z = (a[2] + b[2]) / 2;
-  const width = 1 - .16 * y / R;
-  const r = Math.max(1e-6, Math.hypot(x / width, y, z / width));
-  const scale = (R - .16 * R * y / r) / (r * width);
-  return [x * scale, 1.3 * R * y / r, z * scale];
+/** Outward direction of the egg's surface at a point on it. */
+function eggNormal(R: number, p: V3): THREE.Vector3 {
+  const t = p[1] / (R * 1.3), width = 1 - .16 * t;
+  return new THREE.Vector3(p[0] * 1.3 / width, R * (t * width + .16 * (1 - t * t)), p[2] * 1.3 / width).normalize();
 }
 
 type Shard = { R: number; u0: number; uSpan: number; v0: number; vSpan: number; cols: number; rows: number };
+/** `shell` is the outer face, `inside` the hollow one, and `gold` the seam along a break. */
+type Part = "shell" | "inside" | "gold";
+type Corner = { at: V3; normal: THREE.Vector3; part: Part };
 
 /**
- * One piece of a broken eggshell as a curved grid cut from the egg's surface. Every broken edge is jagged and
- * carries a narrow band of facets tagged as rim (gold); edges that end at a pole or close around the egg have none.
- * Returns triangles in the egg's own space.
+ * One piece of a broken eggshell as triangles in the egg's own space: an outer and an inner face with a rounded lip
+ * between them. Every broken edge is jagged and has a narrow gold band, and a few gold hairlines run in from it;
+ * edges that end at a pole or close around the egg have none.
  */
-function shardFacets(shard: Shard, random: () => number): { points: [V3, V3, V3]; rim: boolean }[] {
-  const { R, u0, uSpan, v0, vSpan, cols, rows } = shard, closed = uSpan >= 1, v1 = v0 + vSpan;
+function shardCorners(shard: Shard, random: () => number, detail: () => number): Corner[] {
+  const { R, u0, uSpan, v0, vSpan, cols, rows } = shard, closed = uSpan >= 1, v1 = v0 + vSpan, FINE = 3, THICK = .055 * R;
   // The same band width on the surface both ways: one turn around the egg is nearly twice as long as top to bottom.
   const RIM_V = .019, RIM_U = .012, brokenTop = v0 > 1e-3, brokenBottom = v1 < 1 - 1e-3;
   const us = [...(closed ? [] : [0]), ...Array.from({ length: cols + 1 }, (_, i) => (closed ? 0 : RIM_U) + i / cols * (uSpan - (closed ? 0 : 2 * RIM_U))), ...(closed ? [] : [uSpan])];
@@ -55,22 +55,61 @@ function shardFacets(shard: Shard, random: () => number): { points: [V3, V3, V3]
   const tooth = (count: number, depth: number) => Array.from({ length: count }, (_, i) => (i % 2 ? 1 : -.4) * depth * (.35 + random() * .65));
   const topTeeth = tooth(us.length, vSpan * .3), bottomTeeth = tooth(us.length, vSpan * .3), leftTeeth = tooth(vs.length, uSpan * .1), rightTeeth = tooth(vs.length, uSpan * .1);
   if (closed) { topTeeth[us.length - 1] = topTeeth[0]!; bottomTeeth[us.length - 1] = bottomTeeth[0]!; }
-  const grid = vs.map((v, j) => us.map((u, i) => {
-    const along = v / vSpan, across = u / uSpan;
-    const vv = v0 + v + (brokenTop ? topTeeth[i]! * (1 - along) ** 2 : 0) - (brokenBottom ? bottomTeeth[i]! * along ** 2 : 0);
-    const uu = u0 + u + (closed ? 0 : leftTeeth[j]! * (1 - across) ** 2 - rightTeeth[j]! * across ** 2);
+  const between = (list: number[], k: number) => { const i = Math.min(list.length - 2, Math.floor(k)); return list[i]! + (list[i + 1]! - list[i]!) * (k - i); };
+  /** A point of the surface by fractional column and row. */
+  const surface = (i: number, j: number): V3 => {
+    const u = between(us, i), v = between(vs, j), along = v / vSpan, across = u / uSpan;
+    const vv = v0 + v + (brokenTop ? between(topTeeth, i) * (1 - along) ** 2 : 0) - (brokenBottom ? between(bottomTeeth, i) * along ** 2 : 0);
+    const uu = u0 + u + (closed ? 0 : between(leftTeeth, j) * (1 - across) ** 2 - between(rightTeeth, j) * across ** 2);
     return eggPoint(R, uu, Math.min(1, Math.max(0, vv)));
-  }));
-  const facets: { points: [V3, V3, V3]; rim: boolean }[] = [];
-  const same = (a: V3, b: V3) => Math.abs(a[0] - b[0]) + Math.abs(a[1] - b[1]) + Math.abs(a[2] - b[2]) < 1e-6;
-  for (let j = 0; j < vs.length - 1; j++) for (let i = 0; i < us.length - 1; i++) {
-    const a = grid[j]![i]!, b = grid[j]![i + 1]!, c = grid[j + 1]![i]!, d = grid[j + 1]![i + 1]!;
-    const rim = (brokenTop && j === 0) || (brokenBottom && j === vs.length - 2) || (!closed && (i === 0 || i === us.length - 2));
+  };
+  const M = us.length - 1, N = vs.length - 1, corners: Corner[] = [], edge1 = new THREE.Vector3(), edge2 = new THREE.Vector3(), facing = new THREE.Vector3();
+  const along = (p: V3, n: THREE.Vector3, d: number): V3 => [p[0] + n.x * d, p[1] + n.y * d, p[2] + n.z * d];
+  const quad = (a: Corner, b: Corner, c: Corner, d: Corner) => {
+    const same = (p: V3, q: V3) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) + Math.abs(p[2] - q[2]) < 1e-6;
     // At a pole the row collapses to one point and one of the two triangles has no area.
-    if (!same(a, b)) facets.push({ points: [a, b, c], rim });
-    if (!same(c, d)) facets.push({ points: [b, d, c], rim });
+    for (const [p, q, r] of [...(same(a.at, b.at) ? [] : [[a, b, c] as const]), ...(same(c.at, d.at) ? [] : [[b, d, c] as const])]) {
+      // Lambert flips the normal of a back face, so each triangle has to turn the way its normals point.
+      edge1.set(q.at[0] - p.at[0], q.at[1] - p.at[1], q.at[2] - p.at[2]); edge2.set(r.at[0] - p.at[0], r.at[1] - p.at[1], r.at[2] - p.at[2]);
+      if (edge1.cross(edge2).dot(facing.copy(p.normal).add(q.normal).add(r.normal)) < 0) corners.push(p, r, q); else corners.push(p, q, r);
+    }
+  };
+  for (let j = 0; j < N * FINE; j++) for (let i = 0; i < M * FINE; i++) {
+    const column = Math.floor(i / FINE), row = Math.floor(j / FINE);
+    const part: Part = (brokenTop && row === 0) || (brokenBottom && row === N - 1) || (!closed && (column === 0 || column === M - 1)) ? "gold" : "shell";
+    const points = [[i, j], [i + 1, j], [i, j + 1], [i + 1, j + 1]].map(([x, y]) => surface(x! / FINE, y! / FINE)), normals = points.map(p => eggNormal(R, p));
+    const outer = points.map((at, k): Corner => ({ at, normal: normals[k]!, part }));
+    const inner = points.map((at, k): Corner => ({ at: along(at, normals[k]!, -THICK), normal: normals[k]!.clone().negate(), part: "inside" }));
+    quad(outer[0]!, outer[1]!, outer[2]!, outer[3]!); quad(inner[0]!, inner[1]!, inner[2]!, inner[3]!);
   }
-  return facets;
+  const lip = (edge: V3[], within: V3[]) => {
+    const rows = edge.map((at, k) => {
+      const normal = eggNormal(R, at), out = new THREE.Vector3(at[0] - within[k]![0], at[1] - within[k]![1], at[2] - within[k]![2]).normalize();
+      return [{ at, normal }, { at: along(along(at, normal, -THICK / 2), out, THICK * .4), normal: out }, { at: along(at, normal, -THICK), normal: normal.clone().negate() }].map((corner): Corner => ({ ...corner, part: "gold" }));
+    });
+    for (let k = 1; k < rows.length; k++) for (const s of [0, 1]) quad(rows[k - 1]![s]!, rows[k]![s]!, rows[k - 1]![s + 1]!, rows[k]![s + 1]!);
+  };
+  const acrossRow = (j: number) => Array.from({ length: M * FINE + 1 }, (_, i) => surface(i / FINE, j)), downColumn = (i: number) => Array.from({ length: N * FINE + 1 }, (_, j) => surface(i, j / FINE));
+  if (brokenTop) lip(acrossRow(0), acrossRow(.3));
+  if (brokenBottom) lip(acrossRow(N), acrossRow(N - .3));
+  if (!closed) { lip(downColumn(0), downColumn(.3)); lip(downColumn(M), downColumn(M - .3)); }
+
+  const hairline = (start: number, from: number, to: number) => {
+    const BENDS = 5, STEPS = BENDS * 3, turns = [start];
+    for (let k = 1; k <= BENDS; k++) turns.push(Math.min(M, Math.max(0, turns[k - 1]! + (k % 2 ? 1 : -1) * (.12 + detail() * .34))));
+    const path = Array.from({ length: STEPS + 1 }, (_, k) => surface(between(turns, k / 3), from + (to - from) * k / STEPS));
+    const sides = path.map((at, k) => {
+      const normal = eggNormal(R, at), a = path[Math.max(0, k - 1)]!, b = path[Math.min(STEPS, k + 1)]!, half = .017 * R * (1 - k / STEPS) + .002;
+      const side = new THREE.Vector3(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize().cross(normal);
+      return [half, -half].map((d): Corner => ({ at: along(along(at, normal, .012 * R), side, d), normal, part: "gold" }));
+    });
+    for (let k = 1; k <= STEPS; k++) quad(sides[k - 1]![0]!, sides[k - 1]![1]!, sides[k]![0]!, sides[k]![1]!);
+  };
+  for (let k = 0; k < (closed ? 4 : 1); k++) {
+    const column = (k + .2 + detail() * .6) / (closed ? 4 : 1) * M, depth = .3 + detail() * .3;
+    if (brokenBottom) hairline(column, N, N * (1 - depth)); else hairline(column, 0, N * depth);
+  }
+  return corners;
 }
 
 /**
@@ -91,7 +130,7 @@ export class Backdrop {
     // Eggshell ruins. The two shapes that say "broken egg" at a glance are the pointed cap and the open bowl, each with
     // one jagged edge; loose curved splinters fill the gaps between them. Hazier (nearer the twilight sky) the farther they sit.
     const PEARL = linear("#DDD3F2"), PEARL_SHADE = linear("#8072AF"), GOLD = linear("#FFDC8E"), GOLD_DEEP = linear("#FFAB57"), HAZE = linear("#6F5F9C");
-    const EDGE = linear("#A9DAFF");
+    const EDGE = linear("#A9DAFF"), INSIDE = linear("#B7A2DE"), INSIDE_DEEP = linear("#5B4A8C"), detail = seeded(977);
     const PIECES = 14, turn = new THREE.Euler(), moved = new THREE.Vector3();
     for (let k = 0; k < PIECES; k++) {
       const angle = (k + random() * .8) / PIECES * Math.PI * 2, far = random(), R = .27 + random() * .36 + far * .56, haze = .12 + far * .3;
@@ -108,26 +147,19 @@ export class Backdrop {
       const middle = eggPoint(R, u0 + shard.uSpan / 2, shard.v0 + shard.vSpan / 2), y = -.44 + random() * .82 + (kind === 1 ? .22 : 0);
       const pivot: V3 = shard.uSpan < 1 ? middle : [0, middle[1], 0];
       const place = (point: V3): V3 => { moved.set(point[0] - pivot[0], point[1] - pivot[1], point[2] - pivot[2]).applyEuler(turn); return [at.x + moved.x, y + moved.y, at.z + moved.z]; };
-      const facets = shardFacets(shard, random);
-      const heights = facets.flatMap(facet => facet.points.map(p => place(p)[1]));
-      const low = Math.min(...heights), spanY = Math.max(1e-3, Math.max(...heights) - low);
-      for (const { points: [a, b, c], rim } of facets) {
-        const fleck = (random() - .5) * .012;
-        const ab = shellMidpoint(a, b, R), bc = shellMidpoint(b, c, R), ca = shellMidpoint(c, a, R);
-        for (const p of [a, ab, ca, ab, b, bc, ca, bc, c, ab, bc, ca]) {
-          const point = place(p);
-          const height = THREE.MathUtils.clamp((point[1] - low) / spanY + fleck, 0, 1);
-          const shade = rim ? lerp(GOLD_DEEP, GOLD, height) : lerp(PEARL_SHADE, PEARL, height);
-          // The normal follows the egg's taper and stays continuous across the gold seam.
-          const t = p[1] / (R * 1.3), width = 1 - .16 * t;
-          moved.set(p[0] * 1.3 / width, R * (t * width + .16 * (1 - t * t)), p[2] * 1.3 / width).normalize().applyEuler(turn);
-          position.push(...point);
-          normal.push(moved.x, moved.y, moved.z);
-          const edge = (1 - Math.abs(moved.dot(TO_CAMERA))) ** 3;
-          if (rim) color.push(shade[0] * 2.6, shade[1] * 2.4, shade[2] * 2);
-          else color.push(...lerp(lerp(shade, HAZE, haze), EDGE, edge * .65));
-        }
-      }
+      const corners = shardCorners(shard, random, detail), placed = corners.map(corner => place(corner.at));
+      // The composition around the island was drawn from one random stream; this keeps every later piece where it stood.
+      for (let spent = shard.uSpan < 1 ? 60 : 63; spent > 0; spent--) random();
+      let low = Infinity, high = -Infinity;
+      for (const point of placed) { low = Math.min(low, point[1]); high = Math.max(high, point[1]); }
+      corners.forEach(({ normal: facing, part }, i) => {
+        const point = placed[i]!, height = (point[1] - low) / Math.max(1e-3, high - low);
+        moved.copy(facing).applyEuler(turn);
+        position.push(...point); normal.push(moved.x, moved.y, moved.z);
+        if (part === "gold") { const shade = lerp(GOLD_DEEP, GOLD, height); color.push(shade[0] * 2.6, shade[1] * 2.4, shade[2] * 2); return; }
+        const edge = (1 - Math.abs(moved.dot(TO_CAMERA))) ** 3, shade = part === "shell" ? lerp(PEARL_SHADE, PEARL, height) : lerp(INSIDE_DEEP, INSIDE, height);
+        color.push(...lerp(lerp(shade, HAZE, haze), EDGE, edge * (part === "shell" ? .65 : .25)));
+      });
     }
 
     const geometry = new THREE.BufferGeometry();

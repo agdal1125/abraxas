@@ -1,21 +1,28 @@
 import * as THREE from "three";
 import { angleBetween, turnToward } from "./motion";
 import { sculptActor } from "./turn-figures";
+import type { Plan } from "./turn-refine";
 import { turnMaterial, type Sculpt } from "./turn-rig";
 import type { FigureState } from "./sprite-figure";
 
-// The visibility baker and game construct the same indexed vertices in the same order.
+// Baked by scripts/bake-figure-visibility.mjs for exactly the vertices the sculpt produces:
+// four uint16 (sculpted vertices, splits, halves, poses), the refinement plan, then one visibility byte per vertex and pose.
 const maps = import.meta.glob<string>("./visibility/*.bin", { eager: true, query: "?url&inline", import: "default" });
-function accessMap(key: string, count: number): Uint8Array {
+function readBake(key: string, sculpted: number): { plan: Plan; access: Uint8Array } | undefined {
   const uri = maps[`./visibility/${key}.bin`];
-  const bytes = uri && atob(uri.slice(uri.indexOf(",") + 1));
-  if (bytes && bytes.length === count) return Uint8Array.from(bytes, char => char.charCodeAt(0));
-  if (import.meta.env.DEV && !import.meta.env.TEST) {
-    // Let artists preview new topology until its contact shadows have been rebaked.
-    console.warn("Run node client/scripts/bake-figure-visibility.mjs " + key.replace("-sit", ""));
-    return new Uint8Array(count).fill(255);
+  const bytes = Uint8Array.from(uri ? atob(uri.slice(uri.indexOf(",") + 1)) : "", char => char.charCodeAt(0));
+  if (bytes.length > 8) {
+    const [vertices, splits, halves] = new Uint16Array(bytes.buffer, 0, 3) as unknown as [number, number, number];
+    const paths = 8 + 2 * halves;
+    if (vertices === sculpted) return {
+      plan: { halves: new Uint16Array(bytes.buffer, 8, halves), counts: bytes.subarray(paths, paths + splits) },
+      access: bytes.subarray(paths + splits),
+    };
   }
-  throw new Error("Missing or stale actor visibility: " + key);
+  if (!import.meta.env.DEV || import.meta.env.TEST) throw new Error("Missing or stale actor bake: " + key);
+  // Let artists preview new topology until its curves and contact shadows have been rebaked.
+  console.warn("Run npm --prefix client run bake:actors -- " + key);
+  return undefined;
 }
 
 const reduced = (): boolean => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -35,7 +42,7 @@ function markLimb(attribute: THREE.BufferAttribute, start: number, end: number):
 export class TurnFigure {
   readonly object = new THREE.Group();
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  private readonly limbs: Sculpt["limbs"];
+  readonly limbs: Sculpt["limbs"];
   private readonly rest: Float32Array;
   private readonly normals: Float32Array;
   private facing?: number;
@@ -58,8 +65,8 @@ export class TurnFigure {
   hop = 0;
 
   constructor(readonly key: string) {
-    const sculpt = sculptActor(key), geometry = sculpt.finish();
-    if (key === "demi") this.seated = sculptActor(key, true).finish();
+    const sculpt = sculptActor(key), bake = readBake(key, sculpt.count), geometry = sculpt.finish(bake?.plan);
+    if (key === "demi") this.seated = sculptActor(key, true).finish(bake?.plan);
     this.limbs = sculpt.limbs;
     this.hasTail = this.limbs.some(limb => limb.motion === "wag");
     // Short walkers take more steps over the same path. Four paws also need clearance between pairs.
@@ -68,9 +75,10 @@ export class TurnFigure {
       key === "player" ? PLAYER_STRIDE / 2 : Math.min(.2, leg?.joint[1] ?? .2);
     const positions = geometry.getAttribute("position") as THREE.BufferAttribute;
     const normals = geometry.getAttribute("normal") as THREE.BufferAttribute;
-    const access = accessMap(key, positions.count);
+    const visible = (pose: number) => bake?.access.slice(pose * positions.count, (pose + 1) * positions.count) ?? new Uint8Array(positions.count).fill(255);
+    const access = visible(0);
     geometry.setAttribute("access", new THREE.Uint8BufferAttribute(access, 1, true));
-    if (this.seated) this.seatAccess = { up: access, down: accessMap("demi-sit", positions.count) };
+    if (this.seated) this.seatAccess = { up: access, down: visible(1) };
     positions.setUsage(THREE.DynamicDrawUsage);
     normals.setUsage(THREE.DynamicDrawUsage);
     this.rest = new Float32Array(positions.array);

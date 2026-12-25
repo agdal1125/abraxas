@@ -1,17 +1,20 @@
 import * as THREE from "three";
 import { mergeGeometries } from "three/addons/utils/BufferGeometryUtils.js";
 import { FIGURE_LIGHT } from "./figure-light";
+import { LOOK_STRIDE, lookTable } from "./turn-looks";
+import { refine, type Plan } from "./turn-refine";
+
+export interface Range { start: number; end: number }
 
 type Motion = "stride" | "wag" | "lean" | "drape";
-type XYZ = [number, number, number];
+export type XYZ = [number, number, number];
 // Sections run from the sole to the crown. Offsets allow a bend without a separate joint.
 type Section = [height: number, halfWidth: number, halfDepth: number, forward?: number, right?: number];
-type Paint = string | [string, number];
+export type Paint = string | [string, number];
 // Finish IDs travel with vertex colour so all surfaces share a single draw.
 // 0 velvet, 1 pearl, 2 sky, 3 light, 4 brass, 5 glass, 6 shell and night sky, 7 whorl, 8 cape,
 // 9 dial, 10 plume, 11 fawn, 12 fleece, 13 hammered metal, 14 inner ear, 15 lily, 16 water, 17 scale, 18 fire, 19.0–19.3 dog coat, ear, face and tail.
-// 20–25 are curved lenses with local iris coordinates and lid height, 26 is Anvil's stone, fur and wood, 27 is Sprout's down, ears and leaves.
-const irises = { amber: 20, onyx: 21, amethyst: 22, bronze: 23, azure: 24, honey: 25, hazel: 25.25 };
+// 20–25 are lenses with local coordinates, one step per look in turn-looks.ts, 26 is Anvil's stone, fur and wood, 27 is Sprout's down, ears and leaves.
 const origin: XYZ = [0, 0, 0];
 
 // Curves can share vertices. At a junction, one ring can span several branches.
@@ -27,8 +30,8 @@ export class Surface {
     return this.count - 1;
   }
 
-  // Relax junctions between branches. Keep the soles and individual toes fixed.
-  relax(above: number, passes: number): void {
+  // Relax junctions between branches. Keep the soles and individual toes fixed. `behind` limits it to the back of the body.
+  relax(above: number, passes: number, behind = Infinity): void {
     const p = this.vertices, faces = this.indices;
     const sum = new Float32Array(p.length), degree = new Uint16Array(this.count);
     for (let pass = 0; pass < passes; pass++) {
@@ -40,7 +43,7 @@ export class Surface {
         degree[a]!++;
       }
       for (let i = 0; i < p.length; i += 3) {
-        if (p[i + 1]! <= above || !degree[i / 3]) continue;
+        if (p[i + 1]! <= above || p[i + 2]! > behind || !degree[i / 3]) continue;
         for (let j = i; j < i + 3; j++) p[j]! += .48 * (sum[j]! / degree[i / 3]! - p[j]!);
       }
     }
@@ -62,7 +65,8 @@ export class Surface {
 // One indexed surface per actor. The parts share one draw and the same chapter lighting.
 export class Sculpt {
   private parts: THREE.BufferGeometry[] = [];
-  private count = 0;
+  readonly spans: Range[] = [];
+  count = 0;
   readonly limbs: { start: number; end: number; joint: XYZ; swing: number; motion: Motion }[] = [];
 
   private add(geometry: THREE.BufferGeometry, at: XYZ, paint: Paint, rotate: XYZ): void {
@@ -78,6 +82,7 @@ export class Sculpt {
       geometry.setAttribute("pigment", new THREE.BufferAttribute(tint, 4));
     }
     geometry.deleteAttribute("uv");
+    this.spans.push({ start: this.count, end: this.count + n });
     this.count += n;
     this.parts.push(geometry);
   }
@@ -89,7 +94,7 @@ export class Sculpt {
   // A continuous skin around a series of cross sections. Share the seam and both tips,
   // including between sculpted features such as the stop of the nose and the cheek.
   loft(profile: Section[], paint: Paint, sides = 16,
-    shape?: (p: THREE.Vector3, row: number, lateral: number, front: number) => void, side = 1, smooth = 0): void {
+    shape?: (p: THREE.Vector3, row: number, lateral: number, front: number) => void, side = 1, smooth = 0): THREE.BufferGeometry {
     const surface = new Surface(), p = new THREE.Vector3();
     let previous: number[] = [];
     for (const [row, [y, rx, rz, z = 0, x = 0]] of profile.entries()) {
@@ -106,7 +111,7 @@ export class Sculpt {
     }
     if (side < 0) surface.indices.reverse();
     if (smooth) surface.relax(0, smooth);
-    this.skin(surface, paint);
+    return this.skin(surface, paint);
   }
 
   skin(surface: Surface, paint: Paint): THREE.BufferGeometry {
@@ -119,24 +124,6 @@ export class Sculpt {
     }
     this.add(mesh, origin, paint, origin);
     return mesh;
-  }
-
-  eye(at: XYZ, radii: XYZ, iris: keyof typeof irises, slant = 0): void {
-    const lens = radii[0] <= .02 ? new THREE.SphereGeometry(1, 12, 8) : new THREE.SphereGeometry(1, 16, 10);
-    const pos = lens.getAttribute("position");
-    const local = new Float32Array(4 * pos.count);
-    const side = Math.sign(at[0]);
-    for (let i = 0; i < pos.count; i++) {
-      const x = pos.getX(i), y = pos.getY(i);
-      local[4 * i] = .5 + .5 * x;
-      local[4 * i + 1] = .5 + .5 * y;
-      local[4 * i + 2] = radii[1];
-      local[4 * i + 3] = irises[iris];
-      // A tapered lid with a curved line of closure, mirrored across the muzzle.
-      pos.setY(i, y * (1 - .18 * x * x) + slant * side * x + .15 * x * x);
-    }
-    lens.setAttribute("pigment", new THREE.BufferAttribute(local, 4));
-    this.add(lens.scale(...radii), at, "#ffffff", [-.4, .37 * side, 0]);
   }
 
   // A four-point inlay. The raised centre also catches light in profile.
@@ -164,6 +151,18 @@ export class Sculpt {
     this.add(geometry.scale(...radii), at, paint, rotate);
   }
 
+  // A lock of fur or down. Its root sits under the coat, `out` points away from the body and `bow` lifts the middle.
+  lock(root: XYZ, tip: XYZ, out: XYZ, width: number, paint: Paint, bow = .3, sides = 6): void {
+    const from = new THREE.Vector3(...root), along = new THREE.Vector3(...tip).sub(from), length = along.length();
+    const across = along.clone().cross(new THREE.Vector3(...out)).normalize();
+    const up = across.clone().cross(along).normalize();
+    this.loft([[0, 0, 0], [.2, .82, .5], [.52, 1, .52], [.8, .55, .3], [1, 0, 0]], paint, sides, p => {
+      const t = p.y, lift = p.z * width + bow * length * Math.sin(Math.PI * Math.min(1, t * 1.12)) * (1 - .35 * t);
+      const x = p.x * width;
+      p.copy(from).addScaledVector(along, t).addScaledVector(across, x).addScaledVector(up, lift);
+    });
+  }
+
   taper(at: XYZ, top: number, bottom: number, height: number, depth: number, paint: Paint, rotate: XYZ = origin, sides = 12): void {
     this.add(new THREE.CylinderGeometry(top, bottom, height, sides).scale(1, 1, depth), at, paint, rotate);
   }
@@ -172,7 +171,8 @@ export class Sculpt {
     this.add(new THREE.TorusGeometry(radius, wire, 5, radius < .04 ? 14 : 22, arc).rotateZ(rotate[2]), at, paint, [rotate[0], rotate[1], 0]);
   }
 
-  curl(points: [number, number, number, number][], paint: Paint, sides = 10): void {
+  // `flute` gathers the section into that many locks, winding round the curve.
+  curl(points: [number, number, number, number][], paint: Paint, sides = 10, flute?: { locks: number; depth: number; twist: number }): void {
     const path = new THREE.CatmullRomCurve3(points.map(([x, y, z]) => new THREE.Vector3(x, y, z)));
     const steps = (points.length - 1) * 3;
     const geometry = new THREE.TubeGeometry(path, steps, 1, sides);
@@ -180,10 +180,11 @@ export class Sculpt {
     for (let row = 0; row <= steps; row++) {
       const u = path.getUtoTmapping(row / steps, 0) * (points.length - 1);
       const start = Math.min(Math.floor(u), points.length - 2);
-      const r = THREE.MathUtils.lerp(points[start]![3], points[start + 1]![3], u - start);
-      const p = path.getPointAt(row / steps);
+      let r = THREE.MathUtils.lerp(points[start]![3], points[start + 1]![3], u - start);
+      const p = path.getPointAt(row / steps), full = r;
       for (let j = 0; j <= sides; j++) {
         const k = row * (sides + 1) + j;
+        if (flute) r = full * (1 - flute.depth + 1.6 * flute.depth * Math.abs(Math.cos(flute.locks * Math.PI * j / sides + flute.twist * row / steps)) ** .7);
         pos.setXYZ(k, p.x + r * normal.getX(k), p.y + r * normal.getY(k), p.z + r * normal.getZ(k));
       }
     }
@@ -207,8 +208,10 @@ export class Sculpt {
     this.limbs.push({ start, end: this.count, joint, swing, motion });
   }
 
-  finish(): THREE.BufferGeometry {
-    return mergeGeometries(this.parts);
+  // Curves take the triangles the sculpted parts leave under the limit. Two poses of one actor share a plan.
+  finish(plan?: Plan): THREE.BufferGeometry {
+    const geometry = mergeGeometries(this.parts);
+    return plan ? refine(geometry, this.limbs, plan) : geometry;
   }
 }
 
@@ -217,7 +220,6 @@ export const turnMaterial = new THREE.ShaderMaterial({
   uniforms: { uBlink: { value: 0 }, uTint: FIGURE_LIGHT.tint, uRim: FIGURE_LIGHT.rim, uRimStrength: FIGURE_LIGHT.rimStrength, uBounce: FIGURE_LIGHT.bounce },
   toneMapped: false,
   vertexShader: `
-    uniform float uBlink;
     attribute vec4 pigment;
     attribute float access;
     varying float vAccess;
@@ -229,13 +231,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
       vPoint = restPoint;
       vPaint = pigment;
       vAccess = access;
-      vec3 point = position;
-      if (pigment.a > 19.5 && pigment.a < 25.5) {
-        float x = pigment.r * 2. - 1.;
-        float dy = (pigment.g * 2. - 1.) * (1. - .18 * x * x) * pigment.b;
-        point -= uBlink * dy * vec3(-.141 * sign(position.x), .921, -.363);
-      }
-      gl_Position = projectionMatrix * modelViewMatrix * vec4(point, 1.);
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
     }`,
   fragmentShader: `
     uniform vec3 uTint, uRim, uBounce;
@@ -265,6 +261,11 @@ export const turnMaterial = new THREE.ShaderMaterial({
         + .22 * middling * (1. - smoothstep(.001, .008, width))
         + .28 * small * (1. - smoothstep(.0005, .003, width));
     }
+    // Hair laid around an upright axis. A flat projection folds into growth rings where the head turns away.
+    float pelt(vec3 p, float axis, float radius) {
+      float turn = atan(abs(p.x) + 1.e-5, p.z - axis);
+      return locks(vec2(radius * turn + .004 * sin(27. * p.y + 5. * turn), p.y));
+    }
     vec3 dogCoat(vec3 p, vec3 shade, float edge, float gloss) {
       vec3 q = vec3(abs(p.x), p.y - .334, p.z - .096);
       // Blend separate grooms, never their coordinates. Blended UVs fold into growth rings.
@@ -276,15 +277,16 @@ export const turnMaterial = new THREE.ShaderMaterial({
         front = vec2(q.x + .23 * p.z - .31 * p.y, p.z);
         side = vec2(length(p.zy - vec2(-.175, .22)) + .16 * q.x, p.y - p.z);
       } else if (region > .15) {
-        front = vec2(p.x * (1. + .92 * q.y) - .24 * q.z, q.y - q.z);
-        side = vec2(q.y + .36 * q.x + 1.86 * q.x * q.x, q.x);
-        blend = .88 * smoothstep(.045, .101, q.z) * (1. - smoothstep(.0, .061, q.y));
+        front = vec2(.13 * atan(q.x + 1.e-5, q.z + .012) * (1. + 1.6 * q.y) + .003 * sin(41. * q.y), q.y);
+        side = front;
+        blend = 0.;
       } else if (region > .05) {
         front = vec2(q.x + .24 * q.y, q.y);
         side = vec2(q.z - .19 * q.y + .004 * cos(44. * q.y), q.y);
         blend = .9;
       }
       float lay = mix(locks(front), locks(side), blend);
+      if (region > .15 && region < .25) lay *= .66;
       float velvet = edge * edge;
       shade *= vec3(1.024, 1.017, .968) * (1. + 1.14 * lay);
       shade += vec3(.085, .09, .087) * pow(gloss, 5.) * (.57 + lay) + vec3(.14, .15, .159) * velvet;
@@ -294,14 +296,14 @@ export const turnMaterial = new THREE.ShaderMaterial({
       float toes = (1. - smoothstep(.0004, .0034, pad)) * (1. - smoothstep(.009, .033, p.y))
         * smoothstep(.036, .052, p.z - mix(-.151, .085, forward));
       shade *= 1. - .33 * toes;
-      vec2 socket = (q.xy - vec2(.05, .031)) / vec2(.033, .033);
+      vec2 socket = (q.xy - vec2(.049, .023)) / vec2(.027, .026);
       float brow = exp(-dot(socket, socket)) * smoothstep(.03, .064, q.z);
-      shade *= 1. - vec3(.26, .41, .45) * brow;
+      shade *= 1. - vec3(.2, .3, .3) * brow;
       // The lip follows the surface instead of crossing the muzzle as a separate strip.
-      float mouth = abs(q.y + .016 + .31 * q.x - 4. * q.x * q.x);
-      float line = min(max(mouth, q.x - .019), max(q.x, abs(q.y + .008) - .008));
+      float mouth = abs(q.y + .0235 + .42 * q.x - 7. * q.x * q.x);
+      float line = min(max(mouth, q.x - .022), max(q.x, abs(q.y + .016) - .009));
       float aa = min(.003, .56 * fwidth(line));
-      float ink = (1. - smoothstep(.0011 - aa, .0024 + aa, line)) * smoothstep(.113, .131, q.z);
+      float ink = (1. - smoothstep(.0008 - aa, .002 + aa, line)) * smoothstep(.095, .115, q.z);
       return mix(shade, vec3(.175, .052, .064), ink);
     }
     float motes(vec3 p) {
@@ -346,42 +348,47 @@ export const turnMaterial = new THREE.ShaderMaterial({
       base += vec3(.91, .282, .018) * halo;
       return base + vec3(1., .625, .378) * (1. - smoothstep(.002, .008, length(star)));
     }
-    // The iris is convex, with the same sky reflected in both eyes.
-    vec3 irisGlass(vec3 n, float kind) {
-      vec2 p = 2. * vPaint.xy - 1.;
-      float r = length(p);
-      vec3 ink = vec3(.016, .006, .024);
-      vec3 hue = vec3(.57, .166, .023);
-      if (kind > 24.5) hue = vec3(.54, .155, .046);
-      else if (kind > 23.5) hue = vec3(.102, .143, .349);
-      else if (kind > 22.5) hue = vec3(.37, .144, .045);
-      else if (kind > 21.5) hue = vec3(.5, .13, .91);
-      else if (kind > 20.5) hue = vec3(.103, .039, .065);
-      float pupil = length((p + vec2(0., .026)) * vec2(1.19, .98));
-      float ring = smoothstep(.34, .51, pupil) * (1. - smoothstep(.66, .85, pupil));
-      float rays = .08 * sin(24. * atan(p.y, p.x + 1.e-6)) * (1. - smoothstep(.046, .19, fwidth(r)));
-      vec3 colour = ink + hue * ring * (.065 + rays + 1.06 * smoothstep(-.08, .83, .09 - p.y));
-      // The two broad-eyed shapes show a little ivory at their outer corners.
-      if (abs(kind - 20.) < .5 || abs(kind - 23.) < .5) {
-        colour = mix(colour, vec3(.89, .705, .58), smoothstep(.86, 1., pupil) * (1. - smoothstep(.86, 1., r)) * smoothstep(-.96, -.08, -p.y));
-      }
-      // A broad reflection on the curved lens fades under the upper lid.
-      float windowLight = 1. - smoothstep(.43, .64, length((p - vec2(-.16, .53)) * vec2(.82, 1.37)));
-      colour += vec3(.044, .032, .072) * smoothstep(.04, .86, n.y) + vec3(.071, .055, .093) * windowLight;
-      colour *= 1. - .62 * smoothstep(.21, .88, p.y + .21 * p.x * p.x);
-      colour += vec3(1., .942, .789) * (1. - smoothstep(.09, .26, length(p - vec2(-.305, .29))));
-      colour += vec3(.47, .348, .258) * (1. - smoothstep(.027, .154, length(p - vec2(.345, -.476))));
-      if (kind > 25.12) {
-        float lash = p.y - .393 + .17 * p.x * p.x;
-        colour += vec3(.174, .075, .015) * ring;
-        colour = mix(colour, vec3(.963, .738, .598), smoothstep(.724, .871, pupil));
-        colour = mix(colour, vec3(.138, .092, .073), smoothstep(.87, 1., r));
-        colour = mix(colour, ink, smoothstep(-.154, .008, lash));
-        colour = mix(colour, vec3(.175, .193, .139) * (.63 + .56 * n.y), smoothstep(.04, .36, lash));
-        return mix(colour, ink, smoothstep(.493, .925, uBlink));
-      }
-      float lid = 1. - smoothstep(.83, .99, r + .11 * p.y);
-      return mix(ink, colour, lid * (1. - smoothstep(.52, .94, uBlink)));
+    // An eye as the concept sheets paint it: ivory, a deep iris lit from below, a soft pupil and the same sky in both.
+    ${lookTable}
+    vec3 gaze(vec3 n, float kind, float diffuse) {
+      int id = ${LOOK_STRIDE} * int(floor((kind - 20.) * 8. + .5));
+      vec4 shape = LOOKS[id], iris = LOOKS[id + 1], coat = LOOKS[id + 2], rest = LOOKS[id + 3];
+      float side = vPoint.x < 0. ? -1. : 1.;
+      // Outwards is positive in both eyes.
+      vec2 q = (vPaint.xy - .5) / .3 * vec2(side, 1.);
+      float y = q.y - shape.w * q.x;
+      float r = length(vec2(q.x, y / ((y > 0. ? shape.x : shape.y) * max(.2, 1. - shape.z * q.x * q.x))));
+      vec2 g = (q + vec2(rest.x, -rest.y)) / iris.w;
+      float d = length(g), aa = 1.2 * fwidth(d);
+      vec3 ink = vec3(.019, .007, .018);
+      float shade = smoothstep(-.35, 1., q.y / shape.x);
+      vec3 ivory = LOOKS[id + 4].y * vec3(1., .885, .82) * (1. - .5 * shade * shade) * (1. - .14 * smoothstep(.6, 1., r));
+      float glow = smoothstep(.62, -.96, g.y);
+      float fibre = .5 + .5 * sin(27. * atan(g.y, g.x + 1.e-5) + 3. * d);
+      vec3 colour = iris.rgb * (.16 + 1.24 * glow * glow + .16 * fibre * glow * smoothstep(.4, .9, d));
+      colour += iris.rgb * vec3(1.1, .8, .6) * glow * (1. - smoothstep(.05, .42, abs(d - .74)));
+      colour = mix(colour, ink, smoothstep(.76, 1., d) * .88);
+      colour = mix(ink, colour, smoothstep(rest.z - .12, rest.z + .14, d));
+      colour = mix(colour, ivory, smoothstep(1. - aa, 1. + aa, d));
+      colour *= 1. - .5 * smoothstep(.3, 1., q.y / shape.x);
+      colour += vec3(.05, .055, .11) * smoothstep(.1, .9, n.y) * (1. - smoothstep(.9, 1.02, d));
+      // One broad window and a small answer to it below. Both stay put when the eye turns.
+      vec2 c = vec2(g.x * side, g.y);
+      float pane = length((c - vec2(-.33, .37)) * vec2(1., .9));
+      colour = mix(colour, vec3(1., .965, .91), 1. - smoothstep(.215 - aa, .25 + aa, pane));
+      colour += vec3(.62, .5, .44) * (1. - smoothstep(.06, .15 + aa, length(c - vec2(.36, -.4))));
+      // The lid slides down over the lens. Its edge carries the lash line, heavier towards the outer corner.
+      float edge = mix(min(coat.w, shape.x * 1.3), -shape.y * .74, uBlink);
+      float fall = mix(.16, -.24, uBlink);
+      float lid = y - edge + fall * q.x * q.x - LOOKS[id + 4].x * q.x * (1. - uBlink);
+      float line = (.07 + .06 * smoothstep(-.6, 1., q.x)) * rest.w;
+      float over = smoothstep(-.25, .55, y);
+      float rim = 1. - mix(.03, .1 + .07 * smoothstep(-.5, .9, q.x), over) * rest.w;
+      colour = mix(colour, mix(vec3(.13, .045, .05), ink, over), smoothstep(rim - .035, rim + .02, r));
+      colour = mix(colour, ink, 1. - smoothstep(.0, .04 + aa, -lid - line));
+      vec3 skin = coat.rgb * mix(vec3(.3, .22, .38), vec3(1.05, .97, .92), diffuse);
+      skin *= 1. - .34 * smoothstep(.72, 1., r);
+      return mix(colour, skin, max(smoothstep(.0, .04 + aa, lid), smoothstep(1.008, 1.03, r)));
     }
     vec3 lens(vec3 n, vec3 pigment) {
       float light = smoothstep(-.15, .86, -n.y);
@@ -451,12 +458,12 @@ export const turnMaterial = new THREE.ShaderMaterial({
           } else if (kind > 28.07) {
             float face = length((q.xy - vec2(.013, .431)) / vec2(.137, .111));
             float front = smoothstep(.091, .139, q.z);
-            float feather = locks(vec2(q.x + .38 * q.z + .006 * sin(32. * q.y), q.y));
-            vec3 peach = vec3(1., .684, .486) * (.61 + .48 * diffuse);
-            vec2 socket = (q.xy - vec2(.068, .452)) / vec2(.037, .041);
+            float feather = pelt(vPoint, .03, .17);
+            vec3 peach = vec3(1., .67, .48) * (.72 + .4 * diffuse);
+            vec2 socket = (q.xy - vec2(.066, .453)) / vec2(.04, .036);
             color = mix(color, peach, front * (1. - smoothstep(.789, 1.052, face + .371 * feather)));
-            color *= 1. - vec3(.262, .52, .63) * exp(-dot(socket, socket) * .68) * front;
-            float blush = length((q.xy - vec2(.102, .408)) / vec2(.046, .031));
+            color *= 1. - vec3(.04, .2, .24) * exp(-dot(socket, socket) * .68) * front;
+            float blush = length((q.xy - vec2(.106, .404)) / vec2(.042, .029));
             color = mix(color, vec3(1., .185, .204), .64 * (1. - smoothstep(.12, 1., blush)) * front);
             float crown = 1. - smoothstep(.064, .145, length(vPoint - vec3(0., .601, .043)));
             color += vec3(1.2, .41, .052) * crown;
@@ -484,8 +491,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
             color = mix(color, tufts, front * (1. - smoothstep(.88, 1.13, radius + .112 * strand)));
             vec2 eye = (q.xy - vec2(.075, .435)) / vec2(.049, .051);
             float socket = length(eye);
-            color *= 1. - .718 * exp(-3.8 * abs(socket - 1.)) * front;
-            color = mix(color, vec3(.985, .802, .629) * (.61 + .408 * diffuse), front * (1. - smoothstep(.84, 1.005, socket)));
+            color *= 1. - .4 * exp(-3.8 * abs(socket - .84)) * front;
             float halo = 1. - smoothstep(.067, .156, length(q.xy - vec2(.0, .214)));
             color = mix(color, color * .42 + vec3(.912, .288, .106), halo * front);
             if (q.z < -.095) {
@@ -550,8 +556,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color += vec3(.191, .047, .015) * pow(gloss, 8.);
       } else if (kind > 26.08) {
         vec3 p = vec3(abs(vPoint.x), vPoint.yz);
-        vec2 uv = vec2(p.x - p.y * .39 + .269 * p.z, p.y + .332 * p.z);
-        float fur = locks(uv);
+        float fur = pelt(vPoint, .0, .14);
         float light = smoothstep(.035, .116, p.z) * step(26.12, kind);
         vec2 belly = (p.xy - vec2(.0, .257)) / vec2(.112, .164);
         float warmth = 1. - smoothstep(.63, 1.1, length(belly) - .57 * fur);
@@ -591,7 +596,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
         mark = max(mark, constellation(p, vec2(-.127, .301), vec2(-.135, .217)));
         color = mix(color, vec3(1.61, .837, .176), mark * (1. - smoothstep(-.13, -.103, vPoint.z)));
       } else if (kind > 19.5) {
-        color = irisGlass(n, kind);
+        color = gaze(n, kind, diffuse);
       } else if (kind > 18.5) {
         color = dogCoat(vPoint, color, edge, gloss);
       } else if (kind > 17.5) {
@@ -639,14 +644,14 @@ export const turnMaterial = new THREE.ShaderMaterial({
         color += vec3(.052, .043, .08) * pow(gloss, 10.);
         if (kind > 17.06) {
           vec2 jaw = vec2(abs(vPoint.x), vPoint.y);
-          vec2 socket = (jaw - vec2(.077, .576)) / vec2(.049, .032);
-          color *= 1. - .57 * exp(-.71 * dot(socket, socket)) * smoothstep(.165, .22, vPoint.z);
-          float pad = smoothstep(.173, .279, vPoint.z) * (1. - smoothstep(.533, .584, jaw.y));
-          color = mix(color, vec3(.735, .488, .308) * (.36 + .74 * diffuse), pad * .82);
-          float nostril = length((jaw - vec2(.018, .546)) * vec2(.93, 1.41));
-          float lip = abs(jaw.y - .519 + .48 * (length(vec2(jaw.x, .016)) - .016));
-          float ink = min(nostril, max(lip * 1.56, jaw.x - .057));
-          color = mix(color, vec3(.065, .026, .026), (1. - smoothstep(.003, .007, ink)) * smoothstep(.249, .282, vPoint.z));
+          vec2 socket = (jaw - vec2(.093, .556)) / vec2(.05, .026);
+          color *= 1. - .42 * exp(-.71 * dot(socket, socket)) * smoothstep(.165, .22, vPoint.z);
+          float pad = smoothstep(.185, .285, vPoint.z) * (1. - smoothstep(.55, .605, jaw.y + .34 * jaw.x));
+          color = mix(color, vec3(.77, .52, .335) * (.4 + .72 * diffuse), pad * .84);
+          float nostril = length((jaw - vec2(.0165, .553)) * vec2(1.2, 1.));
+          float lip = abs(jaw.y - .511 + .5 * (length(vec2(jaw.x, .018)) - .018));
+          float ink = min(nostril, max(lip * 1.8, jaw.x - .056));
+          color = mix(color, vec3(.065, .026, .026), (1. - smoothstep(.002, .0052, ink)) * smoothstep(.235, .262, vPoint.z));
         }
       } else if (kind > 15.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
@@ -717,7 +722,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
             chest += vec3(.29, .21, .08) * water * constellation(q.xy, vec2(.021, .196), vec2(.059, .219));
             color = mix(color, chest, face * ivory);
             color *= 1. - .846 * face * (1. - smoothstep(.0016, .0053, abs(lip)));
-            float orbit = length((q.xy - vec2(.095, .499)) / vec2(.045, .042));
+            float orbit = length((q.xy - vec2(.1, .507)) / vec2(.0475, .0475));
             float rim = 1. - smoothstep(.92, 1.043, orbit);
             color = mix(color, vec3(.898, .546, .144) * (.53 + diffuse), rim * smoothstep(.09, .121, q.z));
             color += vec3(.33, .24, .109) * face * (1. - smoothstep(.0, .009, abs(lip - .009)));
@@ -742,15 +747,15 @@ export const turnMaterial = new THREE.ShaderMaterial({
           float mask = 0.;
           if (kind > 14.2) {
             float front = smoothstep(.056, .117, q.z);
-            float muzzle = length((q.xy - vec2(.0, .412)) / vec2(.088, .046));
-            float cheek = length((q.xy - vec2(.067, .473)) / vec2(.058, .061));
+            float muzzle = length((q.xy - vec2(.0, .392)) / vec2(.07, .038));
+            float cheek = length((q.xy - vec2(.069, .452)) / vec2(.055, .05)) + .22;
             mask = min(muzzle, cheek) + .043 * sin(q.x * 223.);
             mask = (1. - smoothstep(.339, 1.26, mask)) * front;
             color = mix(color, vec3(.847, .865, .291) * (.53 + .61 * diffuse), mask);
-            float blush = length((q.xy - vec2(.091, .441)) / vec2(.036, .014));
-            color = mix(color, vec3(1., .228, .177), front * .61 * (1. - smoothstep(.1, 1., blush)));
-            float mouth = min(max(q.x, abs(q.y - .42) - .012), max(abs(q.y - .41 - 3.6 * q.x * q.x), q.x - .026));
-            color = mix(color, vec3(.133, .026, .025), (1. - smoothstep(.001, .004, mouth)) * front);
+            float blush = length((q.xy - vec2(.103, .416)) / vec2(.034, .021));
+            color = mix(color, vec3(1., .3, .2), front * .6 * (1. - smoothstep(.1, 1., blush)));
+            float mouth = min(max(q.x, abs(q.y - .408) - .009), max(abs(q.y - .3985 - 9. * q.x * q.x), q.x - .024));
+            color = mix(color, vec3(.133, .026, .025), (1. - smoothstep(.0008, .0028, mouth)) * front);
           } else {
             vec2 p = vec2(q.x, q.y - .192);
             float bib = length(p / vec2(.084, .119));
@@ -759,8 +764,7 @@ export const turnMaterial = new THREE.ShaderMaterial({
             float toe = 1. - smoothstep(.008, .024, q.y - .279 * q.z);
             color = mix(color, vec3(.924, .366, .229) * (.46 + .64 * diffuse), toe);
           }
-          vec2 uv = vec2(vPoint.x + .33 * q.z, q.y);
-          float nap = locks(uv);
+          float nap = pelt(vPoint, .02, .13);
           float velvet = fibres(vec2(q.y - q.z * .275, vPoint.x + .43 * q.z) * 142.);
           color *= 1. + 1.16 * nap + .252 * velvet;
           color += vec3(.034, .061, .009) * edge + vec3(.052, .063, .008) * pow(gloss, 6.);
@@ -813,10 +817,10 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color += vec3(1., .91, .542) * (1.37 * pow(gloss, 36.) + .6 * glint + .39 * smoothstep(.29, .44, sugar));
         } else if (kind > 12.06) {
           color = mix(color, vec3(.996, .716, .513) * (.64 + .42 * diffuse), .68);
-          vec2 cheeks = (q.xy - vec2(.085, .457)) / vec2(.035, .021);
-          color = mix(color, vec3(.964, .179, .179), .69 * exp(-dot(cheeks, cheeks)));
-          vec2 socket = (q.xy - vec2(.066, .506)) / vec2(.04, .031);
-          color *= 1. - vec3(.251, .513, .562) * exp(-.7 * dot(socket, socket));
+          vec2 cheeks = (q.xy - vec2(.092, .456)) / vec2(.034, .024);
+          color = mix(color, vec3(1., .2, .2), .62 * exp(-dot(cheeks, cheeks)));
+          vec2 socket = (q.xy - vec2(.066, .512)) / vec2(.04, .026);
+          color *= 1. - vec3(.06, .2, .22) * exp(-.7 * dot(socket, socket));
           vec2 seed = (q.xy - vec2(.0, .462)) / vec2(.014, .01);
           float nose = length(vec2(seed.x * (1. - .41 * seed.y), seed.y));
           color = mix(color, vec3(.736, .207, .123), 1. - smoothstep(.77, 1.12, nose));
@@ -858,18 +862,19 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color += vec3(.35, .048, .02) * edge;
         } else if (kind > 11.07) {
           float front = smoothstep(.169, .215, q.z);
-          vec2 mask = (q.xy - vec2(.072, .577)) / vec2(.057, .095);
-          vec2 muzzle = (q.xy - vec2(.0, .504)) / vec2(.122, .064);
-          float cream = (1. - smoothstep(.79, 1.19, min(length(mask), length(muzzle)))) * front;
-          color = mix(color, vec3(1., .78, .5) * (.38 + .69 * diffuse), cream);
+          // Cream only rings the eyes and covers the muzzle and chin. The bridge stays orange.
+          vec2 mask = (q.xy - vec2(.083, .583)) / vec2(.049, .058);
+          vec2 muzzle = (q.xy - vec2(.0, .494)) / vec2(.077, .043);
+          float cream = (1. - smoothstep(.72, 1.16, min(length(mask), length(muzzle)))) * front;
+          color = mix(color, vec3(1., .74, .52) * (.5 + .56 * diffuse), cream * .94);
           color += vec3(.082, .026, .0) * edge;
-          vec2 socket = (q.xy - vec2(.072, .588)) / vec2(.044, .047);
-          color *= 1. - .39 * exp(-.7 * dot(socket, socket)) * front;
-          vec2 blush = (q.xy - vec2(.096, .535)) / vec2(.031, .014);
-          color = mix(color, vec3(1., .246, .161), .65 * exp(-dot(blush, blush)) * front);
-          float lip = max(abs(q.y - .512 - 4.14 * q.x * q.x), q.x - .041);
-          float smile = min(lip, max(q.x * 1.6, abs(q.y - .522) - .009));
-          color = mix(color, vec3(.17, .024, .046), (1. - smoothstep(.0015, .0059, smile)) * smoothstep(.26, .29, q.z));
+          vec2 socket = (q.xy - vec2(.079, .592)) / vec2(.041, .043);
+          color *= 1. - vec3(.1, .26, .3) * exp(-.7 * dot(socket, socket)) * front;
+          vec2 blush = (q.xy - vec2(.105, .53)) / vec2(.03, .019);
+          color = mix(color, vec3(1., .2, .13), .5 * exp(-dot(blush, blush)) * front);
+          float lip = max(abs(q.y - .496 - 9. * q.x * q.x), q.x - .036);
+          float smile = min(lip, max(q.x * 1.6, abs(q.y - .507) - .011));
+          color = mix(color, vec3(.17, .024, .046), (1. - smoothstep(.001, .0036, smile)) * smoothstep(.22, .25, q.z));
           float star = sparkle((q.xy - vec2(0., .642)) / vec2(.041, .034));
           color += vec3(.6, .23, .054) * star * front;
           vec2 back = vec2(vPoint.x, q.y);
@@ -892,7 +897,8 @@ export const turnMaterial = new THREE.ShaderMaterial({
         }
         vec2 hair = vec2(q.x - .39 * q.z + .015 * sin(q.y * 27.), q.y + .16 * q.z);
         float flank = smoothstep(.03, .095, q.x) * (1. - smoothstep(.48, .56, q.y));
-        color *= 1. + .74 * mix(locks(hair), locks(vec2(q.z + .2 * q.y + .031 * sin(15. * q.y), q.y)), flank);
+        color *= 1. + .74 * (abs(kind - 11.125) < .05 ? pelt(vPoint, .135, .13)
+          : mix(locks(hair), locks(vec2(q.z + .2 * q.y + .031 * sin(15. * q.y), q.y)), flank));
       } else if (kind > 9.5) {
         vec3 q = vec3(abs(vPoint.x), vPoint.yz);
         if (kind > 10.31) {
@@ -908,18 +914,18 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color = color * (1. + hairs) + .64 * nebula(vPoint, 0.);
         } else if (kind > 10.19) {
           // The cream marking follows the taper of the muzzle out to the cheek points.
-          float ruff = .481 - .175 * q.x + 1.38 * q.x * q.x;
+          float ruff = .459 - .12 * q.x + 1.5 * q.x * q.x;
           float cheek = (1. - smoothstep(-.012, .012, q.y - ruff)) * smoothstep(.026, .116, q.z + q.x * .2);
-          float bridge = smoothstep(.45, .474, q.y) * (1. - smoothstep(.006, .07, q.x));
+          float bridge = smoothstep(.436, .456, q.y) * (1. - smoothstep(.004, .046, q.x));
           color = mix(color, vec3(.96, .716, .919) * (.332 + .649 * diffuse), cheek * (1. - bridge));
-          float blush = length((q.xy - vec2(.089, .484)) * vec2(1., 2.25));
+          float blush = length((q.xy - vec2(.082, .463)) * vec2(1., 2.25));
           color += vec3(.291, .072, .115) * (1. - smoothstep(.0, .054, blush)) * smoothstep(.065, .114, q.z);
-          vec2 p = vec2(vPoint.x, q.y - .568);
-          float crescent = max(length(p) - .031, .029 - length(p - vec2(.012, .012)));
+          vec2 p = vec2(vPoint.x + .004, q.y - .557);
+          float crescent = max(length(p) - .026, .0245 - length(p - vec2(.01, .01)));
           color = mix(color, vec3(1., .846, .989), (1. - smoothstep(-.001, .001, crescent)) * smoothstep(.055, .087, q.z));
-          float curve = .442 + .094 * q.x + 4.81 * q.x * q.x;
-          float mouth = min(max(abs(q.y - curve), q.x - .046), max(q.x * 1.22, abs(q.y - .452) - .013));
-          color = mix(color, vec3(.067, .02, .068), (1. - smoothstep(.001, .0046, mouth)) * smoothstep(.139, .166, q.z));
+          float curve = .43 - .06 * q.x + 7. * q.x * q.x;
+          float mouth = min(max(abs(q.y - curve), q.x - .042), max(q.x * 1.22, abs(q.y - .438) - .008));
+          color = mix(color, vec3(.067, .02, .068), (1. - smoothstep(.0007, .0028, mouth)) * smoothstep(.12, .15, q.z));
           color *= 1. + .71 * locks(vec2(q.y + .16 * q.z - .24 * q.x, q.x + q.z));
           float comet = max(constellation(vPoint.xy, vec2(-.07, .551), vec2(-.019, .577)), constellation(vPoint.xy, vec2(-.019, .577), vec2(.046, .551)));
           color = mix(color, vec3(1., .758, .281), comet * (1. - smoothstep(-.048, .0, q.z)));
@@ -1007,22 +1013,18 @@ export const turnMaterial = new THREE.ShaderMaterial({
           color = base * (.78 + .5 * diffuse) + vec3(1., .82, .275) * flame + vec3(.36, .124, .046) * edge;
         } else if (kind > 7.06) {
           float front = smoothstep(.109, .209, q.z);
-          float eye = length((q.xy - vec2(.062, .454)) / vec2(.035, .027));
           if (kind > 7.18) {
-            eye = length((q.xy - vec2(.11, .626)) / vec2(.029, .031));
             front = smoothstep(.12, .145, q.z);
             color += vec3(.357, .123, .081) * (1. - smoothstep(.0, .142, q.y));
           } else {
             float chest = (1. - smoothstep(.042, .095, q.x)) * smoothstep(.088, .148, q.z);
-            float blush = length((q.xy - vec2(.083, .412)) / vec2(.041, .028));
-            color += vec3(.516, .208, .152) * (.42 + .64 * diffuse) * chest * (1. - smoothstep(.395, .454, q.y));
-            color += vec3(.41, .058, .032) * (1. - smoothstep(.0, 1., blush)) * front;
-            float lip = max(q.x - .018, abs(q.y - .42 + q.x * q.x * 10.));
+            vec2 blush = (q.xy - vec2(.084, .415)) / vec2(.03, .018);
+            color += vec3(.516, .208, .152) * (.42 + .64 * diffuse) * chest * (1. - smoothstep(.37, .45, q.y));
+            color += vec3(.34, .05, .04) * exp(-dot(blush, blush)) * front;
+            float lip = max(q.x - .021, abs(q.y - .4145 - 8. * q.x * q.x));
             color = mix(color, vec3(.109, .013, .037), front * (1. - smoothstep(.001, .003, lip)));
           }
           color += vec3(.115, .054, .069) * (pow(gloss, 12.) + .74 * edge * edge);
-          color = mix(color, vec3(.944, .654, .536) * (.68 + .36 * diffuse),
-            front * (1. - smoothstep(.912, 1.03, eye + uBlink)));
         } else {
           vec2 p = (vPoint.xy - vec2(0., .338)) / vec2(.234, .231);
           float r = length(p), a = atan(p.y, p.x + .00001);
@@ -1083,9 +1085,9 @@ export const turnMaterial = new THREE.ShaderMaterial({
         float lipLine = min(max(q.x, abs(p.y - .44) - .005), max(abs(p.y - .435 + .245 * q.x), q.x - .016));
         night = mix(night, vec3(.001, .0, .007), 1. - smoothstep(.0005, .0023, lipLine));
 
-        vec2 eye = (p - vec2(.085, .476)) / vec2(.041, .046);
+        vec2 eye = (p - vec2(.085, .476)) / vec2(.0425, .046);
         eye.y = (eye.y - uBlink * .062 * eye.x * eye.x) / (1. - .897 * uBlink);
-        eye.x *= 1. + .084 * eye.y;
+        eye.x *= 1. + .025 * eye.y;
         float r = length(eye);
         vec2 pupil = (eye + vec2(.087, .025)) * vec2(1.164, 1.07);
         float lens = length(pupil);
@@ -1129,17 +1131,17 @@ export const turnMaterial = new THREE.ShaderMaterial({
             light * (1. - smoothstep(.68, 1., edge)));
         } else if (kind > 2.31) {
           float front = smoothstep(.065, .127, q.z);
-          vec2 cheek = (q.xy - vec2(.078, .51)) / vec2(.052, .064);
-          float nose = length((q.xy - vec2(0., .431)) / vec2(.09, .042));
+          vec2 cheek = (q.xy - vec2(.083, .489)) / vec2(.044, .054);
+          float nose = length((q.xy - vec2(0., .419)) / vec2(.083, .037));
           float mask = min(nose, length(cheek));
-          vec3 ivory = vec3(.99, .716, .553) * (.47 + .47 * diffuse);
+          vec3 ivory = vec3(1., .76, .61) * (.56 + .45 * diffuse);
           color = mix(color, ivory, front * (1. - smoothstep(.765, 1.241, mask)));
-          vec2 blush = (q.xy - vec2(.096, .465)) / vec2(.036, .016);
-          color = mix(color, vec3(.986, .238, .19), .53 * front * exp(-dot(blush, blush)));
-          float lip = min(max(abs(q.y - .435 - 3.9 * q.x * q.x), q.x - .026), max(q.x, abs(q.y - .444) - .009));
-          color = mix(color, vec3(.13, .016, .036), (1. - smoothstep(.001, .003, lip)) * smoothstep(.162, .184, q.z));
+          vec2 blush = (q.xy - vec2(.106, .441)) / vec2(.034, .019);
+          color = mix(color, vec3(1., .3, .22), .53 * front * exp(-dot(blush, blush)));
+          float lip = min(max(abs(q.y - .428 + .1 * q.x - 6. * q.x * q.x), q.x - .021), max(q.x, abs(q.y - .437) - .009));
+          color = mix(color, vec3(.13, .016, .036), (1. - smoothstep(.0007, .0025, lip)) * smoothstep(.14, .165, q.z));
           color *= 1. + .8 * locks(vec2(q.y - .19 * q.x - .216 * q.z, q.x));
-          float stars = max(sparkle((q.xy - vec2(.133, .477)) / .009), sparkle((q.xy - vec2(.125, .47)) / .005));
+          float stars = max(sparkle((q.xy - vec2(.136, .468)) / .008), sparkle((q.xy - vec2(.129, .458)) / .0045));
           color += vec3(1., .654, .23) * stars * smoothstep(.041, .075, q.z);
           color += vec3(.474, .427, .344) * motes(vPoint) * (1. - front);
           if (q.z < 0.) color = embroider(color, vec2(atan(vPoint.x, .023 - q.z) * .133, .535 - q.y));

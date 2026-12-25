@@ -9,7 +9,7 @@ import { LakeWater } from "./nature-water";
 import { SceneryField } from "./nature-scenery";
 import { applyWind, windDepthMaterial, wind } from "./nature-wind";
 import { PathField, type PathSpec } from "./path-field";
-import { Relief } from "./nature-relief";
+import { Relief, type MoundField } from "./nature-relief";
 import { applyReveal, updateReveal } from "./nature-reveal";
 
 type Spot = Vec2 & { asset: string; id?: string; rot?: number; scale?: number };
@@ -17,7 +17,7 @@ export type NatureMap = { props: Spot[]; zones: Record<string, Vec2>; lake?: Vec
 
 // Sway amplitude in world units at the very top of each asset. Roots stay planted because the weight grows with height squared.
 const SWAY: [RegExp, number][] = [[/^tree-/, .09], [/^bush(-|$)/, .05], [/^flower-cluster-/, .05], [/^grass-/, .06], [/^water-reed$/, .07]];
-// The merged grove field sways like a tree up to the tallest crown (tree-layered, 1.8 at scale 1). Low plants in it
+// The planted groves all sway by one rule, like a tree up to the tallest crown (tree-layered, 1.8 at scale 1). Low plants
 // barely move, since the weight grows with height squared.
 const GROVE_SWAY = { amp: .09, height: 1.8 };
 // Halls, stages, and the bridge hold a wide level yard around them (see `flat` below).
@@ -35,7 +35,7 @@ export class Nature {
   private birds?: Birds;
   private butterflies?: Butterflies;
   private stones?: SceneryField;
-  private mounds?: SceneryField;
+  private mounds?: MoundField;
   private groves?: SceneryField;
   private readonly lake?: LakeWater;
   private readonly pathField?: PathField;
@@ -94,7 +94,7 @@ export class Nature {
     // The mounds share the terrain's (painted) material and take the terrain colour under them, so no seam shows.
     let groundMaterial: THREE.Material | undefined;
     terrain.traverse(child => { if (!groundMaterial && child instanceof THREE.Mesh && (child.material as THREE.MeshStandardMaterial).vertexColors) groundMaterial = child.material as THREE.Material; });
-    if (this.relief?.list.length && groundMaterial) this.mounds = SceneryField.fromPieces(this.scene, this.relief.pieces((x, z, into) => ground.color(x, z, into)), groundMaterial, "meadow-mounds");
+    if (this.relief?.list.length && groundMaterial) this.mounds = this.relief.field(this.scene, groundMaterial, (x, z, into) => ground.color(x, z, into));
     const clearObjects = [...(this.map.actors ?? []), ...this.map.props.filter(p => !p.id?.startsWith("nature-"))];
     // Tall grass and bushes keep clear of every spot where someone stands or talks.
     this.meadow = new Meadow(this.scene, ground, colliders, biomes, [...Object.values(this.map.zones), ...(this.map.actors ?? [])], this.map.bridges ?? [], this.pathField, clearObjects);
@@ -106,10 +106,10 @@ export class Nature {
     this.butterflies = new Butterflies(this.scene, flowers, (x, z) => blocked(x, z, colliders, .1) || !ground.grass(x, z));
   }
 
-  /** Roadside rocks, pebbles, and fence pieces from the map, drawn as one shared mesh that holds only what is near the view. */
+  /** Roadside rocks, pebbles, and fence pieces from the map, and the planted groves. */
   async scenery(props: (Spot & { rot?: number; scale?: number })[], load: (asset: string) => Promise<{ scene: THREE.Object3D; scale: number }>): Promise<void> {
     const clearObjects = [...(this.map.actors ?? []), ...this.map.props.filter(p => !p.id?.startsWith("nature-"))];
-    // Planted groves (trees, bushes, flowers, reeds) share one swaying mesh; stones and fences share another, still one.
+    // Planted groves (trees, bushes, flowers, reeds) sway; stones and fences stand still.
     const grove = props.filter(prop => prop.id?.startsWith("nature-grove-"));
     [this.stones, this.groves] = await Promise.all([
       SceneryField.build(this.scene, props.filter(prop => !grove.includes(prop)), load, { pathField: this.pathField, clearObjects, heightAt: (x, z) => this.heightAt(x, z), seeThrough: true }),
@@ -140,6 +140,6 @@ export class Nature {
 
   /** Development and capture hook: counts and a way to trigger a flock on demand. */
   get debug() {
-    return { grass: this.meadow?.grass.mesh.count ?? 0, grassTotal: this.meadow?.grass.total ?? 0, layers: Object.fromEntries((this.meadow?.layers ?? []).map(layer => [layer.mesh.name, { drawn: layer.mesh.count, total: layer.total }])), stoneVertices: this.stones?.vertices ?? 0, perched: this.birds?.perchedCount ?? 0, flying: this.birds?.flyingCount ?? 0, butterflies: this.butterflies?.count ?? 0, summonFlock: (camera: THREE.OrthographicCamera) => this.birds?.summonFlock(camera) };
+    return { grass: this.meadow?.grass.mesh.count ?? 0, grassTotal: this.meadow?.grass.total ?? 0, layers: Object.fromEntries((this.meadow?.layers ?? []).map(layer => [layer.mesh.name, { drawn: layer.mesh.count, total: layer.total }])), scenery: { ...this.stones?.debug, ...this.groves?.debug }, perched: this.birds?.perchedCount ?? 0, flying: this.birds?.flyingCount ?? 0, butterflies: this.butterflies?.count ?? 0, summonFlock: (camera: THREE.OrthographicCamera) => this.birds?.summonFlock(camera) };
   }
 }

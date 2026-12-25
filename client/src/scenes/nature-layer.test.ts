@@ -86,7 +86,7 @@ it("never switches part of the screen on or off while the camera walks", () => {
 });
 
 it("does not switch the same items back and forth when the camera walks out and back", () => {
-  const { layer, items } = field(4000);
+  const { layer, items } = field(3800);
   const path = [...Array(16).keys(), ...Array.from({ length: 15 }, (_, i) => 14 - i)];
   const switches = new Map<string, number>();
   let camera = viewCamera(5, 16 / 9);

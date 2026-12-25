@@ -1,5 +1,5 @@
-// Project the actual game meshes into a hemisphere of orthographic depth maps offline.
-// One byte per vertex. No runtime shadow pass, readback, lights or texture sampling.
+// Choose where each actor's curves are refined, then project the resulting game meshes into a hemisphere of
+// orthographic depth maps offline. One byte per vertex. No runtime shadow pass, readback, lights or texture sampling.
 import assert from "node:assert/strict";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -88,21 +88,36 @@ const server = await createServer({
 try {
   const { sculptActor } = await server.ssrLoadModule("/src/scenes/turn-figures.ts");
   const { SPRITES } = await server.ssrLoadModule("/src/scenes/sprite-figure.ts");
+  const { plan } = await server.ssrLoadModule("/src/scenes/turn-refine-plan.ts");
+  const { MAX_TRIANGLES } = await server.ssrLoadModule("/src/scenes/turn-refine.ts");
   if (!check) mkdirSync(dir, { recursive: true });
   for (const key of keys.length ? keys : Object.keys(SPRITES)) {
     assert(Object.hasOwn(SPRITES, key), "Unknown actor " + key);
-    for (const seated of key === "demi" ? [false, true] : [false]) {
-      const mesh = sculptActor(key, seated).finish();
+    const file = join(dir, key + ".bin"), old = check && readFileSync(file);
+    const sculpt = sculptActor(key), sculpted = sculpt.count;
+    // Check with the stored plan. Another platform may round its way to a different, equally valid one.
+    const [, splits, count] = check ? new Uint16Array(old.buffer.slice(old.byteOffset, old.byteOffset + 8)) : [];
+    const curves = check ? {
+      halves: new Uint16Array(old.buffer.slice(old.byteOffset + 8, old.byteOffset + 8 + 2 * count)),
+      counts: old.subarray(8 + 2 * count, 8 + 2 * count + splits),
+    } : plan(sculpt.finish(), sculpt.spans);
+    const poses = [sculpt, ...key === "demi" ? [sculptActor(key, true)] : []].map(pose => pose.finish(curves));
+    const access = poses.map(mesh => {
       const data = visibility(mesh);
       assert(Math.min(...data) < 155 && Math.max(...data) > 249, "Flat access map for " + key);
-      const file = join(dir, key + (seated ? "-sit" : "") + ".bin");
-      if (check) {
-        const old = readFileSync(file);
-        assert(old.length === data.length && old.every((value, i) => Math.abs(value - data[i]) <= 1),
-          "Rebake visibility for " + key);
-      } else writeFileSync(file, data);
-      console.log(key, seated ? "sit" : "stand", mesh.index.count / 3, "triangles,", data.length, "bytes");
-    }
+      return data;
+    });
+    const triangles = poses[0].index.count / 3;
+    assert(triangles <= MAX_TRIANGLES, key + " has " + triangles + " triangles");
+    const { halves, counts } = curves;
+    const head = Uint16Array.of(sculpted, counts.length, halves.length, poses.length);
+    const data = Buffer.concat([Buffer.from(head.buffer), Buffer.from(halves.buffer), Buffer.from(counts), ...access]);
+    if (check) {
+      const shade = data.length - access.length * access[0].length;
+      assert(old.length === data.length && old.every((value, i) => Math.abs(value - data[i]) <= Number(i >= shade)),
+        "Rebake visibility for " + key);
+    } else writeFileSync(file, data);
+    console.log(key, triangles, "triangles,", access[0].length, "vertices,", data.length, "bytes");
   }
 } finally {
   await server.close();

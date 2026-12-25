@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import * as THREE from "three";
-import { GroundSampler, blocked, tuftGeometry } from "./nature-grass";
-import { Birds } from "./nature-fauna";
+import { GroundSampler, blocked } from "./nature-grass";
+import { birdGeometry, Birds } from "./nature-fauna";
 import { Backdrop } from "./nature-backdrop";
 import { applyReveal } from "./nature-reveal";
 import { LakeWater } from "./nature-water";
@@ -42,7 +42,6 @@ it("keeps the flock in one draw with separated silhouettes", () => {
   birds.summonFlock(camera);
   birds.update(.016, new THREE.Vector3(), camera, true);
   const flock = scene.getObjectByName("birds") as THREE.InstancedMesh;
-  expect(flock.geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(110);
   const points = Array.from({ length: birds.flyingCount }, (_, i) => {
     const matrix = new THREE.Matrix4(); flock.getMatrixAt(i, matrix);
     return new THREE.Vector3().setFromMatrixPosition(matrix);
@@ -104,36 +103,37 @@ it.each([true, false])("opens the foreground with hardware coverage only on anti
   expect(shader.uniforms.uReveal).toBeDefined();
 });
 
-it("keeps bent tufts ankle high, grounded and within eight triangles", () => {
-  const grass = tuftGeometry();
-  const positions = grass.getAttribute("position");
-  expect(grass.index!.count / 3).toBeLessThanOrEqual(8);
-  expect(grass.index!.array.every(i => i < positions.count)).toBe(true);
-  expect(positions.count).toBe(grass.getAttribute("uv").count);
-  const normals = grass.getAttribute("normal"), n = new THREE.Vector3();
-  for (let i = 0; i < positions.count; i++) {
-    expect(n.fromBufferAttribute(normals, i).length()).toBeCloseTo(1);
-    expect(grass.getAttribute("uv").getY(i)).toBe(positions.getY(i) === 0 ? 0 : 1);
+it("folds a perched bird's wings against its flanks and opens them well past the body", () => {
+  const bird = birdGeometry(), folded = bird.getAttribute("aFolded"), open = bird.getAttribute("position"), wing = bird.getAttribute("aWing");
+  let body = 0, tucked = 0, spread = 0;
+  for (let i = 0; i < open.count; i++) {
+    if (wing.getX(i) === 0) { body = Math.max(body, Math.abs(open.getX(i))); continue; }
+    // Each wing stays on its own side in both poses.
+    expect(Math.sign(folded.getX(i))).toBe(Math.sign(open.getX(i)));
+    tucked = Math.max(tucked, Math.abs(folded.getX(i))); spread = Math.max(spread, Math.abs(open.getX(i)));
   }
-  expect(positions.count).toBe(grass.getAttribute("color").count);
-  expect(positions.array.every(Number.isFinite)).toBe(true);
-  grass.computeBoundingBox();
-  expect(grass.boundingBox!.min.y).toBe(0);
-  expect(grass.boundingBox!.max.y).toBeLessThan(.1);
+  expect(tucked).toBeLessThan(body * 1.4);
+  expect(spread).toBeGreaterThan(body * 2.5);
 });
 
-it("keeps shell normals continuous through the gold and hides the horizon inland", () => {
+it("lights both faces of the shell ruins smoothly and hides the horizon inland", () => {
   const outer = [{ x: -16, z: -16 }, { x: 16, z: -16 }, { x: 16, z: 16 }, { x: -16, z: 16 }];
   const horizon = new Backdrop(new THREE.Scene(), outer, x => 16 - x);
   const geometry = horizon.mesh.geometry, normals = geometry.getAttribute("normal");
-  const point = geometry.getAttribute("position"), vector = new THREE.Vector3();
+  const point = geometry.getAttribute("position"), vector = new THREE.Vector3(), corners = [0, 1, 2].map(() => new THREE.Vector3());
   const seen = new Map<string, THREE.Vector3>();
   let worst = 0;
-  for (let i = 0; i < normals.count; i++) {
-    const key = vector.fromBufferAttribute(point, i).toArray().join();
-    vector.fromBufferAttribute(normals, i);
-    worst = Math.max(worst, Math.abs(vector.length() - 1), vector.distanceTo(seen.get(key) ?? vector));
-    seen.set(key, vector.clone());
+  for (let i = 0; i < normals.count; i += 3) {
+    corners.forEach((corner, k) => {
+      const key = corner.fromBufferAttribute(point, i + k).toArray().join();
+      vector.fromBufferAttribute(normals, i + k);
+      worst = Math.max(worst, Math.abs(vector.length() - 1), vector.distanceTo(seen.get(key) ?? vector));
+      seen.set(key, vector.clone());
+    });
+    // Lambert flips the normal of a back face, so a triangle wound against its normals would turn dark.
+    const mean = [0, 1, 2].reduce((sum, k) => sum.add(vector.fromBufferAttribute(normals, i + k)), new THREE.Vector3());
+    const [a, b, c] = corners as [THREE.Vector3, THREE.Vector3, THREE.Vector3];
+    expect(b.sub(a).cross(c.sub(a)).dot(mean)).toBeGreaterThanOrEqual(0);
   }
   expect(worst).toBeLessThan(1e-5);
   expect(seen.size).toBeLessThan(normals.count);

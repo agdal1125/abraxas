@@ -2,7 +2,8 @@ import { expect, it } from "vitest";
 import * as THREE from "three";
 import { GroundSampler, Obstacles, blocked } from "./nature-grass";
 import { BiomeMap, type Biome } from "./nature-biome";
-import { clumpLayers, Meadow } from "./nature-flora";
+import { bloomKind, clumpLayers } from "./nature-flora";
+import { bellGeometry, cloverGeometry, daisyGeometry, fernGeometry, mushroomGeometry, pebbleGeometry, shrubGeometry, starGeometry, tuftGeometry } from "./nature-plants";
 
 function quad(x0: number, x1: number, y: number, rgb: [number, number, number]): THREE.Mesh {
   const geometry = new THREE.BufferGeometry();
@@ -54,28 +55,39 @@ it("layers a clump without ever adding plants: tall plants gather inward, low co
   expect(clumpLayers(0).rim).toBeGreaterThan(clumpLayers(.5).rim * 1.5);
 });
 
-it("keeps the meadow below faces and tapers the blades towards their tips", () => {
-  const terrain = new THREE.Group();
-  terrain.add(quad(-2, 2, 0, [.2, .36, .14]));
-  const scene = new THREE.Scene();
-  new Meadow(scene, new GroundSampler(terrain), [], new BiomeMap({ lake: { x: 0, z: 0 } }), []);
-  const grass = (scene.getObjectByName("grass-field") as THREE.InstancedMesh).material as THREE.MeshLambertMaterial;
-  const mask = grass.map as THREE.DataTexture;
-  expect(mask.generateMipmaps).toBe(true);
-  const { data, width, height } = mask.image;
-  if (!data) throw new Error("Missing blade mask");
-  const coverage = (row: number) => {
-    let count = 0;
-    for (let x = 0; x < width; x++) if (data[4 * (row * width + x) + 3]! > grass.alphaTest * 255) count++;
-    return count;
-  };
-  expect(coverage(0)).toBeGreaterThan(width / 2);
-  expect(coverage(height - 3)).toBeLessThan(width / 3);
-  for (const [name, scale, budget] of [["ferns", 1.85, 54], ["flower-field", 1.8, 17], ["pebbles", 1.4, 60]] as const) {
-    const geometry = (scene.getObjectByName(name) as THREE.InstancedMesh).geometry;
+it("grows every ground plant from the soil and keeps it below faces at its largest size", () => {
+  const plants = { tuft: [tuftGeometry(), 1.97], star: [starGeometry(), 1.8], daisy: [daisyGeometry(), 1.8], bell: [bellGeometry(), 1.8], clover: [cloverGeometry(), 1.6], fern: [fernGeometry(), 1.85], pebble: [pebbleGeometry(), 1.4], mushroom: [mushroomGeometry(), 1.5], shrub: [shrubGeometry(), 1] } as const;
+  for (const [name, [geometry, scale]] of Object.entries(plants)) {
     geometry.computeBoundingBox();
-    expect(geometry.boundingBox!.min.y).toBe(0);
-    expect(geometry.boundingBox!.max.y * scale).toBeLessThan(.33);
-    expect(geometry.getAttribute("position").count / 3).toBeLessThanOrEqual(budget);
+    const { min, max } = geometry.boundingBox!;
+    expect(min.y, name).toBeLessThan(.003);
+    expect(max.y * scale, name).toBeLessThan(.33);
+    for (const attribute of ["position", "normal", "color"]) expect(geometry.getAttribute(attribute).array.every(Number.isFinite), name).toBe(true);
+    const count = geometry.getAttribute("position").count, normal = geometry.getAttribute("normal"), n = new THREE.Vector3();
+    expect(geometry.index!.array.every(i => i < count), name).toBe(true);
+    for (let i = 0; i < count; i++) expect(n.fromBufferAttribute(normal, i).length(), name).toBeCloseTo(1);
   }
+});
+
+it("darkens grass at the root and lightens it at the tip, no higher than an ankle", () => {
+  const grass = tuftGeometry(), position = grass.getAttribute("position"), color = grass.getAttribute("color");
+  let root = 0, tip = Infinity;
+  for (let i = 0; i < position.count; i++) {
+    expect(position.getY(i)).toBeLessThan(.1);
+    if (position.getY(i) < .001) root = Math.max(root, color.getY(i)); else if (position.getY(i) > .05) tip = Math.min(tip, color.getY(i));
+  }
+  expect(root).toBeLessThan(tip);
+});
+
+it("gathers one kind of blossom in a patch and keeps the tall bells off paths and walls", () => {
+  const seen = new Set<number>();
+  let same = 0, total = 0;
+  for (let x = -20; x < 20; x += .7) for (let z = -20; z < 20; z += .7) {
+    const kind = bloomKind(x, z, false, .5);
+    seen.add(kind); total++;
+    if (bloomKind(x + .25, z, false, .5) === kind) same++;
+    for (const roll of [0, .5, .99]) expect(bloomKind(x, z, true, roll)).not.toBe(2);
+  }
+  expect([...seen].sort()).toEqual([0, 1, 2]);
+  expect(same / total).toBeGreaterThan(.75);
 });

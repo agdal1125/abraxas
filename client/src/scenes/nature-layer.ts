@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { SUN_DIRECTION } from "./light-rig";
 
 // Scatter cells are CELL x CELL world units. Each item is nine floats: x, y, z, yaw, size, rank, r, g, b.
 export const CELL = 3;
@@ -11,13 +12,10 @@ const STEPS = 256;
 // count that rises and falls a little as the camera walks does not switch the same items back and forth.
 const REGROW = .9;
 const REGROW_STEPS = 4;
-// The view margin a phone screen gets, in view units. Larger screens keep the same margin instead of the same share of
-// the view, so a layer at its capacity spends it on screen rather than on a wide band around it. Items are tested at
-// their lifted point, which sits higher on screen than their base by lift * cos(35deg), so the margin up and down
-// adds that much.
-const MARGIN_ACROSS = .76;
-const MARGIN_UP = .60;
-const HEIGHT_ON_SCREEN = Math.cos(THREE.MathUtils.degToRad(35));
+// The camera travels up to this far between refreshes, so items are kept this far past the edge of the view, plus their
+// own reach and sway. Tight margins matter: every item drawn outside the view costs a phone as much as one on screen.
+const TRAVEL = .25;
+const SWAY = .07;
 const hash = (cx: number, cz: number) => cx * 4099 + cz;
 
 /** Ground footprint of the camera view (with margin), to know which hash cells to scan. */
@@ -31,6 +29,47 @@ export function viewCells(camera: THREE.OrthographicCamera, point: THREE.Vector3
     minZ = Math.min(minZ, point.z + direction.z * t); maxZ = Math.max(maxZ, point.z + direction.z * t);
   }
   return { minX, maxX, minZ, maxZ };
+}
+
+/**
+ * The camera's view as a rectangle in view space. A sphere is `seen` when it reaches into the rectangle, and `shades`
+ * when the shadow it throws along the sun onto the ground might.
+ */
+export class ViewRect {
+  private readonly view = new THREE.Matrix4();
+  private readonly centre = new THREE.Vector3();
+  private readonly fall = new THREE.Vector3();
+  private halfX = 0;
+  private halfY = 0;
+  private midX = 0;
+  private midY = 0;
+
+  set(camera: THREE.OrthographicCamera): this {
+    const p = camera.projectionMatrix.elements;
+    this.view.copy(camera.matrixWorldInverse);
+    this.halfX = 1 / p[0]!; this.halfY = 1 / p[5]!;
+    this.midX = -p[12]! / p[0]!; this.midY = -p[13]! / p[5]!;
+    // Where a shadow goes, in view units, for each unit the caster stands above the ground.
+    this.fall.copy(SUN_DIRECTION).transformDirection(this.view).multiplyScalar(-1 / SUN_DIRECTION.y);
+    return this;
+  }
+
+  private load(spheres: Float32Array, i: number): number {
+    this.centre.set(spheres[i]!, spheres[i + 1]!, spheres[i + 2]!).applyMatrix4(this.view);
+    this.centre.x -= this.midX; this.centre.y -= this.midY;
+    return spheres[i + 3]!;
+  }
+
+  seen(spheres: Float32Array, i: number): boolean {
+    const r = this.load(spheres, i);
+    return Math.abs(this.centre.x) < this.halfX + r && Math.abs(this.centre.y) < this.halfY + r;
+  }
+
+  shades(spheres: Float32Array, i: number): boolean {
+    const r = this.load(spheres, i), drop = spheres[i + 1]! + r;
+    const dx = this.fall.x * drop / 2, dy = this.fall.y * drop / 2;
+    return Math.abs(this.centre.x + dx) < this.halfX + r + Math.abs(dx) && Math.abs(this.centre.y + dy) < this.halfY + r + Math.abs(dy);
+  }
 }
 
 /**
@@ -60,6 +99,8 @@ export class ScatterLayer {
   private readonly scale = new THREE.Vector3();
   private readonly point = new THREE.Vector3();
   private readonly color = new THREE.Color();
+  /** How far the model reaches from its lifted middle at size 1. */
+  private readonly reach: number;
 
   constructor(scene: THREE.Scene, name: string, geometry: THREE.BufferGeometry, material: THREE.Material, readonly capacity: number, private readonly lift = .1) {
     this.mesh = new THREE.InstancedMesh(geometry, material, capacity);
@@ -67,6 +108,10 @@ export class ScatterLayer {
     this.mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     this.mesh.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(capacity * 3), 3); this.mesh.instanceColor.setUsage(THREE.DynamicDrawUsage);
     scene.add(this.mesh);
+    const position = geometry.getAttribute("position") as THREE.BufferAttribute | undefined;
+    let reach = 0;
+    for (let i = 0; i < (position?.count ?? 0); i++) reach = Math.max(reach, Math.hypot(position!.getX(i), position!.getY(i) - lift, position!.getZ(i)));
+    this.reach = reach;
   }
 
   add(x: number, y: number, z: number, yaw: number, size: number, rank: number, color: THREE.Color): void {
@@ -88,12 +133,11 @@ export class ScatterLayer {
   update(camera: THREE.OrthographicCamera): void {
     const width = camera.right - camera.left, height = camera.top - camera.bottom;
     const resized = Math.abs(width - this.lastWidth) >= .01 || Math.abs(height - this.lastHeight) >= .01 || this.density !== this.lastDensity;
-    // Between refreshes the camera travels under .3 units, less than the view margin for items near the ground.
-    if (!resized && Math.hypot(camera.position.x - this.lastX, camera.position.z - this.lastZ) < .3) return;
+    if (!resized && Math.hypot(camera.position.x - this.lastX, camera.position.z - this.lastZ) < TRAVEL) return;
     if (resized) this.steps = STEPS;
     this.lastX = camera.position.x; this.lastZ = camera.position.z; this.lastWidth = width; this.lastHeight = height; this.lastDensity = this.density;
     const { minX, maxX, minZ, maxZ } = viewCells(camera, this.point);
-    const limitX = 1 + Math.min(.22, 2 * MARGIN_ACROSS / width), limitY = 1 + Math.min(.30, 2 * (MARGIN_UP + this.lift * HEIGHT_ON_SCREEN) / height);
+    const perX = 2 / width, perY = 2 / height;
     // First pass: the items in view, up to a few rank steps past those drawn now, counted per step.
     const counts = this.counts.fill(0), scan = Math.min(STEPS, this.steps + REGROW_STEPS), perStep = STEPS / this.density;
     let seen = 0;
@@ -103,7 +147,8 @@ export class ScatterLayer {
         const step = Math.floor(list[i + 5]! * perStep);
         if (step >= scan) continue;
         this.point.set(list[i]!, list[i + 1]! + this.lift, list[i + 2]!).project(camera);
-        if (Math.abs(this.point.x) > limitX || Math.abs(this.point.y) > limitY) continue;
+        const margin = TRAVEL + SWAY + this.reach * list[i + 4]!;
+        if (Math.abs(this.point.x) > 1 + margin * perX || Math.abs(this.point.y) > 1 + margin * perY) continue;
         counts[step] = counts[step]! + 1;
         this.seenCells[seen] = list; this.seenAt[seen++] = i;
       }

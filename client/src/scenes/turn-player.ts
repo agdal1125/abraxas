@@ -18,9 +18,10 @@ function shell(s: Sculpt): void {
       const ring = Array.from({ length: 30 }, (_, j) => {
         const a = (j - 4) * Math.PI / 15;
         const u = d * Math.sin(a), v = d * Math.cos(a);
-        const crease = v > .89 && v < .95 ? curl : 0;
+        // Three round toes swell forward, with a narrow cleft on either side of the middle one.
+        const front = Math.max(0, v) ** 3 * curl, toe = Math.abs(Math.cos(3 * Math.asin(Math.max(-1, Math.min(1, u * 1.12)))));
         return skin.point(d * .072 + u * rx + .085 * d * v * rz,
-          height - .003 * crease, forward + rz * v - .007 * crease);
+          height - .003 * front * (1 - toe), forward + rz * v + front * (.0095 * toe ** .6 - .0075));
       });
       skin.join(lower, ring);
       lower = ring;
@@ -103,7 +104,9 @@ function mantle(s: Sculpt): void {
     const fold = Math.exp(-((side - 1) ** 2) * 84 - ((t - .165) ** 2) * 64);
     const a = Math.PI - u * (Math.PI - edge);
     const shoulder = Math.sin(Math.PI * t);
-    const scallop = .011 * Math.cos(7 * Math.PI * u) + .004 * Math.sin(4 * Math.PI * u);
+    // Broad waves with small chips bitten out of them, like the broken lip of a shell. The heels stay in view.
+    const chips = .0042 * (Math.sin(37 * u + 2.1 * Math.sin(9 * u)) - 1) * Math.max(0, (t - .8) / .2);
+    const scallop = .011 * Math.cos(7 * Math.PI * u) + .004 * Math.sin(4 * Math.PI * u) + chips;
     const gather = scallop * t * t;
     const width = .105 + .137 * t + .018 * shoulder + .55 * gather + offset;
     const depth = .137 + .041 * t + .015 * shoulder + gather + offset;
@@ -115,7 +118,7 @@ function mantle(s: Sculpt): void {
     return mesh.point(width * Math.sin(a), y - collar, (depth + .023 * t * (1 - back)) * Math.cos(a) - .015 * t + .019 * fold);
   };
   const arc = (mesh: Surface, t: number, offset: number) =>
-    Array.from({ length: 37 }, (_, i) => point(mesh, i / 18 - 1 - .051 * Math.sin(Math.PI * i / 18), t, offset));
+    Array.from({ length: 65 }, (_, i) => point(mesh, i / 32 - 1 - .051 * Math.sin(Math.PI * i / 32), t, offset));
   const rows = [0, .085, .153, .202, .265, .378, .538, .716, .872, .967, 1];
   let upper = arc(front, 0, 0), inner = arc(lining, 0, -.005);
   for (const t of rows.slice(1)) {
@@ -146,7 +149,10 @@ export function player(s: Sculpt): void {
       s.loft([
         [-.026, 0, 0], [-.019, .035, .029], [-.013, .044, .038], [-.004, .049, .041],
         [.006, .052, .043], [.017, .049, .042], [.026, .041, .035], [.033, .026, .023], [.037, 0, 0],
-      ], pearl, 30, p => {
+      ], pearl, 30, (p, _, _u, v) => {
+        // A shallow bowl on the side that faces forward, inside a thick rolled rim.
+        const bowl = Math.hypot(p.x / .034, (p.y - .007) / .024);
+        p.z -= .009 * Math.max(0, v) * Math.max(0, 1 - bowl * bowl);
         p.set(.116 + .92 * p.x + .613 * p.y, .6315 + .91 * p.y - .57 * p.x, -.004 + 1.077 * p.z);
       }, d);
     }, "lean");
