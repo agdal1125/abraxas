@@ -967,7 +967,7 @@ test("only an explicit restart of the current server ending creates a new play",
 });
 
 test("settings preserves toggle focus and returns from credits to the same control", async () => {
-  const focused = vi.fn();
+  const focused = vi.fn(), credits = translations("ko").ui.hud.credits;
   const nodes: { tag: string; textContent: string; href: string; target: string; rel: string; listeners: Record<string, () => void> }[] = [];
   const element = (tag = "div") => { const node = { tag, textContent: "", href: "", target: "", rel: "", listeners: {} as Record<string, () => void>, focus: () => focused(node.textContent), append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; } }; nodes.push(node); return node; };
   vi.stubGlobal("document", { createElement: element });
@@ -979,12 +979,12 @@ test("settings preserves toggle focus and returns from credits to the same contr
     await auto.listeners.click!();
     expect(auto.textContent).toBe("자동 넘김: 켜짐");
     expect(focused).not.toHaveBeenCalled();
-    nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
+    nodes.find(node => node.tag === "button" && node.textContent === credits)!.listeners.click!();
     expect(nodes.some(node => node.textContent.includes("〈고요한 물결〉"))).toBe(true);
     expect(nodes.some(node => node.textContent === "CC BY 3.0")).toBe(false);
     expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "/cinematics/prelude-v8-credits.txt", target: "_blank", rel: "noopener noreferrer" });
     nodes.find(node => node.tag === "button" && node.textContent === "뒤로")!.listeners.click!();
-    expect(focused).toHaveBeenLastCalledWith("만든 자료");
+    expect(focused).toHaveBeenLastCalledWith(credits);
   } finally { vi.unstubAllGlobals(); }
 });
 
@@ -1535,6 +1535,24 @@ test("the three mirrors are narrated once, on the card where they gather", async
   expect(cues).toEqual(["The scatt", "mirrors en", "You: I'll", "result"]);
 });
 
+test("every mirror opens with the same chime for every archetype and outcome", () => {
+  const panel = vi.fn(), chime = vi.spyOn(sfx, "mirror").mockImplementation(() => {});
+  onTestFinished(() => { vi.restoreAllMocks(); });
+  const answers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: "a" }));
+  const types = Object.keys(translations("ko").ui.result.archetypes);
+  expect(types).toHaveLength(16);
+  for (const type of types) for (const outcome of ["aligned", "crossed"]) for (const card of [0, 1, 2]) {
+    chime.mockClear(); panel.mockClear();
+    const game = Object.assign(Object.create(Game.prototype), {
+      state: { lang: "ko", log: [] }, panel, overlay: { querySelectorAll: () => [] },
+      snapshot: { playId: "p", answers, confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome }, result: { type, modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC" } },
+    });
+    game.result(card);
+    expect(chime.mock.calls).toEqual([[]]);
+    expect(chime.mock.invocationCallOrder[0]).toBeGreaterThan(panel.mock.invocationCallOrder[0]!);
+  }
+});
+
 test("every panel change and language switch ends the narration", () => {
   const stop = vi.spyOn(narration, "stopNarration");
   onTestFinished(() => { vi.restoreAllMocks(); });
@@ -1648,5 +1666,6 @@ test("the goal's name keeps its visible lines and says what a press does", () =>
   game.targets = ["B"];
   game.showErrandGoal = (goal: string) => { game.goal.textContent = goal; const line = fakeNode(); line.textContent = "Carrying: bread"; game.goal.append(line); };
   game.snapshot = { ...structuredClone(fixture.initial), segment: "ep_moka" };
-  expect(name()).toMatch(/^.+, Carrying: bread, Go to target$/);
+  expect(name()).toMatch(/^.+, Carrying: bread, /);
+  expect(name().endsWith(`, ${map.go}`)).toBe(true);
 });

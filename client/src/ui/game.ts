@@ -1500,6 +1500,8 @@ export class Game {
     buttons.push([this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"]);
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
     this.markResultPanel();
+    // One cue for every card and outcome, so the sound never hints at what a mirror says.
+    sfx.mirror();
   }
   private markResultPanel(scene = "result-card"): void {
     if (this.overlay.dataset) this.overlay.dataset.scene = scene;
