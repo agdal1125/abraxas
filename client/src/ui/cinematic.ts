@@ -8,7 +8,7 @@ export type PreludeOutcome = "ended" | "skipped";
 export function playPrelude(
   host: HTMLElement,
   lang: "ko" | "en",
-  copy: { play: string; pause: string; skip: string; continue: string; mute: string; unmute: string; fallback: string },
+  copy: { play: string; pause: string; skip: string; continue: string; mute: string; unmute: string; sound: string; fallback: string },
 ): Promise<PreludeOutcome> {
   return new Promise(resolve => {
     const overlay = document.createElement("div");
@@ -28,7 +28,13 @@ export function playPrelude(
     skip.dataset.action = "skip";
     playback.textContent = copy.play;
     sound.hidden = true;
-    sound.textContent = copy.unmute;
+    // The name stays put while the visible text names the next action, so the pressed state always means "sound is on".
+    sound.setAttribute("aria-label", copy.sound);
+    const showSound = () => {
+      sound.textContent = video.muted ? copy.unmute : copy.mute;
+      sound.setAttribute("aria-pressed", String(!video.muted));
+    };
+    showSound();
     skip.textContent = copy.skip;
     overlay.append(video, message, playback, sound, skip);
     host.append(overlay);
@@ -118,7 +124,7 @@ export function playPrelude(
     const toggleSound = () => {
       video.muted = !video.muted;
       setSound(!video.muted);
-      sound.textContent = video.muted ? copy.unmute : copy.mute;
+      showSound();
     };
     video.addEventListener("playing", onPlaying);
     video.addEventListener("pause", onPause);

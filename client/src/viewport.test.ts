@@ -84,7 +84,7 @@ it("uses the chosen language for loading, rotation and the toolbar even before g
   expect(document.documentElement.lang).toBe("en");
   expect(app.children[0]!.textContent).toContain("Loading");
   expect(body.children.find(child => child.className === "rotate-notice")?.textContent).toContain("landscape");
-  expect(body.children.find(child => child.className === "swipe-hint")?.children[0]?.textContent).toBe("Swipe up");
+  expect(body.children.find(child => child.className === "swipe-hint")?.children[0]?.textContent).toBe("Swipe up gently");
 });
 
 it.each([[null, "en-US", "en"], ['{"lang":"ko"}', "en-US", "ko"], ["{", "ko-KR", "ko"]] as const)(

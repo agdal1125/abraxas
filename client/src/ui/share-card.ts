@@ -22,6 +22,7 @@ const C = SHARE_COLORS;
 
 /** Where the mirror medallion sits; the slate starts under its lower third so the two read as one object. */
 export const SHARE_MEDALLION = { cx: WIDTH / 2, cy: 270, r: 206 } as const;
+const NOTE = { size: 30, leading: 40 } as const;
 const SLATE = { x: 80, y: 400, w: WIDTH - 160, h: 1222 - 400 } as const;
 
 /** Greedy wrap that breaks at spaces and falls back to characters for a word wider than the line. */
@@ -36,6 +37,17 @@ export function wrapText(text: string, maxWidth: number, measure: (text: string)
   }
   if (line) lines.push(line);
   return lines;
+}
+
+/** Wraps to the same number of lines as `wrapText`, at the narrowest width that keeps them, so no line is left with one word. */
+function balancedText(text: string, maxWidth: number, measure: (text: string) => number): string[] {
+  let rows = wrapText(text, maxWidth, measure);
+  for (let width = maxWidth - 20; rows.length > 1 && width > maxWidth / 2; width -= 20) {
+    const tighter = wrapText(text, width, measure);
+    if (tighter.length > rows.length) break;
+    rows = tighter;
+  }
+  return rows;
 }
 
 function cutPath(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, cut: number): void {
@@ -140,8 +152,9 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, wo
   while (titleSize > 48 && width(card.title) > inner) { titleSize -= 2; font(titleSize, 800); }
   const titleRows = width(card.title) > inner ? wrapText(card.title, inner, width) : [card.title];
 
-  font(24, 500);
-  const note = wrapText(card.disclaimer, inner, width), noteBase = y + h - 54;
+  // Still about 10px once the image is scaled to a 360px screen.
+  font(NOTE.size, 500);
+  const note = balancedText(card.disclaimer, inner, width), noteBase = y + h - 54;
   const top = SHARE_MEDALLION.cy + SHARE_MEDALLION.r + 30;
 
   // The body is laid out once per type scale without painting, so a long result still ends above the disclaimer.
@@ -150,7 +163,13 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, wo
     const u = (px: number) => Math.round(px * scale);
     const divider = (at: number) => { if (!paint) return; ctx.fillStyle = C.slateEdge; ctx.fillRect(left + inner * .22, at - 1, inner * .56, 2); star(ctx, WIDTH / 2, at, u(14), C.slate, 1); star(ctx, WIDTH / 2, at, u(9), C.teal, 1); };
     let cursor = top + u(28);
-    if (card.first) { if (paint) text(card.first, u(26), 600, C.inkSoft, WIDTH / 2, cursor, "center"); cursor += u(8); }
+    if (card.first) {
+      // A first-run header too wide for one line breaks at its separator, so each line reads on its own.
+      font(u(26), 600);
+      const rows = width(card.first) <= inner ? [card.first] : card.first.split(" · ").flatMap(part => balancedText(part, inner, width));
+      rows.forEach((row, i) => { if (i) cursor += u(34); if (paint) text(row, u(26), 600, C.inkSoft, WIDTH / 2, cursor, "center"); });
+      cursor += u(8);
+    }
     for (const row of titleRows) { cursor += Math.round(titleSize * 1.14); if (paint) text(row, titleSize, 800, C.ink, WIDTH / 2, cursor, "center"); }
     cursor += u(26);
     font(u(32), 800);
@@ -194,12 +213,12 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, wo
 
     return cursor - u(36);
   };
-  const limit = noteBase - (note.length - 1) * 32 - 24 - 20;
+  const limit = noteBase - (note.length - 1) * NOTE.leading - NOTE.size - 20;
   let scale = 1;
   while (scale > .6 && body(scale, false) > limit) scale -= .04;
   body(scale, true);
 
-  note.forEach((row, i) => text(row, 24, 500, C.inkSoft, WIDTH / 2, noteBase - (note.length - 1 - i) * 32, "center"));
+  note.forEach((row, i) => text(row, NOTE.size, 500, C.inkSoft, WIDTH / 2, noteBase - (note.length - 1 - i) * NOTE.leading, "center"));
   if (wordmark?.naturalWidth) ctx.drawImage(wordmark, WIDTH / 2 - 116, HEIGHT - 90, 232, 64);
   else text("Abraxas", 40, 800, C.starlight, WIDTH / 2, HEIGHT - 52, "center");
 }
@@ -216,32 +235,55 @@ async function within<T>(work: Promise<T>, ms: number): Promise<T | null> {
   } finally { clearTimeout(timer); }
 }
 
+/**
+ * Waits while a card is made. The font wait is generous because the card is prepared before anyone asks for it. A share
+ * must still open its sheet inside the tap's activation window, while a download can wait for the whole render.
+ */
+const FONT_MS = 2000, SHARE_MS = 800, SAVE_MS = 6000;
+
 export async function renderShareCard(ctx: CanvasRenderingContext2D, card: ShareCard): Promise<void> {
   const { emblem: _emblem, ...words } = card;
   const sample = Object.values(words).flat().join("") + "Abraxas";
   const fonts = [500, 600, 700, 800].map(weight => document.fonts?.load(`${weight} 40px ${FONT}`, sample));
-  // Reuse the title art within the existing font deadline. Missing artwork must not block sharing.
+  // Reuse the title art within the font deadline. Missing artwork must not block sharing.
   const wordmark = typeof Image === "undefined" ? undefined : new Image();
   if (wordmark) wordmark.src = new URL("./wordmark.svg", import.meta.url).href;
-  await within(Promise.allSettled([...fonts, wordmark?.decode?.()]), 250);
+  await within(Promise.allSettled([...fonts, wordmark?.decode?.()]), FONT_MS);
   drawShareCard(ctx, card, wordmark);
 }
 
-async function cardFile(card: ShareCard, encodeMs: number): Promise<File | null> {
+async function cardFile(card: ShareCard): Promise<File | null> {
   const canvas = document.createElement("canvas"); canvas.width = WIDTH; canvas.height = HEIGHT;
   const ctx = canvas.getContext("2d"); if (!ctx) return null;
   await renderShareCard(ctx, card);
-  const blob = await within(new Promise<Blob | null>(done => canvas.toBlob(done, "image/png")), encodeMs);
+  const blob = await new Promise<Blob | null>(done => canvas.toBlob(done, "image/png"));
   return blob && new File([blob], "abraxas.png", { type: "image/png" });
 }
+
+// One card at a time, keyed by everything drawn on it: another result or language replaces it.
+let prepared: { key: string; file: Promise<File | null> } | null = null;
+
+function preparedFile(card: ShareCard): Promise<File | null> {
+  const key = JSON.stringify(card);
+  if (prepared?.key === key) return prepared.file;
+  const entry = { key, file: cardFile(card) };
+  prepared = entry;
+  // A failed render is forgotten so the next tap tries again.
+  const forget = () => { if (prepared === entry) prepared = null; };
+  entry.file.then(file => { if (!file) forget(); }, forget);
+  return entry.file;
+}
+
+/** Starts making the card image as the first mirror opens, so a later share or save finds it ready. */
+export function prepareShareCard(card: ShareCard): void { void preparedFile(card); }
 
 /** Opens the native share sheet with the card image where the device allows files, and with the words and link alone elsewhere. */
 export async function shareResultCard(card: ShareCard, text: string, current = () => true): Promise<void> {
   const payload: ShareData = { text: shareMessage(text) };
-  // A slow encoder must not consume the whole transient user activation window.
+  // An image that is still being made must not consume the whole transient user activation window.
   try {
     if (navigator.canShare) {
-      const file = await cardFile(card, 550);
+      const file = await within(preparedFile(card), SHARE_MS);
       if (file && current() && navigator.canShare({ files: [file], text: payload.text })) payload.files = [file];
     }
   } catch { /* Some browsers throw when probing file support. The words and link still work. */ }
@@ -253,7 +295,9 @@ export async function shareResultCard(card: ShareCard, text: string, current = (
 
 /** Saves the card image as a file. */
 export async function saveResultCard(card: ShareCard, current = () => true): Promise<void> {
-  const file = await cardFile(card, 4500);
+  const file = await within(preparedFile(card), SAVE_MS);
+  // An encoder that never answers must not block the next attempt.
+  if (!file) prepared = null;
   if (!current()) return;
   if (!file) throw new Error("Could not create the result image");
   const link = document.createElement("a"), url = URL.createObjectURL(file);
