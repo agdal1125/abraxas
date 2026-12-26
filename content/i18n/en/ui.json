@@ -4,7 +4,7 @@
     "name": "Abraxas",
     "subtitle": "Wake from the egg called “I” and find the shape of your own cosmos",
     "start": "Start",
-    "tryLocal": "Try on this device only",
+    "tryLocal": "Try on this device",
     "language": "한국어"
   },
   "rotate": "Rotate your device to landscape.",
@@ -58,13 +58,18 @@
       "Tap your browser's Share or menu button",
       "Choose 'Add to Home Screen'",
       "Open Abraxas from your home screen to hide the address bar",
-      "The home screen version starts from the beginning"
+      "The home screen icon starts a new save, while your browser progress stays safe"
     ],
     "open-browser": [
       "Tap the menu at the top right",
       "Choose 'Open in another browser'",
       "Tap this button again in the browser"
-    ]
+    ],
+    "swipe": {
+      "title": "Swipe up gently",
+      "body": "The address bar tucks away for a wider sanctuary view.",
+      "dismiss": "Keep as is"
+    }
   },
   "hub": {
     "prompt": "Which guardian will you visit next?"
@@ -81,9 +86,9 @@
   "nameInput": {
     "prompt": "What name should I call you by?",
     "label": "Name",
-    "confirm": "Confirm",
+    "confirm": "Use this name",
     "skip": "Skip",
-    "error": "Please enter a valid name (1-12 characters)."
+    "error": "Use up to 12 characters on one line, or leave it blank."
   },
   "cinematic": {
     "play": "Play",
@@ -155,13 +160,13 @@
   },
   "next": "Next",
   "pathBlocked": "You can't get there from here.",
-  "localExperience": "Local experience: this progress is not saved on the server.",
-  "localUnreadable": "We couldn’t read your local save. It’s still on this device.",
-  "localChanged": "The local save on this device changed. Return to the title screen to check your latest progress.",
+  "localExperience": "Progress stays on this device only and won’t carry over to other devices.",
+  "localUnreadable": "We couldn’t read the save on this device, and left it untouched.",
+  "localChanged": "The save on this device changed. Return to title to check your latest progress.",
   "localSaveFailed": "Couldn’t save on this device. Check the available space and your browser’s storage permissions, then try again.",
-  "continueLocal": "Continue local experience",
-  "newLocal": "New local experience",
-  "confirmNewLocal": "A new local experience will erase the one saved on this device. Start over?",
+  "continueLocal": "Resume on device",
+  "newLocal": "Start fresh here",
+  "confirmNewLocal": "Starting fresh will erase the save on this device. Start over?",
   "carrying": "Carrying",
   "finishErrand": "Finish the errand",
   "linkLantern": "Connect",
@@ -199,7 +204,7 @@
       "shifted": "At the gate you leaned toward “{gate}.” On your journey, “{walk}” came up more often."
     },
     "resonance": {
-      "matchNote": "We matched the guardian separately, based on your choices and each guardian’s original traits.",
+      "matchNote": "We matched the guardian separately, comparing your choices with who each guardian was at first.",
       "guardianLabel": "The guardian who echoed your choices",
       "atJourneyEnd": "{name} at journey’s end",
       "counterpartLabel": "A possible match for your archetype",
@@ -237,7 +242,7 @@
     },
     "disclaimer": "This is a psychology game for fun, not a professional assessment.",
     "restart": "Title screen",
-    "share": { "text": "In Abraxas my universe was “{type}”. What shape is yours?", "options": "Share & save",
+    "share": { "text": "In Abraxas, my cosmos was “{type}.” What shape is yours?", "options": "Share & save",
       "scope": "Only the first mirror appears on the card. Individual answers aren’t shown.",
       "copyLink": "Copy link", "copied": "Link copied", "manual": "Copy this link", "shareFailed": "Couldn’t share. Try copying the link instead.", "saveFailed": "Couldn’t save the card. Try taking a screenshot.", "save": "Save image" },
     "values": "Values in your choices",
@@ -273,14 +278,14 @@
       "turned": "“{from}” shifted toward “{to}.”"
     }
   },
-  "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "go": "Go to target", "goGate": "Go to the gate", "choose": "Tap a name to visit.", "labels": { "plaza": "Court", "bakery": "Hearth", "library": "Archive", "smithy": "Anvil", "lake": "Lake", "entrance": "Shore", "gate": "Gate" }, "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
+  "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "go": "Walk there", "goGate": "Go to the gate", "choose": "Tap a name to visit.", "labels": { "plaza": "Court", "bakery": "Hearth", "library": "Archive", "smithy": "Anvil", "lake": "Lake", "entrance": "Shore", "gate": "Gate" }, "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
   "hud": {
-    "goal": { "hub": "Find guardians", "character": "Find the guardian waiting for you", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Gate of Memory" },
+    "goal": { "hub": "Find guardians", "character": "Visit the guardian", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Head to the Gate of Memory" },
     "resonanceChime": "✦ A quiet resonance settles in the stars",
     "settings": "Settings", "close": "Close", "language": "Language", "languageName": "English", "largeText": "Large text", "textSizeGlyph": "Aa", "textSizeLabel": "Change text size", "sound": "Sound", "narration": "Narration", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen?\nYou can continue from your last save.", "cancel": "Cancel", "share": "Share",
     "loadFailed": "Couldn’t load the sanctum. Please try again in a moment.",
     "renderLost": "The game will resume when the picture returns. If it stays frozen, reload the game.",
-    "howTo": "How to play", "credits": "Credits", "creditsMusic": "“Still Water” · Opening and Sanctum", "creditsSounds": "Footsteps and tactile foley use OpenAI Sound samples, alongside original Web Audio music and motifs.", "creditsNarration": "Optional English narration uses an AI-generated voice (OpenAI Sound) and can be toggled in Settings.", "creditsList": "Opening audio credits", "back": "Back",
+    "howTo": "How to play", "credits": "Credits", "creditsMusic": "The opening and Sanctum theme “Still Water” was composed for Abraxas.", "creditsSounds": "In-game footsteps and tactile foley use OpenAI Sound samples, alongside original Web Audio music and motifs.", "creditsNarration": "Optional Korean and English narration uses AI-generated voices (OpenAI Sound) and can be toggled in Settings.", "creditsList": "Opening audio credits", "back": "Back",
     "fragments": "Memory fragments {n}/{max}", "fragmentFound": "Fragment found ({n}/{max})", "fragmentsGate": "Memory fragments gathered so far", "fragmentsContinue": "Tap to continue"
   }
 }
