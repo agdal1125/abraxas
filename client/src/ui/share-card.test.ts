@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
-import { copyGameLink, drawShareCard, gameUrl, saveResultCard, shareMessage, shareResultCard, SHARE_COLORS, SHARE_MEDALLION, wrapText, type ShareCard } from "./share-card";
+import { afterEach, describe, expect, it, onTestFinished, vi } from "vitest";
+import { copyGameLink, drawShareCard, gameUrl, prepareShareCard, saveResultCard, shareMessage, shareResultCard, SHARE_COLORS, SHARE_MEDALLION, wrapText, type ShareCard } from "./share-card";
 import ko from "../../../content/i18n/ko/ui.json";
 import en from "../../../content/i18n/en/ui.json";
 import { ARCHETYPE_CODES } from "./emblems";
@@ -7,11 +7,11 @@ import { ARCHETYPE_CODES } from "./emblems";
 type Drawn = { text: string; color: string; size: number; x: number; y: number; align: string };
 
 // Records text draws and measures a glyph as 0.6em, which is enough to exercise wrapping and fitting.
-function canvasContext(texts: Drawn[] = [], calls: string[] = []) {
+function canvasContext(texts: Drawn[] = [], calls: string[] = [], em = .6) {
   const state: Record<string, unknown> = { font: "", fillStyle: "", textAlign: "left" };
   const size = () => Number(/(\d+)px/.exec(String(state.font))?.[1] ?? 0);
   const own: Record<string, unknown> = {
-    measureText: (value: string) => ({ width: value.length * size() * .6 }),
+    measureText: (value: string) => ({ width: value.length * size() * em }),
     fillText: (text: string, x: number, y: number) => texts.push({ text, color: String(state.fillStyle), size: size(), x, y, align: String(state.textAlign) }),
     createLinearGradient: () => ({ addColorStop() {} }),
     createRadialGradient: () => ({ addColorStop() {} }),
@@ -99,6 +99,28 @@ describe("share card", () => {
     expect(texts.filter(drawn => drawn.color === C.ink).length).toBeGreaterThan(long.lines.length + 1);
   });
 
+  // Pretendard 600 averages about .52em for English and .85em for Korean; .6em and .9em keep a margin over both.
+  it.each([["ko", ko, .9], ["en", en, .6]] as const)("keeps the first-run header inside the frame and the disclaimer readable (%s)", (_lang, ui, em) => {
+    const first = `${ui.result.title} · ${ui.result.first}`;
+    const poles = Object.values(ui.result.poles);
+    for (const [code, title] of Object.entries(ui.result.archetypes)) {
+      const texts: Drawn[] = [];
+      drawShareCard(canvasContext(texts, [], em), {
+        title, first, modifier: ui.result.modifier.today, lines: poles.map((pole, i) => code[i] === "OHVG"[i] ? pole.plus : pole.minus),
+        valuesLabel: ui.result.values, values: Object.values(ui.result.valueNames).slice(0, 3).join(" · "), disclaimer: ui.result.disclaimer,
+      });
+      const header = texts.filter(drawn => drawn.color === C.inkSoft && first.includes(drawn.text));
+      expect(header.map(drawn => drawn.text).join(" · "), code).toBe(first);
+      const note = texts.filter(drawn => ui.result.disclaimer.includes(drawn.text));
+      expect(note.map(drawn => drawn.text).join(" ")).toBe(ui.result.disclaimer);
+      // At least 9px once the 1080px image is shown on a 360px screen.
+      for (const drawn of note) expect(drawn.size * 360 / 1080).toBeGreaterThanOrEqual(9);
+      for (const drawn of [...header, ...note]) expect(drawn.text.length * drawn.size * em, drawn.text).toBeLessThanOrEqual(784);
+      const body = texts.filter(drawn => drawn.color === C.ink);
+      expect(Math.max(...body.map(drawn => drawn.y)), code).toBeLessThan(Math.min(...note.map(drawn => drawn.y - drawn.size)));
+    }
+  });
+
   it("puts the emblem in the mirror above the text and makes the archetype name the largest words", () => {
     const calls: string[] = [], texts = draw({ ...card, emblem: "IHKG" }, calls);
     expect(calls).toContain("ellipse");
@@ -126,6 +148,51 @@ describe("share link", () => {
     expect(shareMessage("hello")).toBe("hello\nhttps://abraxas.example/play/");
   });
 
+  // The prepared image outlives a test, so each test that renders uses its own card.
+  let cards = 0;
+  const fresh = (): ShareCard => ({ ...card, title: `card ${cards++}` });
+
+  it("has the image ready when a slow phone's player taps share, then reuses it for saving", async () => {
+    vi.useFakeTimers();
+    onTestFinished(() => { vi.useRealTimers(); });
+    const share = vi.fn(), click = vi.fn();
+    const toBlob = vi.fn((done: BlobCallback) => { setTimeout(() => done(new Blob(["png"])), 3000); });
+    vi.stubGlobal("location", { href: "https://a.example/" });
+    vi.stubGlobal("navigator", { share, canShare: () => true });
+    vi.stubGlobal("document", {
+      fonts: { load: () => new Promise(done => { setTimeout(done, 900); }) },
+      createElement: () => ({ click, getContext: () => canvasContext(), toBlob }),
+    });
+    const mine = fresh();
+    prepareShareCard(mine);
+    await vi.advanceTimersByTimeAsync(3900);
+    await shareResultCard({ ...mine }, "hello");
+    expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/", files: [expect.any(File)] });
+    await saveResultCard(mine);
+    expect(click).toHaveBeenCalledOnce();
+    prepareShareCard({ ...mine });
+    expect(toBlob).toHaveBeenCalledOnce();
+
+    // Another language or result is another card. Until its image is ready, only the words go out.
+    share.mockClear();
+    const pending = shareResultCard({ ...mine, title: "Another language" }, "hello");
+    await vi.advanceTimersByTimeAsync(4000);
+    await pending;
+    expect(toBlob).toHaveBeenCalledTimes(2);
+    expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/" });
+  });
+
+  it("renders again after a failed preparation", async () => {
+    const click = vi.fn(), answers = [null, new Blob()];
+    vi.stubGlobal("document", { createElement: () => ({ click, getContext: () => canvasContext(), toBlob: (done: BlobCallback) => done(answers.shift()!) }) });
+    const mine = fresh();
+    prepareShareCard(mine);
+    await vi.waitFor(() => expect(answers).toHaveLength(1));
+    await new Promise(done => setTimeout(done));
+    await saveResultCard(mine);
+    expect(click).toHaveBeenCalledOnce();
+  });
+
   it("falls back to text when rendering fails and reports an unavailable download", async () => {
     const share = vi.fn();
     vi.stubGlobal("location", { href: "https://a.example/?private=1" });
@@ -142,7 +209,7 @@ describe("share link", () => {
     vi.stubGlobal("location", { href: "https://a.example/" });
     vi.stubGlobal("navigator", { share, canShare: () => { throw new TypeError("unsupported"); } });
     vi.stubGlobal("document", { createElement: () => ({ getContext: () => canvasContext(), toBlob: (done: BlobCallback) => done(new Blob()) }) });
-    await shareResultCard(card, "hello");
+    await shareResultCard(fresh(), "hello");
     expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/" });
   });
 
@@ -153,14 +220,19 @@ describe("share link", () => {
     vi.stubGlobal("navigator", { share, canShare: () => true });
     vi.stubGlobal("document", { fonts: { load: () => new Promise(() => {}) }, createElement: () => ({ getContext: () => canvasContext(), toBlob }) });
     try {
-      const pending = shareResultCard(card, "hello");
+      const mine = fresh(), pending = shareResultCard(mine, "hello");
       await vi.advanceTimersByTimeAsync(900);
-      expect(toBlob).toHaveBeenCalledOnce();
       expect(share).toHaveBeenCalledExactlyOnceWith({ text: "hello\nhttps://a.example/" });
       await pending;
-      const failed = expect(saveResultCard(card)).rejects.toThrow();
+      const failed = expect(saveResultCard(mine)).rejects.toThrow();
       await vi.advanceTimersByTimeAsync(6000);
       await failed;
+      expect(toBlob).toHaveBeenCalledOnce();
+      // The stuck encoder is abandoned: the next attempt starts over.
+      const retried = expect(saveResultCard(mine)).rejects.toThrow();
+      await vi.advanceTimersByTimeAsync(6000);
+      await retried;
+      expect(toBlob).toHaveBeenCalledTimes(2);
       expect(vi.getTimerCount()).toBe(0);
     } finally { vi.useRealTimers(); }
   });
@@ -172,7 +244,8 @@ describe("share link", () => {
     vi.stubGlobal("document", { createElement: () => ({ click, getContext: () => canvasContext(), toBlob: (done: BlobCallback) => done(new Blob()) }) });
     vi.stubGlobal("window", { prompt });
     let active = true;
-    const work = [shareResultCard(card, "hello", () => active), saveResultCard(card, () => active), copyGameLink("manual", undefined, () => false)];
+    const mine = fresh();
+    const work = [shareResultCard(mine, "hello", () => active), saveResultCard(mine, () => active), copyGameLink("manual", undefined, () => false)];
     active = false;
     await Promise.all(work);
     expect(share).not.toHaveBeenCalled(); expect(prompt).not.toHaveBeenCalled(); expect(click).not.toHaveBeenCalled();
