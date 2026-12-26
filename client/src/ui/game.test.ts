@@ -1626,6 +1626,8 @@ function fakeNode(tag = "div"): FakeNode {
     set textContent(value: string) { text = value; children.length = 0; },
     get childNodes() { return text ? [{ textContent: text } as FakeNode, ...children] : children; },
     append(...nodes: FakeNode[]) { children.push(...nodes); },
+    prepend(...nodes: FakeNode[]) { children.unshift(...nodes); },
+    remove() {},
     replaceChildren(...nodes: FakeNode[]) { text = ""; children.splice(0, children.length, ...nodes); },
     setAttribute(name: string, value: string) { attributes[name] = value; },
     addEventListener() {}, focus() {}, querySelector: () => null, toggleAttribute() {}, getBoundingClientRect: () => ({ top: 0 }),
@@ -1715,6 +1717,24 @@ test("the goal's name keeps its visible lines and says what a press does", () =>
   game.snapshot = { ...structuredClone(fixture.initial), segment: "ep_moka" };
   expect(name()).toMatch(/^.+, Carrying: bread, /);
   expect(name().endsWith(`, ${map.go}`)).toBe(true);
+});
+
+test.each(["ko", "en"] as const)("prompts for a name in %s only while the hub shows multiple routes", lang => {
+  const { game } = dialogueGame(lang, {
+    exploring: true, targets: ["B", "D"], goal: fakeNode("button"), hudTop: fakeNode(), mapButton: fakeNode(), settingsButton: fakeNode(),
+    fragmentChip: fakeNode(), syncFragments: vi.fn(), fragmentTotal: () => 3, state: { lang, segment: "hub", log: [] },
+    settingsMenu: { hidden: true }, direction: { after: vi.fn() },
+  });
+  delete game.updateHud;
+  const { map, hud, npc } = translations(lang).ui;
+  game.updateHud();
+  expect(game.routes.children.map((button: FakeNode) => button.textContent)).toEqual([npc.moka, npc.or]);
+  expect(game.goal.textContent).toBe(map.choose);
+  expect(spokenName(game.goal)).toBe(`${map.choose} ${map.open}`);
+  game.targets = ["D"];
+  game.updateHud();
+  expect(game.routes).toBeUndefined();
+  expect(spokenName(game.goal)).toBe(`${hud.goal.hub}, ${map.go}`);
 });
 
 test.each(["ko", "en"] as const)("names the confirmed destination and errand stage in %s independently of carrying", lang => {

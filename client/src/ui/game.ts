@@ -405,10 +405,8 @@ export class Game {
     };
     const single = this.targets.length === 1 && markers.targets.length === 1 ? this.targets[0] : undefined;
     const go = single ? () => visit(single) : undefined;
-    const choose = this.state.segment === "hub" && this.targets.length > 1;
-    if (choose) goal.textContent = copy.choose;
     side.append(heading, goal);
-    if (go || choose) {
+    if (go || this.routes) {
       const actions = document.createElement("div"); actions.className = "map-actions";
       const add = (name: string, action: () => void, place?: string) => {
         const button = document.createElement("button");
@@ -471,7 +469,9 @@ export class Game {
     }
     this.destination = undefined;
     let stage = "";
-    if (this.exploring && this.snapshot?.segment === "ep_moka") {
+    if (this.routes) {
+      this.goal.textContent = this.ui.map.choose;
+    } else if (this.exploring && this.snapshot?.segment === "ep_moka") {
       const view = mokaView(this.snapshot), copy = translations(this.state.lang).moka;
       const key = view.objectiveKey.split(".").at(-1) as keyof typeof copy.objective;
       this.showErrandGoal(copy.objective[key], copy.items, view.basket === "player" ? "basket" : null);
@@ -487,7 +487,7 @@ export class Game {
     const lines = [...this.goal.childNodes].map(node => node.textContent);
     if (stage) lines.push(stage);
     if (!this.goal.disabled) lines.push(this.goal.title);
-    this.goal.setAttribute("aria-label", lines.filter(Boolean).join(", "));
+    this.goal.setAttribute("aria-label", lines.filter(Boolean).join(this.routes ? " " : ", "));
   }
   private showStage(npc: EndingNPC, phase: string): string {
     const stages = errandStages[npc], current = stages.findIndex(group => group.includes(phase));
