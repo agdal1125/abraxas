@@ -16,6 +16,7 @@ function setup() {
   const windowTarget = new EventTarget(), documentTarget = new EventTarget(), app = new Element();
   vi.stubGlobal("window", windowTarget);
   vi.stubGlobal("document", Object.assign(documentTarget, { createElement: () => new Element(), hidden: false }));
+  vi.stubGlobal("Element", Element);
   vi.stubGlobal("HTMLElement", Element);
   const village = { setMoveInput: vi.fn(), walkToGround: vi.fn(), hitTargetAt: vi.fn((): string | null => "target"), interactTarget: vi.fn(), interactNearby: vi.fn() };
   const controls = new Controls(app as unknown as HTMLElement, village);
@@ -26,6 +27,16 @@ function setup() {
 }
 
 function hudButton() { return Object.assign(new Element(), { closest: (selector: string) => selector.includes("button") ? {} : null, blur: vi.fn() }); }
+
+it("leaves a press on the settings SVG to its button while walking", () => {
+  const { app, village } = setup();
+  vi.stubGlobal("HTMLElement", class extends Element {});
+  const icon = Object.assign(new Element(), { closest: (selector: string) => selector.includes("button") ? hudButton() : null });
+  const down = Object.assign(new Event("pointerdown", { cancelable: true }), { button: 0 });
+  Object.defineProperty(down, "target", { value: icon });
+  expect(app.dispatchEvent(down)).toBe(true);
+  expect(village.hitTargetAt).not.toHaveBeenCalled();
+});
 
 it("lets arrows walk while a HUD button keeps focus, and leaves Space to the button", () => {
   const { key, village } = setup(), button = hudButton();
