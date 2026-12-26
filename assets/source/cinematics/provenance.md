@@ -1,14 +1,14 @@
 # 오프닝 영상 출처 (`prelude-v8`)
 
-2026-12-26 · [24초 오프닝](../../../client/public/cinematics/prelude-v8.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v8.png) · [첫인사](../../../client/public/cinematics/prelude-v8-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v8-credits.txt) · [링크 미리보기](../../../client/public/og.jpg) · [작업 기록](../../../docs/tasks/T054-demi-pomu-prelude-v8.md)
+2026-12-26 · [24초 오프닝](../../../client/public/cinematics/prelude-v8.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v8.png) · [첫인사](../../../client/public/cinematics/prelude-v8-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v8-credits.txt) · [링크 미리보기](../../../client/public/og.jpg) · [T057 작업 기록](../../../docs/tasks/T057-prelude-v8-t056-demi.md) · [T054 초판 기록](../../../docs/tasks/T054-demi-pomu-prelude-v8.md)
 
-## 새 말티즈 데미로 다시 찍은 v8
+## 승인된 T056 데미로 다시 찍은 v8
 
-- Opus 5.6이 Blender 5.3.1 Cycles Metal GPU(32샘플, OIDN 디노이저)로 제작해 `client/public/cinematics/`의 `prelude-v7*`를 대체했다. 원본 스크립트는 [`prelude-v8/`](prelude-v8/)에 둔다.
-- **영상 규격**: `prelude-v8.mp4` 8,436,380 B(8.05 MiB), 24.000초, 576프레임, 1280×720, 24fps, H.264 High yuv420p, `smpte170m`, `colrnclx`, `moov` 선두 배치, AAC 48kHz 스테레오. 대기 화면 `prelude-v8.png` 274,022 B, 대체 정지 화면 `prelude-v8-meeting.webp` 53,352 B, 출처 `prelude-v8-credits.txt` 636 B(UTF-8 BOM), 링크 미리보기 `og.jpg` 89,480 B(1200×630, 디노이즈 렌더).
-- **조형·접지**: T054 말티즈 데미의 복슬 털 질감·범프를 반영했고, 앉은 데미의 엉덩이가 거울 바다에 `-4..+1mm` 안으로 닿는다. 576프레임 전체에 노이즈 프레임은 0건이다.
-- **재현성**: `scripts/render-prelude.mjs`가 `--version 8`을 지원한다. `public/`에서 `v7` 파일이 제거된 뒤에도 재현되도록 `carry()`에 git 보관본 `v7` 폴백을 두었다. 분리 세션 Opus 5.6 최종 재검수에서 접지·재현성·털 질감을 독립 확인했다(PASS).
-- **비차단 관찰**: 16.9–17.0초에 데미 앞발이 자라나는 디딤돌 가장자리를 잠시 걸치며, `check_frames.py`는 노이즈 프레임 발견 시에도 종료 코드 `0`을 반환한다.
+- T054에서 `prelude-v7*`를 대체한 v8을, T057에서 승인된 [T056 데미](../../../docs/tasks/T056-demi-portrait-closeup.md)(`demi.glb`, SHA-256 `db1b302c...`) 기준으로 재렌더링·교체했다. 원본 스크립트는 [`prelude-v8/`](prelude-v8/)에 둔다.
+- **영상 규격**: `prelude-v8.mp4` 8,432,943 B(8.04 MiB, 한도 8.5 MiB), 24.000초, 576프레임, 1280×720, 24fps, H.264 High `yuv420p`, `smpte170m`, `moov` faststart, AAC-LC 48kHz 스테레오(`-24.3 LUFS`), SHA-256 `6294a370cd03c99e687512084f54c0dfb6cf42fbd28118e14a767dbc78c20a52`. 대기 화면 `prelude-v8.png` 274,022 B(기존 v7 알 포스터와 바이트 동일 유지), 대체 정지 화면 `prelude-v8-meeting.webp` 51,146 B(1280×720, 388번 프레임, SHA-256 `0348028019cb8cdea074fde2699268b3ff382f2d49d0f4f5a3c176ccef84550c`), 출처 `prelude-v8-credits.txt` 636 B(UTF-8 BOM), 링크 미리보기 `og.jpg` 87,152 B(1200×630, 64샘플 디노이즈, 한도 120 KB, SHA-256 `331434ed90e0d207820f134895ee22de1f3b5e894891e6b4f5df944ecccbbce8`).
+- **조형·접지**: `prelude-v8/{build_film.py,unwrap.py}`에 T056 데미의 단일 매니폴드 꼬리(표면 거리 분리), `1024×1024` 텍스처, 몸길이(`Z=1.114`) 기준 앉은 자세 접지(발 `-2.5~+0.4mm`, 엉덩이 `-2.2mm`, 꼬리 `+4mm` 부상), 안와 눈 반사광 보정, 만남 장면 10° 시선 보정을 반영했다. `check_frames.py` 기준 0~575 전체 `noisy: none | missing: []`.
+- **재현성·검수**: `scripts/render-prelude.mjs`가 `--version 8`과 git 보관본 `v7` 폴백(`carry()`)을 지원한다. 15.0초 컷 경계(0~359 이월 v7 ↔ 360~575 신규 T056) 색조·연속성, 격리 사본 패치 재현 렌더 일치(388번 `60.8 dB`, 420번 `72.0 dB`, 451번 `49.8 dB`, `og.jpg` `70.3 dB`), `render-prelude.test.mjs` 2/2 통과, 17.4~17.7초 및 `og.jpg`의 T056 초상화 말티즈 정체성·접지·금지 문구 없음을 분리 세션 Opus 5.6이 독립 확인했다(VERDICT: PASS, 9.0/10).
+- **이전 비차단 관찰(T054)**: `check_frames.py`는 노이즈 프레임 발견 시에도 종료 코드 `0`을 반환한다.
 
 ## 이전 판 기록 (`prelude-v7`)
 

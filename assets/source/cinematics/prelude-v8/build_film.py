@@ -26,8 +26,8 @@ HERO_PATH = [*sea.HERO_KEYS[:-2],
              sea.HERO_KEYS[-1]]
 PUPPY_PATH = [
     *sea.DEMI_KEYS[:2],
-    (sea.DEMI_TOUCH - .35, 0., 2.078),
-    (sea.DEMI_LEAD - .1, 0., 2.078),
+    (sea.DEMI_TOUCH - .35, 0., 2.108),
+    (sea.DEMI_LEAD - .1, 0., 2.108),
     (sea.DEMI_LEAD + .6, .06, 2.75),
     (sea.SHOT_REVEAL, .07, 4.73),
     (sea.DURATION + 1., .21, 10.3),
@@ -150,7 +150,7 @@ def relief():
 
 def coat(part):
     """Demi's surface is already painted in sRGB. Keep it matte, with wet beads for the eyes and nose."""
-    fur = part in ("body", "tail")
+    fur = part == "body"
     wet = part in ("eye", "nose")
     mat = sea.principled("demi-" + part, "#ffffff", roughness=.85 if fur else .2 if wet else .5,
                          specular=.16 if fur else .5, coat=.4 if wet else 0.,
@@ -327,12 +327,13 @@ class StarChild(Figure):
 class Puppy(Figure):
     """The village's Maltese. Every mask is a smooth function of the bind pose, so no edge can tear."""
     FOOTPRINT = (.083, .09, 1.)
-    NECK = np.array((0., .12, .53))
-    SHOULDER = np.array((0., .18, .30))
-    TAIL = np.array((.028, -.32, .475))
+    NECK = np.array((0., .17, .53))
+    SHOULDER = np.array((0., .21, .30))
+    TAIL = np.array((0., -.375, .37))
     STEP = .24
     SLOPE = .82
     RISE = .075
+    LIFT = .10
 
     def __init__(self):
         super().__init__("demi", .57, PUPPY_PATH)
@@ -340,7 +341,10 @@ class Puppy(Figure):
         soft = self.actor.modifiers["Curved silhouettes"]
         soft.levels = soft.render_levels = 3
         fur = self.actor.vertex_groups.new(name="Fur")
-        fur.add(self.fur.tolist(), 1., "REPLACE")
+        # The face already carries the portrait's strands. Deep locks there would crease over the recessed eyes.
+        for i, depth in enumerate(1. - .75 * self.head * ease(.27, .38, self.rest[:, 1])):
+            if self.furry[i]:
+                fur.add([i], float(depth), "REPLACE")
         locks = bpy.data.textures.new("Locks", "IMAGE")
         locks.image = relief()
         tufts = self.actor.modifiers.new("Tufts", "DISPLACE")
@@ -352,31 +356,40 @@ class Puppy(Figure):
         x, y, z = self.rest.T
         body = part == "body"
         self.eyes = [(part == "eye") & (x * side > 0) for side in (-1, 1)]
-        self.tail = part == "tail"
-        self.fur = np.flatnonzero(body | self.tail)
+        self.edges = np.unique(np.sort(np.concatenate((index[:, :2], index[:, 1:], index[:, ::2])), axis=1), axis=0).T
+        self.tail = self.plume()
+        self.furry = body
         # The collar runs from the nape down to the throat, behind the hanging ears.
-        self.head = np.where(body, ease(.47, .70, z + .45*(y - .1)), (~self.tail).astype(float))
+        self.head = np.where(body, ease(.47, .70, z + .45*(y - .15)), 1.)
         self.ears = [ease(.225, .315, x*side) * ease(.60, .70, z) * body for side in (-1, 1)]
-        self.tuft = self.tail * (.25 + .75*ease(.03, .17, np.linalg.norm(self.rest - self.TAIL, axis=1)))
         # Four overlapping leg weights always sum to the height falloff.
-        reach = (1. - ease(.10, .31, z)) * body
-        fore, right = ease(-.11, .07, y), ease(-.045, .045, x)
+        reach = (1. - ease(.10, .31, z)) * body * (1. - self.tail)
+        fore, right = ease(-.07, .11, y), ease(-.045, .045, x)
         self.legs = [(reach * (fore if front else 1.-fore) * (right if side > 0 else 1.-right), front, side)
                      for front in (True, False) for side in (-1, 1)]
         self.feet = [np.flatnonzero((weight > .5) & (z < .09)) for weight, _, _ in self.legs]
         assert all(len(ids) > 20 for ids in self.feet)
-        self.settle = np.where(body, ease(0., .47, z), 1.)
+        self.settle = np.where(body, np.maximum(ease(0., .47, z), self.tail), 1.)
         # The trunk swings from the shoulders as one piece. Only the forelegs stay behind, upright.
-        self.haunch = (1. - ease(-.17, .05, y)) * (1. - ease(.50, .66, z)) * body
-        self.rump = np.where(self.tail, 1., self.haunch)
-        self.trunk = np.where(body, np.maximum((1. - ease(-.17, .05, y)), ease(.12, .47, z)), 1.)
-        self.shin = self.haunch * (1. - ease(.10, .25, z))
+        self.haunch = (1. - ease(-.14, .08, y)) * (1. - ease(.50, .66, z)) * body
+        self.trunk = np.where(body, np.maximum((1. - ease(-.14, .08, y)), ease(.12, .47, z)), 1.)
+        self.shin = self.haunch * (1. - ease(.10, .25, z)) * (1. - self.tail)
         # Seated, coat fills the hollow between the crown and the back, and rounds off the folded knees.
         self.fill = body * np.exp(-((y + .13)**2 + (z - .58)**2) / .19**2)
         self.fill = np.maximum(self.fill, .5 * self.haunch * ease(-.25, -.18, y) * ease(.07, .15, z) * (1. - ease(.26, .36, z)))
-        self.edges = np.unique(np.sort(np.concatenate((index[:, :2], index[:, 1:], index[:, ::2])), axis=1), axis=0).T
         parts, ids = np.unique(part[index[:, 0]], return_inverse=True)
         return [coat(str(name)) for name in parts], ids
+
+    def plume(self):
+        """How far each point belongs to the tail, walking the surface from its tip: it nearly touches the rump below its root."""
+        a, b = self.edges
+        length = np.linalg.norm(self.rest[a] - self.rest[b], axis=1)
+        walk = np.full(len(self.rest), np.inf)
+        walk[self.rest[:, 1].argmin()] = 0.
+        for _ in range(200):
+            np.minimum.at(walk, a, walk[b] + length)
+            np.minimum.at(walk, b, walk[a] + length)
+        return 1. - ease(.17, .34, np.minimum(walk, 1.))
 
     def crouch(self, p, sit):
         """Swing the trunk down from the shoulders until the rump rests on the water, hind paws tucked beside it."""
@@ -386,11 +399,11 @@ class Puppy(Figure):
         paw = p * (1. + .24*sit, 1., 1.) + (0., .17*sit, 0.)
         paw[:, 2] += sit * (.115 * (1. - np.exp(-p[:, 2] / .115)) - p[:, 2])
         pitch(p, self.SHOULDER, self.SLOPE * sit * self.trunk)
-        p[:, 1:] += (sit * self.rump)[:, None] * (-.13, -.02)
-        p[:, 2] += self.RISE * sit * self.trunk
+        p[:, 1:] += (sit * self.haunch)[:, None] * (-.13, -.02)
+        p[:, 2] += sit * (self.RISE * self.trunk + self.LIFT * self.tail)
         # The rump spreads softly where it meets the water instead of sinking into it.
         press = np.logaddexp(0., p[:, 2] * 55.) / 55.
-        sunk = self.haunch * sit
+        sunk = self.haunch * ease(0., .6, sit)
         p[:, 0] *= 1. + 1.6 * sunk * np.clip(press - p[:, 2], 0., .10)
         p[:, 2] += sunk * (press - p[:, 2])
         p += self.shin[:, None] * (paw - p)
@@ -420,18 +433,19 @@ class Puppy(Figure):
         for weight, side in zip(self.ears, (-1, 1)):
             flap = .15*trot*sin(phase*2 - .62) + .03*sin(t*3.1 + side) + .16*listen
             rotate(p, (.225*side, .13, .86), (.10*trot*sin(phase*2 - .9), -side*flap, 0.), weight)
-        turn = curve(t, [(15., .14), (15.91, -.082), (16.63, -.096), (17.17, -.34), (17.61, -.52), (18.09, 0.)])
+        turn = curve(t, [(15., .14), (15.91, -.26), (16.63, -.27), (17.17, -.36), (17.61, -.52), (18.09, 0.)])
         rotate(p, self.NECK, (look - self.SLOPE*sit + .035*trot*sin(2*phase) + .03*glance - .03*listen,
                               .045*sin(t*4.7)*(1. - .6*sit) - .13*listen, turn + 1.1*glance - .12*listen), self.head)
         # The plume swings from its root. Seated, it stands up behind the rump, clear of the water.
         wag = (.30 + .12*listen - .08*sit)*sin(t*10.2)
-        rotate(p, self.TAIL, (0., wag, .35*wag), self.tuft)
-        pitch(p, self.TAIL, -(.10 + .10*trot + .75*sit + .05*sin(t*5.1)) * self.tuft - 1.35*sit*self.tail)
-        p[self.tail] += sit * np.array((0., .05, .035))
+        rotate(p, self.TAIL, (0., wag, .35*wag), self.tail)
+        pitch(p, self.TAIL, -(.10 + .10*trot + 2.3*sit + .05*sin(t*5.1)) * self.tail)
         for weight, front, side in self.legs:
             progress = (phase/pi + (0 if (side > 0) == front else 1)) % 2
             reach = .5 * self.STEP * trot
-            p[:, 1] += weight * reach * (1 - 2*progress if progress < 1 else cos(pi*progress))
+            # Trotting, the fore and hind paws of one side stand a little apart so they never cross.
+            apart = (.02 if front else -.02) * trot
+            p[:, 1] += weight * (apart + reach * (1 - 2*progress if progress < 1 else cos(pi*progress)))
             p[:, 2] += weight * .42 * reach * max(0., -sin(pi*progress))
         # The coat breathes and bounces above the wrists; the paws stay where they land.
         p[:, 2] += self.settle * (.004*sin(t*3.2) + .022*trot*sin(phase)**2)
@@ -448,6 +462,8 @@ class Greeting(sea.Greeting):
         light.shadow_soft_size = .096
         self.warmth = sea.link(bpy.data.objects.new("Star at the nose", light))
         self.warmth.location = (-.076, 1.901, .47)
+        # Demi's flat, recessed eyes would mirror the whole lamp and turn gold.
+        self.warmth.visible_glossy = False
         # Keep the flare inside the space between their faces, with a real light on the coat.
         glow, self.opacity = sea.glow_card("Reflected starlight", "#FFDDA3", 2.1)
         circle = np.linspace(0, 2*pi, 48, endpoint=False)

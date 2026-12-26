@@ -73,17 +73,16 @@ def decode_demi():
     index, uv = index[solid], uv[solid]
     roots = components(len(xyz), index)
     islands = sorted((np.flatnonzero(roots == r) for r in np.unique(roots)), key=len, reverse=True)
-    assert len(islands) == 6, [len(i) for i in islands]
+    assert len(islands) == 5, [len(i) for i in islands]
     part = np.empty(len(xyz), dtype=object)
-    part[islands[0]], part[islands[1]] = "body", "tail"
-    assert xyz[islands[1], 2].mean() < 0
+    part[islands[0]] = "body"
     # Tongue sits under the nose; the two domes mirror each other.
-    for ids in islands[2:]:
+    for ids in islands[1:]:
         x, y, _ = xyz[ids].mean(axis=0)
         part[ids] = "eye" if abs(x) > .05 else "nose" if y > .645 else "tongue"
-    assert [int((part == k).sum() > 0) for k in ("body", "tail", "eye", "nose", "tongue")] == [1]*5
+    assert [int((part == k).sum() > 0) for k in ("body", "eye", "nose", "tongue")] == [1]*4
     assert abs(xyz[:, 1].min()) < 1e-3 and abs(xyz[:, 1].max() - 1) < 1e-3
-    image, = (i for i in bpy.data.images if i.size[0] == 768)
+    image, = (i for i in bpy.data.images if i.size[0] == 1024)
     image.file_format = "PNG"
     image.save(filepath=str(folder / "demi-fur.png"))
     write("demi", {"position": xyz.round(6).ravel().tolist(), "index": index.ravel().tolist(),
