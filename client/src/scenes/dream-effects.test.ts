@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import * as THREE from "three";
 import { DreamEffects } from "./dream-effects";
+import { LightRig } from "./light-rig";
 
 afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
 
@@ -54,7 +55,7 @@ it("draws every lamp's ground light in one call, on its own soil and in its own 
   expect(pools).toHaveLength(1); expect(scene.children).toHaveLength(5);
   expect(pools[0]!.count).toBe(3);
   const matrix = new THREE.Matrix4(), color = new THREE.Color();
-  [[1, 0, -1, "ffd476"], [-1, .2, 1, "238b83"], [2, .05, 3, "ff8732"]].forEach(([x, ground, z, tone], i) => {
+  [[1, 0, -1, "ffae48"], [-1, .2, 1, "238b83"], [2, .05, 3, "ff8732"]].forEach(([x, ground, z, tone], i) => {
     pools[0]!.getMatrixAt(i, matrix); const at = new THREE.Vector3().setFromMatrixPosition(matrix);
     expect([at.x, at.z]).toEqual([x, z]);
     expect(at.y - (ground as number)).toBeGreaterThan(0); expect(at.y - (ground as number)).toBeLessThan(.05);
@@ -62,6 +63,25 @@ it("draws every lamp's ground light in one call, on its own soil and in its own 
   });
   // Added light would turn pale paths white where pools overlap.
   expect((pools[0]!.material as THREE.Material).blending).toBe(THREE.NormalBlending);
+});
+
+it("boosts both lamp layers only during the festival, including under reduced motion", async () => {
+  vi.stubGlobal("window", { matchMedia: () => ({ matches: true }) });
+  vi.spyOn(THREE.TextureLoader.prototype, "loadAsync").mockResolvedValue(new THREE.Texture());
+  const scene = new THREE.Scene(), rig = new LightRig(scene);
+  const effects = new DreamEffects(scene, [{ asset: "streetlight", x: 1, z: -1 }], undefined, [], rig.festivalGlow);
+  await effects.whenReady;
+  const pools = scene.getObjectByName("lamp-pools") as THREE.InstancedMesh<THREE.PlaneGeometry, THREE.ShaderMaterial>;
+  const halo = scene.children.find(child => child instanceof THREE.Points && child.geometry.getAttribute("position").count === 1) as THREE.Points<THREE.BufferGeometry, THREE.PointsMaterial>;
+  const shader = { ...THREE.ShaderLib.points, uniforms: {} } as THREE.WebGLProgramParametersWithUniforms;
+  halo.material.onBeforeCompile(shader, {} as THREE.WebGLRenderer);
+  expect(shader.uniforms.festivalGlow).toBe(rig.festivalGlow);
+  expect(pools.material.uniforms.festivalGlow).toBe(rig.festivalGlow);
+  for (const mood of ["sanctum", "festival", "festival", "gate", "festival", "waking", "sanctum"] as const) {
+    rig.setMood(mood);
+    effects.update(2, new THREE.Vector3(), new THREE.OrthographicCamera());
+    expect(rig.festivalGlow.value).toBe(mood === "festival" ? 1 : 0);
+  }
 });
 
 it("hides only the drifting particles under reduced motion and starts them when it is turned off", async () => {

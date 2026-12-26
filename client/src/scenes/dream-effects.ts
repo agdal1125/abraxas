@@ -3,7 +3,7 @@ import { TO_CAMERA } from "./light-rig";
 import { assetUrl } from "../asset-url";
 
 /** `y` is the light itself. `ground` is the height of the soil under it. */
-export type Halo = { x: number; y: number; z: number; tone: string; ground?: number };
+export type Halo = { x: number; y: number; z: number; tone: string; ground?: number; groundTone?: string };
 type Spot = { asset: string; x: number; z: number };
 
 // Star-blossom petals and nebula fireflies: two tones each, alternating along the buffer. Both kinds look the same
@@ -21,33 +21,37 @@ const POOL_SIZE = 1.7, POOL_LIFT = .03;
 
 // Light on the soil under each lamp. It blends toward the lamp's own tone instead of adding to the ground, so
 // overlapping pools never pass that tone and pale paths do not turn white.
-function lampPools(lamps: Halo[]): THREE.InstancedMesh {
+function lampPools(lamps: Halo[], festivalGlow: THREE.Uniform<number>): THREE.InstancedMesh {
   const pools = new THREE.InstancedMesh(new THREE.PlaneGeometry(POOL_SIZE, POOL_SIZE).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, toneMapped: false,
+    uniforms: { festivalGlow },
     vertexShader: `
+      uniform float festivalGlow;
       varying vec2 vAt;
-      varying vec3 vTone;
+      varying vec4 vTone;
       void main() {
+        // Only warm sources spread gold. The moon, gate and teal crystals keep their own light.
+        float boost = festivalGlow * step(instanceColor.b, instanceColor.r);
         vAt = uv * 2. - 1.;
-        vTone = instanceColor;
-        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position, 1.);
+        vTone = vec4(mix(instanceColor, vec3(1., .47, .12), boost), 1. + boost);
+        gl_Position = projectionMatrix * modelViewMatrix * instanceMatrix * vec4(position * (1. + .75 * boost), 1.);
       }`,
     fragmentShader: `
       varying vec2 vAt;
-      varying vec3 vTone;
+      varying vec4 vTone;
       void main() {
         float r2 = dot(vAt, vAt);
         float k = max(0., 1. - r2);
-        float a = k * k * (.12 + .24 * exp(-r2 * 5.));
+        float a = k * k * (.12 + .24 * exp(-r2 * 5.)) * vTone.a;
         if (a < .004) discard;
-        gl_FragColor = vec4(vTone, a);
+        gl_FragColor = vec4(vTone.rgb, a);
         #include <colorspace_fragment>
       }`,
   }), lamps.length);
   const matrix = new THREE.Matrix4();
-  lamps.forEach(({ x, y, z, tone, ground = y - LAMP_HEIGHT }, i) => {
+  lamps.forEach(({ x, y, z, tone, ground = y - LAMP_HEIGHT, groundTone = tone }, i) => {
     pools.setMatrixAt(i, matrix.makeTranslation(x, ground + POOL_LIFT, z));
-    pools.setColorAt(i, new THREE.Color(tone));
+    pools.setColorAt(i, new THREE.Color(groundTone));
   });
   pools.name = "lamp-pools"; pools.frustumCulled = false;
   return pools;
@@ -63,7 +67,7 @@ export class DreamEffects {
   private reduced = window.matchMedia("(prefers-reduced-motion: reduce)");
   readonly whenReady: Promise<void>;
 
-  constructor(scene: THREE.Scene, props: Spot[], lake?: { x: number; z: number }, fixtures: Halo[] = []) {
+  constructor(scene: THREE.Scene, props: Spot[], lake?: { x: number; z: number }, fixtures: Halo[] = [], festivalGlow = new THREE.Uniform(0)) {
     const loading: Promise<unknown>[] = [];
     const make = (name: string, count: number, size: number, opacity: number, blending: THREE.Blending = THREE.NormalBlending, tinted = false) => {
       const texture = new THREE.Texture();
@@ -94,11 +98,13 @@ export class DreamEffects {
       const mistPositions = this.mist.geometry.getAttribute("position") as THREE.BufferAttribute;
       mistPositions.setXYZ(0, lake.x - 1, .15, lake.z); mistPositions.setXYZ(1, lake.x + 1, .15, lake.z + 1); mistPositions.needsUpdate = true;
     }
-    const spots: Halo[] = props.filter(p => p.asset === "streetlight" || p.asset === "well").map(spot => ({
-      x: spot.x, y: spot.asset === "streetlight" ? .825 : .59, z: spot.z, tone: "#ffd476", ground: 0,
+    // Amber over teal moss needs less green than the light on the well's stone.
+    const spots: Halo[] = props.filter(p => p.asset === "streetlight" || p.asset === "well").map(({ x, z, asset }) => ({
+      x, y: asset === "streetlight" ? .825 : .59, z, tone: "#ffd476", ground: 0,
+      groundTone: asset === "streetlight" ? "#ffae48" : undefined,
     }));
     spots.push(...fixtures);
-    const pools = lampPools(spots);
+    const pools = lampPools(spots, festivalGlow);
     if (lake) spots.push({ ...lake, y: .5, tone: "#94aedc" });
     this.glow = make("glow", spots.length, GLOW_SIZE, .43, THREE.AdditiveBlending, true);
     const glowMaterial = this.glow.material as THREE.PointsMaterial, tint = glowMaterial.onBeforeCompile;
@@ -106,7 +112,11 @@ export class DreamEffects {
     glowMaterial.onBeforeCompile = (shader, renderer) => {
       tint.call(glowMaterial, shader, renderer);
       // `size` arrives multiplied by the pixel ratio and `scale` is half the canvas height.
-      shader.vertexShader = shader.vertexShader.replace("gl_PointSize = size;", "gl_PointSize = size * scale * projectionMatrix[1][1];");
+      shader.uniforms.festivalGlow = festivalGlow;
+      shader.vertexShader = "uniform float festivalGlow;\n" + shader.vertexShader.replace("gl_PointSize = size;", `
+        float boost = festivalGlow * step(color.b, color.r);
+        gl_PointSize = size * scale * projectionMatrix[1][1] * (1. + .65 * boost);
+        vColor *= mix(vec4(1.), vec4(1.7, .83, .34, 1.37), boost);`);
     };
     scene.add(pools);
     const positions = this.glow.geometry.getAttribute("position");
