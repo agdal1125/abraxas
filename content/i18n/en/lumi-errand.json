@@ -5,18 +5,18 @@
     "table": "Make decorations",
     "choose_02": "Choose the rite for the altar",
     "card": "Place the card on the altar",
-    "choose_03": "Choose how to spread word of the Night",
+    "choose_03": "Choose how to share the news",
     "notice_first": "Share the news here first",
     "notice_second": "Share the news here next",
     "stagekeeper": "Meet the Garland Sprite",
     "choose_04": "Choose decoration materials",
     "material_delivery": "Head to the altar workbench",
-    "arrange": "Weave the garland at the decoration board",
+    "arrange": "Weave the garland at the board",
     "choose_05": "Choose how to welcome the spirits",
     "welcome": "Welcome the spirits",
     "choose_06": "Choose the opening song",
-    "score_delivery": "Bring the score to the wind musicians' stand",
-    "report": "Report to Sola",
+    "score_delivery": "Bring the score to the stand",
+    "report": "Check back with Sola",
     "completed": "You finished Sola's errand",
     "pick_up_rest": "Pick up the item again"
   },
@@ -91,14 +91,13 @@
     "round": "{n}/{total}"
   },
   "status": {
-    "saving": "Saving your choice.",
-    "retry": "You can continue when you're connected.",
+    "saving": "Your choice is safe—saving it now.",
+    "retry": "Connection dropped for a moment. Your journey is safe—reconnect or return to title.",
     "reconnect": "Reconnect",
-    "contentUnavailable": "Couldn't load the story.",
+    "contentUnavailable": "Couldn’t load the next part of the story. Your journey is safe—please try again.",
     "tryAgain": "Try again",
-    "invalidResponse": "Couldn't verify the saved progress. Please restart the game later.",
+    "invalidResponse": "Couldn’t check your saved progress, and nothing was erased. Return to title and try again.",
     "version": "Load the new version to continue.",
-    "otherTab": "We loaded the progress from your other screen.",
-    "wrongItem": "That item doesn't belong here."
+    "otherTab": "We loaded the progress from your other screen."
   }
 }

@@ -11,15 +11,15 @@
     "choose_03": "Choose the clockwork weight",
     "weight": "Attach the weight",
     "assistant": "Meet the Anvil Sprite",
-    "choose_04": "Choose how to study the lantern diagram",
+    "choose_04": "Choose how to check the diagram",
     "review": "Study the lantern diagram",
     "lantern_link": "Draw a line on the lantern diagram",
-    "choose_05": "Choose how to improve the lantern hanger",
+    "choose_05": "Choose how to fix the hanger",
     "hook": "Improve the lantern hanger",
     "choose_06": "Choose how to finish",
     "finish": "Finish up at the anvil",
     "bell_delivery": "Go to the court bell stand",
-    "report": "Report to Tors",
+    "report": "Check back with Tors",
     "completed": "You finished Tors's errand",
     "pick_up_rest": "Pick up the item again"
   },
@@ -84,14 +84,13 @@
     "round": "{n}/{total}"
   },
   "status": {
-    "saving": "Saving your choice.",
-    "retry": "You can continue when you're connected.",
+    "saving": "Your choice is safe—saving it now.",
+    "retry": "Connection dropped for a moment. Your journey is safe—reconnect or return to title.",
     "reconnect": "Reconnect",
-    "contentUnavailable": "Couldn't load the story.",
+    "contentUnavailable": "Couldn’t load the next part of the story. Your journey is safe—please try again.",
     "tryAgain": "Try again",
-    "invalidResponse": "Couldn't verify the saved progress. Please restart the game later.",
+    "invalidResponse": "Couldn’t check your saved progress, and nothing was erased. Return to title and try again.",
     "version": "Load the new version to continue.",
-    "otherTab": "We loaded the progress from your other screen.",
-    "wrongItem": "That item doesn't belong here."
+    "otherTab": "We loaded the progress from your other screen."
   }
 }
