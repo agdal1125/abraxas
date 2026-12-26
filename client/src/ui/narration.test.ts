@@ -1,4 +1,3 @@
-import { existsSync } from "node:fs";
 import { afterEach, expect, it, vi } from "vitest";
 
 afterEach(() => vi.unstubAllGlobals());
@@ -124,12 +123,37 @@ it("stays silent on network, HTTP and decode errors without switching languages"
   expect(m.starts).toHaveBeenCalledTimes(1);
 });
 
-it("requests nothing for a language whose recording is not bundled", async () => {
+it.each([
+  { lang: "ko", clips: [[0, 3.3], [3.5, 4.6], [8.3, 3.4]] },
+  { lang: "en", clips: [[0, 3.5], [3.7, 4], [7.9, 3.2]] },
+] as const)("bundles $lang and plays only the three mastered intervals", async ({ lang, clips }) => {
   const m = await setup();
-  const missing = (["ko", "en"] as const).filter(lang => !existsSync(new URL(`./audio/narration-${lang}.mp3`, import.meta.url)));
-  for (const lang of ["ko", "en"] as const) expect(m.narrationAvailable(lang)).toBe(!missing.includes(lang));
+  expect(m.narrationAvailable(lang)).toBe(true);
   m.setNarration(true);
-  for (const lang of missing) { m.preloadNarration(lang); m.playNarration("awakening", lang); await flush(); }
-  expect(m.fetch).not.toHaveBeenCalled();
-  expect(m.starts).not.toHaveBeenCalled();
+  for (const cue of ["awakening", "threshold", "mirrors"] as const) {
+    m.playNarration(cue, lang);
+    await flush();
+  }
+  expect(m.fetch).toHaveBeenCalledTimes(1);
+  expect(String(m.fetch.mock.calls[0])).toContain(`narration-${lang}.mp3`);
+  expect(m.starts.mock.calls).toEqual(clips.map(([offset, duration]) => [3, offset, duration]));
+});
+
+it.each(["ko", "en"] as const)("cuts %s on measurement and blocks new speech until exactly 4000 ms after close", async lang => {
+  const m = await setup();
+  m.setNarration(true);
+  m.playNarration("awakening", lang); await flush();
+  m.setMeasureQuiet(true);
+  expect(m.stops.mock.calls).toEqual([[3.025]]);
+  m.playNarration("threshold", lang); await flush();
+  const now = vi.spyOn(performance, "now").mockReturnValue(5000);
+  try {
+    m.setMeasureQuiet(false);
+    now.mockReturnValue(8999);
+    m.playNarration("mirrors", lang); await flush();
+    expect(m.starts).toHaveBeenCalledTimes(1);
+    now.mockReturnValue(9000);
+    m.playNarration("mirrors", lang); await flush();
+    expect(m.starts).toHaveBeenCalledTimes(2);
+  } finally { now.mockRestore(); }
 });

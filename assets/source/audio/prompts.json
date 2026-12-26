@@ -134,5 +134,57 @@
       }
     ],
     "seed": 5027
+  },
+  "ko1": {
+    "voice_id": "voice_vc_e73ffe29789c_32193896e3e4461bb75f7a6317139466",
+    "caption": {
+      "language": "Korean",
+      "description": "한국어 오디오북. 차분하고 포근한 중성적인 목소리로, 한 사람에게 조용히 동화를 읽어 준다. 자연스러운 서울 표준어 발음과 매끄러운 연음, 부드럽게 내려놓는 문장 끝. 세 문장을 한 문장씩 또렷하고 여유 있게 끝까지 읽고, 문장 사이에는 완전한 정적. Very clean close dry studio speech only. Native Korean diction, gentle quiet wonder, relaxed connected phrasing, even dynamics throughout, no music or room noise."
+    },
+    "seconds": 14.6,
+    "transcript": [
+      {
+        "text": "알껍질이 갈라지던 순간이 첫 기억이다.",
+        "start": 0.55,
+        "end": 3.8
+      },
+      {
+        "text": "흩어졌던 알 껍질 조각들이 문 둘레에 모여 반짝인다.",
+        "start": 4.95,
+        "end": 9.55
+      },
+      {
+        "text": "흩어진 별들이 세 개의 거울로 모여든다.",
+        "start": 10.65,
+        "end": 14.05
+      }
+    ],
+    "seed": 5802
+  },
+  "ko3": {
+    "voice_id": "voice_vc_e73ffe29789c_32193896e3e4461bb75f7a6317139466",
+    "caption": {
+      "language": "Korean",
+      "description": "한국 성우의 차분하고 다정한 동화 낭독. 서울 토박이의 유창하고 정확한 표준어 발음. 한 문장 안에서는 낱말 사이를 끊지 않고 편안한 속도로 물 흐르듯 이어서 말한다. 중성적인 목소리, 따뜻하고 고요한 말투, 여운이 남는 부드러운 끝맺음. 조용한 녹음실에서 가까이 녹음한 깨끗한 목소리, 문장 사이 무음. 배경음악 없음."
+    },
+    "seconds": 13.2,
+    "transcript": [
+      {
+        "text": "알껍질이 갈라지던 순간이 첫 기억이다.",
+        "start": 0.5,
+        "end": 3.44
+      },
+      {
+        "text": "흩어졌던 알 껍질 조각들이 문 둘레에 모여 반짝인다.",
+        "start": 4.5,
+        "end": 8.6
+      },
+      {
+        "text": "흩어진 별들이 세 개의 거울로 모여든다.",
+        "start": 9.6,
+        "end": 12.55
+      }
+    ],
+    "seed": 5804
   }
 }
