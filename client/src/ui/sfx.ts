@@ -3,6 +3,7 @@ import { villageScore } from "./village-score";
 // The outdoor bed stays independent of one-shot effects and measured choices.
 const KEY = "abraxas-sound";
 const VOLUME = .22;
+const STEP_GAIN = 10 ** (7 / 20);
 let context: AudioContext | null = null;
 let output: GainNode | null = null;
 
@@ -121,13 +122,14 @@ function tone(frequency: number, { at = 0, length = .3, gain, attack = .021 }: {
   osc.connect(amp); track(ctx, osc, amp);
   osc.start(start); osc.stop(start + length + .02);
 }
-function noise(center: number, { at = 0, length = .06, gain = 1, q = 4, rise = .004, cutoff = 0 }: { at?: number; length?: number; gain?: number; q?: number; rise?: number; cutoff?: number } = {}): void {
+function noise(center: number, { at = 0, length = .06, gain = 1, q = 4, rise = .004, cutoff = 0, rate }: { at?: number; length?: number; gain?: number; q?: number; rise?: number; cutoff?: number; rate?: number } = {}): void {
   const ctx = readyAudio(); if (!ctx) return;
-  const start = ctx.currentTime + at, size = Math.ceil(ctx.sampleRate * length), buffer = ctx.createBuffer(1, size, ctx.sampleRate), data = buffer.getChannelData(0);
+  rate ??= ctx.sampleRate;
+  const start = ctx.currentTime + at, size = Math.ceil(rate * length), buffer = ctx.createBuffer(1, size, rate), data = buffer.getChannelData(0);
   // Fade in the contact and roll off the bright edge of sand and stone.
-  const attack = ctx.sampleRate * rise;
+  const attack = rate * rise;
   let sample = 0;
-  const smooth = cutoff ? 1 - Math.exp(-2 * Math.PI * cutoff / ctx.sampleRate) : 1;
+  const smooth = cutoff ? 1 - Math.exp(-2 * Math.PI * cutoff / rate) : 1;
   for (let i = 0; i < size; i++) {
     sample += smooth * (Math.random() * 2 - 1 - sample);
     const elapsed = i / size;
@@ -151,9 +153,12 @@ export function setMeasureQuiet(open: boolean, now = performance.now()): void { 
 export function measureQuiet(now = performance.now()): boolean { return quietOpen || now < quietUntil; }
 
 // Offset and duration in seconds in the decoded mono sprite.
-const FOLEY = {
+const FOOTSTEPS = {
   moss0: [0, .24], moss1: [.33, .24], path0: [.66, .24], path1: [.99, .24],
   stone0: [1.32, .24], stone1: [1.65, .24],
+} as const;
+const FOLEY = {
+  ...FOOTSTEPS,
   pickup: [2, .62], place: [2.7, .62], fragment: [3.4, 1.72], gateResonance: [5.2, 2.32],
   ovenThud: [7.6, .4], bookTok: [8.08, .4], bookSwap: [8.56, .4], gearClick: [9.04, .4], ribbonBrush: [9.52, .4],
 } as const;
@@ -191,7 +196,13 @@ export function playFoley(id: keyof typeof FOLEY): boolean {
   const source = ctx.createBufferSource(), amp = ctx.createGain();
   source.buffer = foley;
   amp.gain.value = VOLUME;
-  source.connect(amp); track(ctx, source, amp);
+  if (id in FOOTSTEPS) {
+    const presence = ctx.createBiquadFilter();
+    presence.type = "peaking"; presence.frequency.value = 550; presence.Q.value = .8; presence.gain.value = 4;
+    amp.gain.value *= STEP_GAIN;
+    source.connect(presence).connect(amp);
+  } else source.connect(amp);
+  track(ctx, source, amp);
   const [offset, duration] = FOLEY[id];
   source.start(ctx.currentTime, offset, duration);
   return true;
@@ -200,9 +211,9 @@ export function playFoley(id: keyof typeof FOLEY): boolean {
 export type Ground = "moss" | "path" | "stone";
 export interface StepVoice { center: number; length: number; gain: number; q: number }
 const GROUND_STEPS: Record<Ground, [StepVoice, StepVoice]> = {
-  moss: [{ center: 151, length: .149, gain: .424, q: .81 }, { center: 162, length: .197, gain: .148, q: .84 }],
-  path: [{ center: 232, length: .129, gain: .336, q: .93 }, { center: 207, length: .192, gain: .127, q: .89 }],
-  stone: [{ center: 213, length: .099, gain: .503, q: 1.82 }, { center: 198, length: .178, gain: .175, q: 1.6 }],
+  moss: [{ center: 139, length: .19, gain: .49, q: 1.3 }, { center: 145, length: .20, gain: .42, q: 1.3 }],
+  path: [{ center: 232, length: .17, gain: .44, q: 1.3 }, { center: 207, length: .19, gain: .39, q: 1.3 }],
+  stone: [{ center: 213, length: .16, gain: .52, q: 1.82 }, { center: 198, length: .18, gain: .46, q: 1.6 }],
 };
 /** The footfall for a ground and foot. While measurement is quiet the ground is ignored, so the sound never changes with the scene. */
 export function stepVoice(ground: Ground, side: 0 | 1, quiet: boolean): StepVoice { return GROUND_STEPS[quiet ? "moss" : ground][side]; }
@@ -218,10 +229,20 @@ export const sfx = {
     const quiet = fixed || measureQuiet();
     if (!quiet && playFoley(`${ground}${stepSide}`)) return;
     const voice = stepVoice(ground, stepSide, quiet);
-    // Cushion under the heel, then the soft brush of the toe. No oscillating click.
-    const shift = Math.random() * .015 + (stepSide ? .021 : 0);
-    noise(voice.center, { ...voice, rise: .009 + shift, cutoff: 475 });
-    noise(voice.center * 2.86, { at: .021 + shift, length: voice.length + .05, gain: voice.gain * .244, q: 1.09, rise: .028 + shift, cutoff: 1220 });
+    // A fixed noise rate keeps the low-frequency energy independent of the device sample rate.
+    const gain = voice.gain * STEP_GAIN;
+    const shift = Math.random() * .012 + (stepSide ? .008 : 0);
+    const contact = { rate: 8000, length: voice.length, rise: .028 + shift };
+    noise(voice.center, { ...contact, gain, q: voice.q, cutoff: 210 });
+    noise(voice.center * 2.86, { ...contact, at: .021 + shift, gain: gain * .065, q: 1.09, cutoff: 1220 });
+  },
+  mirror: () => {
+    if (measureQuiet()) return;
+    // A single attack with a slow beat between the upper partials.
+    tone(392, { length: 1.84, attack: .082, gain: .115 });
+    tone(588, { length: 1.78, attack: .14, gain: .092 });
+    tone(1176, { length: 1.48, attack: .16, gain: .059 });
+    tone(1179, { length: 1.25, attack: .21, gain: .05 });
   },
   // A fragment and a cleared board both use a quiet open fifth and octave.
   fragment: () => {

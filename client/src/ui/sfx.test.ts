@@ -38,29 +38,33 @@ afterEach(() => vi.unstubAllGlobals());
 
 async function unlock(decode = vi.fn(async () => ({}))) {
   vi.resetModules();
-  const starts = vi.fn(), stops = vi.fn(), ramps = vi.fn(), filters: { value: number }[] = [];
+  const starts = vi.fn(), stops = vi.fn(), ramps = vi.fn(), pitches = vi.fn();
   const param = () => ({ value: 0, setValueAtTime() {}, linearRampToValueAtTime: ramps, exponentialRampToValueAtTime() {} });
+  const gains: ReturnType<typeof param>[] = [];
+  const filters: { type: string; frequency: { value: number }; gain: { value: number } }[] = [];
+  const createBuffer = vi.fn((_channels: number, size: number, _rate: number) => ({ getChannelData: () => new Float32Array(size) }));
   const connect = (to: unknown) => to;
   const fetch = vi.fn(async () => new Response(new ArrayBuffer(1)));
   vi.stubGlobal("fetch", fetch);
   vi.stubGlobal("window", new EventTarget());
   vi.stubGlobal("document", Object.assign(new EventTarget(), { hidden: false }));
   vi.stubGlobal("AudioContext", class {
-    state = "running"; sampleRate = 8000; currentTime = 1;
+    state = "running"; sampleRate = 48000; currentTime = 1;
     decodeAudioData = decode;
     suspend = async () => {};
-    createBuffer() { return { getChannelData: () => new Float32Array(4096) }; }
-    createGain() { return { connect, gain: param() }; }
+    createBuffer = createBuffer;
+    createGain() { const gain = param(); gains.push(gain); return { connect, gain }; }
     createBiquadFilter() {
-      const frequency = param(); filters.push(frequency);
-      return { connect, frequency, Q: param() };
+      const filter = { connect, type: "", frequency: param(), Q: param(), gain: param() };
+      filters.push(filter);
+      return filter;
     }
     createBufferSource() { return { connect, start: starts, stop: stops }; }
-    createOscillator() { return { connect, start: starts, stop: stops, frequency: param() }; }
+    createOscillator() { return { connect, start: starts, stop: stops, frequency: { setValueAtTime: pitches } }; }
   });
   const m = await import("./sfx");
   window.dispatchEvent(new Event("pointerdown"));
-  return { ...m, starts, stops, ramps, filters, fetch };
+  return { ...m, starts, stops, ramps, filters, gains, pitches, createBuffer, fetch };
 }
 
 it("uses synthesis immediately while loading, never plays a backlog and decodes once", async () => {
@@ -68,7 +72,7 @@ it("uses synthesis immediately while loading, never plays a backlog and decodes 
   const pending = new Promise<object>(done => { resolve = () => done({}); });
   const m = await unlock(vi.fn(() => pending));
   m.sfx.step("path");
-  expect(m.filters[0]?.value).toBe(stepVoice("path", 0, false).center);
+  expect(m.filters[0]?.frequency.value).toBe(stepVoice("path", 0, false).center);
   resolve();
   await m.preloadFoley();
   expect(m.starts).toHaveBeenCalledTimes(2);
@@ -83,7 +87,7 @@ it("keeps a fixed step and omits all carry sounds on branched routes even with s
   m.sfx.pickup(true); m.sfx.place(true);
   expect(m.starts).not.toHaveBeenCalled();
   m.sfx.step("stone", true);
-  expect(m.filters[0]?.value).toBe(stepVoice("moss", 0, true).center);
+  expect(m.filters[0]?.frequency.value).toBe(stepVoice("moss", 0, true).center);
 });
 
 it("cuts samples and scheduled tails when a choice opens and gates both playback paths", async () => {
@@ -98,7 +102,51 @@ it("cuts samples and scheduled tails when a choice opens and gates both playback
   expect(m.playFoley("bookTok")).toBe(false);
   expect(m.starts).not.toHaveBeenCalled();
   m.sfx.step("path");
-  expect(m.filters[0]?.value).toBe(stepVoice("moss", 0, true).center);
+  expect(m.filters[0]?.frequency.value).toBe(stepVoice("moss", 0, true).center);
+});
+
+it("applies the same 7 dB lift to all six samples and both fixed heels, leaving other foley alone", async () => {
+  const m = await unlock();
+  await m.preloadFoley();
+  const level = .22 * 10 ** (7 / 20);
+  for (const ground of grounds) { m.sfx.step(ground); m.sfx.step(ground); }
+  m.playFoley("bookTok");
+  expect(m.gains.filter(g => g.value).map(g => g.value)).toEqual([...Array(6).fill(level), .22]);
+  expect(m.filters).toHaveLength(6);
+  for (const filter of m.filters) {
+    expect(filter).toMatchObject({ type: "peaking", frequency: { value: 550 }, gain: { value: 4 } });
+  }
+  m.setMeasureQuiet(true);
+  for (const side of [0, 1] as const) {
+    m.gains.length = 0;
+    m.sfx.step("stone");
+    expect(m.gains[0]?.value).toBeCloseTo(level * stepVoice("moss", side, true).gain, 6);
+  }
+  expect(m.createBuffer.mock.calls.map(call => call[2])).toEqual([8000, 8000, 8000, 8000]);
+});
+
+it("plays one invariant mirror chime, cuts its tails and respects the full quiet window", async () => {
+  const m = await unlock();
+  expect(m.sfx.mirror).toHaveLength(0);
+  m.sfx.mirror();
+  const pitches = [[392, 1], [588, 1], [1176, 1], [1179, 1]];
+  expect(m.pitches.mock.calls).toEqual(pitches);
+  const envelope = [...m.ramps.mock.calls];
+  m.stops.mockClear();
+  m.setMeasureQuiet(true);
+  expect(m.stops.mock.calls).toEqual(Array(4).fill([1.025]));
+  m.pitches.mockClear(); m.ramps.mockClear();
+  m.sfx.mirror();
+  m.setMeasureQuiet(false, 1);
+  const now = vi.spyOn(performance, "now").mockReturnValue(4000);
+  try {
+    m.sfx.mirror();
+    expect(m.pitches).not.toHaveBeenCalled();
+    now.mockReturnValue(4001);
+    m.sfx.mirror();
+    expect(m.pitches.mock.calls).toEqual(pitches);
+    expect(m.ramps.mock.calls).toEqual(envelope);
+  } finally { now.mockRestore(); }
 });
 
 it("plays separate contacts for each minigame and the same brush for every ribbon", async () => {
