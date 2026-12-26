@@ -46,8 +46,10 @@ fixture.writeUInt32LE(0x004e4942, 24 + sample.length);
 assert.throws(() => parseGlb(fixture, ["walk"]), /missing clip walk/);
 
 const context = { module: { exports: {} }, exports: {}, console, WebAssembly, TextDecoder, TextEncoder };
-vm.runInNewContext(fs.readFileSync(path.join(client, "node_modules/three/examples/jsm/libs/draco/gltf/draco_decoder.js"), "utf8"), context);
-const draco = await context.module.exports();
+// The deployed decoder, so a bad copy in public/ fails here instead of in the browser.
+const decoderDir = path.join(client, "public", "assets", "abraxas", "decoders");
+vm.runInNewContext(fs.readFileSync(path.join(decoderDir, "draco_wasm_wrapper.js"), "utf8"), context);
+const draco = await context.module.exports({ wasmBinary: fs.readFileSync(path.join(decoderDir, "draco_decoder.wasm")) });
 const decoder = new draco.Decoder();
 // Decodes every primitive, so a truncated or mismatched stream fails here instead of in the browser.
 function countTriangles(gltf, bin) {

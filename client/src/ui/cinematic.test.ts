@@ -24,12 +24,14 @@ class Element extends EventTarget {
   pause = vi.fn();
   append(...children: Element[]) { this.children.push(...children); }
   remove() { this.removed = true; }
+  attributes: Record<string, string> = {};
+  setAttribute(name: string, value: string) { this.attributes[name] = value; }
   removeAttribute(name: string) { if (name === "src") this.src = ""; }
   removed = false;
   click() { this.dispatchEvent(new Event("click")); }
 }
 
-const copy = { play: "Play", pause: "Pause", skip: "Skip", continue: "Continue", mute: "Mute", unmute: "Unmute", fallback: "Awake" };
+const copy = { play: "Play", pause: "Pause", skip: "Skip", continue: "Continue", mute: "Mute", unmute: "Unmute", sound: "Sound", fallback: "Awake" };
 function mockDocument(video = new Element()) {
   const page = Object.assign(new EventTarget(), { hidden: false, baseURI: "https://game.example/", createElement: (name: string) => name === "video" ? video : new Element() });
   vi.stubGlobal("document", page);
@@ -78,12 +80,16 @@ it("keeps the poster until manual playback and hides sound until the film starts
   video.dispatchEvent(new Event("playing"));
   expect(sound.hidden).toBe(false);
   expect(overlay.className).toBe("cinematic");
+  // The name never changes, so the pressed state alone says whether sound is on.
+  expect(sound.attributes).toEqual({ "aria-label": "Sound", "aria-pressed": "false" });
   sound.click();
   expect(setSound).toHaveBeenLastCalledWith(true);
   expect(sound.textContent).toBe("Mute");
+  expect(sound.attributes).toEqual({ "aria-label": "Sound", "aria-pressed": "true" });
   sound.click();
   expect(setSound).toHaveBeenLastCalledWith(false);
   expect(sound.textContent).toBe("Unmute");
+  expect(sound.attributes).toEqual({ "aria-label": "Sound", "aria-pressed": "false" });
   overlay.children.find(child => child.textContent === "Skip")!.click();
   await done;
 });

@@ -4,7 +4,7 @@
     "name": "Abraxas",
     "subtitle": "‘나’라는 알에서 깨어나\n나의 우주가 지닌 모양을 찾는 여정",
     "start": "시작하기",
-    "tryLocal": "이 기기에서만 체험하기",
+    "tryLocal": "이 기기에서만 해 보기",
     "language": "English"
   },
   "rotate": "기기를 가로로 돌려 주세요",
@@ -16,7 +16,7 @@
     "title": "발견 수첩",
     "found": "수첩에 담았어요 · {name}",
     "count": "발견한 풍경 {n}",
-    "empty": "마을을 걷다가 꽃이나 이정표를 눌러 보세요. 처음 살펴본 모습이 여기 남아요.",
+    "empty": "성소를 걷다가 꽃이나 이정표를 눌러 보세요. 처음 살펴본 모습이 여기 남아요.",
     "ending": {
       "none": "데미와 나란히 걸었던 별모래 길이 마음에 남아요.",
       "few": "‘{first}’ 앞에서 잠시 걸음을 멈췄던 순간이 떠올라요.",
@@ -49,7 +49,7 @@
     "examine": "신수나 정령, 물건을 눌러요",
     "dog": "곁의 작은 흰 강아지를 누르면 가까이 부를 수 있어요",
     "visit": "신수를 찾아가 부탁을 들어 보세요",
-    "choose": "마음 가는 쪽을 고르세요.\n고른 뒤에는 되돌릴 수 없지만, 정답은 없습니다."
+    "choose": "마음 가는 쪽을 골라 주세요.\n고른 뒤에는 되돌릴 수 없지만, 정답은 없어요."
   },
   "installGuide": {
     "button": "화면 가득 즐기기",
@@ -58,19 +58,24 @@
       "브라우저의 공유 또는 메뉴 버튼을 눌러요",
       "'홈 화면에 추가'를 골라요",
       "홈 화면의 Abraxas로 열면 주소창이 사라져요",
-      "홈 화면에서는 처음부터 새로 시작해요"
+      "홈 화면에서는 새로 시작하지만, 원래 브라우저의 기록은 그대로 남아요"
     ],
     "open-browser": [
       "오른쪽 위 메뉴를 눌러요",
       "'다른 브라우저로 열기'를 골라요",
       "브라우저에서 다시 이 버튼을 눌러 주세요"
-    ]
+    ],
+    "swipe": {
+      "title": "화면을 위로 밀어 올려 주세요",
+      "body": "주소창이 접히고 성소가 더 넓어져요.",
+      "dismiss": "그냥 할게요"
+    }
   },
   "hub": {
     "prompt": "어느 신수를 만나러 갈까?"
   },
   "names": {
-    "player": "주인공",
+    "player": "별아이",
     "postman": "문지기령",
     "dogUnknown": "???",
     "demi": "데미",
@@ -81,9 +86,9 @@
   "nameInput": {
     "prompt": "부를 이름이 있을까?",
     "label": "이름",
-    "confirm": "확인",
+    "confirm": "이 이름으로",
     "skip": "건너뛰기",
-    "error": "1~12자의 올바른 이름을 입력해 주세요."
+    "error": "이름은 12자 이하로, 줄바꿈 없이 적어 주세요. 비워 두어도 괜찮아요."
   },
   "cinematic": {
     "play": "재생",
@@ -155,13 +160,13 @@
   },
   "next": "계속",
   "pathBlocked": "여기서는 갈 수 없어요",
-  "localExperience": "로컬 체험: 서버에 저장되지 않는 체험입니다.",
+  "localExperience": "이 기기에만 기록이 남아요. 다른 기기에서는 이어서 할 수 없어요.",
   "localUnreadable": "이 기기의 체험 기록을 읽지 못했어요. 기록은 그대로 두었어요.",
-  "localChanged": "이 기기의 로컬 기록이 바뀌었어요. 첫 화면에서 최신 기록을 확인해 주세요.",
+  "localChanged": "이 기기에 저장된 기록이 바뀌었어요. 첫 화면에서 최신 기록을 확인해 주세요.",
   "localSaveFailed": "이 기기에 저장하지 못했어요. 남은 공간과 브라우저의 저장 권한을 확인하고 다시 시도해 주세요.",
-  "continueLocal": "로컬 체험 이어하기",
-  "newLocal": "새 로컬 체험 시작",
-  "confirmNewLocal": "새로 시작하면 이 기기에 저장한 체험이 사라져요. 새로 시작할까요?",
+  "continueLocal": "이 기기 기록 이어하기",
+  "newLocal": "이 기기에서 새로 시작",
+  "confirmNewLocal": "새로 시작하면 이 기기에 남아 있던 기록이 사라져요. 새로 시작할까요?",
   "carrying": "들고 있는 물건",
   "finishErrand": "심부름 마치기",
   "linkLantern": "선 잇기",
@@ -199,11 +204,11 @@
       "shifted": "문 앞에서 떠올린 모습은 ‘{gate}’ 쪽이었어요. 여정에서는 ‘{walk}’ 쪽을 더 자주 골랐어요."
     },
     "resonance": {
-      "matchNote": "신수는 원형과 별도로, 처음 만났을 때의 성향과 내 선택을 견줘 찾았어요.",
+      "matchNote": "신수는 원형과 별도로, 처음 만났을 때의 모습과 내 선택을 견줘 찾았어요.",
       "guardianLabel": "내 선택과 공명한 신수",
       "atJourneyEnd": "여정 끝의 {name}",
       "counterpartLabel": "나와 어울릴 수 있는 원형",
-      "same": "당신과 같은 원형이 곁에 떠올랐어요. 닮은 별빛도 서로를 비춰요."
+      "same": "나와 같은 원형이 곁에 떠올랐어요. 닮은 별빛도 서로를 비춰요."
     },
     "ideal": {
       "portraitLabel": "내가 그리는 존재",
@@ -273,14 +278,14 @@
       "turned": "처음엔 {from} 편이었는데, 지금은 {to} 쪽에 가까워요."
     }
   },
-  "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "go": "목표로 가기", "goGate": "문으로 가기", "choose": "신수 이름을 눌러요.", "labels": { "plaza": "마당", "bakery": "화로", "library": "서고", "smithy": "모루", "lake": "호수", "entrance": "기슭", "gate": "문" }, "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
+  "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "go": "길 따라가기", "goGate": "문으로 가기", "choose": "신수 이름을 눌러요.", "labels": { "plaza": "마당", "bakery": "화로", "library": "서고", "smithy": "모루", "lake": "호수", "entrance": "기슭", "gate": "문" }, "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
   "hud": {
-    "goal": { "hub": "신수 찾기", "character": "기다리는 신수를 찾아가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
+    "goal": { "hub": "신수 찾기", "character": "신수를 만나러 가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
     "resonanceChime": "✦ 성좌에 고요한 공명이 맺혔다",
     "settings": "설정", "close": "닫기", "language": "언어", "languageName": "한국어", "largeText": "글자 크게", "textSizeGlyph": "가", "textSizeLabel": "글자 크기 변경", "sound": "소리", "narration": "내레이션", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요?\n저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",
     "loadFailed": "성소를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
     "renderLost": "화면이 돌아오면 이어서 할 수 있어요. 계속 멈춰 있다면 게임을 다시 불러와 주세요.",
-    "howTo": "조작 방법", "credits": "만든 자료", "creditsMusic": "오프닝과 성소 음악 〈고요한 물결〉", "creditsSounds": "발소리와 손끝 효과음은 OpenAI Sound 샘플을 다듬어 썼고, 잔물결과 선율은 직접 만들었어요.", "creditsNarration": "선택형 영어 내레이션은 OpenAI Sound로 만든 AI 음성이에요. 설정에서 켜고 끌 수 있어요.", "creditsList": "오프닝 소리 출처", "back": "뒤로",
-    "fragments": "기억 조각 {n}/{max}", "fragmentFound": "기억 조각을 찾았다 ({n}/{max})", "fragmentsGate": "여기까지 모은 기억 조각", "fragmentsContinue": "탭해서 계속"
+    "howTo": "조작 방법", "credits": "만든 자료와 출처", "creditsMusic": "오프닝과 성소 음악 〈고요한 물결〉은 Abraxas를 위해 직접 만들었어요.", "creditsSounds": "성소 안의 발소리와 손끝 효과음은 OpenAI Sound 샘플을 다듬어 썼고, 잔물결과 선율은 직접 만들었어요.", "creditsNarration": "한국어와 영어 선택형 내레이션은 AI 음성(OpenAI Sound)으로 만들었어요. 설정에서 켜고 끌 수 있어요.", "creditsList": "오프닝 소리 출처", "back": "뒤로",
+    "fragments": "기억 조각 {n}/{max}", "fragmentFound": "기억 조각을 찾았어요 ({n}/{max})", "fragmentsGate": "여기까지 모은 기억 조각", "fragmentsContinue": "탭해서 계속"
   }
 }

@@ -175,6 +175,8 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
   font-weight: 700;
 }
 .continue { padding-right: 36px; cursor: pointer; }
+/* Read by screen readers only. */
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .indicator { position: absolute; right: 14px; bottom: 10px; font-size: 10px; animation: bob 1s ease-in-out infinite alternate; }
 @keyframes bob { to { transform: translateY(-4px); } }
 

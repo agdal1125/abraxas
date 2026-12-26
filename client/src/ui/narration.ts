@@ -4,7 +4,7 @@ const KEY = "abraxas-narration";
 // A language without a recording has no entry here, so it stays silent without requesting a missing file.
 const files = import.meta.glob<string>("./audio/narration-*.mp3", { eager: true, query: "?url", import: "default" });
 const cues = {
-  ko: { awakening: [0, 3], threshold: [3.2, 4], mirrors: [7.4, 3] },
+  ko: { awakening: [0, 3.3], threshold: [3.5, 4.6], mirrors: [8.3, 3.4] },
   en: { awakening: [0, 3.5], threshold: [3.7, 4], mirrors: [7.9, 3.2] },
 } as const;
 type Lang = keyof typeof cues;

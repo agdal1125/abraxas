@@ -223,7 +223,7 @@ export class Village {
     this.renderer.domElement.classList.add("sanctum-sky");
     app.append(this.renderer.domElement);
     this.sanctuary = new Sanctuary(this.scene, (x, z) => this.nature.heightAt(x, z), map.props);
-    this.effects = new DreamEffects(this.scene, map.props, LAKE_CENTRE, this.sanctuary.halos);
+    this.effects = new DreamEffects(this.scene, map.props, LAKE_CENTRE, this.sanctuary.halos, this.lights.festivalGlow);
     for (const shape of this.sanctuary.colliders) { this.colliders.push(shape); this.colliderOwners.push(undefined); }
     const loading: Promise<unknown>[] = [this.ground()];
     this.scene.add(this.nearbyMarker, this.tapMarker, this.destinationMarker);

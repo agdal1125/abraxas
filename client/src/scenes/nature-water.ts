@@ -44,6 +44,7 @@ uniform vec3 uDark;
 uniform sampler2D uShore;
 uniform vec2 uShoreOrigin;
 uniform vec2 uShoreSize;
+uniform float uMoonX;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main() {
   vec2 p = vXZ;
@@ -57,6 +58,7 @@ void main() {
   vec2 q = vec2(p.x - p.y, p.x + p.y) * .707107;
   float ripple = sin(q.x * 8. - q.y * 9. + uTime * .8 + 3. * swell);
   vec2 bands = q * vec2(1.76, 7.4) + vec2(.072 * uTime, .48 * swell + .09 * ripple);
+  bands.x += floor(bands.y) * .618; // Stagger the bright crests from row to row.
   float key = hash(floor(bands));
   vec2 wavelet = fract(bands) - .5;
   wavelet.x += .11 * sin(key * 28. + uTime * .56);
@@ -79,11 +81,16 @@ void main() {
     ring += (1. - smoothstep(.002, .018, wave)) * (1. - age) * (1. - age) * smoothstep(0., .19, age);
   }
   float shade = 1. - getShadowMask(), sunlit = 1. - .6 * shade;
-  line *= sunlit;
-  float lightA = (glint * 1.6 + ring * .66 + max(swell, 0.) * .045 + lap * .31) * sunlit;
+  // q.x runs across the view. Keep the moon fixed over the lake and break its reflection on the existing waves.
+  float across = abs(q.x - uMoonX + .16 * swell + .065 * ripple);
+  float path = (1. - smoothstep(0., .96, across)) * (1. - shallow) * (1. - shade);
+  float crest = (1. - smoothstep(.04, .4, abs(wavelet.x))) * (1. - smoothstep(.02, .22, abs(wavelet.y)));
+  float moon = path * (.1 + path * (.18 + .1 * ripple) + crest * (.18 + .82 * shine) + line * 1.6);
+  line *= sunlit * (1. - path);
+  float lightA = (glint * 1.6 + ring * .66 + max(swell, 0.) * .045 + lap * .31) * sunlit + moon;
   float darkA = max(-swell, 0.) * .32 + deep * .27;
-  float reflection = veil * .37 + .085 * (swell + 1.);
-  vec3 sky = mix(vec3(.16, .22, .61), vec3(.62, .28, .64), veil);
+  float reflection = veil * .16 + .085 * (swell + 1.);
+  vec3 sky = mix(vec3(.16, .22, .61), vec3(.38, .32, .66), veil);
   float a = lightA + darkA + reflection + shallow * .36 + line * .42 + shade * .5;
   vec3 color = uLight * lightA + uDark * darkA + (sky * reflection + vec3(.17, .56, .56) * shallow * .36) * sunlit + vec3(1., .8, .62) * line * .42 + uDark * .35 * shade * .5;
   gl_FragColor = vec4(color / max(a, 1e-3), min(a, .95));
@@ -179,8 +186,11 @@ export class LakeWater {
   constructor(scene: THREE.Scene, shore: Vec2[], center: Vec2) {
     const shape = new THREE.Shape(shore.map(point => new THREE.Vector2(point.x, -point.z)));
     const field = shoreField(shore);
+    const middle = field.origin.clone().addScaledVector(field.size, .5);
     const film = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.ShaderMaterial({
-      uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, THREE.UniformsLib.lights]), ...this.uniforms, uShore: { value: field.texture }, uShoreOrigin: { value: field.origin }, uShoreSize: { value: field.size } },
+      uniforms: { ...THREE.UniformsUtils.merge([THREE.UniformsLib.fog, THREE.UniformsLib.lights]), ...this.uniforms,
+        uShore: { value: field.texture }, uShoreOrigin: { value: field.origin }, uShoreSize: { value: field.size },
+        uMoonX: { value: (middle.x - middle.y) * Math.SQRT1_2 } },
       vertexShader, fragmentShader, lights: true, fog: true, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2,
     }));
     film.rotation.x = -Math.PI / 2; film.position.y = WATER_Y; film.renderOrder = 1; film.receiveShadow = true; film.name = "lake-film";

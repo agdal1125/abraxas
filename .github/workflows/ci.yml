@@ -31,6 +31,8 @@ jobs:
         with:
           node-version-file: .nvmrc
       - run: node scripts/link-agent-config.mjs
+      # Node expands the quoted pattern itself: PowerShell on Windows does not.
+      - run: node --test "scripts/*.test.mjs"
 
   # hashFiles() is not allowed in job-level "if", so detect which parts exist first.
   detect:
@@ -73,6 +75,10 @@ jobs:
           cache: npm
           cache-dependency-path: client/package-lock.json
       - run: npm ci
+      - run: node scripts/check-abraxas-assets.mjs
+      - run: node scripts/check-visible-names.mjs
+      - run: node scripts/check-dialogue.mjs
+      - run: node ../scripts/check-village-reach.mjs
       - run: npm run typecheck
       - run: npm test
       - run: npm run build

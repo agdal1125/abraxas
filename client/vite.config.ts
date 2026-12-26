@@ -1,17 +1,25 @@
 import { defineConfig } from "vitest/config";
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { cpSync, readdirSync, readFileSync } from "node:fs";
+import { join, relative, resolve } from "node:path";
 import { contentVersion } from "../scripts/content-version.mjs";
 
 const root = resolve(import.meta.dirname, "..");
 const version = contentVersion(root);
+const publicDir = resolve(import.meta.dirname, "public");
+
+// The sprite atlases stay in public/ for the tests, the manifest and the art documents, but the game draws every actor from a GLB.
+function isDeployed(file: string): boolean {
+  const name = relative(publicDir, file).replaceAll("\\", "/");
+  return name !== "assets/abraxas/sprites" && !name.startsWith("assets/abraxas/sprites/") && !/(^|\/)\.DS_Store$/.test(name);
+}
 
 // Hash of every model and texture the game loads at run time. It is appended to their URLs so they can be cached for a long time.
 function assetVersion(dir: string): string {
   const digest = createHash("sha256");
   const files = readdirSync(dir, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile())
-    .map(entry => { const file = join(entry.parentPath, entry.name); return { file, name: file.slice(dir.length).replaceAll("\\", "/") }; })
+    .map(entry => join(entry.parentPath, entry.name)).filter(isDeployed)
+    .map(file => ({ file, name: file.slice(dir.length).replaceAll("\\", "/") }))
     .sort((x, y) => (x.name < y.name ? -1 : x.name > y.name ? 1 : 0));
   for (const { file, name } of files) digest.update(name).update(readFileSync(file));
   return digest.digest("hex").slice(0, 10);
@@ -27,13 +35,24 @@ const dropUnusedDracoCopies = {
   },
 };
 
+// Vite copies public/ without a filter, so build.copyPublicDir is off and this copies only the deployed files.
+const copyDeployedPublicFiles = {
+  name: "abraxas-copy-deployed-public-files",
+  apply: "build" as const,
+  writeBundle({ dir }: { dir?: string }) {
+    if (!dir) throw new Error("The build has no output directory");
+    cpSync(publicDir, dir, { recursive: true, filter: isDeployed });
+  },
+};
+
 // Link preview tags. Crawlers need absolute URLs, so the image and page URL are only written when the deploy sets ABRAXAS_SITE_URL.
 // The description is the title screen subtitle, so previews never say more than the game does.
 const socialMeta = {
   name: "abraxas-social-meta",
   transformIndexHtml() {
     const site = (process.env.ABRAXAS_SITE_URL ?? "").replace(/\/+$/, "");
-    const description = JSON.parse(readFileSync(join(root, "content/i18n/ko/ui.json"), "utf8")).title.subtitle as string;
+    const subtitle = JSON.parse(readFileSync(join(root, "content/i18n/ko/ui.json"), "utf8")).title.subtitle as string;
+    const description = subtitle.replace(/\s+/g, " ").trim();
     const meta = (key: "name" | "property", name: string, content: string) => ({ tag: "meta", attrs: { [key]: name, content }, injectTo: "head" as const });
     return [
       meta("name", "description", description),
@@ -50,10 +69,10 @@ const socialMeta = {
 
 export default defineConfig({
   base: "./",
-  plugins: [dropUnusedDracoCopies, socialMeta],
+  plugins: [dropUnusedDracoCopies, copyDeployedPublicFiles, socialMeta],
   define: {
     __CONTENT_VERSION__: JSON.stringify(version),
-    __ASSET_VERSION__: JSON.stringify(assetVersion(resolve(import.meta.dirname, "public/assets/abraxas"))),
+    __ASSET_VERSION__: JSON.stringify(assetVersion(join(publicDir, "assets/abraxas"))),
   },
   server: {
     fs: { allow: [".."] },
@@ -65,6 +84,9 @@ export default defineConfig({
     target: "es2022",
     outDir: "dist",
     emptyOutDir: true,
+    copyPublicDir: false,
+    // The default .vite/license.md would not be deployed: Firebase Hosting ignores dot folders.
+    license: { fileName: "licenses.md" },
     // three.js gets its own chunk: it changes rarely, so a game update does not make players download it again.
     chunkSizeWarningLimit: 750,
     rolldownOptions: { output: { codeSplitting: { groups: [

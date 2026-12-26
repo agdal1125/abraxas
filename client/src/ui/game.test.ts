@@ -1,6 +1,6 @@
 import { expect, onTestFinished, test, vi } from "vitest";
 import { readFileSync } from "node:fs";
-import { Game } from "./game";
+import { confirmCopy, Game } from "./game";
 import type { MirrorView } from "./result-card";
 import * as shareCard from "./share-card";
 import * as narration from "./narration";
@@ -203,7 +203,7 @@ test("a fragment lights up the existing counter and never obscures the path or a
 });
 
 test("the fragment reveal belongs to the overlay and cannot advance after returning to the title", async () => {
-  const page = { hidden: true, createElement: () => ({ isConnected: true, closest: () => null, append: vi.fn(), focus: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() }) };
+  const page = { hidden: true, createElement: () => ({ isConnected: true, closest: () => null, append: vi.fn(), setAttribute: vi.fn(), focus: vi.fn(), addEventListener: vi.fn(), remove: vi.fn() }) };
   const append = vi.fn(), next = vi.fn();
   let frame: FrameRequestCallback | undefined;
   vi.stubGlobal("document", page);
@@ -214,7 +214,8 @@ test("the fragment reveal belongs to the overlay and cannot advance after return
   });
   void game.fragmentsReveal().then(next);
   const root = append.mock.calls[0]![0];
-  const [label, , count] = root.append.mock.calls[0];
+  const [label, dots, count] = root.append.mock.calls[0];
+  expect(dots.setAttribute).toHaveBeenCalledWith("aria-hidden", "true");
   expect(label.textContent).toBe(translations("ko").ui.hud.fragmentsGate);
   game.state.lang = "en"; game.reloadDialogue();
   expect(count.textContent).toBe(game.fragmentText("fragments", 7));
@@ -438,9 +439,10 @@ test.each(["ko", "en"] as const)("each archetype offers one distinct everyday ex
 
 test.each(["ko", "en"] as const)("first mirror and share image reflect boundary axes without exposing scores (%s)", lang => {
   const share = vi.spyOn(shareCard, "shareResultCard").mockResolvedValue(undefined);
+  const prepare = vi.spyOn(shareCard, "prepareShareCard").mockReturnValue(undefined);
   vi.stubGlobal("navigator", { share: vi.fn() });
   vi.stubGlobal("document", new EventTarget());
-  onTestFinished(() => { share.mockRestore(); vi.unstubAllGlobals(); });
+  onTestFinished(() => { share.mockRestore(); prepare.mockRestore(); vi.unstubAllGlobals(); });
   const positivePick = (item: (typeof data.items)[number] | (typeof data.tiebreakers)[number]) =>
     (item.picks.a?.w[item.axis] ?? 0) > 0 ? "a" : "b";
   const matchedAnswers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: positivePick(item) }));
@@ -466,6 +468,8 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     const send = (actions: [string, () => void, string][]) => actions.find(button => button[2] === "result-share")![1]();
     send(buttons);
     const original = share.mock.calls.at(-1)!;
+    // The image was already being made when the mirror opened, from the same words the tap sends.
+    expect(prepare.mock.calls.at(-1)![0]).toEqual(original[0]);
     const calls = share.mock.calls.length;
     send(buttons);
     expect(share).toHaveBeenCalledTimes(calls);
@@ -963,7 +967,7 @@ test("only an explicit restart of the current server ending creates a new play",
 });
 
 test("settings preserves toggle focus and returns from credits to the same control", async () => {
-  const focused = vi.fn();
+  const focused = vi.fn(), credits = translations("ko").ui.hud.credits;
   const nodes: { tag: string; textContent: string; href: string; target: string; rel: string; listeners: Record<string, () => void> }[] = [];
   const element = (tag = "div") => { const node = { tag, textContent: "", href: "", target: "", rel: "", listeners: {} as Record<string, () => void>, focus: () => focused(node.textContent), append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; } }; nodes.push(node); return node; };
   vi.stubGlobal("document", { createElement: element });
@@ -975,12 +979,12 @@ test("settings preserves toggle focus and returns from credits to the same contr
     await auto.listeners.click!();
     expect(auto.textContent).toBe("자동 넘김: 켜짐");
     expect(focused).not.toHaveBeenCalled();
-    nodes.find(node => node.tag === "button" && node.textContent === "만든 자료")!.listeners.click!();
+    nodes.find(node => node.tag === "button" && node.textContent === credits)!.listeners.click!();
     expect(nodes.some(node => node.textContent.includes("〈고요한 물결〉"))).toBe(true);
     expect(nodes.some(node => node.textContent === "CC BY 3.0")).toBe(false);
     expect(nodes.find(node => node.textContent === "오프닝 소리 출처")).toMatchObject({ href: "/cinematics/prelude-v8-credits.txt", target: "_blank", rel: "noopener noreferrer" });
     nodes.find(node => node.tag === "button" && node.textContent === "뒤로")!.listeners.click!();
-    expect(focused).toHaveBeenLastCalledWith("만든 자료");
+    expect(focused).toHaveBeenLastCalledWith(credits);
   } finally { vi.unstubAllGlobals(); }
 });
 
@@ -1531,6 +1535,24 @@ test("the three mirrors are narrated once, on the card where they gather", async
   expect(cues).toEqual(["The scatt", "mirrors en", "You: I'll", "result"]);
 });
 
+test("every mirror opens with the same chime for every archetype and outcome", () => {
+  const panel = vi.fn(), chime = vi.spyOn(sfx, "mirror").mockImplementation(() => {});
+  onTestFinished(() => { vi.restoreAllMocks(); });
+  const answers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: "a" }));
+  const types = Object.keys(translations("ko").ui.result.archetypes);
+  expect(types).toHaveLength(16);
+  for (const type of types) for (const outcome of ["aligned", "crossed"]) for (const card of [0, 1, 2]) {
+    chime.mockClear(); panel.mockClear();
+    const game = Object.assign(Object.create(Game.prototype), {
+      state: { lang: "ko", log: [] }, panel, overlay: { querySelectorAll: () => [] },
+      snapshot: { playId: "p", answers, confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome }, result: { type, modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC" } },
+    });
+    game.result(card);
+    expect(chime.mock.calls).toEqual([[]]);
+    expect(chime.mock.invocationCallOrder[0]).toBeGreaterThan(panel.mock.invocationCallOrder[0]!);
+  }
+});
+
 test("every panel change and language switch ends the narration", () => {
   const stop = vi.spyOn(narration, "stopNarration");
   onTestFinished(() => { vi.restoreAllMocks(); });
@@ -1542,4 +1564,108 @@ test("every panel change and language switch ends the narration", () => {
   expect(stop).toHaveBeenCalledTimes(1);
   game.toggleLanguage();
   expect(stop.mock.calls.length).toBeGreaterThan(1);
+});
+
+type FakeNode = {
+  tag: string; id: string; className: string; textContent: string; title: string; disabled: boolean; children: FakeNode[]; childNodes: FakeNode[];
+  attributes: Record<string, string>; append(...nodes: FakeNode[]): void;
+};
+function fakeNode(tag = "div"): FakeNode {
+  const children: FakeNode[] = [], attributes: Record<string, string> = {};
+  let text = "";
+  return {
+    tag, id: "", className: "", title: "", disabled: false, children, attributes,
+    get textContent() { return text + children.map(child => child.textContent).join(""); },
+    set textContent(value: string) { text = value; children.length = 0; },
+    get childNodes() { return text ? [{ textContent: text } as FakeNode, ...children] : children; },
+    append(...nodes: FakeNode[]) { children.push(...nodes); },
+    replaceChildren(...nodes: FakeNode[]) { text = ""; children.splice(0, children.length, ...nodes); },
+    setAttribute(name: string, value: string) { attributes[name] = value; },
+    addEventListener() {}, focus() {}, querySelector: () => null, toggleAttribute() {}, getBoundingClientRect: () => ({ top: 0 }),
+    style: {}, dataset: {}, classList: { add() {}, toggle() {} },
+  } as unknown as FakeNode;
+}
+/** What a screen reader says for a node named by its content. */
+const spokenName = (node: FakeNode): string => node.attributes["aria-hidden"] === "true" ? ""
+  : node.attributes["aria-label"] ?? (node.children.length ? node.children.map(spokenName).filter(Boolean).join(" ") : node.textContent);
+
+function dialogueGame(lang: "ko" | "en", extra: object = {}) {
+  vi.stubGlobal("document", { createElement: fakeNode, documentElement: {} });
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const overlay = fakeNode();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang }, overlay, controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn(), focusSpeaker: vi.fn() }, updateHud: vi.fn(), token: 0, ...extra,
+  });
+  return { game, panel: () => overlay.children[0]!, overlay };
+}
+
+test.each([
+  ["ko", "포무: 빵이 다 구워졌어.", "포무 빵이 다 구워졌어. , 계속"],
+  ["en", "Pomu: The bread is ready.", "Pomu The bread is ready. , Next"],
+  ["ko", "바람이 잔잔해졌다.", "바람이 잔잔해졌다. , 계속"],
+] as const)("a screen reader hears the speaker and the line on the continue panel (%s, %s)", (lang, line, spoken) => {
+  const { game, panel } = dialogueGame(lang);
+  game.panel(line, [[game.ui.next, vi.fn()]]);
+  expect(panel().attributes.role).toBe("button");
+  expect(spokenName(panel())).toBe(spoken);
+});
+
+test("the player's ink tag is matched apart from the name on screen", () => {
+  const names = translations("ko").ui.names, original = names.player;
+  onTestFinished(() => { names.player = original; });
+  const { game, panel, overlay } = dialogueGame("ko", { playerName: "" });
+  const speaker = (line: string) => {
+    game.panel(line, []);
+    expect(overlay.children.find(node => node.attributes["data-portrait"])?.attributes["data-portrait"], line).toBe("player");
+    return panel().children.find(node => node.className === "speaker")!.textContent;
+  };
+  for (const name of ["주인공", "별아이"]) {
+    names.player = name;
+    // Ink lines keep their tag; the reaction after a choice is written with the display name.
+    expect(speaker("주인공: 여긴 어디지?")).toBe(name);
+    expect(speaker(`${name}: 이쪽이 끌려.`)).toBe(name);
+    game.playerName = "하루";
+    expect(speaker("주인공: 여긴 어디지?")).toBe("하루");
+    expect(speaker(`${name}: 이쪽이 끌려.`)).toBe("하루");
+    game.playerName = "";
+  }
+});
+
+test.each(["ko", "en"] as const)("confirmations open with a short question and explain it below (%s)", lang => {
+  const { game } = dialogueGame(lang, { settingsMenu: fakeNode(), settingsButton: fakeNode() });
+  const { hud, result, confirmNewLocal } = translations(lang).ui;
+  for (const [page, copy] of [["confirm", hud.confirm], ["resultRestart", result.confirmRestart], ["newLocal", confirmNewLocal]] as const) {
+    game.settings(page);
+    const card = game.settingsMenu.children[0] as FakeNode, [heading, body] = card.children;
+    expect([heading!.tag, body!.tag]).toEqual(["h2", "p"]);
+    expect(heading!.textContent).toMatch(/^[^\n.?]+\?$/);
+    expect(card.attributes["aria-label"]).toBe(heading!.textContent);
+    expect(card.attributes["aria-describedby"]).toBe(body!.id);
+    // Nothing the player is warned about is lost in the split.
+    const words = (text: string) => text.split(/\s+/).sort();
+    expect(words(`${heading!.textContent} ${body!.textContent}`)).toEqual(words(copy));
+  }
+  game.settings("howTo");
+  expect(game.settingsMenu.children[0].attributes).not.toHaveProperty("aria-describedby");
+  expect(confirmCopy("Sure?")).toEqual({ question: "Sure?", detail: "" });
+});
+
+test("the goal's name keeps its visible lines and says what a press does", () => {
+  const { game } = dialogueGame("en", {
+    exploring: true, targets: ["plaza"], goal: fakeNode("button"), hudTop: fakeNode(), mapButton: fakeNode(), settingsButton: fakeNode(),
+    fragmentChip: fakeNode(), syncFragments: vi.fn(), fragmentTotal: () => 0, state: { lang: "en", segment: "festival", log: [] },
+  });
+  delete game.updateHud;
+  const { hud, map } = translations("en").ui;
+  const name = () => { game.updateHud(); return game.goal.attributes["aria-label"]; };
+  expect(name()).toBe(`${hud.goal.festival}, ${map.go}`);
+  game.targets = ["A", "B"];
+  expect(name()).toBe(`${hud.goal.festival}, ${map.open}`);
+  game.targets = [];
+  expect(name()).toBe(hud.goal.festival);
+  game.targets = ["B"];
+  game.showErrandGoal = (goal: string) => { game.goal.textContent = goal; const line = fakeNode(); line.textContent = "Carrying: bread"; game.goal.append(line); };
+  game.snapshot = { ...structuredClone(fixture.initial), segment: "ep_moka" };
+  expect(name()).toMatch(/^.+, Carrying: bread, /);
+  expect(name().endsWith(`, ${map.go}`)).toBe(true);
 });

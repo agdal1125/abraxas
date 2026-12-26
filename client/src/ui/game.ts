@@ -22,7 +22,7 @@ import { visibleClock } from "./visible-clock";
 import { preloadFoley, setSound, sfx, soundOn } from "./sfx";
 import { narrationAvailable, narrationOn, playNarration, preloadNarration, setNarration, stopNarration } from "./narration";
 import { playMotif } from "./motifs";
-import { copyGameLink, saveResultCard, shareResultCard } from "./share-card";
+import { copyGameLink, prepareShareCard, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
 import { fitPortrait, measuredPortrait, portraitElement, portraitFor, preloadPortraits, type PortraitFile } from "./speaker-portrait";
@@ -45,6 +45,15 @@ type Item = typeof data.items[number] | typeof data.tiebreakers[number];
 const ids = ["lumi", "moka", "echo", "or"];
 const quests = ["s1j2", "v1j2", "t1p2", "s2j2"];
 const storageKey = "abraxas-prototype";
+// Speaker tags the ink scripts use for the player. The name on screen comes from `names.player` and may differ.
+const PLAYER_TAGS = ["주인공", "You"];
+
+/** Splits a confirmation into the question, shown as the heading, and the rest of its sentences. */
+export function confirmCopy(text: string): { question: string; detail: string } {
+  const sentences = (text.match(/[^.?!\n]+[.?!]*/g) ?? [text]).map(part => part.trim()).filter(Boolean);
+  const question = sentences.find(part => part.endsWith("?")) ?? sentences[0] ?? "";
+  return { question, detail: sentences.filter(part => part !== question).join(" ") };
+}
 
 // Local answers are appended in visit order. Only the current segment may be incomplete.
 function canResume(save: Save): boolean {
@@ -163,7 +172,7 @@ export class Game {
     this.settingsButton.className = "hud-settings-button";
     this.settingsButton.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><circle cx="12" cy="12" r="5.5"/><path stroke-linecap="round" d="M12 2.8v2.7M12 18.5v2.7M2.8 12h2.7M18.5 12h2.7M5.5 5.5l1.9 1.9M16.6 16.6l1.9 1.9M18.5 5.5l-1.9 1.9M7.4 16.6l-1.9 1.9"/></g><circle cx="12" cy="12" r="2" fill="var(--star)"/></svg>';
     this.settingsButton.addEventListener("click", () => this.settings());
-    this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.addEventListener("click", () => this.openMap());
+    this.mapButton.className = "hud-map-button"; this.mapButton.hidden = true; this.mapButton.setAttribute("aria-haspopup", "dialog"); this.mapButton.addEventListener("click", () => this.openMap());
     this.settingsMenu.className = "hud-menu"; this.settingsMenu.hidden = true; this.hudTop.className = "hud-top"; this.fragmentChip.className = "hud-fragments"; this.fragmentChip.setAttribute("role", "status"); this.fragmentChip.hidden = true; this.hudTop.append(this.goal, this.fragmentChip); app.append(this.hudTop, this.direction, this.mapButton, this.settingsButton, this.settingsMenu);
     const lang = document.documentElement.lang === "en" ? "en" : "ko";
     this.state = { lang, playId: this.newId(), log: [], completed: [], segment: "title" };
@@ -283,9 +292,15 @@ export class Game {
     const card = document.createElement("div"); card.className = "hud-menu-card";
     card.setAttribute("role", "dialog"); card.setAttribute("aria-modal", "true");
     const heading = document.createElement("h2");
-    heading.textContent = page === "newLocal" ? this.ui.confirmNewLocal : page === "resultRestart" ? this.ui.result.confirmRestart
-      : page === "confirm" ? hud.confirm : hud[page];
-    card.setAttribute("aria-label", heading.textContent); card.append(heading);
+    const prompt = page === "newLocal" ? this.ui.confirmNewLocal : page === "resultRestart" ? this.ui.result.confirmRestart
+      : page === "confirm" ? hud.confirm : null;
+    const { question, detail } = prompt === null ? { question: hud[page as "settings" | "credits" | "howTo"], detail: "" } : confirmCopy(prompt);
+    heading.textContent = question;
+    card.setAttribute("aria-label", question); card.append(heading);
+    if (detail) {
+      const body = document.createElement("p"); body.id = "confirm-detail"; body.textContent = detail;
+      card.setAttribute("aria-describedby", body.id); card.append(body);
+    }
     let focus: HTMLElement | undefined;
     const add = (label: string, action: () => void) => {
       const button = document.createElement("button");
@@ -435,6 +450,10 @@ export class Game {
         ? `material_${view.choices[3]}` : view.carriedObjectId;
       this.showErrandGoal(copy.objective[view.objectiveKey.split(".").at(-1)!] ?? "", copy.items, carried);
     } else if (this.exploring) this.goal.textContent = this.ui.hud.goal[objectiveKey(this.state.segment, episodeStage(this.answered(this.state.segment)))];
+    // The name keeps every visible line and adds what a press does.
+    const lines = [...this.goal.childNodes].map(node => node.textContent);
+    if (!this.goal.disabled) lines.push(this.goal.title);
+    this.goal.setAttribute("aria-label", lines.filter(Boolean).join(", "));
   }
   private showErrandGoal(goal: string, items: Record<string, string>, carried: string | null): void {
     this.goal.textContent = goal;
@@ -483,7 +502,7 @@ export class Game {
     this.panel("", []);
     const total = this.fragmentTotal(), root = document.createElement("button");
     root.className = "fragment-reveal";
-    const dots = document.createElement("span"); dots.className = "fragment-dots";
+    const dots = document.createElement("span"); dots.className = "fragment-dots"; dots.setAttribute("aria-hidden", "true");
     for (let index = 0; index < MAX_FRAGMENTS; index++) { const dot = document.createElement("span"); if (index < total) dot.className = "is-found"; dots.append(dot); }
     const label = document.createElement("span"), count = document.createElement("strong"), hint = document.createElement("small");
     this.reloadDialogue = () => {
@@ -627,7 +646,7 @@ export class Game {
     // Translate the existing status without invalidating the request's panel token.
     if (waiting) this.reloadDialogue = () => { p.textContent = translations(this.state.lang).moka.status[waiting]; };
     const rawSpeaker = match?.[1]?.trim() ?? speaker;
-    const isPlayer = rawSpeaker === "주인공" || rawSpeaker === "You";
+    const isPlayer = !!rawSpeaker && (PLAYER_TAGS.includes(rawSpeaker) || rawSpeaker === this.ui.names.player);
     const speakerName = isPlayer ? this.playerName || this.ui.names.player : rawSpeaker === "데미" || rawSpeaker === "Demi" ? this.demiRevealed ? this.ui.names.demi : this.ui.names.dogUnknown : rawSpeaker;
     const residentNames = Object.values(this.ui.npc), questNames = Object.values(this.ui.questNpc);
     const residentIndex = !isPlayer && speakerName ? Math.max(residentNames.indexOf(speakerName), "ABCD".split("").indexOf(speakerName)) : -1;
@@ -638,7 +657,7 @@ export class Game {
     if (speakerName && (match || residentIndex >= 0 || questIndex >= 0)) { const name = document.createElement("span"); name.className = "speaker"; name.textContent = residentNames[residentIndex] ?? questNames[questIndex] ?? speakerName; portrait = portraitFor(isPlayer ? this.ui.names.player : name.textContent, this.ui, portraitVariant); name.style.backgroundColor = ["var(--char-a)", "var(--char-b)", "var(--char-c)", "var(--char-d)"][residentIndex] ?? "var(--char-npc)"; if (residentIndex < 0) name.style.color = "var(--paper)"; panel.append(name); }
     else panel.classList.add("narration");
     panel.append(p);
-    if (buttons.length === 1 && buttons[0]![0] === this.ui.next) { panel.classList.add("continue"); panel.dataset.action = "next"; panel.tabIndex = 0; panel.setAttribute("role", "button"); panel.setAttribute("aria-label", this.ui.next); panel.addEventListener("click", () => run(buttons[0]![1])); panel.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) run(buttons[0]![1]); } }); const indicator = document.createElement("span"); indicator.className = "indicator"; indicator.textContent = "▼"; indicator.setAttribute("aria-hidden", "true"); panel.append(indicator); const advance = buttons[0]![1]; this.autoPending = { token, fire: () => run(advance), ms: this.autoDelay(p.textContent ?? text) }; }
+    if (buttons.length === 1 && buttons[0]![0] === this.ui.next) { panel.classList.add("continue"); panel.dataset.action = "next"; panel.tabIndex = 0; panel.setAttribute("role", "button"); panel.addEventListener("click", () => run(buttons[0]![1])); panel.addEventListener("keydown", event => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); if (!event.repeat) run(buttons[0]![1]); } }); const indicator = document.createElement("span"); indicator.className = "indicator"; indicator.textContent = "▼"; indicator.setAttribute("aria-hidden", "true"); const cue = document.createElement("span"); cue.className = "sr-only"; cue.textContent = `, ${this.ui.next}`; panel.append(cue, indicator); const advance = buttons[0]![1]; this.autoPending = { token, fire: () => run(advance), ms: this.autoDelay(p.textContent ?? text) }; }
     if (text) this.overlay.append(panel);
     this.resumeAuto();
     const hasChoices = buttons.length > 0 && !(buttons.length === 1 && buttons[0]![0] === this.ui.next);
@@ -1013,7 +1032,7 @@ export class Game {
       prelude: async () => {
         if (this.display().introSeen) return;
         this.panel("", []);
-        watched = await playPrelude(this.overlay, this.state.lang, this.ui.cinematic) === "ended";
+        watched = await playPrelude(this.overlay, this.state.lang, { ...this.ui.cinematic, sound: this.ui.hud.sound }) === "ended";
         this.saveDisplay({ introSeen: true });
       },
       scene: scene => this.village.setStoryScene(scene), mode: mode => this.village.setDemiMode(mode),
@@ -1444,6 +1463,7 @@ export class Game {
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
       view.sharing = { open: sharing.options, scope: sharing.scope, close: this.ui.hud.close };
       const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: first ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
+      prepareShareCard(image);
       // Keep focus on the selected action, but ignore repeat taps until the browser finishes.
       let busy = false;
       const run = async (action: "share" | "copy" | "save") => {
@@ -1480,6 +1500,8 @@ export class Game {
     buttons.push([this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"]);
     this.panel(mirrorLines(view).join("\n"), buttons, "result", undefined, view);
     this.markResultPanel();
+    // One cue for every card and outcome, so the sound never hints at what a mirror says.
+    sfx.mirror();
   }
   private markResultPanel(scene = "result-card"): void {
     if (this.overlay.dataset) this.overlay.dataset.scene = scene;

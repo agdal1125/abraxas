@@ -81,7 +81,7 @@ const MOODS: Record<LightMood, MoodLook> = {
     figure: { tint: "#F2DFD2", rim: "#FFC9A8", rimStrength: .35, bounce: "#FFC9A8" } },
   sanctum: { sun: "#FFE8D6", sunIntensity: 3.35, sky: "#C4BEF0", ground: "#645A93", skyIntensity: .85, haze: "#3E3670", shade: [.73, .75, .96],
     figure: { tint: "#EAE2F2", rim: "#D9CBFF", rimStrength: .35, bounce: "#C9B8F5" } },
-  festival: { sun: "#FFD9A8", sunIntensity: 3.05, sky: "#9E98E0", ground: "#544A88", skyIntensity: .80, haze: "#352B62", shade: [.65, .66, .93],
+  festival: { sun: "#FFE2AE", sunIntensity: 3.92, sky: "#BBB4F5", ground: "#6A5595", skyIntensity: .92, haze: "#473571", shade: [.83, .77, .97],
     figure: { tint: "#F0D5BC", rim: "#FFD08A", rimStrength: .4, bounce: "#FFC46B" } },
   gate: { sun: "#F3E6FF", sunIntensity: 3.25, sky: "#B9C6F2", ground: "#56508E", skyIntensity: .90, haze: "#36386E", shade: [.73, .77, .97],
     figure: { tint: "#DBD9F0", rim: "#CFE0FF", rimStrength: .4, bounce: "#B9C6F2" } },
@@ -90,6 +90,7 @@ const MOODS: Record<LightMood, MoodLook> = {
 export class LightRig {
   readonly sun = new THREE.DirectionalLight();
   readonly sky = new THREE.HemisphereLight();
+  readonly festivalGlow = new THREE.Uniform(0);
   private cloudShade = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({
     uniforms: { time: { value: 0 }, shade: { value: new THREE.Color() } },
     vertexShader: "varying vec2 ground, screen; void main() { vec4 world = modelMatrix * vec4( position, 1. ); ground = world.xz; gl_Position = projectionMatrix * viewMatrix * world; screen = gl_Position.xy; }",
@@ -130,6 +131,7 @@ export class LightRig {
   setMood(mood: LightMood): void {
     const look = MOODS[mood];
     this.current = mood;
+    this.festivalGlow.value = mood === "festival" ? 1 : 0;
     this.sun.color.set(look.sun); this.sun.intensity = look.sunIntensity;
     this.sky.color.set(look.sky); this.sky.groundColor.set(look.ground); this.sky.intensity = look.skyIntensity;
     (this.cloudShade.material.uniforms.shade!.value as THREE.Color).setRGB(...look.shade);

@@ -2,18 +2,18 @@
   "objective": {
     "locked": "Talk to Pomu",
     "choose_route": "Talk to Pomu",
-    "deliver": "Bring the dream seeds to the Anvil of Time stand",
+    "deliver": "Bring dream seeds to the Anvil",
     "pick_up_rest": "Pick up the warmth cradle again",
     "reservation": "Meet the Hearth Sprite at Pomu's",
     "reservation_action": "Sort out the promise mix-up",
     "choose_display": "Choose how to arrange the display",
-    "arrange": "Warm treats on the star-fire hearth for the shelf",
+    "arrange": "Warm treats on the hearth",
     "share": "Share the leftover cloud sweets",
-    "share_action": "Share the cloud sweets as you chose",
-    "order": "Shape star-honey sweets for the Night",
+    "share_action": "Share the cloud sweets as chosen",
+    "order": "Shape sweets for the Night",
     "order_action": "Shape star-honey sweets",
-    "feedback": "Talk with Pomu about the star‑flower sweets",
-    "report": "Report to Pomu",
+    "feedback": "Talk about star-flower sweets",
+    "report": "Check back with Pomu",
     "completed": "You finished Pomu's errand"
   },
   "items": {
@@ -55,8 +55,8 @@
   },
   "status": {
     "checking": "Checking your progress.",
-    "saving": "Saving your choice.",
-    "savingProgress": "Saving your progress.",
+    "saving": "Your choice is safe—saving it now.",
+    "savingProgress": "Your progress is safe—saving now.",
     "storage": "Can’t read or write a temporary save on this device. Check the available space and your browser’s storage permissions.",
     "unreadablePending": "We couldn’t read the last action on this device. You can continue from your last server save.",
     "rejectedPending": "The last action doesn’t fit this scene. You can continue from your last server save.",
@@ -64,15 +64,14 @@
     "useCurrent": "Continue current game",
     "confirmDiscard": "Clear just the pending action on this device? It can’t be sent again. Your saves on the server will stay as they are.",
     "discard": "Clear and continue",
-    "retry": "You can continue when you're connected.",
+    "retry": "Connection dropped for a moment. Your journey is safe—reconnect or return to title.",
     "reconnect": "Reconnect",
-    "contentUnavailable": "Couldn't load the story.",
+    "contentUnavailable": "Couldn’t load the next part of the story. Your journey is safe—please try again.",
     "tryAgain": "Try again",
-    "invalidResponse": "Couldn't verify the saved progress. Please restart the game later.",
+    "invalidResponse": "Couldn’t check your saved progress, and nothing was erased. Return to title and try again.",
     "version": "This save uses a different game version. Try reloading the game.",
     "versionUnavailable": "The game version for this save is unavailable. Keep your browser data and try again later.",
     "reload": "Reload game",
-    "otherTab": "We loaded the progress from your other screen.",
-    "wrongItem": "That item doesn't belong here."
+    "otherTab": "We loaded the progress from your other screen."
   }
 }

@@ -45,15 +45,6 @@ ink 파일이 없거나 컴파일에 실패한 구간은 일반 문항 장면으
 - `score()` 결과의 유형 글자는 **화면에 쓰지 않는다**. 축마다 `ui.json`의 `result.poles.<A~D>.<plus|minus>` 문구 4줄 + `result.modifier.<today|between|tomorrow>` + `result.disclaimer`를 보여준다.
 - NPC 호감도·수치는 보여주지 않는다.
 
-## 아트 파일 (`client/public/assets/`)
+## 아트 파일
 
-| 경로 | 쓰는 곳 |
-| --- | --- |
-| `bg/village.svg` | Title, prologue, Hub, interlude |
-| `bg/festival.svg` | festival |
-| `bg/gate.svg` | gate, Result |
-| `char/lumi.svg` `char/moka.svg` `char/echo.svg` `char/or.svg` | 해당 에피소드 화자 초상, Hub 버튼 |
-| `CREDITS.md` | 출처·라이선스 |
-
-- 배경 720×1280, 초상 약 400×400. 무료 라이선스(CC0 우선)만 쓴다.
-- 파일이 없으면 화면은 색 도형으로 대신한다(진행 막지 않음).
+이 계약의 `bg/*.svg`와 `char/*.svg` 임시 그림은 Three.js 화면으로 바뀌면서 쓰이지 않아 T058에서 삭제했다. 현재 그림은 `client/public/assets/abraxas/`에 있고, 출처는 `client/public/assets/CREDITS.md`에 적는다.
