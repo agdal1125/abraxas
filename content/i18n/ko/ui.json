@@ -2,7 +2,9 @@
   "loading": "성소를 불러오는 중이에요",
   "title": {
     "name": "Abraxas",
-    "subtitle": "‘나’라는 알에서 깨어나\n나의 우주가 지닌 모양을 찾는 여정",
+    "subtitle": "네 신수와 함께 잃어버린 기억을 찾는 모험",
+    "serverDetail": "서버 저장 · 만들기와 배달 포함",
+    "localDetail": "기기 저장 · 만들기와 배달 생략",
     "start": "시작하기",
     "tryLocal": "이 기기에서만 해 보기",
     "language": "English"
@@ -160,7 +162,7 @@
   },
   "next": "계속",
   "pathBlocked": "여기서는 갈 수 없어요",
-  "localExperience": "이 기기에만 기록이 남아요. 다른 기기에서는 이어서 할 수 없어요.",
+  "localExperience": "만들기와 배달을 건너뛰고 대화로 심부름을 해요. 기록은 이 기기에만 남아요.",
   "localUnreadable": "이 기기의 체험 기록을 읽지 못했어요. 기록은 그대로 두었어요.",
   "localChanged": "이 기기에 저장된 기록이 바뀌었어요. 첫 화면에서 최신 기록을 확인해 주세요.",
   "localSaveFailed": "이 기기에 저장하지 못했어요. 남은 공간과 브라우저의 저장 권한을 확인하고 다시 시도해 주세요.",
@@ -227,6 +229,7 @@
     "nextMirror": "다음 거울",
     "previous": "이전 거울",
     "review": "결과 다시 보기",
+    "shareFirst": "첫 거울 공유·저장",
     "confirmRestart": "첫 화면으로 돌아갈까요?\n이번 결과와 발견 수첩은 지워지지 않아요.",
     "continueEnding": "마지막 장면으로",
     "poles": {
@@ -280,6 +283,7 @@
   },
   "map": { "open": "지도", "title": "성소 지도", "here": "지금 있는 곳", "target": "가 볼 곳", "go": "길 따라가기", "goGate": "문으로 가기", "choose": "신수 이름을 눌러요.", "labels": { "plaza": "마당", "bakery": "화로", "library": "서고", "smithy": "모루", "lake": "호수", "entrance": "기슭", "gate": "문" }, "zones": { "plaza": "성좌의 마당", "bakery": "온기의 화로", "library": "별자리 서고", "smithy": "시간의 모루", "lake": "거울 호수", "entrance": "깨어남의 기슭", "gate": "기억의 문" } },
   "hud": {
+    "errandStage": "심부름 {max}단계 중 {n}단계",
     "goal": { "hub": "신수 찾기", "character": "신수를 만나러 가 보자", "quest": "도움이 필요한 정령을 찾아가 보자", "return": "다시 만나러 가 보자", "interlude": "거울 호수에서 잠시 쉬어 가자", "festival": "성좌의 마당으로 가 보자", "gate": "기억의 문으로 가 보자" },
     "resonanceChime": "✦ 성좌에 고요한 공명이 맺혔다",
     "settings": "설정", "close": "닫기", "language": "언어", "languageName": "한국어", "largeText": "글자 크게", "textSizeGlyph": "가", "textSizeLabel": "글자 크기 변경", "sound": "소리", "narration": "내레이션", "fullscreen": "전체 화면", "autoAdvance": "자동 넘김", "on": "켜짐", "off": "꺼짐", "restart": "첫 화면으로", "confirm": "첫 화면으로 돌아갈까요?\n저장한 곳에서 이어 할 수 있어요.", "cancel": "취소", "share": "공유하기",

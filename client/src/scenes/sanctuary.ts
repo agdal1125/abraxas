@@ -8,6 +8,7 @@ import { awningStrip, crystal, lathe, slab, tiledSpire, tooth, vane } from "./sa
 
 const slate = "#464465", brass = "#d89b57", amber = "#f2bb67", gold = "#ffe393", pearl = "#fff5d2";
 const face = Math.PI / 4;
+export const POMU_HEARTH = { x: 7.23, z: -4.09 };
 
 // Unlit gems take their facets from here: the sun's side is bright and the far side falls off.
 const KEY = SUN_DIRECTION.clone().multiplyScalar(.62).addScaledVector(TO_CAMERA, .38).normalize();
@@ -151,7 +152,7 @@ export class Sanctuary {
     for (const [kind, x, z] of [
       ["sun", -1.57, .05], ["sun", -.31, -2.57],
       ["moon", -2.22, .17], ["moon", -5.43, -.75], ["moon", -8.34, -2.42],
-      ["ember", 3.76, -.83], ["ember", 4.56, -2.39], ["ember", 7.23, -4.09],
+      ["ember", 3.76, -.83], ["ember", 4.56, -2.39], ["ember", POMU_HEARTH.x, POMU_HEARTH.z],
       ["gear", 4.86, 2.83], ["gear", 6.12, 5.02], ["gear", 9.44, 6.99],
     ] as const) {
       const y = height(x, z);

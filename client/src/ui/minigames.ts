@@ -141,7 +141,7 @@ const ribbons: Game = (stage, say, round, win, time, board) => {
     b.classList.add("lit"); sfx.ribbon(i); time.after(200, () => b.classList.remove("lit"));
     step++; fill(); mark(); if (step === order.length) win();
   }));
-  show(true);
+  show(round.index === 0);
   return copy => {
     const marks = field ? copy.marksField ?? copy.marks : copy.marks;
     buttons.forEach((button, i) => button.setAttribute("aria-label", marks[i] ?? RIBBONS[i]!));

@@ -3,7 +3,7 @@ import { expect, it, onTestFinished, vi } from "vitest";
 import * as THREE from "three";
 import { LAKE_CENTRE, Village } from "./village";
 import { measureQuiet, sfx } from "../ui/sfx";
-import { Sanctuary } from "./sanctuary";
+import { POMU_HEARTH, Sanctuary } from "./sanctuary";
 import { lumiDisplay } from "./lumi-craft";
 import { Demi, flankSpot } from "./demi";
 import { walkable } from "../core/world/move";
@@ -182,8 +182,15 @@ it("brings the customer within Pomu's shot only after the delivery and restores 
   const distance = guide.position.distanceTo(pomu.position);
   expect(distance).toBeGreaterThan(.6);
   expect(distance).toBeLessThan(.85);
-  const path = findPath({ x: 13.8, z: 5.4 }, guide.position, village.colliders, map.bounds)!;
+  const path = findPath({ x: 13.8, z: 5.4 }, guide.position, village.colliders, map.bounds, p => village.canGreet("v1j2", guide.position, p))!;
   const stop = path.at(-1)!;
+  expect(guide.position.x - guide.position.z - (stop.x - stop.z)).toBeGreaterThanOrEqual(.5);
+  expect(pomu.position.x - pomu.position.z - (stop.x - stop.z)).toBeGreaterThan(1.4);
+  village.player.position.set(stop.x, 0, stop.z);
+  Object.assign(actors.get("B")!, { character: {} });
+  village.talking = "v1j2";
+  village.noticeApproach("B", true);
+  expect(Math.cos(pomu.rotation.y - Math.PI / 4)).toBeGreaterThan(.7);
   // Even the narrowest camera must frame the guardian who asks the question.
   expect(Math.hypot(stop.x - pomu.position.x, stop.z - pomu.position.z)).toBeLessThan(1.78);
   const waiting = guide.position.clone();
@@ -193,8 +200,15 @@ it("brings the customer within Pomu's shot only after the delivery and restores 
     expect(findPath(stop, map.props.find(p => p.id === id)!, village.colliders, map.bounds), id).not.toBeNull();
     expect(village.colliderOwners.filter((owner: string) => owner === "v1j2")).toHaveLength(1);
   }
-  village.setMokaView(null);
+  village.setMokaView({ phase: "completed", basket: "delivered", activeTargetIds: [] });
   const home = map.actors.find(p => p.id === "v1j2")!;
+  expect(guide.position).toMatchObject({ x: home.x, z: home.z });
+  expect(village.colliderOwners).toContain("moka-basket-source");
+  for (const [id, actor] of [["B", pomu], ["v1j2", guide]] as const) {
+    expect(findPath(stop, actor.position, village.colliders, map.bounds, p => village.canGreet(id, actor.position, p)), id).not.toBeNull();
+  }
+  village.setMokaView(null);
+  expect(village.colliderOwners).not.toContain("moka-basket-source");
   expect(guide.position).toMatchObject({ x: home.x, z: home.z });
 });
 
@@ -817,6 +831,46 @@ it("lets a visible quest marker receive taps over a different scenery prop", () 
   expect(village.hitTargetAt(410, 60)).toBe("flowers");
 });
 
+it("aims from the player's feet even when Sola's marker is shifted by the toolbar", () => {
+  const object = new THREE.Group(), player = new THREE.Group();
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map([["A", { object }]]), player, props: new Map(),
+  });
+  for (const [x, z, angle] of [[1, -1, 0], [-1, 1, Math.PI], [1, 1, Math.PI / 2], [-1, -1, -Math.PI / 2]] as const) {
+    player.position.set(-x, 0, -z);
+    expect(village.targetBearing("A")).toBeCloseTo(angle);
+  }
+  player.position.set(1, 0, 0);
+  expect(village.targetBearing("A")).toBeCloseTo(Math.atan2(-Math.sin(35 * Math.PI / 180), -1));
+});
+
+it("lets the lit hearth trigger only the active shelf task, keeping its 48px tap area", () => {
+  const { x, z } = POMU_HEARTH;
+  const camera = new THREE.OrthographicCamera(-4, 4, 2, -2, .1, 30);
+  camera.position.set(x, .38, z + 10); camera.updateMatrixWorld();
+  const village = Object.assign(Object.create(Village.prototype), {
+    camera, ready: true, enabled: true, actors: new Map(), props: new Map(), propObjects: new Map(),
+    nature: { heightAt: () => 0 }, colliders: [], colliderOwners: [], retryResidentLoading() {},
+    renderer: { domElement: { getBoundingClientRect: () => ({ left: 10, top: 20, width: 800, height: 400, right: 810, bottom: 420 }) } },
+  });
+  village.setAvailable(["moka-display"]);
+  expect(village.hitTargetAt(410, 220)).toBeNull();
+  village.props.set("moka-display", map.props.find(p => p.id === "moka-display"));
+  expect(village.hitTargetAt(410, 197)).toBe("moka-display");
+  expect(village.hitTargetAt(410, 190)).toBeNull();
+  village.setAvailable(["B"]);
+  expect(village.hitTargetAt(410, 220)).toBeNull();
+});
+
+it("keeps Demi and the player off the gear board without closing the path to it", () => {
+  const board = map.props.find(p => p.id === "or-clock-board")!;
+  const village = Object.assign(Object.create(Village.prototype), { colliders: [], colliderOwners: [] });
+  village.addColliders(board, board.id);
+  for (const radius of [.12, .18]) expect(walkable(village.colliders, map.bounds, radius)(board, board)).toBe(false);
+  const path = findPath({ x: 11, z: 7 }, { ...board, colliders: village.colliders }, village.colliders, map.bounds);
+  expect(path?.length).toBeGreaterThan(0);
+});
+
 it("steps clear of a guardian at the camera angle and still greets if both sides are blocked", () => {
   const guardian = new THREE.Group(), player = new THREE.Group();
   const at = map.actors.find(actor => actor.id === "D")!;
@@ -879,6 +933,23 @@ it.each([
     if (["or-fisher", "lumi-neighbor-1", "s1j2"].includes(id)) expect(Math.cos(turn)).toBeGreaterThan(.75);
     expect((player.rotation.y - Math.PI / 4) * side).toBeLessThan(0);
   }
+});
+
+it("approaches Pomu from behind the bakery without stopping inside the future basket stand", () => {
+  const at = map.actors.find(a => a.id === "B")!, target = new THREE.Vector3(at.x, 0, at.z);
+  const stand = map.props.find(p => p.id === "moka-basket-source")!;
+  const village = Object.assign(Object.create(Village.prototype), {
+    actors: new Map(), colliders: [], colliderOwners: [],
+  });
+  village.addColliders(at, "B");
+  const greet = (p: { x: number; z: number }) => village.canGreet("B", target, p);
+  expect(greet({ x: 8.6, z: -4 })).toBe(false);
+  expect(greet({ x: at.x + .56, z: at.z + .56 })).toBe(false);
+  const stop = findPath({ x: 8.45, z: -4.63 }, target, village.colliders, map.bounds, greet)!.at(-1)!;
+  expect(stop.x - stop.z).toBeLessThanOrEqual(at.x - at.z - .9);
+  village.addColliders({ ...stand, asset: "prop-moka-dropoff" }, stand.id);
+  expect(walkable(village.colliders, map.bounds)(stop, stop)).toBe(true);
+  expect(greet(stop)).toBe(true);
 });
 
 it("finds a clear oblique step when the oven customer and basket frame Pomu", () => {
@@ -965,12 +1036,16 @@ it("tracks each marker separately and keeps taps on the prop, never the optional
   }
   expect(village.targetScreenPos("lumi-rest")).toMatchObject({ x: 610, y: 220 });
   expect(village.hitTargetAt(433, 60)).toBe("lumi-board");
+  // A flat clock board sits at the guardian's feet in the 35° view.
+  box.setFromCenterAndSize(new THREE.Vector3(), new THREE.Vector3(.68, .1, .4));
+  village.placeMarker(propMarker, box, new THREE.Vector3(-.4, .82, -.4), .01, 0);
+  expect(propMarker.userData.liftPx).toBeLessThan(32);
   village.setAvailable(["lumi-rest"], null);
   expect(propMarker.visible).toBe(false);
   expect(village.hitTargetAt(433, 60)).not.toBe("lumi-board");
 });
 
-it("hides the current speaker marker during dialogue and restores available markers afterward", () => {
+it("hides all markers between speakers and restores only active targets afterward", () => {
   const village = Object.create(Village.prototype) as any;
   const first = { object: new THREE.Group(), marker: new THREE.Sprite() };
   const second = { object: new THREE.Group(), marker: new THREE.Sprite() };
@@ -982,9 +1057,9 @@ it("hides the current speaker marker during dialogue and restores available mark
   village.setEnabled(false);
   village.focusSpeaker("first");
   expect(first.marker.visible).toBe(false);
-  expect(second.marker.visible).toBe(true);
+  expect(second.marker.visible).toBe(false);
   village.focusSpeaker("second");
-  expect(first.marker.visible).toBe(true);
+  expect(first.marker.visible).toBe(false);
   expect(second.marker.visible).toBe(false);
   village.setAvailable(["second"]);
   expect(second.marker.visible).toBe(false);

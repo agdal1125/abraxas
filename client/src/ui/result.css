@@ -58,6 +58,12 @@
 }
 .overlay.result .mirror-frame { position: relative; aspect-ratio: 1; }
 .overlay.result .mirror-crest .mirror-frame { height: 100%; max-height: var(--mirror); }
+.overlay.result .mirror-frame .speaker-portrait {
+  position: absolute;
+  inset: auto -2% -2% auto;
+  margin: 0;
+  --size: min(44%, 76px);
+}
 .overlay.result .mirror-glass {
   position: absolute;
   inset: 0;

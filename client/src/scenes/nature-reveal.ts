@@ -22,6 +22,7 @@ const HALF_WIDTH = .44;
 const HALF_HEIGHT = .54;
 // Outside the walking pair retain some of the foreground canopy.
 const OPACITY_CUT = .72;
+const NEAR_CUT_GAIN = .26;
 
 // View-space centre (xyz) and foreground cut strength (w); zero means an empty slot.
 export const reveal = { uReveal: { value: Array.from({ length: REVEAL_SLOTS }, () => new THREE.Vector4()) } };
@@ -55,22 +56,17 @@ const WINDOW = /* glsl */`
   for (int i = 0; i < ${REVEAL_SLOTS}; i++) {
     vec4 c = uReveal[i];
     if (c.w < .5) continue;
-    vec2 d = (vp.xy - c.xy) / vec2(${HALF_WIDTH.toFixed(2)}, ${HALF_HEIGHT.toFixed(2)});
+    // Leave visible ground below the walking pair so the roof edge never touches their feet.
+    float near = (c.w - ${OPACITY_CUT.toFixed(2)}) / ${NEAR_CUT_GAIN};
+    vec2 radius = vec2(${HALF_WIDTH.toFixed(2)}, ${HALF_HEIGHT.toFixed(2)}) + vec2(.36, .46) * near;
+    vec2 d = (vp.xy - c.xy + vec2(0., .12 * near)) / radius;
     // Only what stands between the character and the camera opens up; foliage behind it stays solid.
     float depth = smoothstep(.1, .4, vp.z - c.z + (c.w - ${OPACITY_CUT.toFixed(2)}));
-    see = max(see, c.w * (1. - smoothstep(.62, 1., length(d))) * depth);
+    see = max(see, mix(${OPACITY_CUT}, 1., near) * (1. - smoothstep(mix(.62, .5, near), 1., length(d))) * depth);
   }
-  float cut = see;
-`;
-
-// Preserve depth and shadow writes, using screen-door coverage only when MSAA is unavailable.
-const COVERAGE = /* glsl */`
-  #ifdef REVEAL_COVERAGE
-    diffuseColor.a *= 1. - cut;
-  #else
-    float dither = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715))));
-    if (cut > dither) discard;
-  #endif
+  // A fully open window must not write depth over later transparent objects.
+  if (see >= .999) discard;
+  diffuseColor.a *= 1. - see;
 `;
 
 /**
@@ -79,11 +75,9 @@ const COVERAGE = /* glsl */`
  */
 export function applyReveal(material: THREE.Material, piece?: "field" | THREE.Vector2): void {
   const base = material.onBeforeCompile.bind(material), key = material.customProgramCacheKey.bind(material);
-  if (piece) {
-    // Blend after the opaque walkers. A single pass keeps both single-sample and MSAA canvases consistent.
-    material.transparent = true;
-    material.forceSinglePass = true;
-  } else material.alphaToCoverage = true;
+  // Blend after the opaque walkers. A single pass keeps both single-sample and MSAA canvases consistent.
+  material.transparent = true;
+  material.forceSinglePass = true;
   material.customProgramCacheKey = () => `${key()}-reveal-${piece === "field" ? "field" : piece ? "prop" : "window"}`;
   material.onBeforeCompile = (shader, renderer) => {
     base(shader, renderer);
@@ -105,10 +99,9 @@ export function applyReveal(material: THREE.Material, piece?: "field" | THREE.Ve
       );
       shader.fragmentShader = "varying vec3 vViewPosition;\n" + shader.fragmentShader;
     }
-    if (!piece && renderer.getContext().getContextAttributes()?.antialias) shader.defines = { ...shader.defines, REVEAL_COVERAGE: 1 };
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", `#include <common>\n${piece ? "varying float vCover;" : PARS}`)
-      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n{ ${piece ? "diffuseColor.a *= 1. - vCover;" : WINDOW + COVERAGE} }`);
+      .replace("#include <clipping_planes_fragment>", `#include <clipping_planes_fragment>\n{ ${piece ? "diffuseColor.a *= 1. - vCover;" : WINDOW} }`);
   };
   material.needsUpdate = true;
 }
@@ -126,6 +119,6 @@ export function updateReveal(figures: readonly THREE.Vector3[], focus: THREE.Vec
     point.set(figure.x, figure.y + MIDDLE, figure.z).applyMatrix4(camera.matrixWorldInverse);
     // Preserve the feet, which are lower and further back in view space than the torso.
     const near = 1 - THREE.MathUtils.smoothstep(figure.distanceTo(focus), 1, 1.6);
-    slots[i]!.set(point.x, point.y, point.z, OPACITY_CUT + .26 * near);
+    slots[i]!.set(point.x, point.y, point.z, OPACITY_CUT + NEAR_CUT_GAIN * near);
   }
 }

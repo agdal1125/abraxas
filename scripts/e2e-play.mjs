@@ -73,6 +73,8 @@ export function stderrClassifier(source, line) {
   const clean = line.replace(/\x1b\[[0-9;]*m/g, "");
   if (source === "vite" && /^(?:(?:(?:오전|오후) )?\d{1,2}:\d{2}:\d{2}(?: [AP]M)? \[vite\] (?:\(client\) )?)?\[console\.warn\] THREE\.WebGLRenderer: KHR_parallel_shader_compile extension not supported\.$/.test(clean)) return "warning";
   if (source === "browser") {
+    // GoogleUpdater probes optional sibling installations on macOS before starting Crashpad.
+    if (/^\[\d+:\d+:\d{4}\/\d{6}\.\d{6}:ERROR:third_party\/crashpad\/crashpad\/util\/file\/file_io_posix\.cc:146\] open \/Users\/[^/\r\n]+\/Library\/Application Support\/Google\/(?:RLZ|ChromeForTesting|Chrome-headless)\/Crashpad\/settings\.dat: No such file or directory \(2\)$/.test(clean)) return "warning";
     // Headless Chrome on macOS also reports this missing display clock on about:blank.
     if (/^\[\d+:\d+:[\d/.]+:ERROR:ui\/display\/mac\/cv_display_link_mac\.mm:\d+\] CVDisplayLinkCreateWithCGDisplay failed\. CVReturn: -6670$/.test(clean)) return "warning";
     if (/^\[[^\]]*:ERROR:[^\]]*[\\/]fallback_task_provider\.cc(?::\d+|\(\d+\))\] Every renderer should have at least one task provided by a primary task provider(?:\..*)?$/.test(clean)) return "warning";
@@ -302,6 +304,16 @@ try {
       await evaluate("[...document.querySelectorAll('.title-controls button')].find(b => /^(English|한국어)$/.test(b.textContent.trim()))?.click()");
     }
     if (await evaluate("window.__abraxas.game.state.lang") !== lang) throw new Error(`Could not select language: ${lang}`);
+    if (!resuming) {
+      await settle("#app");
+      await evaluate("document.fonts.ready.then(() => true)");
+      await shot("00-title");
+      if (!await evaluate(`["server-detail", "local-detail"].every(id => {
+        const detail = document.getElementById(id);
+        return detail?.textContent && detail.getBoundingClientRect().bottom <= innerHeight &&
+          document.querySelector('.title button[aria-describedby="' + id + '"]');
+      })`)) throw new Error("Missing start mode description");
+    }
     // A person's first touch is on the title screen, where it enters fullscreen and resizes the view. The harness clicks
     // buttons without touch, so it spends one touch here. In the village the same corner can hold a prop to walk to.
     if (pointerInput(scenario) === "touch") {
@@ -419,6 +431,8 @@ try {
       if (allResidents.includes(npc) && (!captures.has(`choice-${npc}`) || !captures.has(`report-${npc}`))) {
         const visibleUI = await evaluate(`(() => { const { game } = window.__abraxas, overlay = document.querySelector('.overlay'); if (game.exploring || !game.settingsMenu.hidden || overlay.inert) return {}; const buttons = [...overlay.querySelectorAll('.choices button')].filter(b => !b.disabled && b.getClientRects().length && getComputedStyle(b).visibility === 'visible'); const texts = buttons.map(b => b.textContent.trim()); const items = ${JSON.stringify(itemText)}; const story = game.story?.currentChoices; const choice = texts.length === 2 && (Object.values(items).some(item => texts[0] === item.picks?.a && texts[1] === item.picks?.b) || (story?.length === 2 && story.every((c, i) => c.text.trim() === texts[i] && c.tags?.some(tag => tag.startsWith('item:'))))); return { choice, report: ${JSON.stringify(info.view?.phase)} === 'report' && texts.length === 1 && texts[0] === game.ui.finishErrand }; })()`);
         for (const kind of ["choice", "report"]) if (visibleUI[kind]) await capturePanel(`${kind}-${npc}`);
+        if (visibleUI.choice && npc === "moka" && ["reservation", "choose_display", "share"].includes(info.view?.phase))
+          await capturePanel(`choice-moka-${info.view.phase}`);
       }
       if (!renderStats[segment] && info.exploring) {
         await frames();
@@ -427,6 +441,14 @@ try {
       const resultCard = await evaluate("document.querySelector('.overlay.result .mirror-card')?.dataset.mirror ?? null");
       if (resultCard !== null && !captures.has(`result-card-${resultCard}`)) {
         await settle(".overlay.result");
+        if (!await evaluate(`(async () => {
+          const portrait = document.querySelector(".mirror-card .speaker-portrait img");
+          const sharing = document.querySelector('[data-action="result-options"]');
+          if (${resultCard === "0"}) return !portrait && !!sharing;
+          if (!portrait || sharing) return false;
+          await portrait.decode();
+          return portrait.getBoundingClientRect().width > 0;
+        })()`)) errors.push(`Unexpected portrait or sharing control on mirror ${resultCard}`);
         await shot(`result-card-${resultCard}`);
         captures.add(`result-card-${resultCard}`);
       }
@@ -436,6 +458,12 @@ try {
       // The report line opens after an ink fetch, so it can appear between the capture check and this click; shoot it here.
       if (action === "report") { await capturePanel(`report-${npc}`); continue; }
       if (action === "world") {
+        if (segment === "hub" && !await evaluate(`(() => {
+          const { targets } = window.__abraxas.game;
+          const routes = [...document.querySelectorAll('.hud-routes button')];
+          return routes.length === (targets.length > 1 ? targets.length : 0) &&
+            routes.every((b, i) => b.dataset.target === targets[i] && b.textContent && b.offsetHeight >= 48);
+        })()`)) throw new Error("Missing or stale guardian directions");
         const forceRest = scenario === "resume" && residents.includes(npc) && !recovery[npc].rest && Object.values(snapshot[npc].objects).includes("player");
         // A step with no dialogue sends its command without a click, so the game can move on between two browser calls. A pass that read an older revision waits and reads again.
         const probe = () => evaluate(`(() => { const { game, village: v } = window.__abraxas, ids = ${JSON.stringify(info.view?.activeTargetIds ?? null)}; if ((game.snapshot?.revision ?? null) !== ${JSON.stringify(snapshot?.revision ?? null)}) return null; const list = (ids ?? [...v.available]).filter(id => v.target(id)); const id = ${forceRest ? JSON.stringify(`${npc}-rest`) : "list.find(id => !id.endsWith('-rest')) ?? list[0]"}; if (!id || !list.includes(id)) return null; return (${worldPointer.toString()})(v, id); })()`);
@@ -464,6 +492,14 @@ try {
     await sleep(250);
   }
   if (scenario === "resume" && !reportResponseLossInjected) errors.push("Missing lost report verification");
+  if (reached) {
+    // Open the first mirror's options without handing anything to the operating system.
+    await evaluate(`document.querySelector('[data-action="result-share-first"]')?.click()`);
+    await frames();
+    if (!await evaluate(`document.querySelector('.mirror-card')?.dataset.mirror === "0" && !!document.querySelector('dialog.mirror-tools[open]')`))
+      errors.push("The ending did not open first-mirror sharing");
+    else await capturePanel("100-first-mirror-options");
+  }
   if (reached) for (const card of [0, 1, 2]) if (!captures.has(`result-card-${card}`)) errors.push(`Missing result card: ${card}`);
   if (!reached && steps > 6000) errors.push("Step limit reached");
 } catch (error) { errors.push(error instanceof Error ? error.message : String(error)); }

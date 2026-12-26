@@ -2,7 +2,9 @@
   "loading": "Loading the sanctum…",
   "title": {
     "name": "Abraxas",
-    "subtitle": "Wake from the egg called “I” and find the shape of your own cosmos",
+    "subtitle": "Find your lost memories with four guardians",
+    "serverDetail": "Server save · Craft and deliver",
+    "localDetail": "Device save · No crafts or deliveries",
     "start": "Start",
     "tryLocal": "Try on this device",
     "language": "한국어"
@@ -160,7 +162,7 @@
   },
   "next": "Next",
   "pathBlocked": "You can't get there from here.",
-  "localExperience": "Progress stays on this device only and won’t carry over to other devices.",
+  "localExperience": "Talk through errands without crafting or deliveries. Progress stays on this device only.",
   "localUnreadable": "We couldn’t read the save on this device, and left it untouched.",
   "localChanged": "The save on this device changed. Return to title to check your latest progress.",
   "localSaveFailed": "Couldn’t save on this device. Check the available space and your browser’s storage permissions, then try again.",
@@ -227,6 +229,7 @@
     "nextMirror": "Next mirror",
     "previous": "Previous mirror",
     "review": "Reopen results",
+    "shareFirst": "Share or save the first mirror",
     "confirmRestart": "Return to the title screen? Your results and field notes won’t be erased.",
     "continueEnding": "To the final scene",
     "poles": {
@@ -280,6 +283,7 @@
   },
   "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "go": "Walk there", "goGate": "Go to the gate", "choose": "Tap a name to visit.", "labels": { "plaza": "Court", "bakery": "Hearth", "library": "Archive", "smithy": "Anvil", "lake": "Lake", "entrance": "Shore", "gate": "Gate" }, "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },
   "hud": {
+    "errandStage": "Errand step {n} of {max}",
     "goal": { "hub": "Find guardians", "character": "Visit the guardian", "quest": "Find the spirit who needs help", "return": "Go back and meet them again", "interlude": "Take a quiet moment by Mirror Lake", "festival": "Head to Starlight Court", "gate": "Head to the Gate of Memory" },
     "resonanceChime": "✦ A quiet resonance settles in the stars",
     "settings": "Settings", "close": "Close", "language": "Language", "languageName": "English", "largeText": "Large text", "textSizeGlyph": "Aa", "textSizeLabel": "Change text size", "sound": "Sound", "narration": "Narration", "fullscreen": "Full screen", "autoAdvance": "Auto-advance", "on": "On", "off": "Off", "restart": "Return to title", "confirm": "Return to the title screen?\nYou can continue from your last save.", "cancel": "Cancel", "share": "Share",

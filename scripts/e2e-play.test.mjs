@@ -158,6 +158,18 @@ test("only the known Three.js software renderer warning is nonfatal", () => {
   assert.equal(consoleClassifier("log", "ordinary message"), "ignore");
 });
 
+test("only GoogleUpdater's missing sibling Crashpad settings are warnings", () => {
+  const line = "[75867:12521286:1227/012852.698946:ERROR:third_party/crashpad/crashpad/util/file/file_io_posix.cc:146] open /Users/test/Library/Application Support/Google/RLZ/Crashpad/settings.dat: No such file or directory (2)";
+  for (const app of ["RLZ", "ChromeForTesting", "Chrome-headless"]) {
+    assert.equal(stderrClassifier("browser", line.replace("RLZ", app)), "warning");
+  }
+  for (const other of [line.replace("RLZ", "Chrome"), line.replace("settings.dat", "reports.dat"),
+    line.replace("No such file or directory (2)", "Permission denied (13)"), line.replace("ERROR:", "FATAL:"), line + "\nerror"]) {
+    assert.equal(stderrClassifier("browser", other), "error");
+  }
+  assert.equal(stderrClassifier("server", line), "error");
+});
+
 test("only the exact known stderr diagnostics become warnings", () => {
   const warning = "[console.warn] THREE.WebGLRenderer: KHR_parallel_shader_compile extension not supported.";
   assert.equal(stderrClassifier("vite", `12:34:56 PM [vite] ${warning}`), "warning");

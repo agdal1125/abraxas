@@ -3,6 +3,7 @@
 // motion and type sizes, so the screen never ranks one result above another.
 import { emblemSvg, type EmblemKey } from "./emblems";
 import { showGameDialog } from "./game-dialog";
+import { portraitElement, type PortraitFile } from "./speaker-portrait";
 import "./result.css";
 
 export type MirrorBlock =
@@ -17,7 +18,7 @@ type Moments = {
   open: string; title: string; back: string; boundary: string;
   entries: { label: string; quote: string; boundary: boolean }[];
 };
-export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; blocks: MirrorBlock[]; moments?: Moments; experiment?: Experiment; sharing?: { open: string; scope: string; close: string } };
+export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; guardian?: PortraitFile | null; blocks: MirrorBlock[]; moments?: Moments; experiment?: Experiment; sharing?: { open: string; scope: string; close: string } };
 
 /** The card's lines in reading order, the same text the result screen used before it had a layout. */
 export function mirrorLines(view: MirrorView): string[] {
@@ -125,6 +126,7 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
     glass.append(mote);
   }
   frame.append(glass);
+  if (view.index !== 0 && view.guardian) frame.append(portraitElement(view.guardian, false));
 
   const text = element("div", "mirror-text");
   text.tabIndex = 0;

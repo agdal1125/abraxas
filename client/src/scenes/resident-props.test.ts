@@ -138,7 +138,9 @@ it("restores Or's empty and filled bucket and delivered bell", async () => {
   const v = { phase: "find_sand", objectiveKey: "", activeTargetIds: ["or-map", "or-rest"], resumePointId: "or-map", carriedObjectId: "bucket", objects: { bucket: "player", bell: "source" }, placements: {}, choices: ["a", "a", "a", "a", "a", "b"] } as unknown as ResidentView<"or">;
   props.setView(v);
   expect(player.children.some(o => o.name === "prop-or-bucket-empty" && o.visible)).toBe(true);
+  expect(props.objects.get("or-clock-board")?.visible).toBe(false);
   props.setView({ ...v, phase: "sand_delivery", activeTargetIds: ["or-rest"], carriedObjectId: null, objects: { bucket: "or-rest", bell: "source" } });
+  expect(props.objects.get("or-clock-board")?.visible).toBe(true);
   expect(player.children.some(o => o.name === "prop-or-bucket-empty")).toBe(false);
   expect(props.objects.get("or-rest")?.children.some(o => o.name === "prop-or-bucket-sand" && o.visible)).toBe(true);
   for (const id of ["or-review-alone", "or-review-together"]) expect(props.objects.get(id)?.getObjectByName("lantern-hook")).toBeDefined();

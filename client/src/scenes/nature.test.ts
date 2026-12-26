@@ -214,15 +214,17 @@ it.each([true, false])("fades a merged foreground piece as a whole, with wind %s
   expect(shader.uniforms.uReveal).toBeDefined();
 });
 
-it.each([true, false])("opens the foreground with hardware coverage only on antialiased canvases (%s)", antialias => {
+it.each([true, false])("blends roof edges without a screen-door pattern (antialias %s)", antialias => {
   const material = new THREE.MeshLambertMaterial();
   applyReveal(material);
   const shader = { uniforms: {}, fragmentShader: THREE.ShaderLib.lambert.fragmentShader } as THREE.WebGLProgramParametersWithUniforms;
   const renderer = { getContext: () => ({ getContextAttributes: () => ({ antialias }) }) } as THREE.WebGLRenderer;
   material.onBeforeCompile(shader, renderer);
-  expect(material.alphaToCoverage).toBe(true);
-  expect(!!shader.defines?.REVEAL_COVERAGE).toBe(antialias);
-  expect(shader.fragmentShader).toContain("if (cut > dither) discard;");
+  expect(material.transparent).toBe(true);
+  expect(material.forceSinglePass).toBe(true);
+  expect(material.depthWrite).toBe(true);
+  expect(material.alphaToCoverage).toBe(false);
+  expect(shader.fragmentShader).toContain("diffuseColor.a *= 1. - see;");
   expect(shader.uniforms.uReveal).toBeDefined();
 });
 

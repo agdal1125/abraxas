@@ -180,6 +180,8 @@ export class ResidentProps {
   }
 
   private setOr(view: ResidentView<"or">): void {
+    // Let both walkers go around the board on their way back from the sand.
+    if (view.phase === "sand_delivery") this.objects.get(boards.or)!.visible = true;
     const filled = !["find_sand", "sand"].includes(view.phase);
     if (view.objects.bucket !== "source") this.objects.get("or-bucket")!.visible = false;
     const bell = this.objects.get("or-bell")!;

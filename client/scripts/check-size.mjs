@@ -29,6 +29,11 @@ if (!fs.existsSync(distDir)) {
   process.exit(1);
 }
 
+const licenses = fs.readFileSync(path.join(distDir, "licenses.md"), "utf8");
+const apache = fs.readFileSync(path.resolve(scriptDir, "../licenses/apache-2.0.txt"), "utf8");
+if (!licenses.includes("## Google Draco (Apache-2.0)") || !apache.includes("END OF TERMS AND CONDITIONS") || !licenses.includes(apache)) {
+  throw new Error("Missing Draco notice or Apache-2.0 license text");
+}
 const cinematicBytes = fs.existsSync(cinematicDir) ? getDirectorySizeBytes(cinematicDir) : 0;
 const totalBytes = getDirectorySizeBytes(distDir) - cinematicBytes;
 const totalMb = (totalBytes / (1024 * 1024)).toFixed(2);

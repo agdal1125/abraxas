@@ -9,7 +9,7 @@ import type { Bounds, Collider, Vec2 } from "../core/world/types";
 import { translations } from "../content";
 import { DreamEffects } from "./dream-effects";
 import { Nature } from "./nature";
-import { Sanctuary } from "./sanctuary";
+import { POMU_HEARTH, Sanctuary } from "./sanctuary";
 import { LightRig } from "./light-rig";
 import { courtView, dialogueView, lakesideView, landmarkView, TITLE_PITCH, titleView } from "./feedback";
 import type { MokaView } from "../core/moka-errand";
@@ -68,9 +68,12 @@ const GATE_CROWN = new THREE.Vector3(arch.x, 1.9, arch.z);
 // Only the title looks closer to eye level. Walking and dialogue keep the village pitch.
 const cameraOffset = (pitch: number) => new THREE.Vector3(10, 10 * Math.tan(THREE.MathUtils.degToRad(pitch)) * Math.SQRT2, 10);
 const CAMERA_OFFSET = cameraOffset(35);
+const GROUND_Y = CAMERA_OFFSET.y / CAMERA_OFFSET.length();
+const SCREEN_RIGHT = new THREE.Vector3(Math.SQRT1_2, 0, -Math.SQRT1_2);
 const TITLE_OFFSET = cameraOffset(TITLE_PITCH);
 const NEARBY_RANGE = .85;
 const ERRAND_PROPS = new Set(map.props.filter(p => /^(moka|lumi|echo|or)-/.test(p.id)).map(p => p.id));
+const basketStand = map.props.find(p => p.id === "moka-basket-source")!;
 const RESIDENT_ACTORS = new Set(["lumi-neighbor-1", "lumi-neighbor-2", "echo-borrower", "or-fisher", "or-merchant"]);
 
 function shown(object: THREE.Object3D): boolean {
@@ -87,6 +90,9 @@ const DIALOGUE_TURN: Partial<Record<string, number>> = {
   "lumi-neighbor-1": .525, "lumi-neighbor-2": .56, "echo-borrower": .56,
   "or-fisher": .49, "or-merchant": .74,
 };
+function dialogueYaw(x: number, z: number, turn = 1.08): number {
+  return Math.PI / 4 + THREE.MathUtils.clamp(Math.atan2(x - z, x + z), -turn, turn);
+}
 
 // Collision radii stay with the manifest, independent of the rotating silhouette.
 type Character = { object: THREE.Object3D; figure: TurnFigure; current?: string; far?: boolean; pending?: number };
@@ -246,7 +252,7 @@ export class Village {
     for (const actor of map.actors) {
       this.addColliders(actor, actor.id);
       const object = new THREE.Group(); object.position.set(actor.x, 0, actor.z); object.userData.id = actor.id;
-      const marker = this.label(); object.add(marker); this.scene.add(object);
+      const marker = this.label(true); object.add(marker); this.scene.add(object);
       this.actors.set(actor.id, { object, marker, character: this.character(actor.asset, object) });
     }
     for (const id of ["lake", "plaza", "gate"]) {
@@ -627,6 +633,13 @@ export class Village {
     const next = stepDemiPlay(this.demiPlay, { dt, playerMoving, distance: Math.hypot(dog.x - player.x, dog.z - player.z), arrived, roll: Math.random() });
     if (next.kind === this.demiPlay.kind) this.demiPlay = next; else this.enterDemiPlay(next);
   }
+  // Project the walk on the ground, independent of marker height or HUD layout.
+  targetBearing(id: string): number {
+    const target = this.target(id);
+    if (!target) return 0;
+    const dx = target.x - this.player.position.x, dz = target.z - this.player.position.z;
+    return Math.atan2((dx + dz) * GROUND_Y, dx - dz);
+  }
   targetScreenPos(id: string): { x: number; y: number; centerY?: number; onScreen: boolean } | null {
     const target = this.target(id); if (!target) return null;
     const marker = this.visibleMarker(id);
@@ -645,7 +658,7 @@ export class Village {
     this.available = new Set(ids);
     this.propTarget = goal && this.available.has(goal) && !this.actors.has(goal) ? goal : null;
     if (this.propMarker) this.propMarker.visible = false;
-    for (const [id, actor] of this.actors) actor.marker.visible = this.available.has(id) && (this.enabled || id !== this.speaker);
+    for (const [id, actor] of this.actors) actor.marker.visible = this.enabled && this.available.has(id);
   }
   // Resolve the HUD arrow after projection and before drawing the same frame.
   private updateGuide(): void {
@@ -672,8 +685,9 @@ export class Village {
       this.colliderOwners = this.colliderOwners.filter(owner => !owner?.startsWith("moka-"));
       return;
     }
+    // Reserve the counter before Demi picks a seat, even on a cold asset load.
+    if (!this.colliderOwners.some(owner => owner?.startsWith("moka-"))) for (const prop of map.props) if (prop.id.startsWith("moka-")) this.addColliders(prop === basketStand ? { ...prop, asset: "prop-moka-dropoff" } : prop, prop.id);
     if (this.mokaProps) {
-      if (!this.colliderOwners.some(owner => owner?.startsWith("moka-"))) for (const prop of map.props) if (prop.id.startsWith("moka-")) this.addColliders(prop.id === "moka-basket-source" ? { ...prop, asset: "prop-moka-dropoff" } : prop, prop.id);
       for (const prop of map.props) if (view.activeTargetIds.includes(prop.id) && prop.id.startsWith("moka-")) this.props.set(prop.id, prop);
       return;
     }
@@ -872,7 +886,7 @@ export class Village {
       const loading = ResidentProps.load(npc, this.scene, this.playerCharacter?.figure.mesh ?? this.player, map.props.filter(prop => prop.id.startsWith(`${npc}-`)), key => this.load(key)).then(props => {
         for (const id of ids) {
           let actor = this.actors.get(id);
-          if (!actor) { const object = new THREE.Group(), marker = this.label(); object.userData.id = id; object.visible = false; object.add(marker); this.scene.add(object); actor = { object, marker }; this.actors.set(id, actor); }
+          if (!actor) { const object = new THREE.Group(), marker = this.label(true); object.userData.id = id; object.visible = false; object.add(marker); this.scene.add(object); actor = { object, marker }; this.actors.set(id, actor); }
           actor.character ??= this.character(WALK_ON_ASSET[id]!, actor.object);
         }
         this.residentProps[npc] = props;
@@ -915,7 +929,7 @@ export class Village {
     const actorPosition = actor?.object.position || placement;
     const target = { x: actorPosition.x, z: actorPosition.z, colliders: actor ? [] : this.collidersOf(id) };
     const position = new THREE.Vector3(target.x, 0, target.z);
-    const path = findPath(this.player.position, target, this.colliders, map.bounds, point => this.visible(id, position, point));
+    const path = findPath(this.player.position, target, this.colliders, map.bounds, point => this.canGreet(id, position, point));
     if (!path) return false;
     const destination = path.at(-1) ?? this.player.position;
     this.player.position.set(destination.x, 0, destination.z);
@@ -1030,6 +1044,20 @@ export class Village {
     this.glide = null;
     this.tapMarker.position.set(point.x, .05, point.z); this.tapMarker.scale.setScalar(1); this.tapAge = 0;
   }
+  private canGreet(id: string, target: THREE.Vector3, at: Vec2): boolean {
+    // At this camera angle x - z is screen right. Leave the counter and both speakers clear.
+    const across = at.x - at.z;
+    if (id === "B" && !this.gathered) {
+      const nearStand = Math.abs(across - (basketStand.x - basketStand.z)) < 1.1;
+      if (nearStand && at.x + at.z < basketStand.x + basketStand.z) return false;
+      if ((nearStand || Math.abs(across - (target.x - target.z)) < .9) && !this.colliderOwners.includes(basketStand.id)) return false;
+    }
+    if (this.mokaView?.basket === "delivered" && !this.gathered) {
+      if (id === "v1j2" && across > target.x - target.z - .5) return false;
+      if (id === "B" && across < target.x - target.z + .5) return false;
+    }
+    return this.visible(id, target, at);
+  }
   interactTarget(id: string): void {
     if (!this.enabled || !this.ready || this.paused || this.talking) return;
     if (id === DEMI_ID) { this.tapDemi(); return; }
@@ -1040,11 +1068,12 @@ export class Village {
     this.tapMarker.position.set(target.x, .05, target.z); this.tapMarker.scale.setScalar(this.targetRingScale(id)); this.tapAge = 0;
     const playerPosition = this.player.position;
     const targetPosition = new THREE.Vector3(target.x, 0, target.z);
-    if (!nearest(playerPosition, [{ id, ...target }]) || !this.visible(id, targetPosition)) {
+    const inView = (at: Vec2) => this.canGreet(id, targetPosition, at);
+    if (!nearest(playerPosition, [{ id, ...target }]) || !inView(playerPosition)) {
       this.input = { x: 0, z: 0 };
       const route = id === "moka-workshop-dropoff" && this.mokaView?.basket === "player" ? this.mokaView.route : null;
       const waypoints = route ? quest.routes[route === "shortcut" ? "a" : "b"].waypoints.map(key => map.zones[key]!) : [];
-      const path = waypoints.length ? findPathVia(playerPosition, waypoints, target, this.colliders, map.bounds, position => this.visible(id, targetPosition, position)) : findPath(playerPosition, target, this.colliders, map.bounds, position => this.visible(id, targetPosition, position));
+      const path = waypoints.length ? findPathVia(playerPosition, waypoints, target, this.colliders, map.bounds, inView) : findPath(playerPosition, target, this.colliders, map.bounds, inView);
       this.auto = path ? { id, path, best: Infinity, stalled: 0 } : undefined;
       if (!path) this.onPathBlocked();
       return;
@@ -1062,7 +1091,7 @@ export class Village {
       for (const [across, back] of [[.56, .082], [.50, .31]] as const) {
         for (const sign of [side, -side]) {
           const spot = { x: target.x + depth * back + sign * across, z: target.z + depth * back - sign * across };
-          if (!clear(playerPosition, spot) || !this.visible(id, targetPosition, spot)) continue;
+          if (!clear(playerPosition, spot) || !inView(spot)) continue;
           stop ??= spot;
           if (seat(spot, flankSpot(spot, sign < 0 ? -1 : 1))) { stop = spot; break; }
         }
@@ -1078,9 +1107,7 @@ export class Village {
     if (dx || dz) {
       // Limit the turn away from the camera after an oblique approach. Both look across the gap.
       const pair = actor?.character && !this.gathered && Math.abs(dx - dz) > .45;
-      const facing = (x: number, z: number, turn = 1.08) => pair
-        ? Math.PI / 4 + THREE.MathUtils.clamp(Math.atan2(x - z, x + z), -turn, turn)
-        : Math.atan2(x, z);
+      const facing = pair ? dialogueYaw : Math.atan2;
       this.player.rotation.y = facing(dx, dz, .83);
       if (actor?.character) actor.object.rotation.y = facing(-dx, -dz, DIALOGUE_TURN[id]);
     }
@@ -1107,6 +1134,13 @@ export class Village {
       if (distance < closest) { marked = id; closest = distance; }
     }
     if (marked) return marked;
+    // The flame is batched into the scenery. It and the shelf open the same confirmed task.
+    if (this.available.has("moka-display") && this.props.has("moka-display")) {
+      const { x, z } = POMU_HEARTH;
+      const p = new THREE.Vector3(x, this.nature.heightAt(x, z) + .38, z).project(this.camera);
+      const radius = Math.max(24, .26 * rect.height / (this.camera.top - this.camera.bottom));
+      if (Math.abs(p.z) <= 1 && Math.hypot(clientX - rect.left - (p.x + 1) * rect.width / 2, clientY - rect.top - (1 - p.y) * rect.height / 2) <= radius) return "moka-display";
+    }
     // A delivered prop stays in the scene. Hit its visible surface, never its padding or the ground behind it.
     const ray = this.tapRay(clientX, clientY, rect);
     const depth = (object: THREE.Object3D) => ray.intersectObject(object).find(hit => shown(hit.object))?.distance ?? Infinity;
@@ -1203,6 +1237,11 @@ export class Village {
     const actor = this.actors.get(id); if (!actor?.character) return;
     const dx = actor.object.position.x - this.player.position.x, dz = actor.object.position.z - this.player.position.z;
     if (!this.gathered && Math.hypot(dx, dz) >= 2.4) return;
+    if (mutual && id === "B" && this.talking === "v1j2") {
+      actor.object.rotation.y = dialogueYaw(-dx, -dz, DIALOGUE_TURN.B);
+      this.player.rotation.y = dialogueYaw(dx, dz, .83);
+      return;
+    }
     actor.object.rotation.y = Math.atan2(-dx, -dz);
     if (mutual) this.player.rotation.y = Math.atan2(dx, dz);
   }
@@ -1210,11 +1249,16 @@ export class Village {
     if (!character || character.current === name) return;
     character.figure.play(name as "idle" | "walk" | "talk"); character.current = name;
   }
-  private label(): THREE.Sprite {
+  private label(character = false): THREE.Sprite {
     const canvas = document.createElement("canvas"); canvas.width = canvas.height = 128; const ctx = canvas.getContext("2d")!;
     // Design-system tokens: `marker` star gold with its `star-edge` rim, and the `ink` glyph (12.6:1 on the gold).
-    ctx.fillStyle = "#FFE082"; ctx.strokeStyle = "#C79A2E"; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(64, 64, 58, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = "#231C35"; ctx.font = "bold 96px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", 64, 68);
+    ctx.fillStyle = "#FFE082"; ctx.strokeStyle = "#C79A2E"; ctx.lineWidth = 6; ctx.beginPath();
+    if (character) {
+      ctx.moveTo(6, 122); ctx.arc(67, 59, 54, 2.79, 1.88); ctx.closePath();
+      ctx.strokeStyle = "#231C35"; ctx.lineJoin = "round"; ctx.lineWidth = 9;
+    } else ctx.arc(64, 64, 58, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#231C35"; ctx.font = "bold 96px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("!", character ? 67 : 64, character ? 63 : 68);
     const marker = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas), transparent: true, toneMapped: false })); marker.visible = false; return marker;
   }
   private ring(color: string, opacity: number): THREE.Mesh<THREE.RingGeometry, THREE.MeshBasicMaterial> {
@@ -1331,7 +1375,7 @@ export class Village {
     for (const actor of this.actors.values()) {
       if (!actor.marker.visible) continue;
       const box = actor.character ? new THREE.Box3().setFromObject(actor.character.object) : new THREE.Box3().setFromCenterAndSize(actor.object.position.clone().add(new THREE.Vector3(0, .3, 0)), new THREE.Vector3(0, .6, 0));
-      this.placeMarker(actor.marker, box, up, pixel, bob);
+      this.placeMarker(actor.marker, box, up, pixel, bob, !!actor.character);
     }
     // Reuse one marker for the confirmed destination, even while a stand is also tappable.
     const prop = this.enabled && this.propTarget ? this.propObjects.get(this.propTarget) : undefined;
@@ -1345,13 +1389,16 @@ export class Village {
     // Shadows are fitted around the ground at the middle of the view, which sits up-screen of the player.
     this.lights.update(dt, target.addScaledVector(offset, -target.y / offset.y), Math.max(this.viewHalfHeight, desired), this.cameraHalfHeight);
   }
-  private placeMarker(marker: THREE.Sprite, box: THREE.Box3, up: THREE.Vector3, pixel: number, bob: number): void {
+  private placeMarker(marker: THREE.Sprite, box: THREE.Box3, up: THREE.Vector3, pixel: number, bob: number, character = false): void {
     const size = box.getSize(new THREE.Vector3());
-    const top = (Math.abs(up.x) * size.x + Math.abs(up.y) * size.y + Math.abs(up.z) * size.z) / 2;
+    // Anchor to the crown on characters and limit lift from the far edge of flat props.
+    const depth = character ? 0 : Math.min(size.y, Math.abs(up.x) * size.x + Math.abs(up.z) * size.z);
+    const top = (Math.abs(up.y) * size.y + depth) / 2;
     marker.scale.set(MARKER_SIZE_PX * pixel, MARKER_SIZE_PX * pixel, 1);
-    const lift = top / pixel + 8 + bob + MARKER_SIZE_PX / 2;
+    const lift = top / pixel + (character ? -10 : 8) + bob + MARKER_SIZE_PX / 2;
     marker.userData.liftPx = lift;
     const point = box.getCenter(new THREE.Vector3()).addScaledVector(up, lift * pixel);
+    if (character) point.addScaledVector(SCREEN_RIGHT, .25);
     marker.position.copy(marker.parent!.worldToLocal(point));
   }
   /** Applies the governor's step: lower after slow frames, or back up when a 30 fps cap means drawing less saved nothing. */

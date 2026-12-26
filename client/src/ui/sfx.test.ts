@@ -105,15 +105,17 @@ it("cuts samples and scheduled tails when a choice opens and gates both playback
   expect(m.filters[0]?.frequency.value).toBe(stepVoice("moss", 0, true).center);
 });
 
-it("applies the same 7 dB lift to all six samples and both fixed heels, leaving other foley alone", async () => {
+it("softens only the two sand recordings and leaves the fixed heels and other foley alone", async () => {
   const m = await unlock();
   await m.preloadFoley();
   const level = .22 * 10 ** (7 / 20);
   for (const ground of grounds) { m.sfx.step(ground); m.sfx.step(ground); }
   m.playFoley("bookTok");
-  expect(m.gains.filter(g => g.value).map(g => g.value)).toEqual([...Array(6).fill(level), .22]);
-  expect(m.filters).toHaveLength(6);
-  for (const filter of m.filters) {
+  const sand = level * 10 ** (2.2 / 20);
+  expect(m.gains.filter(g => g.value).map(g => g.value)).toEqual([level, level, sand, sand, level, level, .22]);
+  expect(m.filters.filter(f => f.type === "lowpass").map(f => f.frequency.value)).toEqual([700, 700]);
+  expect(m.filters).toHaveLength(8);
+  for (const filter of m.filters.filter(f => f.type !== "lowpass")) {
     expect(filter).toMatchObject({ type: "peaking", frequency: { value: 550 }, gain: { value: 4 } });
   }
   m.setMeasureQuiet(true);
@@ -123,6 +125,14 @@ it("applies the same 7 dB lift to all six samples and both fixed heels, leaving 
     expect(m.gains[0]?.value).toBeCloseTo(level * stepVoice("moss", side, true).gain, 6);
   }
   expect(m.createBuffer.mock.calls.map(call => call[2])).toEqual([8000, 8000, 8000, 8000]);
+});
+
+it("cuts a guardian's arrival chime if the first choice opens immediately", async () => {
+  const m = await unlock();
+  m.sfx.greet();
+  m.stops.mockClear();
+  m.setMeasureQuiet(true);
+  expect(m.stops).toHaveBeenCalledExactlyOnceWith(1.025);
 });
 
 it("plays one invariant mirror chime, cuts its tails and respects the full quiet window", async () => {

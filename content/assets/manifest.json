@@ -782,7 +782,9 @@
     "prop-or-gear-board": {
       "path": "assets/abraxas/environment/prop-or-gear-board.glb",
       "scale": 1,
-      "collision": []
+      "collision": [
+        { "type": "box", "x": 0, "z": 0, "halfX": 0.34, "halfZ": 0.2 }
+      ]
     },
     "prop-or-gear-circle": {
       "path": "assets/abraxas/environment/prop-or-gear-circle.glb",

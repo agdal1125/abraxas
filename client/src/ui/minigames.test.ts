@@ -103,19 +103,20 @@ test("the oven pauses behind a menu, holds a miss once and stops on exit", () =>
 });
 
 test("ribbons move focus to the first button after intro only when focus is on the board or body", () => {
-  const runCase = (target: "board" | "body" | "auto") => {
+  const runCase = (target: "board" | "body" | "auto", index = 0) => {
     const { elements, doc } = boardDocument();
     let now = 0;
     let frame: FrameRequestCallback | undefined;
     vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => { frame = next; return 1; });
-    const { board } = minigameBoard({ kind: "ribbons", index: 0, rounds: 3 }, () => translations("ko").residents.lumi,
+    const { board } = minigameBoard({ kind: "ribbons", index, rounds: 3 }, () => translations("ko").residents.lumi,
       { onAuto: vi.fn(), onClose: vi.fn() }, vi.fn());
     const firstRibbon = elements.find(el => el.className === "ribbon ribbon-pink")!;
     const footerButtons = elements.slice(4, 6);
     doc.activeElement = target === "board" ? board : target === "body" ? doc.body : footerButtons[0];
     expect(firstRibbon.disabled).toBe(true);
-    // Advance the visible clock past INTRO_MS (2200) + 3 beats (650 * 3) + 300ms lead-out.
-    for (now = 0; now <= 5000 && frame; now += 100) {
+    const end = (index === 0 ? 2200 : 0) + (3 + index) * 650 + 300;
+    for (now = 0; now <= end + 200 && frame; now += 100) {
+      if (now < end) expect(firstRibbon.disabled).toBe(true);
       const next = frame; frame = undefined; next(now);
     }
     expect(firstRibbon.disabled).toBe(false);
@@ -125,6 +126,8 @@ test("ribbons move focus to the first button after intro only when focus is on t
   runCase("board");
   runCase("body");
   runCase("auto");
+  runCase("board", 1);
+  runCase("board", 2);
 });
 
 test("gears report alignment only through aria-pressed and keep a plain localized name", () => {

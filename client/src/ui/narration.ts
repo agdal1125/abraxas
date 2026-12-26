@@ -67,20 +67,23 @@ export function preloadNarration(lang: Lang): void {
   });
 }
 
-export function playNarration(cue: NarrationCue, lang: Lang): void {
+export async function playNarration(cue: NarrationCue, lang: Lang): Promise<void> {
   stopNarration();
   if (!allowed() || !readyAudio()) return;
   preloadNarration(lang);
   const ticket = generation;
-  void recording?.then(buffer => {
-    if (!buffer || ticket !== generation || !allowed()) return;
-    const ctx = readyAudio(); if (!ctx) return;
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    const cancel = cancellable(ctx, source, source);
-    source.onended = () => { if (cancelVoice === cancel) cancelVoice = undefined; };
-    const [offset, duration] = cues[lang][cue];
-    source.start(ctx.currentTime, offset, duration);
-    cancelVoice = cancel;
-  });
+  // Leave the shared download available for the next cue, but never start this one late.
+  let timeout: ReturnType<typeof setTimeout> | undefined;
+  const limit = new Promise<undefined>(resolve => { timeout = setTimeout(() => resolve(undefined), 1500); });
+  const buffer = await Promise.race([recording, limit]);
+  clearTimeout(timeout);
+  if (!buffer || ticket !== generation || !allowed()) return;
+  const ctx = readyAudio(); if (!ctx) return;
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+  const cancel = cancellable(ctx, source, source);
+  source.onended = () => { if (cancelVoice === cancel) cancelVoice = undefined; };
+  const [offset, duration] = cues[lang][cue];
+  source.start(ctx.currentTime, offset, duration);
+  cancelVoice = cancel;
 }

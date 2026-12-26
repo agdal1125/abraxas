@@ -87,6 +87,25 @@ it.each(["choice", "mute", "hidden", "language", "skip", "disable"])("discards a
   expect(m.starts).not.toHaveBeenCalled();
 });
 
+it("limits the wait for a stalled decode and never starts the expired cue", async () => {
+  const m = await setup();
+  m.setNarration(true);
+  let finish!: () => void;
+  m.decode.mockImplementationOnce(() => new Promise(resolve => { finish = () => resolve({}); }));
+  vi.useFakeTimers();
+  try {
+    const started = vi.fn();
+    void m.playNarration("threshold", "ko").then(started);
+    await vi.advanceTimersByTimeAsync(1499);
+    expect(started).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(1);
+    expect(started).toHaveBeenCalledOnce();
+    finish();
+    await m.playNarration("mirrors", "ko");
+    expect(m.starts.mock.calls).toEqual([[3, 8.3, 3.4]]);
+  } finally { vi.useRealTimers(); }
+});
+
 it("stops active voices for mute, hiding and measurement, with no replay", async () => {
   const m = await setup();
   m.setNarration(true);

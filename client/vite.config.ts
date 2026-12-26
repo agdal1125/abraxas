@@ -1,6 +1,6 @@
 import { defineConfig } from "vitest/config";
 import { createHash } from "node:crypto";
-import { cpSync, readdirSync, readFileSync } from "node:fs";
+import { appendFileSync, cpSync, readdirSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { contentVersion } from "../scripts/content-version.mjs";
 
@@ -42,6 +42,9 @@ const copyDeployedPublicFiles = {
   writeBundle({ dir }: { dir?: string }) {
     if (!dir) throw new Error("The build has no output directory");
     cpSync(publicDir, dir, { recursive: true, filter: isDeployed });
+    // Firebase ships the identifier only. The public Draco decoder is outside Vite's module graph.
+    const apache = readFileSync(join(import.meta.dirname, "licenses/apache-2.0.txt"), "utf8");
+    appendFileSync(join(dir, "licenses.md"), "\n## Google Draco (Apache-2.0)\n\n다음 전문은 Google Draco와 위의 Apache-2.0 패키지에 공통으로 적용됩니다.\n\n" + apache);
   },
 };
 

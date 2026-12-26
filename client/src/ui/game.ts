@@ -12,7 +12,7 @@ import { npcChanges, reflection, resonantPartner, walkKnot } from "../core/refle
 import type { Village } from "../scenes/village";
 import { Controls } from "../input/controls";
 import type { VillageInput } from "../input/movement";
-import { directionPoint, discoveryButton, guideTargets, objectiveKey, showDiscovery } from "./hud";
+import { directionPoint, discoveryButton, errandStages, guideTargets, objectiveKey, showDiscovery } from "./hud";
 import { Discoveries } from "../core/discoveries";
 import { mokaView, type BreadId, type SlotId } from "../core/moka-errand";
 import { residentView, type ResidentView } from "../core/residents";
@@ -20,7 +20,7 @@ import { residentBoard, residentCommand, type Resident } from "./residents-erran
 import { MINIGAME_ROUNDS, focusMinigame, minigameBoard } from "./minigames";
 import { visibleClock } from "./visible-clock";
 import { preloadFoley, setSound, sfx, soundOn } from "./sfx";
-import { narrationAvailable, narrationOn, playNarration, preloadNarration, setNarration, stopNarration } from "./narration";
+import { narrationAvailable, narrationOn, playNarration, preloadNarration, setNarration, stopNarration, type NarrationCue } from "./narration";
 import { playMotif } from "./motifs";
 import { copyGameLink, prepareShareCard, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
@@ -132,6 +132,8 @@ export class Game {
   private fragmentSeen: { playId: string; count: number } | null = null;
   private direction = document.createElement("button");
   private arrow = document.createElement("span");
+  private routes?: HTMLElement;
+  private destination?: string;
   private mapButton = document.createElement("button");
   private settingsButton = document.createElement("button");
   private settingsMenu = document.createElement("div");
@@ -252,6 +254,17 @@ export class Game {
   private setAutoAdvance(value: boolean): void { this.autoAdvance = value; try { localStorage.setItem("abraxas-auto-advance", String(value)); } catch { /* Continue in memory if storage is unavailable. */ } }
   private autoDelay(text: string): number { return Math.min(5000, Math.max(1200, Math.round(text.length / 6 * 1000))); }
   private clearAuto(): void { clearTimeout(this.autoTimer); this.autoTimer = 0; this.autoPending = null; }
+  private async narrate(cue: NarrationCue): Promise<void> {
+    const pending = this.autoPending;
+    this.clearAuto();
+    try { await playNarration(cue, this.state.lang); }
+    finally {
+      if (pending && pending.token === this.token) {
+        this.autoPending = pending;
+        this.resumeAuto();
+      }
+    }
+  }
   // A pause restores the full reading time. Viewport scrolls leave an active timer alone.
   private resumeAuto(): void {
     const pending = this.autoPending;
@@ -357,7 +370,7 @@ export class Game {
   private setMenuOpen(open: boolean): void {
     this.settingsMenu.hidden = !open;
     this.village.menuOpen = open;
-    for (const el of [this.overlay, this.hudTop, this.mapButton, this.notesButton, this.settingsButton, this.direction]) {
+    for (const el of [this.overlay, this.hudTop, this.mapButton, this.notesButton, this.settingsButton, this.direction, this.routes]) {
       if (el) el.inert = open;
     }
     if (open) { clearTimeout(this.autoTimer); this.autoTimer = 0; }
@@ -440,24 +453,60 @@ export class Game {
     this.syncFragments(false);
     this.fragmentChip.hidden = !this.exploring;
     this.fragmentChip.textContent = this.fragmentText(this.fragmentNotice ? "fragmentFound" : "fragments", this.fragmentTotal());
+    this.routes?.remove();
+    this.routes = undefined;
+    if (this.exploring && this.state.segment === "hub" && this.targets.length > 1) {
+      const routes = this.routes = document.createElement("div");
+      routes.className = "hud-routes";
+      routes.inert = !this.settingsMenu.hidden;
+      for (const id of this.targets) {
+        const button = document.createElement("button");
+        button.dataset.target = id;
+        button.textContent = this.ui.npc[ids["ABCD".indexOf(id)] as EndingNPC];
+        button.prepend(document.createElement("span"));
+        button.addEventListener("click", () => this.visitGoal(id));
+        routes.append(button);
+      }
+      this.direction.after(routes);
+    }
+    this.destination = undefined;
+    let stage = "";
     if (this.exploring && this.snapshot?.segment === "ep_moka") {
       const view = mokaView(this.snapshot), copy = translations(this.state.lang).moka;
       const key = view.objectiveKey.split(".").at(-1) as keyof typeof copy.objective;
       this.showErrandGoal(copy.objective[key], copy.items, view.basket === "player" ? "basket" : null);
+      stage = this.showStage("moka", view.phase);
     } else if (this.exploring && this.snapshot && this.resident()) {
       const npc = this.resident()!, view = this.residentView(npc), copy = translations(this.state.lang).residents[npc];
       const carried = npc === "lumi" && view.carriedObjectId === "material" && view.choices[3]
         ? `material_${view.choices[3]}` : view.carriedObjectId;
       this.showErrandGoal(copy.objective[view.objectiveKey.split(".").at(-1)!] ?? "", copy.items, carried);
+      stage = this.showStage(npc, view.phase);
     } else if (this.exploring) this.goal.textContent = this.ui.hud.goal[objectiveKey(this.state.segment, episodeStage(this.answered(this.state.segment)))];
     // The name keeps every visible line and adds what a press does.
     const lines = [...this.goal.childNodes].map(node => node.textContent);
+    if (stage) lines.push(stage);
     if (!this.goal.disabled) lines.push(this.goal.title);
     this.goal.setAttribute("aria-label", lines.filter(Boolean).join(", "));
+  }
+  private showStage(npc: EndingNPC, phase: string): string {
+    const stages = errandStages[npc], current = stages.findIndex(group => group.includes(phase));
+    if (current < 0) return "";
+    const row = document.createElement("span");
+    row.className = "hud-stages";
+    row.setAttribute("aria-hidden", "true");
+    stages.forEach((_, i) => {
+      const dot = document.createElement("i");
+      if (i <= current) dot.className = "reached";
+      row.append(dot);
+    });
+    this.goal.append(row);
+    return this.ui.hud.errandStage.replace("{n}", String(current + 1)).replace("{max}", String(stages.length));
   }
   private showErrandGoal(goal: string, items: Record<string, string>, carried: string | null): void {
     this.goal.textContent = goal;
     const destination = this.targets.length === 1 ? items[this.targets[0]!] : undefined;
+    this.destination = destination;
     const line = (text: string) => {
       const detail = document.createElement("span"); detail.className = "moka-carry"; detail.textContent = text; this.goal.append(detail);
     };
@@ -525,6 +574,12 @@ export class Game {
     });
   }
   private updateDirection = (): string | undefined => {
+    if (this.routes && !this.routes.inert) {
+      for (const button of this.routes.children) {
+        const route = button as HTMLButtonElement;
+        route.style.setProperty("--bearing", `${this.village.targetBearing(route.dataset.target!)}rad`);
+      }
+    }
     const id = this.exploring && this.settingsMenu.hidden && this.targets.length === 1 ? this.targets[0] : undefined;
     const pos = id ? this.worldApi.targetScreenPos?.(id) : null;
     if (!id || !pos) { this.direction.hidden = true; return; }
@@ -545,13 +600,10 @@ export class Game {
       this.direction.hidden = true; return;
     }
     const bottom = Math.max(left.bottom, notice.bottom, right.bottom);
-    // The glyph sits to the left of its label and moves during a toolbar transition.
-    const arrow = this.arrow.getBoundingClientRect();
-    const origin = arrow.width ? { x: arrow.left + arrow.width / 2 - rect.left, y: arrow.top + arrow.height / 2 - rect.top } : undefined;
     const point = directionPoint(pos.x - rect.left - rect.width / 2, pos.y - rect.top - rect.height / 2, rect.width, rect.height,
       bottom - rect.top, {
         left: left.right - rect.left, right: right.left - rect.left, top: left.top - rect.top, busy: !!notice.width,
-        gate: id === "gate", origin, centerY: pos.centerY === undefined ? undefined : pos.centerY - rect.top,
+        gate: id === "gate", centerY: pos.centerY === undefined ? undefined : pos.centerY - rect.top,
       });
     if (!point) { this.direction.hidden = true; return; }
     const format = point.format ?? "full";
@@ -560,15 +612,15 @@ export class Game {
       const ui = this.ui;
       this.direction.dataset.target = id;
       this.direction.dataset.format = format;
-      const label = Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
+      const label = this.destination ?? Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
         ?? (id === "plaza" || id === "lake" ? ui.map.zones[id] : id === "gate" ? ui.map.goGate : ui.map.target);
-      this.direction.replaceChildren(this.arrow, format === "short" ? ui.map.labels.gate : label);
+      this.direction.replaceChildren(this.arrow, format === "short" && id === "gate" ? ui.map.labels.gate : label);
       this.direction.setAttribute("aria-label", label);
       this.direction.title = label;
     }
     this.direction.style.left = `${point.left}px`;
     this.direction.style.top = `${point.top}px`;
-    this.direction.style.setProperty("--bearing", `${point.angle}rad`);
+    this.direction.style.setProperty("--bearing", `${this.village.targetBearing(id)}rad`);
     if (this.direction.hidden) this.direction.hidden = false;
     return id;
   };
@@ -604,17 +656,17 @@ export class Game {
       const controls = document.createElement("div"); controls.className = "title-controls";
       const local = document.createElement("div"); local.className = "title-local";
       const options = document.createElement("div"); options.className = "title-options";
-      controls.append(local, options);
+      const serverDetail = document.createElement("small"), localDetail = document.createElement("small");
+      serverDetail.id = "server-detail"; serverDetail.textContent = this.ui.title.serverDetail;
+      localDetail.id = "local-detail"; localDetail.textContent = this.ui.title.localDetail;
+      controls.append(serverDetail, local, localDetail, options);
       for (const entry of [...buttons].reverse()) {
         const [label] = entry, element = button(entry);
         if (label === this.ui.newLocal) element.dataset.action = "new-local";
-        if (label === this.ui.title.tryLocal) {
-          element.dataset.action = "try-local";
-          element.setAttribute("aria-description", this.ui.localExperience);
-        }
-        if (label === this.ui.title.start) { element.classList.add("is-primary"); controls.prepend(element); }
+        if (label === this.ui.title.tryLocal) element.dataset.action = "try-local";
+        if (label === this.ui.title.start) { element.classList.add("is-primary"); element.setAttribute("aria-describedby", serverDetail.id); controls.prepend(element); }
         else if (label === this.ui.title.language) options.append(element);
-        else local.append(element);
+        else { element.setAttribute("aria-describedby", localDetail.id); local.append(element); }
       }
       const size = document.createElement("button");
       const showSize = () => {
@@ -636,6 +688,7 @@ export class Game {
       const guide = installGuideFor(currentDisplayEnv());
       if (guide) {
         const copy = this.ui.installGuide, open = document.createElement("button"); open.textContent = copy.button;
+        open.setAttribute("aria-haspopup", "dialog");
         open.addEventListener("click", () => openInstallGuide(controls, open, { title: copy.button, steps: copy[guide], close: copy.close }));
         options.append(open);
       }
@@ -1037,7 +1090,7 @@ export class Game {
       },
       scene: scene => this.village.setStoryScene(scene), mode: mode => this.village.setDemiMode(mode),
       knot: knot => this.narrative("prologue", knot, false, beat => {
-        if (watched && knot === "demi_follow" && beat === 1) playNarration("awakening", this.state.lang);
+        if (watched && knot === "demi_follow" && beat === 1) void this.narrate("awakening");
       }), name: () => this.nameInput(),
       question: id => ask(id),
       questions: async () => {
@@ -1079,7 +1132,7 @@ export class Game {
     if (segment !== "festival" || pending.length === items.length) await this.narrative(segment, `${segment}_intro`, false, beat => {
       if (segment !== "gate") return;
       if (beat === 1) sfx.gateResonance();
-      if (beat === 2) playNarration("threshold", this.state.lang);
+      if (beat === 2) void this.narrate("threshold");
     });
     if (segment === "gate") this.village.lightGate("hold", this.fragmentTotal());
     for (const item of pending) {
@@ -1162,7 +1215,7 @@ export class Game {
     if (segment === "hub" && npcId) {
       if (this.snapshot) void this.command({ kind: "open_episode", npcId }, () => {
         playMotif(npcId, "arrive");
-        if (npcId === "moka") void this.openMoka(); else this.world();
+        if (npcId === "moka") void this.openMoka(); else this.interactResident(npcId, id);
       });
       else { playMotif(npcId, "arrive"); void this.open(`ep_${npcId}`); }
       return;
@@ -1403,7 +1456,7 @@ export class Game {
     await this.narrative("confession", `confession_${confession.npcId}_${confession.outcome}`);
     await this.narrative("ending", "ending_shell");
     await this.narrative("ending", "ending_cards", false, beat => {
-      if (beat === 1) playNarration("mirrors", this.state.lang);
+      if (beat === 1) void this.narrate("mirrors");
     });
     this.result(0);
   }
@@ -1443,6 +1496,7 @@ export class Game {
       : card === 1
         ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "note", text: this.ui.result.resonance.matchNote }, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: this.ui.result.resonance.atJourneyEnd.replace("{name}", resonantGuardian), size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait.join(" · "), blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait.join("\n"), size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, ...(companion ? [{ kind: "note", text: this.ui.festival.companionMemory[companion] } as const] : []), { kind: "pair", label: this.ui.result.askYourself.replace("{chosen}", chosenGuardian), value: this.ui.result.reflection[confession.reason], size: "question" }, disclaimer] };
+    if (card > 0) view.guardian = portraitFor(card === 1 ? resonantGuardian : chosenGuardian, this.ui);
     const buttons: PanelAction[] = [];
     if (card < 2) buttons.push([this.ui.result.nextMirror, () => this.result(card + 1), "result-next"]);
     if (card === 2) buttons.push([this.ui.result.continueEnding, () => void this.finalWalk(), "result-continue"]);
@@ -1512,6 +1566,10 @@ export class Game {
     await this.narrative("ending", "ending_walk");
     this.panel(this.discoveries.ending(this.state.lang), [
       [this.ui.result.review, () => this.result(0), "result-review"],
+      [this.ui.result.shareFirst, () => {
+        this.result(0);
+        this.overlay.querySelector<HTMLButtonElement>('[data-action="result-options"]')?.click();
+      }, "result-share-first"],
       [this.ui.result.restart, () => this.settings("resultRestart"), "result-restart", "stay"],
     ]);
     this.markResultPanel("ending-done");

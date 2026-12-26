@@ -1,5 +1,9 @@
 import { expect, it } from "vitest";
-import { directionPoint, guideTargets, objectiveKey } from "./hud";
+import { directionPoint, errandStages, guideTargets, objectiveKey } from "./hud";
+import lumi from "../../../content/quests/lumi-errand.json";
+import moka from "../../../content/quests/moka-errand.json";
+import echo from "../../../content/quests/echo-errand.json";
+import or from "../../../content/quests/or-errand.json";
 import { Game } from "./game";
 import { data, translations } from "../content";
 import { vi } from "vitest";
@@ -22,7 +26,6 @@ it("puts the guide alongside the player when a three-line objective crowds the t
     const point = directionPoint(x, y, 740, 360, 113.45)!;
     expect(point.top).toBeCloseTo(137.45);
     expect(Math.abs(point.left - 370)).toBeGreaterThanOrEqual(110);
-    expect(point.angle).toBeCloseTo(Math.atan2(y + 180 - point.top, x + 370 - point.left));
   }
 });
 
@@ -32,7 +35,6 @@ it("puts the gate above the festival circle when there is room between the toolb
   expect(point.left - 82).toBeGreaterThan(gap.left);
   expect(point.left + 82).toBeLessThan(gap.right);
   expect(point.top).toBe(36);
-  expect(point.angle).toBeCloseTo(Math.atan2(-800 + 160 - point.top, 350 + 284 - point.left));
   expect(point.format).toBe("full");
 });
 
@@ -53,7 +55,6 @@ it("keeps the gate guide outside the festival circle and within narrow screens",
     const point = directionPoint(14, -510, width, 360, 86, { left: 200, right: width - 164, top: 12, busy: true, gate: true })!;
     expect(point.left - width / 2).toBeGreaterThanOrEqual(200);
     expect(point.left).toBeLessThanOrEqual(width - 84);
-    expect(point.angle).toBeCloseTo(Math.atan2(-510 + 180 - point.top, 14 + width / 2 - point.left));
   }
 });
 
@@ -65,20 +66,17 @@ it("moves a covered prop guide clear of both the book button and the destination
     expect(p.left - half).toBeGreaterThan(gap.left);
     expect(p.left + half).toBeLessThan(gap.right);
     expect(Math.abs(p.left - x)).toBeGreaterThan(half + 24);
-    expect(p.angle).toBeCloseTo(Math.atan2(y - p.top, x - p.left));
-    expect(p.top).toBe(32);
+    expect(p.top).toBe(p.format === "full" ? 36 : 32);
     expect(p.format).not.toBe("short");
   }
 });
 
-it("aims from the arrow itself while the label shifts", () => {
-  const origin = { x: 433, y: 36 };
-  const gap = { left: 170, right: 576, top: 12, busy: false, gate: false, centerY: 112, origin };
+it("keeps a covered goal clear as the toolbar shifts", () => {
+  const gap = { left: 170, right: 576, top: 12, busy: false, gate: false, centerY: 112 };
   const point = directionPoint(572 - 370, 58 - 180, 740, 360, 91, gap)!;
   expect(point.format).toBe("icon");
   expect(point.left).toBe(572 - 68);
   expect(point.top).toBeCloseTo(110);
-  expect(point.angle).toBeCloseTo(Math.atan2(112 - origin.y, 572 - origin.x));
 });
 
 it("points below the notebook at the stone when only its marker would be hidden", () => {
@@ -90,7 +88,6 @@ it("points below the notebook at the stone when only its marker would be hidden"
     expect(point.top - 24 - (gap.top + 48)).toBeGreaterThanOrEqual(8);
     expect(Math.abs(point.left - x)).toBeGreaterThanOrEqual(54);
     expect(Math.abs(point.left - x)).toBeLessThanOrEqual(68);
-    expect(point.angle).toBeCloseTo(Math.atan2(gap.centerY - point.top, x - point.left));
   }
 });
 
@@ -102,8 +99,7 @@ it("points at the guardian beside a long goal when the counter hides the marker"
     expect(p.top - 24).toBeGreaterThan(80);
     expect(p.left - 24).toBeGreaterThanOrEqual(8);
     expect(p.left + 24).toBeLessThanOrEqual(472);
-    expect(Math.abs(p.left - target)).toBeGreaterThanOrEqual(64);
-    expect(p.angle).toBeCloseTo(Math.atan2(hud.centerY - p.top, target - p.left));
+    expect(p.left - target).toBeGreaterThanOrEqual(64);
   }
 });
 
@@ -115,7 +111,6 @@ it("uses a 48px arrow below the corner tools when a long objective fills the top
     expect(point.left - 24).toBeGreaterThan(gap.left);
     expect(point.left + 24).toBeLessThan(480);
     expect(point.top - 24).toBeGreaterThan(gap.top + 48);
-    expect(point.angle).toBeCloseTo(Math.atan2(-25 - point.top, target - point.left));
   }
 });
 
@@ -134,7 +129,27 @@ it("keeps the table route beside the guardian blocking the path", () => {
   const point = directionPoint(110, -220, 740, 360, 91)!;
   expect(point.left).toBeGreaterThanOrEqual(482);
   expect(point.top).toBe(115);
-  expect(point.angle).toBeCloseTo(Math.atan2(-155, -2));
+});
+
+it("leaves room for four lines of large text or a tappable arrow below a tall goal", () => {
+  const hud = { left: 280, right: 576, top: 8, busy: false, gate: false };
+  const label = directionPoint(-490, -36, 740, 360, 135, hud)!;
+  expect(label.top - 34).toBeGreaterThan(135);
+  const arrow = directionPoint(-350, -27, 460, 270, 130, { ...hud, right: 296 })!;
+  expect(arrow.format).toBe("icon");
+  expect(arrow.left).toBeLessThan(100);
+  expect(arrow.top - 24).toBeGreaterThan(130);
+  expect(arrow.top + 24).toBeLessThan(210);
+});
+
+it("covers each active phase once and gives either final delivery the same progress", () => {
+  for (const [npc, quest] of Object.entries({ lumi, moka, echo, or })) {
+    const stages = errandStages[npc as keyof typeof errandStages];
+    expect(stages.flat()).toEqual(Object.keys(quest.phases).filter(p => !["locked", "completed"].includes(p)));
+    expect(stages.at(-1)).toEqual(["report"]);
+    expect(stages.length).toBe(5);
+  }
+  expect(errandStages.or.find(group => group.includes("finish"))).toContain("bell_delivery");
 });
 
 it("points to the delivery destination until an item is set down", () => {

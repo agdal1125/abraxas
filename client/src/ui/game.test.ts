@@ -355,6 +355,8 @@ test("result cards present the Three Mirrors without displaying internal codes o
   const answers = [...data.items, ...data.tiebreakers].map(item => ({ id: item.id, pick: "a" }));
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", log: [] }, snapshot: { playId: "p", answers, confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome: "crossed" }, result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } }, festivalCompanion: "moka" }, panel, overlay: { querySelectorAll: () => [] } });
   for (let card = 0; card < 3; card++) game.result(card);
+  expect(panel.mock.calls.map(call => call[4].guardian)).toEqual([undefined, "sola", "selen"]);
+  expect(panel.mock.calls.map(call => !!call[4].sharing)).toEqual([true, false, false]);
   expect(panel.mock.calls.map(call => call[4].experiment?.idea)).toEqual([translations("ko").ui.result.experiment.ideas.OHVG, undefined, undefined]);
   for (const call of panel.mock.calls) expect(call[0]).not.toMatch(/OHVG|IHVC|ILKC|\d/);
   const ko = translations("ko").ui;
@@ -409,12 +411,13 @@ test("result cards present the Three Mirrors without displaying internal codes o
 
 test("the last scene can reopen the mirrors without starting a new game", async () => {
   const result = vi.fn(), panel = vi.fn(), settings = vi.fn(), setChoicesTop = vi.fn();
+  const open = vi.fn();
   const message = { append: vi.fn(), isConnected: true, getBoundingClientRect: () => ({ top: 118 }) };
   vi.stubGlobal("document", { createElement: () => ({}) });
   onTestFinished(() => { vi.unstubAllGlobals(); });
   const game = Object.assign(Object.create(Game.prototype), {
     state: { lang: "en" }, village: { setStoryScene: vi.fn(), setDemiMode: vi.fn(), setChoicesTop },
-    overlay: { dataset: {}, querySelectorAll: () => [], querySelector: () => message }, narrative: vi.fn(), result, settings, panel,
+    overlay: { dataset: {}, querySelectorAll: () => [], querySelector: (selector: string) => selector === '[data-action="result-options"]' ? { click: open } : message }, narrative: vi.fn(), result, settings, panel,
   });
   await game.finalWalk();
   expect(game.overlay.dataset.scene).toBe("ending-done");
@@ -424,6 +427,26 @@ test("the last scene can reopen the mirrors without starting a new game", async 
   expect(settings).toHaveBeenCalledWith("resultRestart");
   panel.mock.calls[0]![1].find((entry: string[]) => entry[2] === "result-review")[1]();
   expect(result).toHaveBeenCalledWith(0);
+  expect(open).not.toHaveBeenCalled();
+  panel.mock.calls[0]![1].find((entry: string[]) => entry[2] === "result-share-first")[1]();
+  expect(result).toHaveBeenLastCalledWith(0);
+  expect(result).toHaveBeenCalledTimes(2);
+  expect(open).toHaveBeenCalledOnce();
+});
+
+test.each([["lumi", "A"], ["moka", "B"], ["echo", "C"], ["or", "D"]])("starts %s on arrival only after the server confirms the visit", (npc, id) => {
+  const command = vi.fn(), interactResident = vi.fn(), openMoka = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko", segment: "hub", completed: [] }, snapshot: { segment: "hub" }, village: {},
+    command, interactResident, openMoka,
+  });
+  game.interact(id);
+  expect(command).toHaveBeenCalledExactlyOnceWith({ kind: "open_episode", npcId: npc }, expect.any(Function));
+  expect(openMoka).not.toHaveBeenCalled();
+  expect(interactResident).not.toHaveBeenCalled();
+  command.mock.calls[0]![1]();
+  if (npc === "moka") expect(openMoka).toHaveBeenCalledOnce();
+  else expect(interactResident).toHaveBeenCalledExactlyOnceWith(npc, id);
 });
 
 test.each(["ko", "en"] as const)("each archetype offers one distinct everyday experiment (%s)", lang => {
@@ -1475,13 +1498,37 @@ test("auto-advance waits for landscape, visibility and a closed menu without res
   } finally { vi.useRealTimers(); vi.unstubAllGlobals(); }
 });
 
+test("auto-advance gives the voice a full reading interval after a slow decode and ignores stale starts", async () => {
+  vi.useFakeTimers(); vi.stubGlobal("window", { setTimeout }); vi.stubGlobal("document", { hidden: false });
+  onTestFinished(() => { vi.restoreAllMocks(); vi.useRealTimers(); vi.unstubAllGlobals(); });
+  vi.spyOn(narration, "playNarration").mockImplementation(() => new Promise(resolve => setTimeout(resolve, 750)));
+  const fire = vi.fn();
+  const game = Object.assign(Object.create(Game.prototype), {
+    state: { lang: "ko" }, app: { inert: false }, settingsMenu: { hidden: true }, token: 1, autoAdvance: true,
+    autoPending: { token: 1, fire, ms: 3500 },
+  });
+  game.resumeAuto();
+  void game.narrate("awakening");
+  game.resumeAuto();
+  await vi.advanceTimersByTimeAsync(4249);
+  expect(fire).not.toHaveBeenCalled();
+  await vi.advanceTimersByTimeAsync(1);
+  expect(fire).toHaveBeenCalledOnce();
+  game.autoPending = { token: 1, fire, ms: 3500 };
+  void game.narrate("awakening");
+  game.token++;
+  await vi.advanceTimersByTimeAsync(5000);
+  expect(game.autoPending).toBeNull();
+  expect(fire).toHaveBeenCalledOnce();
+});
+
 function storyCues() {
   vi.stubGlobal("fetch", async (url: string) => {
     const [, lang, file] = url.match(/ink\/(ko|en)\/(\w+)\.json/)!;
     return new Response(new Compiler(readFileSync(new URL(`../../../content/ink/${lang}/${file}.ink`, import.meta.url), "utf8")).Compile().ToJson()!);
   });
   const cues: string[] = [];
-  vi.spyOn(narration, "playNarration").mockImplementation((cue, lang) => { cues.push(`${cue} ${lang}`); });
+  vi.spyOn(narration, "playNarration").mockImplementation(async (cue, lang) => { cues.push(`${cue} ${lang}`); });
   vi.spyOn(sfx, "gateResonance").mockImplementation(() => { cues.push("resonance"); });
   onTestFinished(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
   return cues;
@@ -1668,4 +1715,24 @@ test("the goal's name keeps its visible lines and says what a press does", () =>
   game.snapshot = { ...structuredClone(fixture.initial), segment: "ep_moka" };
   expect(name()).toMatch(/^.+, Carrying: bread, /);
   expect(name().endsWith(`, ${map.go}`)).toBe(true);
+});
+
+test.each(["ko", "en"] as const)("names the confirmed destination and errand stage in %s independently of carrying", lang => {
+  const { game } = dialogueGame(lang, {
+    exploring: true, targets: ["moka-display"], goal: fakeNode("button"), hudTop: fakeNode(), mapButton: fakeNode(), settingsButton: fakeNode(),
+    fragmentChip: fakeNode(), syncFragments: vi.fn(), fragmentTotal: () => 3, state: { lang, segment: "ep_moka", log: [] },
+    snapshot: { segment: "ep_moka", answers: [], moka: { phase: "arrange", basket: "delivered", placements: {} } },
+  });
+  delete game.updateHud;
+  game.updateHud();
+  const { ui, moka } = translations(lang);
+  expect(game.destination).toBe(moka.items["moka-display"]);
+  expect(game.goal.children[0].textContent).toBe(moka.items["moka-display"]);
+  expect(game.goal.attributes["aria-label"]).toContain(ui.hud.errandStage.replace("{n}", "3").replace("{max}", "5"));
+  expect(game.goal.children.at(-1).children.filter((dot: FakeNode) => dot.className === "reached")).toHaveLength(3);
+  expect(game.fragmentChip.textContent).toBe(game.fragmentText("fragments", 3));
+  game.snapshot = null;
+  game.updateHud();
+  expect(game.destination).toBeUndefined();
+  expect(game.goal.children).toHaveLength(0);
 });

@@ -1,13 +1,16 @@
 .hud-top{position:absolute;z-index:3;top:calc(12px + env(safe-area-inset-top,0px));left:calc(12px + env(safe-area-inset-left,0px));max-width:calc(100% - 150px);display:flex;flex-direction:column;align-items:flex-start;gap:4px;pointer-events:none}
 .world-notice:not(:empty)+.hud-top{max-width:calc(33% - 20px - env(safe-area-inset-left,0px))}
 .moka-carry{display:block;margin-top:.25rem}
+.hud-stages{display:flex;gap:5px;margin-top:4px}
+.hud-stages i{width:6px;height:6px;box-sizing:border-box;border-radius:50%;border:1px solid currentColor}
+.hud-stages .reached{background:var(--marker);border-color:var(--marker)}
 .hud-goal{position:relative;box-sizing:border-box;max-width:100%;padding:6px 40px 7px 12px;text-align:left;font:700 var(--hud-size)/1.3 var(--font-body,sans-serif);pointer-events:auto}
 .hud-goal:enabled::after{content:"";position:absolute;top:50%;right:12px;transform:translateY(-60%) rotate(-45deg);width:18px;height:18px;border-radius:50% 50% 50% 0;background:radial-gradient(circle,var(--ink) 4px,transparent 4.6px),var(--marker)}
 .hud-goal:disabled{opacity:1;pointer-events:none;padding-right:12px}
 .hud-goal[hidden],.hud-settings-button[hidden],.hud-menu[hidden],.hud-direction[hidden]{display:none}
 .hud-settings-button{position:absolute;z-index:5;top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px));display:grid;place-items:center;width:48px;height:48px;padding:0}
 .hud-settings-button svg{display:block;width:24px;height:24px}
-:is(.hud-top, .hud-direction, .hud-map-button, .hud-settings-button, .discovery-button)[inert] { visibility: hidden; }
+:is(.hud-top, .hud-direction, .hud-routes, .hud-map-button, .hud-settings-button, .discovery-button)[inert] { visibility: hidden; }
 .hud-menu{position:absolute;z-index:6;inset:0;display:grid;place-items:center;background:#17142b99;font-family:var(--font-body, sans-serif)}
 .hud-menu-card{display:grid;gap:8px;width:min(320px,calc(100% - 32px));max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;padding:16px 16px 20px;background:var(--facets),var(--grain-pale),var(--slate);box-shadow:inset 0 -4px 0 var(--slate-edge),inset 0 0 0 1px var(--hi)}
 .hud-menu-card h2{margin:0;font:700 20px var(--font-title, sans-serif)}
@@ -17,7 +20,16 @@
 .hud-direction{position:absolute;z-index:3;min-height:48px;max-width:164px;clip-path:none;color:var(--astral-text);background:var(--grain-night),var(--astral);border:1px solid var(--astral-rim);border-radius:18px;padding:3px 11px 3px 8px;width:max-content;display:flex;align-items:center;gap:6px;font:700 calc(var(--hud-size) - 1px)/1 var(--font-body);transform:translate(-50%,-50%);box-shadow:var(--shadow)}
 .hud-direction[data-format="icon"]{border-radius:50%;border-color:var(--marker);width:48px;padding:0;gap:0;justify-content:center;font-size:0}
 .hud-direction:active{transform:translate(-50%,-50%)}
-.hud-direction > span {
+.hud-routes {
+  position:absolute;z-index:3;right:calc(12px + env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px;
+}
+.hud-routes button{display:flex;align-items:center;justify-content:center;gap:5px;padding:4px 10px;font:700 var(--hud-size)/1.2 var(--font-body)}
+@media(max-width:720px){
+  .hud-routes{gap:4px}
+  .hud-routes button{flex-direction:column;gap:3px;padding:4px;font-size:13px;min-width:48px}
+}
+.hud-direction > span, .hud-routes button > span {
   pointer-events: none; flex: none; width: 24px; height: 24px;
   background: var(--marker) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23231c35' d='M4 10H12V5L21 12 12 19V14H4Z'/%3E%3C/svg%3E") center/100% no-repeat;
   border-radius: 50%; transform: rotate(var(--bearing));
@@ -232,7 +244,7 @@
   flex: none; border-top: 1px solid rgb(231 206 149 / .38); padding-top: 5px;
   font-size: var(--hud-size); line-height: 1.25; color: #e0d8f7; text-wrap: balance;
 }
-.overlay.dialogue[data-scene="ending-done"] .choices { grid-template-columns: 1.3fr 1fr; gap: 14px; }
+.overlay.dialogue[data-scene="ending-done"] .choices { grid-template-columns: 1fr 1.4fr 1fr; gap: 8px; }
 .overlay.dialogue[data-scene="ending-done"] .choices button { text-align: center; padding-inline: 6px; }
 @media (max-height: 320px) {
   .overlay.dialogue[data-scene="ending-done"] { gap: 6px; padding-bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }

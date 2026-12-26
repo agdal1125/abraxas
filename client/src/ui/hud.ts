@@ -66,20 +66,30 @@ export function guideTargets(available: string[], carrying = false): string[] {
   return carrying || available.length > 1 ? available.filter(id => !id.endsWith("-rest")) : available;
 }
 
+// Group the confirmed work by task, so a longer branch never adds a dot.
+export const errandStages = {
+  lumi: [["choose_01", "table", "choose_02", "card"], ["choose_03", "notice_first", "notice_second", "stagekeeper"],
+    ["choose_04", "material_delivery", "arrange"], ["choose_05", "welcome", "choose_06", "score_delivery"], ["report"]],
+  moka: [["choose_route", "deliver"], ["reservation", "reservation_action"], ["choose_display", "arrange"],
+    ["share", "share_action", "order", "order_action", "feedback"], ["report"]],
+  echo: [["choose_01", "enclose", "book_delivery"], ["choose_02", "search", "record_delivery", "choose_03", "notebook_delivery", "organizer"],
+    ["choose_04", "arrange", "reading"], ["choose_05", "bookmark", "choose_06", "legend_delivery"], ["report"]],
+  or: [["choose_01", "fire", "choose_02", "find_sand", "sand", "sand_delivery"], ["gears", "choose_03", "weight", "assistant"],
+    ["choose_04", "review", "lantern_link", "choose_05", "hook"], ["choose_06", "finish", "bell_delivery"], ["report"]],
+};
+
 // Intersect the bearing from screen centre with the frame below the top HUD.
 export function directionPoint(x: number, y: number, width: number, height: number, hudBottom: number,
-  hud?: { left: number; right: number; top: number; busy: boolean; gate: boolean; centerY?: number; origin?: { x: number; y: number } }) {
+  hud?: { left: number; right: number; top: number; busy: boolean; gate: boolean; centerY?: number }) {
   const cx = width / 2, cy = height / 2;
-  const bearing = (left: number, top: number, aim = y + cy) =>
-    Math.atan2(aim - (hud?.origin?.y ?? top), x + cx - (hud?.origin?.x ?? left));
   const target = x + cx;
   const center = hud?.centerY !== undefined && hud.centerY > hud.top + 56 && hud.centerY < height ? hud.centerY : undefined;
   // Point across at the visible face when the goal covers the floating marker.
   if (hud && !hud.busy && center !== undefined && y + cy < hudBottom + 24 && target > 0 && target < Math.min(hud.left + 24, hud.right - 24)) {
     const gap = 64;
-    const left = target - gap >= 32 && target < cx ? target - gap : target + gap;
+    const left = target + gap;
     const top = Math.max(hudBottom + 28, Math.min(center, hud.top + 118));
-    return { left, top, format: "icon", angle: bearing(left, top, center) };
+    return { left, top, format: "icon" };
   }
   // Keep the route close to the target, away from both the toolbar and the player.
   if (hud && !hud.busy && y + cy < hud.top + 68) {
@@ -105,21 +115,24 @@ export function directionPoint(x: number, y: number, width: number, height: numb
         left = clamp(target + side * 68, hud.left + 32, hud.right - 32);
       }
     }
-    return { left, top, format, angle: bearing(left, top, center) };
+    return { left, top: format === "full" ? Math.max(36, top) : top, format };
   }
   const clearance = hud?.gate ? 208 : 112;
-  const top = hudBottom + 24;
-  if (top > cy || cx < 84) return null;
+  // A four-line destination can reach 68px with large text. Keep a 48px arrow when it won't fit.
+  const top = hudBottom + (hud && !hud.gate ? 36 : 24);
+  if (cx < 84) return null;
+  if (top > cy) return hud && hudBottom + 28 <= height - 84
+    ? { left: x < 0 ? 40 : width - 40, top: hudBottom + 28, format: "icon" } : null;
   const scale = Math.min((cx - 84) / Math.max(1, Math.abs(x)), (cy - (y < 0 ? top : 92)) / Math.max(1, Math.abs(y)));
   // Leave room for the gathered guardians when pointing from the festival toward the gate.
   const offset = Math.min(clearance, cx - 84);
   if (y < 0 && cy - top < clearance && Math.abs(x * scale) < offset) {
     if (offset < 112) return null;
     const dx = x < 0 ? -offset : offset;
-    return { left: cx + dx, top, angle: bearing(cx + dx, top) };
+    return { left: cx + dx, top };
   }
   const left = cx + x * scale, edge = cy + y * scale;
-  return { left, top: edge, angle: bearing(left, edge) };
+  return { left, top: edge };
 }
 
 export function objectiveKey(segment: string, stage: string): "hub" | "character" | "quest" | "return" | "interlude" | "festival" | "gate" {

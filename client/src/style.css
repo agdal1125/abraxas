@@ -309,6 +309,15 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 }
 .title-controls, .title-local, .title-options { display: flex; justify-content: center; gap: 9px; }
 .title-controls { flex-direction: column; margin-block-end: auto; }
+.title-controls small {
+  margin-top: -5px;
+  color: var(--astral-text);
+  font-size: var(--hud-size);
+  line-height: 1.25;
+  text-align: center;
+  text-wrap: balance;
+  text-shadow: 0 1px 4px var(--night);
+}
 .title-controls .is-primary {
   --cut: 11px;
   display: flex;
@@ -367,16 +376,38 @@ input:focus { border-color: var(--focus); outline: 2px solid var(--astral-glow);
 @media (max-height: 359px) {
   .title { gap: 10px; }
   .title h1 { width: 72%; }
+}
+@media (max-height: 360px) {
   .title p { margin-top: 4px; line-height: 1.32; }
 }
 @media (max-width: 639px), (max-height: 300px) {
   .title { --menu-left: 0px; --menu-width: min(51vw, 284px); }
+}
+@media (max-width: 760px), (max-height: 300px) {
   .title-options { gap: 6px; right: calc(10px + env(safe-area-inset-right, 0px)); }
   .title-options button { padding-inline: 8px; font-size: 14px; }
+}
+@media (max-height: 320px) {
+  .title {
+    --menu-width: min(56vw, 284px);
+    padding-block: calc(5px + env(safe-area-inset-top, 0px)) calc(5px + env(safe-area-inset-bottom, 0px));
+  }
+  .title, .title-controls { gap: 6px; }
+  .title h1 { width: 46dvh; }
+  .title p { margin-top: 2px; line-height: 1.2; }
+  .title-controls small { margin-top: -4px; line-height: 1.15; }
+  .title-local button { padding: 4px 6px; line-height: 1.2; }
 }
 /* iPhones add a fourth option. Wrap it before the row reaches the wordmark. */
 @media (max-width: 700px) {
   .title-options { flex-wrap: wrap; justify-content: flex-end; max-width: calc(49vw - 20px); }
+}
+@media (max-width: 560px) {
+  .title-options [aria-haspopup="dialog"] {
+    position: fixed;
+    right: calc(10px + env(safe-area-inset-right, 0px));
+    bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
 }
 @media (forced-colors: active) {
   .title h1 { font-size: var(--title-size); background: none; filter: none; }

@@ -200,7 +200,14 @@ export function playFoley(id: keyof typeof FOLEY): boolean {
     const presence = ctx.createBiquadFilter();
     presence.type = "peaking"; presence.frequency.value = 550; presence.Q.value = .8; presence.gain.value = 4;
     amp.gain.value *= STEP_GAIN;
-    source.connect(presence).connect(amp);
+    source.connect(presence);
+    if (id === "path0" || id === "path1") {
+      // Match the fixed footsteps on phone speakers without losing the low contact.
+      const sand = ctx.createBiquadFilter();
+      sand.type = "lowpass"; sand.frequency.value = 700; sand.Q.value = -3;
+      amp.gain.value *= 10 ** (2.2 / 20);
+      presence.connect(sand).connect(amp);
+    } else presence.connect(amp);
   } else source.connect(amp);
   track(ctx, source, amp);
   const [offset, duration] = FOLEY[id];
