@@ -65,6 +65,7 @@ export function playPrelude(
     const onSkip = () => finish("skipped");
     const showFallback = () => {
       if (finished || fallback) return;
+      const moveFocus = document.activeElement === skip || document.activeElement === sound;
       fallback = true;
       overlay.className = "cinematic fallback";
       // CSS resolves relative URLs from the stylesheet in assets/, not the page.
@@ -78,8 +79,11 @@ export function playPrelude(
       skip.hidden = true;
       playback.dataset.action = "continue";
       playback.className = "is-primary";
+      message.id = "prelude-description";
       message.textContent = copy.fallback;
       playback.textContent = copy.continue;
+      playback.setAttribute("aria-describedby", message.id);
+      if (moveFocus) playback.focus({ preventScroll: true });
     };
     const onPlaying = () => {
       if (fallback || finished) return;

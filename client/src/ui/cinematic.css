@@ -5,13 +5,15 @@
   z-index: 100;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr);
+  --gutter: 10px;
+  grid-template-columns: minmax(0, 1fr) max(92px, calc(4 * var(--body-size) + 20px));
+  /* Reserve the sound row so a tap on Skip cannot turn on audio when playback starts. */
+  grid-template-rows: minmax(0, 1fr) minmax(48px, auto) minmax(0, 1fr);
   justify-content: center;
   justify-items: center;
   align-items: center;
-  gap: 8px 12px;
-  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(12px + env(safe-area-inset-left, 0px));
+  gap: 8px var(--gutter);
+  padding: env(safe-area-inset-top, 0px) calc(var(--gutter) + env(safe-area-inset-right, 0px)) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
   background: var(--night, #17142B);
   color: var(--astral-text, #F6F3FC);
   /* The game overlay that hosts this is pointer-events: none, so a tap would fall through to the world. */
@@ -19,7 +21,7 @@
   touch-action: manipulation;
 }
 
-.cinematic video {
+.cinematic video, .cinematic.waiting::before {
   grid-column: 1;
   grid-row: 1 / -1;
   min-width: 0;
@@ -30,34 +32,26 @@
   object-fit: contain;
 }
 
-.cinematic.waiting, .cinematic.fallback {
-  /* Keep the egg (43% across the poster) beside the controls, including on wide phones. */
-  --poster-width: min(123vw, 270vh);
+/* Match the whole first frame, even when the browser blocks autoplay. */
+.cinematic.waiting video { opacity: 0; }
+.cinematic.waiting::before { content: ""; background: var(--prelude-poster) center / contain no-repeat; }
+.cinematic:not(.fallback) button.is-primary::before { content: "▶︎"; margin-right: 8px; }
+.cinematic.fallback {
+  --picture-space: min(53vw, calc(100vw - 234px - env(safe-area-inset-right, 0px)));
+  --poster-width: min(calc(1.15 * var(--picture-space)), 177vh);
   background-image:
-    linear-gradient(90deg, transparent 46%, #17142b30 56%, #17142bc7 66%, var(--night) 72%),
-    linear-gradient(var(--night), transparent 13% 87%, var(--night)),
+    linear-gradient(90deg, var(--night), transparent 12% 80%, var(--night) 92%),
+    linear-gradient(var(--night), transparent 9% 88%, var(--night)),
     var(--prelude-poster);
-  background-position: calc(44% - 22vw) 71%;
+  background-position: calc(51% - 51vw + var(--picture-space) / 2) center;
   /* Overlap the still by two pixels so subpixel rounding cannot expose a seam. */
   --fade: var(--poster-width) calc(var(--poster-width) * 9 / 16);
   background-size: var(--fade), var(--fade), calc(var(--poster-width) - 4px) auto;
   background-repeat: no-repeat;
-  grid-template-columns: repeat(2, minmax(0, 192px));
+  grid-template-columns: minmax(0, 396px);
   grid-template-rows: minmax(0, auto) auto;
   align-content: center;
-  padding-left: clamp(calc(12px + env(safe-area-inset-left, 0px)), 40%, calc(100% - 240px - env(safe-area-inset-right, 0px)));
-}
-.cinematic.waiting video { position: absolute; inset: 0; opacity: 0; }
-.cinematic:not(.fallback) button.is-primary::before { content: "▶︎"; margin-right: 8px; }
-.cinematic.fallback {
-  --picture-space: min(50vw, calc(100vw - 234px - env(safe-area-inset-right, 0px)));
-  --poster-width: min(calc(1.43 * var(--picture-space)), 170vh);
-  background-image:
-    linear-gradient(90deg, var(--night), transparent 15% 76%, var(--night) 96%),
-    linear-gradient(var(--night), transparent 10% 88%, var(--night)),
-    var(--prelude-poster);
-  background-position: calc(47% - 47vw + var(--picture-space) / 2) center;
-  padding-left: var(--picture-space);
+  padding: calc(8px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) var(--picture-space);
 }
 .cinematic.fallback button { grid-column: 1 / -1; max-width: 192px; }
 .cinematic.fallback p {
@@ -73,27 +67,34 @@
   background: var(--facets), var(--grain-night), linear-gradient(180deg, var(--astral-glow), var(--astral));
   box-shadow: inset 0 1.5px var(--hi), inset 0 0 0 1.5px var(--lo);
 }
+@media (max-width: 640px) {
+  .cinematic:not(.fallback) {
+    --gutter: 7px;
+    grid-template-columns: minmax(0, 1fr) max(80px, calc(4 * var(--body-size) + 8px));
+  }
+  .cinematic.fallback p { padding: 7px 10px; line-height: 1.3; }
+}
 @media (max-width: 389px) {
-  .cinematic.waiting { --poster-width: 80vw; background-position: calc(44% - 31vw) 62%; }
   /* Frame their eyes when two full figures would be too small to read. */
   .cinematic.fallback {
-    --poster-width: calc(var(--picture-space) * 2.65);
+    --picture-space: calc(100vw - 226px - env(safe-area-inset-right, 0px));
+    --poster-width: calc(var(--picture-space) * 2.12);
     background-image:
-      linear-gradient(90deg, transparent 55%, var(--night) 66%),
-      linear-gradient(var(--night), transparent 17% 71%, var(--night)),
+      linear-gradient(90deg, transparent 63%, var(--night) 71%),
+      linear-gradient(var(--night), transparent 10% 83%, var(--night)),
       var(--prelude-poster);
   }
 }
 @media (max-height: 250px) {
-  .cinematic.fallback p { padding: 5px 8px; line-height: 1.25; }
+  .cinematic.fallback p { padding: 5px 7px; line-height: 1.25; }
 }
-.cinematic:not(.waiting, .fallback) button { grid-column: 2; }
-.cinematic:not(.waiting, .fallback) button:first-of-type { align-self: end; }
-.cinematic:not(.waiting, .fallback) button:last-of-type { align-self: start; }
+.cinematic:not(.fallback) button { grid-column: 2; padding-inline: 4px; }
+.cinematic:not(.fallback) button:first-of-type { align-self: end; }
+.cinematic:not(.fallback) button:last-of-type { grid-row: 3; align-self: start; }
 .cinematic video[hidden], .cinematic button[hidden] { display: none; }
 .cinematic p { grid-column: 1 / -1; margin: 0; text-align: center; }
 .cinematic p:empty { display: none; }
-.cinematic button { width: 100%; min-width: 104px; min-height: 48px; padding: .5rem .6rem; font-size: max(16px, calc(var(--body-size) - 2px)); cursor: pointer; }
+.cinematic button { width: 100%; min-height: 48px; padding: .5rem .6rem; font-size: max(16px, calc(var(--body-size) - 2px)); cursor: pointer; }
 /* Keep secondary controls quiet during playback. Restore the bevel on pause or focus. */
 .cinematic:not(:has(.is-primary)) button:not(:focus-visible, :active) {
   --edge: #746EA6;

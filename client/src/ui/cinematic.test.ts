@@ -8,6 +8,8 @@ class Element extends EventTarget {
   style = { setProperty: vi.fn() };
   children: Element[] = [];
   className = "";
+  id = "";
+  focus = vi.fn();
   dataset: Record<string, string> = {};
   textContent = "";
   type = "";
@@ -58,6 +60,22 @@ it("offers a fallback after a missing video and cleans up on continue", async ()
   expect(video.pause).toHaveBeenCalled();
   expect(video.src).toBe("");
   expect(overlay.removed).toBe(true);
+});
+
+it.each(["skip", "mute", "outside"])("preserves keyboard access when a fallback replaces %s", async action => {
+  const page = mockDocument(), host = new Element();
+  vi.stubGlobal("matchMedia", () => ({ matches: false }));
+  const done = playPrelude(host as unknown as HTMLElement, "en", copy);
+  const controls = host.children[0]!.children;
+  const video = controls[0]!, message = controls[1]!, playback = controls[2]!;
+  if (action === "mute") video.dispatchEvent(new Event("playing"));
+  Object.assign(page, { activeElement: controls.find(button => button.dataset.action === action) ?? host });
+  video.dispatchEvent(new Event("error"));
+  expect(playback.focus).toHaveBeenCalledTimes(action === "outside" ? 0 : 1);
+  expect(message.id).toBeTruthy();
+  expect(playback.attributes["aria-describedby"]).toBe(message.id);
+  playback.click();
+  expect(await done).toBe("ended");
 });
 
 it("keeps the poster until manual playback and hides sound until the film starts", async () => {
