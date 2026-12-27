@@ -7,8 +7,8 @@ import { basename, dirname, join, resolve } from "node:path";
 
 const [, , url, out, mode] = process.argv;
 const memory = mode === "--memory";
-if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url) || !out || (mode && !memory))
-  throw new Error("Usage: node render.mjs http://127.0.0.1:5292 .staging/frames [--memory]");
+if (!/^http:\/\/(127\.0\.0\.1|localhost):\d+$/.test(url) || !out || (mode && !memory && mode !== "--starlit"))
+  throw new Error("Usage: node render.mjs http://127.0.0.1:5292 .staging/frames [--memory|--starlit]");
 mkdirSync(resolve(out), {recursive:true});
 
 const browser = process.env.ABRAXAS_BROWSER || ["C:/Program Files/Google/Chrome/Application/chrome.exe", "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/usr/bin/google-chrome"].find(existsSync);
@@ -23,7 +23,7 @@ function stopBrowser() {
 }
 
 let socket;
-try {
+async function render() {
   let port;
   for (let i = 0; i < 200 && !port; i++) { try { port = Number(readFileSync(join(profile, "DevToolsActivePort"), "utf8").split("\n")[0]); } catch { await delay(100); } }
   if (!port) throw new Error("Browser did not start");
@@ -51,9 +51,14 @@ try {
     await send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor, mobile:true });
     await send("Page.navigate", { url: url + '/?quality=0' });
     // The title already loads the full village. Never start a playthrough for a capture.
-    await until("window.__abraxas?.village?.ready && document.querySelector('.title .is-primary') !== null", "village ready");
+    await until("window.__abraxas?.village?.ready && document.querySelector('.title .is-primary') && !document.querySelector('.loading-screen')", "village ready");
     await evaluate("document.fonts.ready.then(() => true)");
     await evaluate('cancelAnimationFrame(window.__abraxas.village.frame)');
+  }
+  if (mode === "--starlit") {
+    const {capture} = await import("../starlit/capture.mjs");
+    await title(800, 450, 1);
+    return capture({evaluate, out});
   }
   if (memory) {
     const {capture} = await import("../first-memory/capture.mjs");
@@ -85,6 +90,10 @@ try {
     }
     if ((i+1)%90===0) console.log("Frames",i+1,"/ 900");
   }
+}
+
+try {
+  await render();
 } finally {
   try { socket?.close(); } catch { /* closing */ }
   stopBrowser();

@@ -149,6 +149,7 @@ async ({width = 1920, quality = .978, outroOnly = false}) => {
     return model;
   };
   const hero = avatar('player'), demi = avatar('demi');
+  if (demi.model) demi.mesh.geometry=demi.mesh.geometry.clone();
   const pieces = [];
   const petals = 9;
   function buildShell(k) {
@@ -247,13 +248,17 @@ async ({width = 1920, quality = .978, outroOnly = false}) => {
     const dog=model===demi;
     const geometry=model.mesh.geometry, pos=geometry.getAttribute('position'), normal=geometry.getAttribute('normal');
     const finish=geometry.getAttribute('pigment');
+    // The textured puppy shares the v8 neck pivot and collar weights, in Y-up coordinates.
+    const height=dog && model.model?.height;
+    const z=height ? height*.17 : dog ? mix(.096,.022,model.seat) : .006;
+    const y=height ? height*.53 : dog ? .332 : .346;
     const p=pos.array.slice(), n=normal.array.slice();
     for(let i=0;i<pos.count;i++) {
-      const kind=finish.getW(i);
+      const kind=height ? 0 : finish.getW(i);
       if(dog?(kind===19||Math.abs(kind-19.3)<.05):kind!==6&&kind!==1)continue;
-      const z=dog?mix(.096,.022,model.seat):.006;
-      const y=dog?.332:.346;
-      const angle=dog?pitch:pitch*ramp(p[i*3+1],.318,.412);
+      const weight=height ? ramp((p[i*3+1]+.45*(p[i*3+2]-.15*height))/height,.47,.70)
+        : dog ? 1 : ramp(p[i*3+1],.318,.412);
+      const angle=pitch*weight;
       const c=cos(angle),s=sin(angle);
       const j=i*3+1;
       pos.setY(i,y+c*(p[j]-y)-s*(p[j+1]-z));

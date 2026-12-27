@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abraxas · 30초 플레이 영상과 예고편</title>
+<style>
+  * { box-sizing:border-box }
+  :root { color-scheme:dark; background:#100f20; color:#fff6e2 }
+  body { margin:0; min-height:100svh; display:grid; align-items:center; font:16px/1.6 system-ui,"Malgun Gothic",sans-serif; word-break:keep-all; background:radial-gradient(ellipse at 48% -28%,#4b3c66,transparent 64%),radial-gradient(ellipse at 10% 124%,#23263e,transparent 58%) }
+  main { width:min(1380px,92%); margin:auto; padding:clamp(22px,5vw,78px) 0 }
+  header { text-align:center; margin-bottom:clamp(24px,4vw,58px) }
+  h1,h2,p { margin:0 }
+  h1 img { display:block; width:clamp(136px,18vw,232px); height:auto; margin:auto }
+  header p { margin-top:.8em; font-size:clamp(16px,1.6vw,22px); letter-spacing:-.035em }
+  .films { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(450px,100%),1fr)); gap:clamp(32px,3vw,48px) }
+  article { min-width:0 }
+  video { display:block; width:100%; height:auto; aspect-ratio:16/9; border-radius:14px; background:#090818; box-shadow:0 0 0 1px #fff2,0 14px 42px #05031966 }
+  .caption { display:flex; justify-content:space-between; gap:10px; align-items:center; margin:16px 0 5px }
+  h2 { display:flex; align-items:baseline; gap:12px; font-size:clamp(18px,1.8vw,24px); letter-spacing:-.04em }
+  small { color:#bdb6d4; font-size:13px; font-weight:450; letter-spacing:.01em }
+  article p { text-wrap:pretty; max-width:40em; color:#ded8eb; font-size:clamp(14px,1.13vw,16px); letter-spacing:-.02em }
+  a { color:#ffde9d; display:inline-grid; min-height:44px; align-items:center; font-size:14px; text-underline-offset:5px; text-decoration-color:#ffde9d80 }
+  a:hover { color:white; text-decoration-color:currentColor }
+  :focus-visible { outline:3px solid #ffde9d; outline-offset:4px }
+  @media(max-width:490px) { .caption{margin:8px 0 0} h2{gap:8px} small{font-size:12px} }
+  @media(max-width:340px) { h2{display:grid;gap:0} }
+  @media(min-width:640px) and (max-height:500px) {
+    main { padding:12px 0 }
+    header { display:flex; align-items:center; justify-content:center; gap:16px; margin-bottom:14px }
+    h1 img { width:106px }
+    header p { margin:0; font-size:15px }
+    .films { grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px }
+    .caption { margin:3px 0 0 }
+    article p { font-size:13px }
+  }
+</style>
+<main>
+  <header>
+    <h1><img src="../../../client/src/ui/wordmark.svg" alt="Abraxas" width="348" height="96"></h1>
+    <p>별아이와 데미의 첫걸음</p>
+  </header>
+  <div class="films">
+    <article>
+      <video controls playsinline preload="metadata" poster="play.jpg" width="1920" height="1080" aria-labelledby="game" aria-describedby="path" src="abraxas-gameplay-30s.mp4"></video>
+      <div class="caption">
+        <h2 id="game">플레이 영상 <small>30초 · 60 fps</small></h2>
+        <a href="abraxas-gameplay-30s.mp4" aria-label="플레이 영상 MP4 열기">MP4 열기</a>
+      </div>
+      <p id="path">데미와 함께 네 신수를 만나요. 화면을 누른 자리에 작은 파문을 더했어요.</p>
+    </article>
+    <article>
+      <video controls playsinline preload="metadata" poster="trailer.jpg" width="1920" height="1080" aria-labelledby="film" aria-describedby="story" src="abraxas-trailer-30s.mp4"></video>
+      <div class="caption">
+        <h2 id="film">예고편 <small>30초 · 30 fps</small></h2>
+        <a href="abraxas-trailer-30s.mp4" aria-label="예고편 MP4 열기">MP4 열기</a>
+      </div>
+      <p id="story">거울 바다에서 눈을 뜬 별아이. 이름조차 떠오르지 않던 그때, 작은 강아지가 코끝을 내밀어요.</p>
+    </article>
+  </div>
+</main>
+<script>
+  const films = document.querySelectorAll("video");
+  for (const film of films) film.addEventListener("play", () => {
+    for (const other of films) if (film !== other) other.pause();
+  });
+</script>
+</html>
