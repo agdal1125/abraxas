@@ -13,8 +13,8 @@ import { join, resolve } from "node:path";
 const [origin = "http://127.0.0.1:5173", outArg = ".e2e/result-cards", lang = "ko", pattern = "strong"] = process.argv.slice(2);
 const out = resolve(outArg);
 const viewports = [[568, 320], [740, 360], [844, 390]];
-// Moments of the entrance, in ms after the card opens: landing, emblem drawing, stars, settled.
-const frames = [60, 260, 520, 1400];
+// Moments of the entrance, in ms after the card opens: landing, emblem drawing, stars, name, settled.
+const frames = [60, 260, 520, 760, 1400];
 
 const candidates = process.platform === "win32" ? [
   join(process.env.PROGRAMFILES ?? "C:/Program Files", "Google/Chrome/Application/chrome.exe"),
@@ -54,9 +54,18 @@ const measure = `(() => {
   const r = card.getBoundingClientRect(), footer = card.querySelector(".mirror-disclaimer").getBoundingClientRect();
   const inside = b => b.top >= 0 && b.left >= 0 && b.right <= innerWidth && b.bottom <= innerHeight;
   const disclaimerVisible = inside(footer) && footer.height > 0 && footer.bottom <= r.bottom && footer.top >= text.getBoundingClientRect().bottom;
-  const actionsVisible = actions.length > 0 && actions.every(button => {
+  const recall = card.querySelector('[data-action="result-moments"]');
+  if (recall) actions.push(recall);
+  const actionsVisible = (card.dataset.mirror === "0") === !!recall && actions.length > 0 && actions.every(button => {
     const b = button.getBoundingClientRect();
-    return inside(b) && b.width >= 48 && b.height >= 48 && button.scrollWidth <= button.clientWidth + 1 && button.contains(document.elementFromPoint(b.x + b.width / 2, b.y + b.height / 2));
+    // The decorative halo extends past the button. Both its label and the glass must be tappable.
+    const targets = button === recall ? [button.querySelector(".mirror-recall"), button.querySelector(".mirror-inlay")] : [button];
+    return inside(b) && b.width >= 48 && b.height >= 48 && targets.every(target => {
+      if (!target) return false;
+      const box = target.getBoundingClientRect();
+      return inside(box) && box.width > 0 && box.height > 0 && target.scrollWidth <= target.clientWidth + 1 &&
+        button.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2));
+    });
   });
   return { card: [Math.round(r.top), Math.round(r.bottom)], textOverflow: Math.max(0, text.scrollHeight - text.clientHeight), disclaimerVisible, actionsVisible, viewport: [innerWidth, innerHeight, devicePixelRatio] };
 })()`;

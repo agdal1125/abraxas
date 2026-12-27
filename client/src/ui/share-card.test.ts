@@ -121,6 +121,20 @@ describe("share card", () => {
     }
   });
 
+  it("inlays a different figure for every sky without changing the words or exposing choices", () => {
+    const paths: string[] = [];
+    vi.stubGlobal("Path2D", class { constructor(data: string) { paths.push(data); } });
+    onTestFinished(() => { vi.unstubAllGlobals(); });
+    const expected = draw(card), outlines = new Set<string>();
+    for (const emblem of ARCHETYPE_CODES) {
+      paths.length = 0;
+      expect(draw({ ...card, emblem })).toEqual(expected);
+      expect(paths[0]).toMatch(/^M.*Z$/);
+      outlines.add(paths[0]!);
+    }
+    expect(outlines.size).toBe(ARCHETYPE_CODES.length);
+  });
+
   it("puts the emblem in the mirror above the text and makes the archetype name the largest words", () => {
     const calls: string[] = [], texts = draw({ ...card, emblem: "IHKG" }, calls);
     expect(calls).toContain("ellipse");

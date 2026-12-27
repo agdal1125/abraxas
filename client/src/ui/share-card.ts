@@ -2,6 +2,7 @@
 // It shows only text the result screen already shows, including the disclaimer, under the archetype's emblem.
 // Other mirrors and the player's exact choices stay private.
 import { archetypeEmblem, drawEmblem, type ArchetypeCode } from "./emblems";
+import { drawStarGlass } from "./star-glass";
 
 export type ShareCard = { emblem?: ArchetypeCode; title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; disclaimer: string };
 
@@ -103,17 +104,21 @@ function drawSky(ctx: CanvasRenderingContext2D): void {
   constellation(ctx, [[WIDTH - 96, 1296], [WIDTH - 176, 1262], [WIDTH - 262, 1304], [WIDTH - 322, 1272]]);
 }
 
-/** Thin rays of starlight behind the mirror, the same cross for every emblem: long on the axes, short on the diagonals. */
+/** Light stops behind the slate. All sixteen mirrors use the same rays. */
 function drawRays(ctx: CanvasRenderingContext2D): void {
   const { cx, cy, r } = SHARE_MEDALLION;
   ctx.save();
-  for (let i = 0; i < 4; i++) {
-    const a = i * Math.PI / 4, reach = i % 2 ? r + 70 : r + 160, w = i % 2 ? 6 : 9;
-    const dx = Math.sin(a), dy = -Math.cos(a);
-    ctx.globalAlpha = i % 2 ? .3 : .5;
-    ctx.beginPath(); ctx.moveTo(cx + dx * reach, cy + dy * reach); ctx.lineTo(cx - dy * w, cy + dx * w);
-    ctx.lineTo(cx - dx * reach, cy - dy * reach); ctx.lineTo(cx + dy * w, cy - dx * w); ctx.closePath();
-    ctx.fillStyle = C.star; ctx.fill();
+  ctx.translate(cx, cy);
+  const halo = ctx.createRadialGradient(0, 0, r, 0, 0, r + 154);
+  halo.addColorStop(0, "#FFF2B8DD"); halo.addColorStop(.3, "#76E8FF75"); halo.addColorStop(1, "#9771FF00");
+  ctx.fillStyle = halo; ctx.fillRect(-cx, -cy, WIDTH, HEIGHT);
+  for (let i = 0; i < 32; i++) {
+    const reach = r + (i % 8 === 0 ? 186 : i % 2 ? 72 : 125);
+    ctx.globalAlpha = i % 2 ? .28 : .72;
+    ctx.beginPath(); ctx.moveTo(-3, -r); ctx.lineTo(0, -reach); ctx.lineTo(3, -r);
+    ctx.fillStyle = i % 2 ? C.starlight : C.star; ctx.fill();
+    if (i % 4 === 0) star(ctx, 0, -reach, 12, C.star);
+    ctx.rotate(Math.PI / 16);
   }
   ctx.restore();
 }
@@ -121,13 +126,18 @@ function drawRays(ctx: CanvasRenderingContext2D): void {
 /** The mirror: a night glass in a slate and gold bezel with the emblem inside. */
 function drawMedallion(ctx: CanvasRenderingContext2D, emblem: ArchetypeCode | undefined): void {
   const { cx, cy, r } = SHARE_MEDALLION;
-  const ring =(radius: number, fill: string | CanvasGradient) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
-  ring(r + 24, C.slateEdge); ring(r + 20, C.slate); ring(r + 12, C.gold); ring(r + 8, C.slate);
+  const ring = (radius: number, fill: string | CanvasGradient) => { ctx.beginPath(); ctx.arc(cx, cy, radius, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); };
+  const bezel = ctx.createLinearGradient(cx - r / 2, cy - r, cx + r / 2, cy + r);
+  bezel.addColorStop(0, "#FFF2BC"); bezel.addColorStop(.35, C.gold); bezel.addColorStop(.62, "#FFF9DE"); bezel.addColorStop(1, C.gold);
+  ring(r + 24, C.slateEdge); ring(r + 20, bezel); ring(r + 12, C.badge); ring(r + 5, bezel);
   const glass = ctx.createRadialGradient(cx, cy - r * .3, 0, cx, cy, r);
   glass.addColorStop(0, C.glass[0]); glass.addColorStop(.46, C.glass[1]); glass.addColorStop(1, C.glass[2]);
   ring(r, glass);
-  if (emblem && archetypeEmblem(emblem)) drawEmblem(ctx, emblem, cx, cy, r * 1.9);
-  star(ctx, cx, cy - r - 16, 18, C.slate, 1); star(ctx, cx, cy - r - 16, 13, C.gold);
+  if (emblem && archetypeEmblem(emblem)) {
+    drawStarGlass(ctx, emblem, cx, cy, r * 2);
+    drawEmblem(ctx, emblem, cx, cy, r * 2);
+  }
+  star(ctx, cx, cy - r - 16, 20, C.badge, 1); star(ctx, cx, cy - r - 16, 18, C.star);
 }
 
 export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, wordmark?: HTMLImageElement): void {

@@ -20,15 +20,15 @@ type Figure = { strokes: readonly (readonly Point[])[]; bright: readonly Point[]
 // Side views face the way the animal is usually drawn on a star chart; the poses differ so silhouettes stay apart.
 const FIGURES: Record<ArchetypeCode | IdealKey, Figure> = {
   // Comet deer: standing, branching antlers, a comet tail.
-  OHVG: { strokes: [[[150, 74], [138, 66], [124, 98], [74, 100], [58, 88], [40, 80]], [[138, 66], [132, 44], [120, 32]], [[132, 44], [146, 30]], [[138, 66], [156, 50]], [[124, 98], [120, 120], [126, 146]], [[74, 100], [80, 120], [70, 146]], [[120, 120], [80, 120]]], bright: [[138, 66], [146, 30], [40, 80]] },
+  OHVG: { strokes: [[[150, 74], [138, 66], [124, 98], [74, 100], [58, 88], [40, 80]], [[138, 66], [132, 44], [120, 32]], [[132, 44], [146, 30]], [[138, 66], [156, 50]], [[124, 98], [120, 120], [126, 146]], [[74, 100], [80, 120], [70, 146]], [[120, 120], [80, 120]]], bright: [[124, 98], [146, 30], [40, 80]] },
   // Vernal fox: sitting, two pointed ears, a long tail sweeping up.
   OHVC: { strokes: [[[40, 74], [58, 40], [68, 56], [80, 40], [86, 68], [108, 108], [112, 140], [148, 136], [160, 106], [130, 116], [112, 140]], [[40, 74], [60, 86], [70, 112], [74, 142], [112, 140]]], bright: [[58, 40], [160, 106], [70, 112]] },
   // Sun lion: a front face inside a jagged sun mane.
   OHKG: { strokes: [[[100, 54], [136, 46], [154, 86], [144, 126], [100, 150], [56, 126], [46, 86], [64, 46], [100, 54]], [[84, 92], [100, 112], [116, 92]], [[100, 112], [100, 128]]], bright: [[84, 92], [116, 92], [100, 150]] },
   // Cloud sheep: a scalloped cloud body, a small head with a moon horn, two short legs.
-  OHKC: { strokes: [[[60, 104], [68, 84], [90, 74], [112, 78], [132, 86], [144, 106], [132, 124], [68, 124], [60, 104]], [[60, 104], [46, 92], [36, 110], [56, 118], [68, 124]], [[68, 124], [72, 146]], [[132, 124], [128, 146]]], bright: [[46, 92], [112, 78], [144, 106]] },
+  OHKC: { strokes: [[[60, 104], [68, 84], [90, 74], [112, 78], [132, 86], [144, 106], [132, 124], [68, 124], [60, 104]], [[60, 104], [46, 92], [36, 110], [56, 118], [68, 124]], [[68, 124], [72, 146]], [[132, 124], [128, 146]]], bright: [[68, 124], [112, 78], [144, 106]] },
   // Wind hawk: seen from below, wings spread wide, a fanned tail.
-  OLVG: { strokes: [[[28, 84], [62, 72], [88, 90], [100, 82], [112, 90], [138, 72], [172, 84]], [[62, 72], [56, 100]], [[138, 72], [144, 100]], [[100, 82], [100, 64]], [[100, 82], [100, 122], [88, 146], [112, 146], [100, 122]]], bright: [[28, 84], [172, 84], [100, 64]] },
+  OLVG: { strokes: [[[28, 84], [62, 72], [88, 90], [100, 82], [112, 90], [138, 72], [172, 84]], [[62, 72], [56, 100]], [[138, 72], [144, 100]], [[100, 82], [100, 64]], [[100, 82], [100, 122], [88, 146], [112, 146], [100, 122]]], bright: [[28, 84], [172, 84], [100, 82]] },
   // Astral moth: four wings around a long body, two antennae.
   OLVC: { strokes: [[[100, 92], [52, 62], [52, 98], [76, 128], [100, 112]], [[100, 92], [148, 62], [148, 98], [124, 128], [100, 112]],[[100, 138], [100, 112], [100, 92], [100, 76], [88, 58]], [[100, 76], [112, 58]]], bright: [[52, 62], [148, 62], [100, 76]] },
   // Golden ibex: stocky, a great horn sweeping back, a beard.
@@ -46,7 +46,7 @@ const FIGURES: Record<ArchetypeCode | IdealKey, Figure> = {
   // Star owl: front view, ear tufts, two wide eyes, a beak.
   ILVG: { strokes: [[[72, 46], [80, 72], [72, 112], [88, 146], [112, 146], [128, 112], [120, 72], [128, 46], [100, 62], [72, 46]], [[86, 84], [100, 98], [114, 84]]], bright: [[86, 84], [114, 84], [100, 62]] },
   // Galaxy egret: wading, a folded S neck, trailing plumes, two straight legs.
-  ILVC: { strokes: [[[40, 66], [60, 58], [76, 72], [68, 92], [82, 106], [116, 94], [140, 106], [164, 126]], [[116, 94], [154, 88]], [[140, 106], [108, 118], [82, 106]], [[108, 118], [94, 152]], [[108, 118], [118, 152]]], bright: [[60, 58], [164, 126], [154, 88]] },
+  ILVC: { strokes: [[[40, 66], [60, 58], [76, 72], [68, 92], [82, 106], [116, 94], [140, 106], [164, 126]], [[116, 94], [154, 88]], [[140, 106], [108, 118], [82, 106]], [[108, 118], [90, 160]], [[108, 118], [123, 160]]], bright: [[60, 58], [164, 126], [154, 88]] },
   // Bronze tortoise: a high domed shell with one scute line, a raised head, two legs.
   ILKG: { strokes: [[[50, 112], [62, 84], [90, 66], [120, 68], [146, 88], [152, 112], [50, 112]], [[62, 84], [100, 92], [146, 88]], [[152, 112], [166, 94], [178, 104]], [[50, 112], [58, 134]], [[152, 112], [142, 134]]], bright: [[100, 92], [166, 94], [90, 66]] },
   // Crystal lynx: walking, tufted ears, a short tail, a ruff under the cheek.
@@ -61,6 +61,7 @@ const FIGURES: Record<ArchetypeCode | IdealKey, Figure> = {
 };
 
 export type EmblemShape = {
+  sketch: { cx: number; cy: number; scale: number };
   nodes: { x: number; y: number; bright: boolean }[];
   edges: [number, number][];
   orbit: { rx: number; ry: number; angle: number; planet: number };
@@ -105,7 +106,8 @@ export function emblemShape(key: EmblemKey): EmblemShape {
   const xs = nodes.map(node => node.x), ys = nodes.map(node => node.y);
   const cx = (Math.min(...xs) + Math.max(...xs)) / 2, cy = (Math.min(...ys) + Math.max(...ys)) / 2;
   const reach = Math.max(...nodes.map(node => Math.hypot(node.x - cx, node.y - cy)));
-  for (const node of nodes) { node.x = round(100 + (node.x - cx) * FIGURE_RADIUS / reach); node.y = round(100 + (node.y - cy) * FIGURE_RADIUS / reach); }
+  const scale = FIGURE_RADIUS / reach;
+  for (const node of nodes) { node.x = round(100 + (node.x - cx) * scale); node.y = round(100 + (node.y - cy) * scale); }
 
   const next = random(hash(key));
   const orbit = { rx: 80, ry: 24, angle: round((next() * 2 - 1) * 24), planet: round(next() * 360) };
@@ -113,7 +115,7 @@ export function emblemShape(key: EmblemKey): EmblemShape {
     const angle = next() * Math.PI * 2, distance = 24 + next() * 58;
     return { x: round(100 + Math.cos(angle) * distance), y: round(100 + Math.sin(angle) * distance), r: round(.7 + next() * .9) };
   });
-  return { nodes, edges, orbit, dust };
+  return { nodes, edges, orbit, dust, sketch: { cx, cy, scale } };
 }
 
 /** Four-point crystal star used for bright stars and the frame's cardinal stars. */
