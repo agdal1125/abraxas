@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abraxas · 인물 동작과 플레이 화면 비교</title>
+<style>
+  * { box-sizing:border-box }
+  :root { color-scheme:dark; --gold:#ffe19a; --soft:#c9c4df; --line:#48425e; background:#141226; color:#faf8ff; scroll-padding-top:20px }
+  body { margin:0; background:radial-gradient(ellipse 84% 760px at 80% 0,#393156,transparent),radial-gradient(ellipse 52% 450px at 5% 0,#262140,transparent); font:16px/1.65 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere }
+  main { width:min(92%,1496px); margin:auto }
+  a { color:var(--gold); text-underline-offset:.26em }
+  a:focus-visible,button:focus-visible,video:focus-visible { outline:3px solid #acf5ef; outline-offset:4px }
+  header,footer,nav,h3,.chapters { display:flex; align-items:center; gap:clamp(14px,2.5vw,36px); flex-wrap:wrap }
+  header,footer { justify-content:space-between; padding:18px 0 }
+  header { border-bottom:1px solid var(--line) }
+  header svg { width:clamp(112px,11vw,160px) }
+  nav a,footer a { color:#efeaff; font-weight:600; display:inline-flex; align-items:center; min-height:44px; text-decoration:none }
+  a:hover { color:#fff; text-decoration:underline }
+  h1,h2,h3,figure,p { margin:0 }
+  h1,h2,h3 { letter-spacing:-.045em; line-height:1.3 }
+  h1 { font-size:clamp(30px,3vw,48px) }
+  h2 { font-size:clamp(28px,2.5vw,40px) }
+  h3 { font-size:clamp(20px,1.8vw,27px); gap:14px }
+  h3 small { margin-left:auto; font-size:14px; letter-spacing:0; font-weight:500 }
+  p,small,footer { color:var(--soft) }
+  p { margin-top:10px; max-width:62em }
+  .kicker { font-weight:650; color:var(--gold); letter-spacing:.1em; font-size:14px; margin:0 0 10px }
+  #motion { display:grid; grid-template-columns:1fr 1.84fr; align-items:center; gap:2rem clamp(26px,4vw,64px); padding:clamp(32px,5vw,80px) 0 }
+  table { border-collapse:collapse; width:100%; margin:24px 0 10px; font-variant-numeric:tabular-nums; font-size:clamp(14px,1.08vw,17px) }
+  tr { border-bottom:1px solid var(--line) }
+  td,th { padding:9px 0; text-align:right }
+  th { font-weight:600; color:var(--soft) }
+  th:first-child { text-align:left }
+  td:last-child,th:last-child,b,figure+figure figcaption { color:var(--gold) }
+  video,img { display:block; width:100%; height:auto; border-radius:10px; background:#0c0b19; box-shadow:0 0 0 1px #f9f7ff30,0 12px 26px #09081f50 }
+  video { aspect-ratio:16/9 }
+  .chapters { gap:8px; margin-top:14px; display:grid; grid-template-columns:repeat(4,1fr) }
+  button { font:inherit; font-size:15px; color:#e7e3f6; font-weight:600; border:1px solid #665e82; background:#26223d; border-radius:8px; cursor:pointer; min-height:46px; padding:6px 4px }
+  button:hover,button[aria-current] { background:#393050; border-color:var(--gold); color:var(--gold) }
+  button span { font-size:12px; margin-right:8px; opacity:.9; font-variant-numeric:tabular-nums }
+  #screens,#films,footer { border-top:1px solid var(--line) }
+  #screens,#films { padding:clamp(32px,4vw,66px) 0 }
+  #screens nav { gap:0 24px; margin:10px 0 }
+  #screens nav a { color:var(--gold); font-size:15px; text-decoration:underline }
+  article { padding-top:24px; margin-bottom:clamp(12px,3vw,46px) }
+  article:last-child { margin-bottom:0 }
+  b { font-size:.68em; font-variant-numeric:tabular-nums; letter-spacing:.05em }
+  .pair { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; margin-top:18px }
+  figcaption { margin-bottom:8px; color:var(--soft); font-size:15px; font-weight:650 }
+  figcaption:before { content:""; display:inline-block; width:8px; height:8px; margin:0 10px 1px 2px; transform:rotate(45deg); border:1px solid currentColor }
+  figure+figure figcaption:before { background:currentColor }
+  figure a { display:block }
+  figure a:hover img { outline:2px solid var(--gold) }
+  #films h3 { margin:14px 0 6px }
+  #films .pair { margin-top:28px; row-gap:32px }
+  #films a { display:inline-block; padding:8px 0; margin-right:16px }
+  footer { font-size:14px }
+  @media (max-width:1120px) {
+    #motion { grid-template-columns:1fr 1.55fr }
+    button span { display:block; margin:0 }
+  }
+  @media (max-width:940px) {
+    #motion { grid-template-columns:1fr; gap:20px }
+    .intro { display:contents }
+    .stats { order:3 }
+    table { margin-top:0 }
+    .pair { grid-template-columns:1fr }
+    #screens article,#films .pair { max-width:740px; margin-inline:auto }
+  }
+  @media (min-width:560px) and (max-width:940px) and (max-height:500px) {
+    header { padding:2px 0 }
+    #motion { grid-template-columns:1fr 1.5fr; gap:16px; padding:12px 0 24px }
+    #motion p { font-size:14px }
+    h1 { font-size:25px }
+    .stats { grid-column:1/-1 }
+    .chapters { margin-top:8px; gap:4px }
+    button { font-size:13px; line-height:1.3 }
+  }
+  @media (max-width:560px) {
+    :root { font-size:15px }
+    header { gap:4px; padding:12px 0 }
+    header svg { width:98px }
+    header nav { font-size:14px; gap:12px }
+    .chapters { grid-template-columns:repeat(2,1fr) }
+    button span { display:inline; margin-right:8px }
+    h3 { gap:9px }
+    h3 small { font-size:13px }
+  }
+</style>
+<main>
+  <header id="top">
+    <svg role="img" aria-label="Abraxas" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 348 96">
+      <defs>
+        <linearGradient id="pearl" gradientUnits="userSpaceOnUse" x1="0" y1="22" x2="0" y2="82">
+          <stop stop-color="#fffdf6"/>
+          <stop offset=".72" stop-color="#fff3d6"/>
+          <stop offset="1" stop-color="#ffdc98"/>
+        </linearGradient>
+        <path id="a" d="M40 42v33m0-16.5a16.5 16.5 0 1 1-33 0 16.5 16.5 0 1 1 33 0Z"/>
+        <path id="star" d="M0-13C1-3 3-1 10 0 3 1 1 3 0 13-1 3-3 1-10 0-3-1-1-3 0-13Z"/>
+      </defs>
+      <g fill="none" stroke="url(#pearl)" stroke-width="12" stroke-linecap="round" stroke-linejoin="round">
+        <use href="#a"/>
+        <path d="M59 22v53m0-16.5a16.5 16.5 0 1 1 33 0 16.5 16.5 0 1 1-33 0ZM111 42v33m0-15q.7-18 18-18"/>
+        <use href="#a" x="134"/>
+        <path d="m193 42 31 33m0-33-31 33"/>
+        <use href="#a" x="236"/>
+        <path d="M319 45c-8-6-25-5-25 4 0 10 27 6 27 17 0 10-18 13-29 5"/>
+      </g>
+      <g fill="#ffe49b">
+        <path d="M88 30Q140-7 209 20q-69-25-121 10Z" opacity=".86"/>
+        <use href="#star" transform="translate(209 20) scale(.92)"/>
+        <use href="#star" transform="translate(333 32) scale(.48)"/>
+        <circle cx="124" cy="14" r="2.3"/>
+        <circle cx="231" cy="15" r="1.5"/>
+        <circle cx="342" cy="22" r="1"/>
+      </g>
+    </svg>
+    <nav aria-label="바로 가기">
+      <a href="#motion">인물 동작</a><a href="#screens">화면 비교</a><a href="#films">30초 영상</a>
+    </nav>
+  </header>
+  <section id="motion">
+    <div class="intro">
+      <div>
+        <p class="kicker">01　·　인물 동작</p>
+        <h1>대화와 발걸음</h1>
+        <p>셀렌의 귀와 포무의 발끝을 보세요. 말할 때 온몸이 기울거나 들썩이던 동작을 걷어냈습니다. 이제 가만히 숨을 쉬고, 걸을 때는 두 발을 번갈아 디딥니다.</p>
+      </div>
+      <div class="stats">
+        <table aria-label="대화 중 눈높이 기준점의 좌우와 상하 이동 폭">
+          <thead><tr><th scope="col">좌우 × 상하</th><th scope="col">수정 전</th><th scope="col">수정 후</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">셀렌</th><td>8.68 × 6.49</td><td>0.01 × 0.31</td></tr>
+            <tr><th scope="row">포무</th><td>3.33 × 7.29</td><td>0.01 × 0.26</td></tr>
+          </tbody>
+        </table>
+        <small>844 × 390 화면에서 대화 중 8초 동안 눈높이 기준점이 움직인 폭입니다. 단위는 픽셀입니다.</small>
+      </div>
+    </div>
+    <div>
+      <video controls playsinline preload="metadata" src="motion.mp4" poster="motion.jpg" aria-label="셀렌과 포무의 대화와 보행 전후 비교, 무음 12.8초"></video>
+      <div class="chapters" role="group" aria-label="비교 영상 장면부터 재생">
+        <button data-time="0"><span>0:00</span>셀렌 대화</button>
+        <button data-time="4"><span>0:04</span>포무 대화</button>
+        <button data-time="8"><span>0:08</span>셀렌 걷기</button>
+        <button data-time="10.4"><span>0:10</span>포무 걷기</button>
+      </div>
+    </div>
+  </section>
+  <section id="screens">
+    <p class="kicker">02　·　화면 비교</p>
+    <h2>마을에서 첫 거울까지</h2>
+    <p>그림을 누르면 740 × 360 원본이 열립니다. 심부름과 전체 화면 미지원 예시는 중간 시안과 수정본을 비교했습니다.</p>
+    <nav aria-label="화면별 비교">
+      <a href="#routes">길 안내</a><a href="#errand">심부름</a><a href="#settings">설정</a><a href="#media">전체 화면 미지원</a><a href="#map">성소 지도</a><a href="#notes">발견 수첩</a><a href="#mirror">첫 거울</a>
+    </nav>
+    <article id="routes">
+      <h3><b>01</b> 길 안내 <small>한국어 기본</small></h3>
+      <p>신수의 얼굴과 이름을 한 버튼에 담았습니다.</p>
+      <div class="pair">
+        <figure>
+          <figcaption>수정 전</figcaption>
+          <a href="routes-before.webp"><img width="740" height="360" loading="lazy" src="routes-before.webp" alt="길 안내 버튼이 보이는 마을 원본 보기"></a>
+        </figure>
+        <figure>
+          <figcaption>수정 후</figcaption>
+          <a href="routes-after.webp"><img width="740" height="360" loading="lazy" src="routes-after.webp" alt="길 안내 버튼이 보이는 마을 원본 보기"></a>
+        </figure>
+      </div>
+    </article>
+    <article id="errand">
+      <h3><b>02</b> 심부름 <small>한국어 기본</small></h3>
+      <p>방향 표시 옆에 만날 정령의 얼굴을 붙였습니다. ‘심부름’ 옆의 점은 지금 단계, 기억 조각 수는 전체 수집 현황입니다.</p>
+      <div class="pair">
+        <figure>
+          <figcaption>조정 중</figcaption>
+          <a href="errand-before.webp"><img width="740" height="360" loading="lazy" src="errand-before.webp" alt="빛줄 정령을 가리키는 방향 버튼 원본 보기"></a>
+        </figure>
+        <figure>
+          <figcaption>수정 후</figcaption>
+          <a href="errand-after.webp"><img width="740" height="360" loading="lazy" src="errand-after.webp" alt="빛줄 정령을 가리키는 방향 버튼 원본 보기"></a>
+        </figure>
+      </div>
+    </article>
+    <article id="settings">
+      <h3><b>03</b> 설정 <small>영어 크게</small></h3>
+      <p>이름은 왼쪽, 지금 값은 오른쪽에 뒀습니다. 언어를 바꿔도 초점은 같은 버튼에 남습니다.</p>
+      <div class="pair">
+        <figure>
+          <figcaption>수정 전</figcaption>
+          <a href="settings-before.webp"><img width="740" height="360" loading="lazy" src="settings-before.webp" alt="언어와 현재 설정값 원본 보기"></a>
+        </figure>
+        <figure>
+          <figcaption>수정 후</figcaption>
+          <a href="settings-after.webp"><img width="740" height="360" loading="lazy" src="settings-after.webp" alt="언어와 현재 설정값 원본 보기"></a>
+        </figure>
+      </div>
+    </article>
+    <article id="media">
+      <h3><b>04</b> 전체 화면 기능이 없을 때 <small>한국어 기본</small></h3>
+      <p>소리와 내레이션이 한 줄을 나눠 씁니다. 조작 방법과 출처는 마지막 줄에 남습니다.</p>
+      <div class="pair">
+        <figure>
+          <figcaption>조정 중</figcaption>
+          <a href="media-before.webp"><img width="740" height="360" loading="lazy" src="media-before.webp" alt="전체 화면 기능을 꺼 둔 설정창 원본 보기"></a>
+        </figure>
+        <figure>
+          <figcaption>수정 후</figcaption>
+          <a href="media-after.webp"><img width="740" height="360" loading="lazy" src="media-after.webp" alt="전체 화면 기능을 꺼 둔 설정창 원본 보기"></a>
+        </figure>
+      </div>
+    </article>
+    <article id="map">
+      <h3><b>05</b> 성소 지도 <small>영어 크게</small></h3>
+      <p>신수와 장소 이름을 두 줄로 나눴습니다. 해안의 목적지도 누르기 쉽게 터치 영역을 넓혔습니다.</p>
+      <div class="pair">
+        <figure>
+          <figcaption>수정 전</figcaption>
+          <a href="map-before.webp"><img width="740" height="360" loading="lazy" src="map-before.webp" alt="신수와 장소를 고르는 성소 지도 원본 보기"></a>
+        </figure>
+        <figure>
+          <figcaption>수정 후</figcaption>
+          <a href="map-after.webp"><img width="740" height="360" loading="lazy" src="map-after.webp" alt="신수와 장소를 고르는 성소 지도 원본 보기"></a>
+        </figure>
+      </div>
+    </article>
+    <article id="notes">
+      <h3><b>06</b> 발견 수첩 <small>한국어 기본</small></h3>
+      <p>왼쪽에는 이름, 오른쪽에는 그때 본 모습을 적었습니다. 더 읽을 내용이 있으면 화살표가 나타납니다.</p>
+      <div class="pair">
+        <figure>
+          <figcaption>수정 전</figcaption>
+          <a href="notes-before.webp"><img width="740" height="360" loading="lazy" src="notes-before.webp" alt="발견한 풍경을 읽는 수첩 원본 보기"></a>
+        </figure>
+        <figure>
+          <figcaption>수정 후</figcaption>
+          <a href="notes-after.webp"><img width="740" height="360" loading="lazy" src="notes-after.webp" alt="발견한 풍경을 읽는 수첩 원본 보기"></a>
+        </figure>
+      </div>
+    </article>
+    <article id="mirror">
+      <h3><b>07</b> 첫 거울 <small>영어 크게 · 예시 결과</small></h3>
+      <p>가로선을 따라 두 열의 특징을 짝지어 읽을 수 있습니다. 본문을 내려 읽는 동안에도 안내문과 버튼이 보입니다.</p>
+      <div class="pair">
+        <figure>
+          <figcaption>수정 전</figcaption>
+          <a href="mirror-before.webp"><img width="740" height="360" loading="lazy" src="mirror-before.webp" alt="첫 거울의 예시 결과와 특징 원본 보기"></a>
+        </figure>
+        <figure>
+          <figcaption>수정 후</figcaption>
+          <a href="mirror-after.webp"><img width="740" height="360" loading="lazy" src="mirror-after.webp" alt="첫 거울의 예시 결과와 특징 원본 보기"></a>
+        </figure>
+      </div>
+    </article>
+  </section>
+  <section id="films">
+    <p class="kicker">03　·　30초 영상</p>
+    <h2>별아이의 여정</h2>
+    <div class="pair">
+      <div>
+        <video controls playsinline preload="metadata" src="gameplay.mp4" poster="gameplay.jpg" aria-label="수정 후 실제 플레이 30초"></video>
+        <h3>플레이 영상 <small>60 fps</small></h3>
+        <p>달라진 길 안내와 대화 장면을 게임에서 다시 담았습니다.</p>
+        <a href="gameplay.mp4" download>플레이 영상 저장</a>
+      </div>
+      <div>
+        <video controls playsinline preload="metadata" src="../2026-12-27-t059/abraxas-trailer-30s.mp4" poster="../2026-12-27-t059/trailer.jpg" aria-label="시네마틱 예고편 30초"></video>
+        <h3>트레일러 <small>30 fps</small></h3>
+        <p>시네마틱으로 만든 별아이와 데미의 첫 만남입니다. 기존 예고편을 그대로 담았습니다.</p>
+        <a href="../2026-12-27-t059/abraxas-trailer-30s.mp4" download>트레일러 저장</a>
+      </div>
+    </div>
+  </section>
+  <footer><span>Abraxas　·　2026. 12. 27.</span><a href="motion.mp4" download>동작 비교 영상 저장</a><a href="#top">맨 위로 ↑</a></footer>
+</main>
+<script>
+  const videos = document.querySelectorAll("video");
+  for (const video of videos) {
+    video.addEventListener("play", () => {
+      for (const other of videos) if (other !== video) other.pause();
+    });
+  }
+  const motion = videos[0];
+  const chapters = [...document.querySelectorAll("[data-time]")];
+  for (const button of chapters) {
+    button.addEventListener("click", () => {
+      motion.currentTime = Number(button.dataset.time);
+      motion.play();
+    });
+  }
+  motion.addEventListener("timeupdate", () => {
+    const current = chapters.findLast(button => motion.currentTime >= Number(button.dataset.time));
+    for (const button of chapters) {
+      if (button === current) button.setAttribute("aria-current", "true");
+      else button.removeAttribute("aria-current");
+    }
+  });
+</script>
+</html>
