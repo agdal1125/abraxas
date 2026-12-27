@@ -69,6 +69,19 @@ test("a lifted record stone keeps its swap prompt across languages and can be pu
   expect(save).not.toHaveBeenCalled();
 });
 
+test.each([
+  [550, "early"], [1000, "late"], [1200, "early"], [1650, "late"],
+] as const)("at %i ms the oven reports a miss relative to the direction of travel", (elapsed, hint) => {
+  const { elements } = boardDocument();
+  let frame: FrameRequestCallback;
+  vi.stubGlobal("requestAnimationFrame", (next: FrameRequestCallback) => { frame = next; return 1; });
+  minigameBoard({ kind: "oven", index: 0, rounds: 3 }, () => translations("ko").moka,
+    { onAuto: vi.fn(), onClose: vi.fn() }, vi.fn());
+  for (let ms = 0; ms <= elapsed; ms += 50) frame!(ms + 1);
+  elements.find(el => el.className === "oven-action")!.onclick!();
+  expect(elements.find(el => el.className === "minigame-status")!.textContent).toBe(translations("ko").moka.game[hint]);
+});
+
 test("the oven pauses behind a menu, holds a miss once and stops on exit", () => {
   const { state, elements } = boardDocument();
   let frame: FrameRequestCallback | undefined;

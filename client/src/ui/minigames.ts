@@ -179,10 +179,11 @@ const oven: Game = (stage, say, round, win, time) => {
   const period = (reducedMotion() ? 3.2 : 2.2) - round.index * .2;
   // Hold the exact missed position, then resume the same sweep on the visible clock.
   const HOLD_MS = 750;
-  let value = 0, inside = false, held = 0;
+  let sweep = gauge(0, period), inside = false, held = 0;
   time.animate(ms => {
     if (bar.dataset.miss) return;
-    value = gauge((ms - held) / 1000, period);
+    sweep = gauge((ms - held) / 1000, period);
+    const { value } = sweep;
     // A soft tick as the needle enters the band gives an audio cue for the timing.
     if (inZone(value, OVEN_ZONE) !== inside) { inside = !inside; if (inside) sfx.ovenTick(); }
     needle.style.left = `${value * 100}%`; bread.style.setProperty("--crust", crust(value));
@@ -191,7 +192,8 @@ const oven: Game = (stage, say, round, win, time) => {
   button.addEventListener("click", () => {
     if (bar.dataset.miss) return;
     if (inside) { sfx.ovenDing(); win(); return; }
-    const miss = value < OVEN_ZONE[0] ? "early" : "late";
+    const early = sweep.returning ? sweep.value > OVEN_ZONE[1] : sweep.value < OVEN_ZONE[0];
+    const miss = early ? "early" : "late";
     bar.dataset.miss = miss;
     button.setAttribute("aria-disabled", "true");
     sfx.ovenThud(); say(miss);

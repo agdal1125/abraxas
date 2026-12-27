@@ -34,9 +34,9 @@ export function sequence<T>(options: readonly T[], length: number, random: () =>
 }
 
 // Oven gauge: the needle sweeps 0 → 1 → 0 once per period.
-export function gauge(seconds: number, period: number): number {
+export function gauge(seconds: number, period: number) {
   const phase = (seconds / period) % 1;
-  return phase < .5 ? phase * 2 : 2 - phase * 2;
+  return { value: phase < .5 ? phase * 2 : 2 - phase * 2, returning: phase >= .5 };
 }
 export const inZone = (value: number, zone: readonly [number, number]): boolean => value >= zone[0] && value <= zone[1];
 

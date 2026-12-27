@@ -22,10 +22,11 @@ it("repeats a round's sequence for the same seed", () => {
 });
 
 it("sweeps the oven gauge up and back down once per period", () => {
-  expect(gauge(0, 2)).toBe(0);
-  expect(gauge(.5, 2)).toBeCloseTo(.5);
-  expect(gauge(1, 2)).toBeCloseTo(1);
-  expect(gauge(1.5, 2)).toBeCloseTo(.5);
+  expect(gauge(0, 2)).toEqual({ value: 0, returning: false });
+  expect(gauge(.5, 2)).toEqual({ value: .5, returning: false });
+  expect(gauge(1, 2)).toEqual({ value: 1, returning: true });
+  expect(gauge(1.5, 2)).toEqual({ value: .5, returning: true });
+  expect(gauge(2, 2)).toEqual({ value: 0, returning: false });
   expect(inZone(.6, [.55, .75])).toBe(true);
   expect(inZone(.8, [.55, .75])).toBe(false);
 });

@@ -53,8 +53,8 @@
 }
 .minigame .minigame-footer button:focus-visible { outline-color: var(--focus-ink); }
 /* On the dark tray use the actual outline of a token to show focus. */
-.minigame-stage button { clip-path: none; background: none; box-shadow: none; padding: 0; min-width: 48px; min-height: 48px; }
-.minigame-stage button:active { transform: translateY(1px); box-shadow: none; }
+.minigame-stage button:where(:not(.oven-action)) { clip-path: none; background: none; box-shadow: none; padding: 0; min-width: 48px; min-height: 48px; }
+.minigame-stage button:where(:not(.oven-action)):active { transform: translateY(1px); box-shadow: none; }
 .minigame-stage :is(.gear, .ribbon):focus-visible { outline: none; }
 .gear:focus-visible .gear-art, .ribbon:focus-visible .ribbon-art {
   filter: drop-shadow(0 0 1px #161332) drop-shadow(0 0 2px #fff6e0) drop-shadow(0 0 4px #adf5ff);
@@ -124,7 +124,7 @@
 }
 .minigame-stage .oven-action[aria-disabled="true"] { filter: saturate(.25); cursor: wait; }
 .minigame-stage .oven-action:focus-visible { outline-color: var(--focus-ink); outline-offset: -6px; }
-.minigame-stage .oven-action { clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 8px, 100% calc(100% - 8px), calc(100% - 8px) 100%, 8px 100%, 0 calc(100% - 8px), 0 8px); min-width: 160px; padding: 6px 14px; background: var(--star); color: var(--star-text); box-shadow: inset 0 -4px 0 var(--star-edge), inset 0 0 0 1.5px var(--star-edge); }
+.minigame-stage .oven-action { min-width: 160px; }
 
 /* Selen: a rack of night stone holding record stones; later marks are taller, so the sorted row steps up. */
 .bookcase { padding: 10px 12px 0; background: linear-gradient(180deg, #211d3b, #2e2a50); box-shadow: inset 0 0 0 2px #9886bc; clip-path: polygon(10px 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 0 100%, 0 10px); }
