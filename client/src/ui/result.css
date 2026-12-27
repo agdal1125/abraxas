@@ -356,6 +356,8 @@
 }
 @media (max-width: 567px), (max-height: 300px) {
   .overlay.result .mirror-poles { grid-template-columns: minmax(0, 1fr); }
+  .overlay.result .mirror-poles li:nth-child(2) { border-top: 1px solid var(--row-line); padding-top: 4px; }
+  .overlay.result .mirror-poles li:nth-child(2)::before { top: calc(.55em + 4px); }
   .overlay.result .mirror-text.has-more { --bottom-fade: #000 calc(100% - 13px), transparent calc(100% - 1px); }
 }
 

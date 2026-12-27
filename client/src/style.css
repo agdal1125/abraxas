@@ -123,7 +123,7 @@ button:disabled { opacity: .55; cursor: default; }
 button:disabled:active { transform: none; box-shadow: inset 0 -4px 0 var(--edge), inset 0 1.5px 0 var(--hi), inset 0 0 0 1.5px var(--edge); }
 /* The corner cut clips anything outside the box, so focus rings sit inside it. */
 button:focus-visible, .hud-menu-card button.is-back:focus, .continue:focus-visible { outline: 3px solid var(--focus); outline-offset: -6px; }
-.continue:focus-visible { outline-color: var(--focus-ink); }
+.continue:not(.narration):focus-visible { outline-color: var(--focus-ink); }
 .title-controls .is-primary:focus-visible, .cinematic button.is-primary:focus-visible, .result button:focus-visible, button[data-action="result-review"]:focus-visible { outline-color: var(--focus-ink); }
 .title-controls .is-primary, .cinematic button.is-primary, .result button, button[data-action="result-review"], .minigame-stage .oven-action {
   --edge: var(--star-edge);
