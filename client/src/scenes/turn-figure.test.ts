@@ -76,6 +76,18 @@ describe.each(Object.keys(SPRITES))("%s body", key => {
     else expect(floor).toBeCloseTo(0, 5);
   });
 
+  it("does not bounce or sway during speech when the textured body is unavailable", () => {
+    const { figure } = actor(key);
+    figure.play("talk");
+    const mesh = figure.mesh;
+    for (let i = 0; i < 180; i++) {
+      figure.update(1 / 30);
+      expect(mesh.rotation.z).toBe(0);
+      expect(Math.abs(mesh.scale.y - 1)).toBeLessThan(.003);
+      expect(mesh.position.y).toBeLessThanOrEqual(key === "resident-postman" || key === "resident-villager-b" ? .012 : 0);
+    }
+  });
+
   it.each([30, 60])("tracks both slow arcs without dropped poses at %i fps", fps => {
     const { face, figure } = actor(key);
     for (const sign of [1, -1]) {

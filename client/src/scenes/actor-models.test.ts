@@ -97,21 +97,40 @@ describe.each(keys)("%s model", key => {
     expect(grounded).toBe(!hovering.includes(key));
   });
 
-  it("walks, talks and leans without sinking, and every step leaves the floor", () => {
+  it("keeps the face steady after turning to listen, including a long line of speech", () => {
+    const { figure, run } = actor(key);
+    const { height, grounded } = getActorModel(key)!;
+    for (const state of ["idle", "talk"] as const) {
+      figure.play(state); figure.attend(state === "talk" ? 1 : 0);
+      run(1.5);
+      const range = new THREE.Box3(), head = new THREE.Vector3();
+      run(6, () => range.expandByPoint(figure.mesh.localToWorld(head.set(0, .76 * height, .11 * height))));
+      // At the close camera a .004 world-space excursion is less than one pixel on a 390px screen.
+      const span = range.getSize(head);
+      expect(Math.hypot(span.x, span.z)).toBeLessThan(.001);
+      expect(span.y).toBeLessThan(grounded ? .004 : .016);
+      if (!grounded) expect(span.y).toBeGreaterThan(.004);
+    }
+  });
+
+  it("takes low steps without rocking, losing volume or sinking, then settles", () => {
     const { figure, run } = actor(key), rest = bounds(figure).min.y;
-    let highest = 0, lowest = Infinity, squash = 0, roll = 0;
+    let highest = 0, lowest = Infinity, rise = 0, squash = 0, roll = 0;
     const sample = () => {
       const { min } = bounds(figure);
       lowest = Math.min(lowest, min.y); highest = Math.max(highest, min.y);
+      rise = Math.max(rise, figure.mesh.position.y);
       const { x, y, z } = figure.mesh.scale;
       squash = Math.max(squash, Math.abs(y - 1)); roll = Math.max(roll, Math.abs(figure.mesh.rotation.z));
       expect(x * y * z).toBeCloseTo(1, 6);
     };
     figure.play("walk");
     run(2, () => { figure.advanceStride(.03); sample(); });
-    expect(highest - rest).toBeGreaterThan(.015);
-    expect(squash).toBeGreaterThan(.02);
-    expect(roll).toBeGreaterThan(.04);
+    expect(rise).toBeGreaterThan(.005);
+    expect(highest - rest).toBeLessThan(.026);
+    expect(squash).toBeLessThan(.01);
+    expect(roll).toBeGreaterThan(.005);
+    expect(roll).toBeLessThan(.02);
     figure.play("talk"); figure.attend(1);
     run(3, sample);
     // A hovering spirit may dip with its own breath, but its gap never closes.
@@ -202,6 +221,92 @@ describe("with the shipped files", () => {
     for (let i = 0; i < points.count; i++) best = Math.min(best, at.fromBufferAttribute(points, i).distanceTo(to));
     return best;
   };
+
+  it.each(["char-a", "char-b", "char-c", "char-d", "demi", "resident-villager-a"])("%s plants alternate feet without bending the upper body or a second actor", key => {
+    const { geometry } = shipped(key), bind = geometry.getAttribute("position");
+    const original = bind.array.slice(), { figure, run } = actor(key), other = actor(key).figure;
+    const at = new THREE.Vector3(), raised = new Set<number>(), swings = new Set<number>();
+    const toe = Array.from({ length: bind.count }, (_, i) => i).find(i => bind.getY(i) < .00001)!;
+    let lastZ: number | undefined, contacts = 0, slip = 0;
+    figure.play("walk");
+    for (let frame = 0; frame < 60; frame++) {
+      figure.advanceStride(.016);
+      figure.update(1 / 60);
+      figure.mesh.updateMatrix();
+      const points = figure.mesh.geometry.getAttribute("position");
+      const normals = figure.mesh.geometry.getAttribute("normal");
+      let floor = Infinity;
+      for (let i = 0; i < points.count; i++) {
+        const y = bind.getY(i);
+        if (y > .22 && (points.getZ(i) !== bind.getZ(i) || points.getY(i) !== y)) throw new Error("upper body moved");
+        if (!Number.isFinite(normals.getY(i))) throw new Error("invalid foot normal");
+        if (y > .02) continue;
+        at.fromBufferAttribute(points, i).applyMatrix4(figure.mesh.matrix);
+        floor = Math.min(floor, at.y);
+        if (y < .001 && at.y > .008) raised.add(Math.sign(bind.getX(i)));
+        if (y < .001 && bind.getX(i) > 0 && Math.abs(points.getZ(i) - bind.getZ(i)) > .008) {
+          swings.add(Math.sign(points.getZ(i) - bind.getZ(i)));
+        }
+      }
+      expect(Math.abs(floor)).toBeLessThan(.0001);
+      // A planted toe cancels the forward travel of the root, even on the shortest legs.
+      at.fromBufferAttribute(points, toe).applyMatrix4(figure.mesh.matrix).multiply(figure.object.scale);
+      const z = frame >= 24 && at.y < .00005 ? at.z : undefined;
+      if (lastZ !== undefined && z !== undefined) { slip += Math.abs(z - lastZ + .016); contacts++; }
+      lastZ = z;
+    }
+    expect(contacts).toBeGreaterThan(6);
+    expect(slip / contacts).toBeLessThan(.003);
+    expect(raised).toEqual(new Set([-1, 1]));
+    expect(swings).toEqual(new Set([-1, 1]));
+    expect(other.mesh.geometry).toBe(geometry);
+    expect(bind.array).toEqual(original);
+    const step = figure.mesh.geometry.getAttribute("position").array.slice();
+    figure.holdForChoice(); figure.update(.5, true);
+    expect(figure.mesh.geometry.getAttribute("position").array).toEqual(step);
+    figure.play("idle"); run(1);
+    expect(figure.mesh.geometry).toBe(geometry);
+  });
+
+  it("eases Demi's paws from walking to sitting and back without snapping", () => {
+    const { geometry } = shipped("demi"), rest = geometry.getAttribute("position");
+    const { figure, run } = actor("demi"), point = new THREE.Vector3();
+    const toes = Array.from({ length: rest.count }, (_, i) => i).filter(i => rest.getY(i) < .001);
+    const heights = () => {
+      figure.mesh.updateWorldMatrix(true, false);
+      const feet = figure.mesh.geometry.getAttribute("position");
+      return toes.map(i => point.fromBufferAttribute(feet, i).applyMatrix4(figure.mesh.matrixWorld).y);
+    };
+    figure.play("walk");
+    run(.6, () => figure.advanceStride(.014), 1 / 60);
+    figure.play("sit"); run(.25, undefined, 1 / 60);
+    let last = heights(), delta = 0;
+    const difference = (now: number[]) => Math.max(...now.map((y, i) => Math.abs(y - last[i]!)));
+    run(.75, () => {
+      const now = heights();
+      delta = Math.max(delta, difference(now));
+      last = now;
+    }, 1 / 60);
+    expect(delta).toBeLessThan(.002);
+    // The rear paws tuck forward while the two front paws stay under the shoulders.
+    const sitting = figure.mesh.geometry.getAttribute("position");
+    const legs = new Map<string, number>();
+    for (const i of toes) {
+      const front = rest.getZ(i) > 0;
+      const paw = [front, Math.sign(rest.getX(i))].join();
+      const y = point.fromBufferAttribute(sitting, i).applyMatrix4(figure.mesh.matrixWorld).y;
+      legs.set(paw, Math.min(legs.get(paw) ?? Infinity, y));
+      if (front) expect(sitting.getZ(i)).toBeCloseTo(rest.getZ(i), 3);
+      else expect(sitting.getZ(i) - rest.getZ(i)).toBeGreaterThan(.04);
+    }
+    expect(legs.size).toBe(4);
+    for (const y of legs.values()) expect(Math.abs(y)).toBeLessThan(.001);
+    expect(actor("demi").figure.mesh.geometry).toBe(geometry);
+    figure.play("walk"); figure.advanceStride(.014); figure.update(1 / 60);
+    expect(difference(heights())).toBeLessThan(.011);
+    reduceMotion(); figure.update(1 / 60);
+    expect(figure.mesh.geometry).toBe(geometry);
+  });
 
   it("keeps Selen's light inside her monocle and Pomu's glow on the sprout", () => {
     const { geometry, socket } = shipped("char-c"), points = geometry.getAttribute("position"), ring = new Set<number>();
@@ -311,6 +416,10 @@ it("answers a tap ray and starts Selen's reading light at her lens", () => {
 
 it("reflects the painted guests in the lake", () => {
   const crossing = new LakeCrossing(new THREE.Group(), new THREE.Group()), water: THREE.ShaderMaterial[] = [];
+  crossing.start(false);
+  crossing.update(.7, false);
+  const walker = crossing.group.getObjectByName("model-resident-villager-a") as THREE.Mesh;
+  expect((walker.children[0] as THREE.Mesh).geometry).toBe(walker.geometry);
   crossing.group.traverse(node => { if (node instanceof THREE.Mesh && node.material.side === THREE.BackSide) water.push(node.material); });
   expect(water).toHaveLength(2);
   for (const material of water) expect(material.uniforms.map!.value).toBe(map);

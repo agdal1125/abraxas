@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { createActorMaterial, getActorModel, type ActorModel } from "./actor-models";
+import { createActorMaterial, getActorModel, legVertices, type ActorModel } from "./actor-models";
 import { angleBetween, turnToward } from "./motion";
 import { sculptActor } from "./turn-figures";
 import { turnMaterial, type Sculpt } from "./turn-rig";
@@ -35,17 +35,33 @@ function markLimb(attribute: THREE.BufferAttribute, start: number, end: number):
 
 const SOLE = new THREE.Vector3();
 
+// A rigid mesh breathes from the soles. Only the two floating spirits rise off the ground at rest.
+const breath = (t: number) => .002 * Math.sin(t * 1.6);
+const hover = (t: number) => .006 * (1 + Math.sin(t * 1.45));
+
+// Distances in the fitted mesh. The sole stays rigid below the cuff, and the coat stays put above the hip.
+const LEGS: Record<string, { cuff: number; hip: number; step: number; lift: number }> = {
+  "char-a": { cuff: .045, hip: .217, step: .193, lift: .04 },
+  "char-b": { cuff: .023, hip: .086, step: .105, lift: .018 },
+  "char-c": { cuff: .027, hip: .147, step: .14, lift: .028 },
+  "char-d": { cuff: .034, hip: .125, step: .133, lift: .023 },
+  demi: { cuff: .015, hip: .078, step: .123, lift: .02 },
+  "resident-villager-a": { cuff: .013, hip: .052, step: .089, lift: .012 },
+};
+
 export class TurnFigure {
   readonly object = new THREE.Group();
   readonly mesh: THREE.Mesh<THREE.BufferGeometry, THREE.ShaderMaterial>;
-  /** A textured body moves as a whole. A sculpted one, 별아이 included, deforms its limbs instead. */
+  /** Keep the shared textured body untouched. Only walkers need their own moving geometry. */
   private readonly model?: ActorModel;
+  private steps?: { geometry: THREE.BufferGeometry; legs: number[] };
   private readonly limbs: Sculpt["limbs"] = [];
   private readonly rest!: Float32Array;
   private readonly normals!: Float32Array;
   private facing?: number;
   private state: FigureState | "sit" = "idle";
   private readonly seated?: THREE.BufferGeometry;
+  private sittingDown?: THREE.BufferGeometry;
   private readonly seatAccess?: { up: Uint8Array; down: Uint8Array };
   private seat = 0;
   private readonly stepLength: number;
@@ -64,7 +80,7 @@ export class TurnFigure {
   private previousWag = 0;
   private previousLean = 0;
   private cloth = 0;
-  /** 0 standing .. 1 walking, so a textured body eases into its bounce. */
+  /** 0 standing .. 1 walking, so a textured body settles after its last step. */
   private gait = 0;
   private propRest?: THREE.Vector3;
   tilt = 0;
@@ -76,8 +92,7 @@ export class TurnFigure {
     this.model = key === "player" ? undefined : getActorModel(key);
     if (this.model) {
       const { geometry, map, grounded, height, socket } = this.model;
-      // Without moving legs a short step would turn the bounce into a tremble.
-      this.stepLength = height * .55;
+      this.stepLength = LEGS[key]?.step ?? height * .55;
       this.mesh = new THREE.Mesh(geometry, createActorMaterial(map, grounded, socket));
       this.mesh.name = `model-${key}`;
       this.mesh.castShadow = true;
@@ -207,6 +222,11 @@ export class TurnFigure {
       this.facing += THREE.MathUtils.clamp(delta, -15 * dt, 15 * dt);
     }
     this.object.rotation.y = angleBetween(owner, this.facing);
+    if (!quiet) {
+      // Lean once toward the other speaker, never beat time with the dialogue.
+      const lean = this.attention * (this.key === "player" ? -.036 : -.014);
+      this.tiltNow = still ? 0 : this.tiltNow + (lean - this.tiltNow) * Math.min(1, dt * 6);
+    }
     if (this.model) {
       if (!quiet) this.moveBody(this.model, dt, still);
       return;
@@ -219,21 +239,11 @@ export class TurnFigure {
     // A quick close and slower reopening. Keep eyes open throughout measured choices.
     const blinkTime = t % 5.37 - 3.2;
     this.blink = still ? 0 : 1 - THREE.MathUtils.smoothstep(Math.abs(blinkTime), 0, blinkTime < 0 ? .072 : .128);
-    let breath = walking ? -.017 * Math.cos(2 * this.stride) : Math.sin(t * 2) * .012;
-    let lift = 0, sway = walking ? .026 * Math.sin(this.stride) : 0;
-    if (!walking) {
-      switch (this.key) {
-        case "char-a": breath = .016 * Math.sin(t * 1.45); break;
-        case "char-b": lift = (speaking ? .036 : .012) * Math.max(0, Math.sin(t * 3.7)) ** 2; break;
-        case "char-c": sway = Math.sin(t * 1.8) * (speaking ? .049 : .023); break;
-        case "char-d": breath = .01 * Math.sin(t * 1.2); break;
-        case "resident-postman":
-        case "resident-villager-b": lift = .024 * (1 + Math.sin(t * 2.8)); break;
-      }
-    }
-    this.tiltNow += (this.attention * -.036 - this.tiltNow) * Math.min(1, dt * 6);
+    const stretch = walking ? -.017 * Math.cos(2 * this.stride) : breath(t);
+    const lift = this.key === "resident-postman" || this.key === "resident-villager-b" ? hover(t) : 0;
+    const sway = walking ? .026 * Math.sin(this.stride) : 0;
     this.mesh.position.y = still ? 0 : this.hop + lift;
-    this.mesh.scale.y = still ? 1 : 1 + breath + (speaking ? .016 * Math.sin(t * 9) : 0);
+    this.mesh.scale.y = still ? 1 : 1 + stretch;
     this.mesh.rotation.z = still ? 0 : this.tilt + this.tiltNow + sway;
     if (this.seated && (this.state === "sit" || this.seat > 0)) {
       const target = this.state === "sit" ? 1 : 0;
@@ -251,56 +261,96 @@ export class TurnFigure {
     if (this.key === "char-b") {
       const hidden = this.seedPose === "hidden" || this.seedPose === "tuck";
       this.rimLight = hidden ? -1 : this.seedPose === "rest" ? 0 : 1;
-      this.mesh.geometry = hidden && this.model.posed ? this.model.posed : this.model.geometry;
+      if (hidden && this.model.posed) this.mesh.geometry = this.model.posed;
+      else if (this.mesh.geometry === this.model.posed) this.mesh.geometry = this.model.geometry;
     }
     this.mesh.material.uniforms.uStoryLight!.value = this.rimLight;
   }
 
   private moveBody(model: ActorModel, dt: number, still: boolean): void {
     const ease = (rate: number) => still ? 1 : Math.min(1, dt * rate);
-    this.seat += ((this.state === "sit" ? 1 : 0) - this.seat) * ease(9);
+    const seated = this.state === "sit" ? 1 : 0;
+    this.seat = still ? seated : this.seat + THREE.MathUtils.clamp(seated - this.seat, -5 * dt, 3.5 * dt);
     this.syncStoryLight();
-    if (still) { this.gait = this.bow = this.tiltNow = 0; this.poseBody(model, 0, 0, 0, 0); return; }
+    if (still) { this.gait = this.bow = 0; this.poseBody(model, 0, 0, 0, 0); return; }
     this.time += dt;
-    const t = this.time, speaking = this.state === "talk";
     this.gait += ((this.state === "walk" ? 1 : 0) - this.gait) * ease(12);
-    this.tiltNow += (this.attention * -.05 - this.tiltNow) * ease(6);
     if (this.key === "char-b") {
       this.bow += ((this.seedPose === "peek" ? .13 : this.seedPose === "tuck" ? .1 : 0) - this.bow) * ease(5);
     }
 
-    let breath = Math.sin(t * 2) * .012, lift = 0, sway = Math.sin(t * 1.1) * .012;
-    switch (this.key) {
-      case "char-a": breath = .016 * Math.sin(t * 1.45); break;
-      case "char-b": lift = (speaking ? .03 : .008) * Math.max(0, Math.sin(t * 3.7)) ** 2; break;
-      case "char-c": sway = Math.sin(t * 1.8) * (speaking ? .045 : .023); break;
-      case "char-d": breath = .01 * Math.sin(t * 1.2); break;
-      case "resident-postman":
-      case "resident-villager-b": lift = .024 * (1 + Math.sin(t * 2.8)); sway = .03 * Math.sin(t * 1.4); break;
-      case "resident-villager-a": sway = .03 * Math.sin(t * 1.84); break;
-      case "demi": sway = .016 * Math.sin(t * 2.6); break;
-    }
-    const nod = speaking ? .022 * Math.sin(t * 6) : 0;
-    if (speaking) breath += .016 * Math.sin(t * 9);
-    const mix = (idle: number, walk: number) => idle + (walk - idle) * this.gait;
+    // Squaring the step brings vertical speed to zero at contact, even at a slow walk.
+    const step = Math.sin(this.stride), lift = model.grounded ? .007 * step * step * this.gait : hover(this.time);
     this.poseBody(model,
-      this.hop + mix(lift, Math.min(.036, .065 * model.height) * Math.abs(Math.sin(this.stride)) + (model.grounded ? 0 : lift)),
-      mix(breath, -.035 * Math.cos(2 * this.stride)),
-      this.bow + mix(nod, .06),
-      this.tilt + this.tiltNow + mix(sway, .065 * Math.sin(this.stride)));
+      this.hop + lift,
+      THREE.MathUtils.lerp(breath(this.time), -.007 * Math.cos(2 * this.stride), this.gait),
+      this.bow + .016 * this.gait,
+      this.tilt + this.tiltNow + .009 * step * this.gait);
   }
 
   // Squash about the floor and keep the volume. After a tip, the lowest sole returns to its resting height.
   private poseBody(model: ActorModel, lift: number, stretch: number, pitch: number, roll: number): void {
-    const { mesh } = this, seat = this.key === "demi" ? this.seat : 0;
-    const tall = (1 + stretch) * (1 - .12 * seat), wide = 1 / Math.sqrt(tall);
+    const { mesh } = this;
+    if (mesh.geometry === this.steps?.geometry || this.key === "demi") mesh.geometry = model.geometry;
+    const tall = 1 + stretch, wide = 1 / Math.sqrt(tall);
     mesh.scale.set(wide, tall, wide);
-    mesh.rotation.set(pitch - .1 * seat, 0, roll);
+    mesh.rotation.set(pitch, 0, roll);
     mesh.position.y = lift;
-    if (!mesh.rotation.x && !mesh.rotation.z || !model.grounded) return;
-    let low = Infinity;
-    for (const sole of model.soles) low = Math.min(low, SOLE.copy(sole).multiply(mesh.scale).applyEuler(mesh.rotation).y);
-    mesh.position.y -= low;
+    if ((pitch || roll) && model.grounded) {
+      let low = Infinity;
+      for (const sole of model.soles) low = Math.min(low, SOLE.copy(sole).multiply(mesh.scale).applyEuler(mesh.rotation).y);
+      mesh.position.y -= low;
+    }
+    const legs = LEGS[this.key];
+    if (legs && this.gait > .002 && mesh.geometry === model.geometry) this.poseFeet(model.geometry, legs);
+    if (this.key === "demi" && this.seat && model.posed) {
+      if (this.seat === 1) { mesh.geometry = model.posed; return; }
+      // Blend the last step directly into the seat, without passing through a standing frame.
+      const blend = this.sittingDown ??= model.geometry.clone(), weight = THREE.MathUtils.smoothstep(this.seat, 0, 1);
+      for (const name of ["position", "normal"]) {
+        const from = mesh.geometry.getAttribute(name).array, to = model.posed.getAttribute(name).array;
+        const out = blend.getAttribute(name);
+        for (let i = 0; i < from.length; i++) out.array[i] = THREE.MathUtils.lerp(from[i]!, to[i]!, weight);
+        out.needsUpdate = true;
+      }
+      mesh.geometry = blend;
+    }
+  }
+
+  private poseFeet(rest: THREE.BufferGeometry, { cuff, hip, step, lift }: typeof LEGS[string]): void {
+    const { mesh } = this, four = this.key === "char-a" || this.key === "demi";
+    if (!this.steps) {
+      const geometry = rest.clone();
+      for (const name of ["position", "normal"]) (geometry.getAttribute(name) as THREE.BufferAttribute).setUsage(THREE.DynamicDrawUsage);
+      this.steps = { geometry, legs: legVertices(rest, hip, this.key === "char-b" || this.key === "resident-villager-a") };
+    }
+    mesh.geometry = this.steps.geometry;
+    mesh.updateMatrix();
+    const m = mesh.matrix.elements, t = (this.stride / Math.PI) % 1;
+    const reach = this.gait * step / (2 * this.object.scale.x * mesh.scale.z);
+    let floor = Infinity;
+    // The grounded paw moves back with the travelled distance. Its opposite swings forward on a low arc.
+    const back = (1 - 2 * t) * reach, forward = (2 * THREE.MathUtils.smoothstep(t, 0, 1) - 1) * reach;
+    const arc = lift * this.gait * Math.sin(t * Math.PI) ** 2;
+    const bind = rest.getAttribute("position"), points = mesh.geometry.getAttribute("position");
+    const normals = rest.getAttribute("normal"), out = mesh.geometry.getAttribute("normal");
+    for (const i of this.steps.legs) {
+      const x = bind.getX(i), y = bind.getY(i), z = bind.getZ(i);
+      const swing = ((x > 0) !== (four && z < 0)) === (this.stride < Math.PI);
+      const dz = swing ? forward : back;
+      // Undo just the body's vertical displacement at this foot, including the slope of the tilted floor.
+      const dy = ((swing ? arc : 0) + this.gait * (this.hop - m[13] - m[1] * x - m[9] * (z + dz))) / m[5];
+      const s = Math.max(0, (y - cuff) / (hip - cuff)), weight = 1 - s * s * (3 - 2 * s);
+      const h = y + weight * dy, depth = z + weight * dz;
+      points.setXYZ(i, x, h, depth);
+      floor = Math.min(floor, m[1] * x + m[5] * h + m[9] * depth);
+      const slope = -6 * s * (1 - s) / (hip - cuff);
+      const ny = (normals.getY(i) - slope * dz * normals.getZ(i)) / (1 + slope * dy);
+      const tilt = ny * weight * this.gait / m[5];
+      out.setXYZ(i, normals.getX(i) + tilt * m[1], ny, normals.getZ(i) + tilt * m[9]);
+    }
+    mesh.position.y = this.hop - floor;
+    points.needsUpdate = out.needsUpdate = true;
   }
 
   /** Frees what this figure owns. The model's geometry and texture are shared with the rest of the cast. */
@@ -308,6 +358,7 @@ export class TurnFigure {
     this.object.removeFromParent();
     if (this.model) this.mesh.material.dispose();
     else this.mesh.geometry.dispose();
+    this.steps?.geometry.dispose(); this.sittingDown?.dispose();
     this.seated?.dispose();
   }
 

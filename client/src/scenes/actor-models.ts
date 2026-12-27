@@ -42,7 +42,7 @@ export type ActorModel = {
   grounded: boolean;
   height: number;
   socket?: THREE.Vector3;
-  /** The same body in its story pose: Tors with his free arm lifted, Pomu with the sprout tucked away. */
+  /** Tors lifting his arm, Pomu tucking the sprout away or Demi sitting. */
   posed?: THREE.BufferGeometry;
   /** The few vertices that can touch the floor when the body tips. */
   soles: THREE.Vector3[];
@@ -99,11 +99,48 @@ function fitModel(key: string, geometry: THREE.BufferGeometry, map: THREE.Textur
   const scale = (top - floor) / (max.y - min.y);
   geometry.translate(0, -min.y, 0).scale(scale, scale, scale).translate(0, floor, 0);
   geometry.computeBoundingBox(); geometry.computeBoundingSphere();
-  return { geometry, map, grounded: !floor, height: top - floor, socket: fit.socket && new THREE.Vector3(...fit.socket), posed: fit.pose && poseParts(geometry, fit.pose), soles: findSoles(geometry) };
+  return { geometry, map, grounded: !floor, height: top - floor, socket: fit.socket && new THREE.Vector3(...fit.socket), posed: key === "demi" ? seatedDemi(geometry) : fit.pose && poseParts(geometry, fit.pose), soles: findSoles(geometry) };
 }
 
-function poseParts(geometry: THREE.BufferGeometry, { min, max, pivot, lift, move }: PartPose): THREE.BufferGeometry {
-  const rest = geometry.getAttribute("position"), index = geometry.index!, point = new THREE.Vector3();
+// The opening's seated pose in the village's +Y up, +Z forward frame, without a sideways glance.
+function seatedDemi(standing: THREE.BufferGeometry): THREE.BufferGeometry {
+  const sitting = standing.clone(), points = sitting.getAttribute("position");
+  const smooth = THREE.MathUtils.smoothstep;
+  const p = new THREE.Vector3(), axis = new THREE.Vector3(1, 0, 0);
+  const pitch = (y: number, z: number, angle: number) => {
+    p.y -= y; p.z -= z;
+    p.applyAxisAngle(axis, angle);
+    p.y += y; p.z += z;
+  };
+  for (let i = 0; i < points.count; i++) {
+    const { x, y, z } = p.fromBufferAttribute(points, i);
+    const rear = 1 - smooth(z, -.062, .038), hip = rear * (1 - smooth(y, .211, .276));
+    const head = smooth(y + .45 * (z - .063), .197, .294);
+    const trunk = Math.max(rear, smooth(y, .05, .197));
+    const tail = smooth(-z, .144, .18) * (1 - smooth(y, .107, .167));
+    const shin = hip * (1 - smooth(y, .042, .105)) * (1 - tail);
+    // Turn about the neck and shoulders. Keep the face rigid and the front paws planted.
+    pitch(.223, .071, .51 * head);
+    pitch(.126, .088, -.82 * trunk);
+    p.z -= .034 * hip;
+    p.y += .011 * trunk - .008 * hip;
+    const press = Math.log1p(Math.exp(-135 * p.y)) / 135;
+    p.x = x * (1 + hip * Math.min(press * 4, .16) + .24 * shin);
+    p.y += hip * press;
+    p.y = Math.max(0, THREE.MathUtils.lerp(p.y, .048 * (1 - Math.exp(-y / .048)), shin));
+    p.z = THREE.MathUtils.lerp(p.z, z + .071, shin);
+    // Lower the curl as a unit. Folding it under the hip crushes its tip halfway through the sit.
+    p.x = THREE.MathUtils.lerp(p.x, x, tail);
+    p.y = THREE.MathUtils.lerp(p.y, y - .065, tail);
+    p.z = THREE.MathUtils.lerp(p.z, z + .011, tail);
+    points.setXYZ(i, p.x, p.y, p.z);
+  }
+  sitting.computeVertexNormals(); sitting.computeBoundingBox(); sitting.computeBoundingSphere();
+  return sitting;
+}
+
+function connectedPart(geometry: THREE.BufferGeometry): (vertex: number) => number {
+  const rest = geometry.getAttribute("position"), index = geometry.index!;
   // UV seams split a corner into several vertices, so corners are joined by place before the parts are told apart.
   const corners = new Map<string, number>(), part = Array.from({ length: rest.count }, (_, i) => {
     const corner = `${rest.getX(i)},${rest.getY(i)},${rest.getZ(i)}`;
@@ -112,6 +149,22 @@ function poseParts(geometry: THREE.BufferGeometry, { min, max, pivot, lift, move
   });
   const root = (i: number) => { while (part[i] !== i) i = part[i] = part[part[i]!]!; return i; };
   for (let i = 0; i < index.count; i += 3) for (const j of [1, 2]) part[root(index.getX(i + j))] = root(index.getX(i));
+  return root;
+}
+
+// Pomu and the lake spirit have separate feet tucked into a round body that hangs below their hips.
+export function legVertices(geometry: THREE.BufferGeometry, hip: number, tucked: boolean): number[] {
+  const points = geometry.getAttribute("position"), legs: number[] = [];
+  for (let i = 0; i < points.count; i++) if (points.getY(i) < hip) legs.push(i);
+  if (!tucked) return legs;
+  const part = connectedPart(geometry), feet = new Set<number>();
+  for (const i of legs) if (points.getY(i) < .001) feet.add(part(i));
+  return legs.filter(i => feet.has(part(i)));
+}
+
+function poseParts(geometry: THREE.BufferGeometry, { min, max, pivot, lift, move }: PartPose): THREE.BufferGeometry {
+  const rest = geometry.getAttribute("position"), index = geometry.index!, point = new THREE.Vector3();
+  const root = connectedPart(geometry);
   const box = new THREE.Box3(new THREE.Vector3(...min), new THREE.Vector3(...max)), outside = new Set<number>();
   for (let i = 0; i < rest.count; i++) if (!box.containsPoint(point.fromBufferAttribute(rest, i))) outside.add(root(i));
 

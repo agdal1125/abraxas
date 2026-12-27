@@ -26,7 +26,8 @@ export class LakeCrossing {
       guest.rotation.y = direction > 0 ? .23 : -.47;
       guest.add(figure.object);
       figure.object.scale.setScalar(.86);
-      figure.mesh.add(new THREE.Mesh(figure.mesh.geometry, reflection(figure.mesh.material.uniforms.map)));
+      const mirror = new THREE.Mesh(figure.mesh.geometry, reflection(figure.mesh.material.uniforms.map));
+      figure.mesh.add(mirror);
       const cargo = dish.clone(), axle = new THREE.Group();
       cargo.scale.setScalar(.82); cargo.position.set(0, RADIUS, -.36);
       axle.position.set(0, RADIUS, -.36);
@@ -39,7 +40,7 @@ export class LakeCrossing {
       handle.position.set(0, .116, -.225); handle.rotation.x = -.22;
       root.add(guest, cargo, axle, handle);
       this.group.add(root);
-      return { root, figure, axle, direction };
+      return { root, figure, mirror, axle, direction };
     });
   }
 
@@ -56,13 +57,14 @@ export class LakeCrossing {
     const progress = THREE.MathUtils.smoothstep(this.elapsed, .12, 2.3);
     const distance = progress * SPAN;
     const lane = .04 + .265 * THREE.MathUtils.smoothstep(progress, 0, .35);
-    for (const { root, figure, axle, direction } of this.travelers) {
+    for (const { root, figure, mirror, axle, direction } of this.travelers) {
       const z = (distance - SPAN * .5) * direction;
       root.position.set(lane * direction, 0, z);
       axle.rotation.x = distance / RADIUS;
       figure.play(progress > 0 && progress < 1 ? "walk" : "idle");
       figure.advanceStride(distance - this.distance);
       figure.update(dt);
+      mirror.geometry = figure.mesh.geometry;
     }
     this.distance = distance;
   }
