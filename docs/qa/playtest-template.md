@@ -95,6 +95,8 @@
 | 처음 1분 동안 어떤 생각이 드셨나요? | What went through your mind in the first minute? |
 | 어느 구간에서 시간이 빨리 가거나 더디게 갔나요? | Where did time seem to fly or drag? |
 | 만난 인물 중 누가 기억에 남나요? 어떤 장면이 떠오르나요? | Who do you remember meeting? What scene comes to mind? |
+| 가는 길에 다시 들른 곳이 있나요? 있었다면 그때 뭘 하고 싶으셨나요? | Did you go back anywhere along the way? If so, what did you want to do there? |
+| 거울을 보면서 앞서 겪은 일 중 떠오른 게 있나요? 없어도 괜찮아요. | Did anything from earlier come to mind when you saw the mirrors? It’s fine if nothing did. |
 | 두 번째 거울은 어떤 의미로 이해하셨나요? | How did you interpret the second mirror? |
 | 결과를 보고 무엇을 하고 싶으셨나요? | What did you feel like doing after seeing your results? |
 
@@ -104,6 +106,8 @@
 - 가장 맞다고 한 문장:
 - 가장 아니라고 한 문장:
 - 고지 문구를 봤나: 예 / 아니오
+- 첫 거울에서 스스로 ‘내 선택 보기’를 열었나. 진행자는 직접 열어 보도록 안내하지 않는다.
+- 거울에서 스스로 떠올린 장면과 화면에 인용된 장면을 구분한다. 자유 응답을 다 들은 뒤 관찰자가 방문 순서와 대조한다. 인용 문구나 개인의 답은 옮겨 적지 않는다.
 - 두 번째 거울과 세 번째 거울을 어떻게 구분했나
 - 앞선 거울과 마지막 장면에서 결과 다시 보기를 찾았나
 - 공유를 누른 경우 실행한 기능과 결과(실제 전송은 요청하지 않는다)

@@ -11,5 +11,5 @@
 | 진행 구간·신수·의식·기억 조각 | [콘텐츠 구조](content-structure.md) |
 | 문항·측정 중립성·저장·공유 | [게임 설계 정책](../../.agents/rules/game-design-policy.md) |
 | 한영 명칭·캐릭터 정체성·거울 계산 계약 | [우주와 원형](../design/cosmic-overhaul-canon.md) |
-| 화면·조형·모바일 검수 | [디자인 정책](../../.agents/rules/design-policy.md) |
+| 화면·조형·모바일 검수 | [디자인 정책](../../.agents/rules/design-policy.md) · [디자인 시스템](../art/design-system.md) |
 | 출시 후보와 미검증 항목 | [현재 상태](../memory/status.md) |

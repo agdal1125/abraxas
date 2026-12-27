@@ -1,6 +1,13 @@
 # 하루를 담는 성소 — 시나리오 개요
 
-이 문서와 챕터 파일은 설계 메모다. 세계·이름·결말의 기준은 [우주·원형 개편 정본](../../design/cosmic-overhaul-canon.md)(2026-12-01 사람 승인)이고, 측정 문항의 상황과 선택지 문구는 `content/scoring/items.json`이 기준이다. 플레이어가 보는 대사의 정본은 `content/ink/{ko,en}/`이며, ink 전환이 끝나면 둘이 다를 때 ink가 맞다. 전환 전까지 이 문서는 ink를 고칠 목표안이다.
+이 문서와 챕터 파일은 장면의 의도와 감정선을 적은 설계 메모다. [현재 이야기](../scenario.md)와 [네 신수의 마무리 장면](../2026-12-13-guardian-scenes.md)을 함께 읽는다. 메모에만 있는 대사를 실제 플레이 분량에 넣지 않는다.
+
+| 다를 때 확인할 내용 | 기준 |
+| --- | --- |
+| 세계·이름·결말 | [우주와 원형](../../design/cosmic-overhaul-canon.md) |
+| 현재 대사와 장면 순서 | [한국어 Ink](../../../content/ink/ko/) · [영어 Ink](../../../content/ink/en/) · [실행 순서](../../../client/src/ui/game.ts) |
+| 선택 뒤의 반응 | [한국어](../../../content/i18n/ko/dialogue.json) · [영어](../../../content/i18n/en/dialogue.json) |
+| 측정 문항과 선택지 | [측정 정책](../../../.agents/rules/game-design-policy.md) · [문항](../../../content/scoring/items.json) · [영어 문구](../../../content/i18n/en/items.json) |
 
 ## 세계와 연출
 

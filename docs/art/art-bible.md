@@ -33,7 +33,11 @@
 
 ## 4. 월드 인물과 초상화
 
-[TurnFigure](../../client/src/scenes/turn-figure.ts)가 15명의 회전·보행·자세를 맡는다. 별아이는 [코드 조형](../../client/src/scenes/turn-player.ts)으로 관절을 움직인다. 나머지 14명은 [텍스처 GLB](../../client/src/scenes/actor-models.ts)를 쓰며 몸 전체로 걷기·숨·말하기·앉기를 표현하고, 받지 못한 인물만 [코드 조형](../../client/src/scenes/turn-figures.ts)·[재질](../../client/src/scenes/turn-rig.ts)으로 대신한다. 코드 조형은 인물 한 명당 인덱스가 있는 메시 하나로 합치며, [삼각형은 한 명당 10,000개까지](../../client/src/scenes/turn-figure.test.ts) 허용한다(GLB도 동일). 그림자 패스와 여러 인물이 함께 보이는 장면의 성능은 별도로 측정한다. [SPRITES](../../client/src/scenes/sprite-figure.ts)의 키와 기준 높이는 기존 월드 구도, 표시와 호환한다.
+[TurnFigure](../../client/src/scenes/turn-figure.ts)가 15명의 회전·보행·자세를 맡는다. 별아이는 [코드 조형](../../client/src/scenes/turn-player.ts)으로 관절을 움직인다. 나머지 14명은 [텍스처 GLB](../../client/src/scenes/actor-models.ts)를 쓴다. 모델을 받지 못한 인물만 [코드 조형](../../client/src/scenes/turn-figures.ts)·[재질](../../client/src/scenes/turn-rig.ts)으로 대신한다. 코드 조형은 인물 한 명당 인덱스가 있는 메시 하나로 합치며, [삼각형은 한 명당 10,000개까지](../../client/src/scenes/turn-figure.test.ts) 허용한다(GLB도 동일). 그림자 패스와 여러 인물이 함께 보이는 장면의 성능은 별도로 측정한다. [SPRITES](../../client/src/scenes/sprite-figure.ts)의 키와 기준 높이는 기존 월드 구도, 표시와 호환한다.
+
+- [대화와 보행 비교](../reviews/2026-12-27-t060/index.html#motion)에서 눈과 발을 함께 본다. 땅을 딛는 인물은 대기와 대화 때 발바닥을 축으로 천천히 숨 쉰다. 주기적으로 몸 전체를 좌우로 흔들거나 바닥에서 띄우지 않는다. 떠다니는 두 정령은 낮게 오르내린다.
+- 걷는 인물은 진행 거리만큼 디딘 발을 뒤로 보내고 반대쪽을 내딛는다. 멈출 때 발을 모으고 물에 비친 모습도 같은 발을 쓴다. 데미는 앞발을 축으로 뒷다리를 접어 앉되 꼬리 끝이 엉덩이에 파묻히지 않게 한다.
+- 선택과 저장 중에는 시선과 몸, 꼬리까지 멈춘다. 동작 줄이기에서는 이동과 자세의 의미를 남기고 반복 동작을 생략한다.
 
 | 인물 | 남길 특징 | 회전할 때 확인할 부분 |
 | --- | --- | --- |
