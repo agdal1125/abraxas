@@ -2,7 +2,7 @@
 
 2026-12-25 · 브랜치 `feat/t053-clean-sculpt-cast` · 독립 검수 및 완주 E2E 통과, `main` 병합 대기 (커밋·배포 전)
 
-T052의 복셀 뭉침, 녹아내린 소품, 흐릿한 눈을 바로잡기 위해 별아이를 뺀 NPC 14명(`sola`, `pomu`, `selen`, `tors`, `demi`, `hearth`, `wisp`, `garland`, `archive`, `anvil`, `shore`, `drifter`, `little-a`, `little-b`)의 GLB를 부품별로 새로 조각한 텍스처 메시로 교체했다. [별아이](../../client/src/scenes/turn-player.ts), 12월 16일 대화 초상(`portraits/*.webp`), 스프라이트(`sprites/*.webp`), `content/`, `server/`는 건드리지 않았다.
+T052의 복셀 뭉침, 녹아내린 소품, 흐릿한 눈을 바로잡기 위해 별의 아이를 뺀 NPC 14명(`sola`, `pomu`, `selen`, `tors`, `demi`, `hearth`, `wisp`, `garland`, `archive`, `anvil`, `shore`, `drifter`, `little-a`, `little-b`)의 GLB를 부품별로 새로 조각한 텍스처 메시로 교체했다. [별의 아이](../../client/src/scenes/turn-player.ts), 12월 16일 대화 초상(`portraits/*.webp`), 스프라이트(`sprites/*.webp`), `content/`, `server/`는 건드리지 않았다.
 
 ## 제작 및 검수 파이프라인
 

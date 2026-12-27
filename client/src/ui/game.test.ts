@@ -1670,6 +1670,7 @@ test("a colon within an English situation stays in the narration", () => {
 
 test("the player's ink tag is matched apart from the name on screen", () => {
   const names = translations("ko").ui.names, original = names.player;
+  expect(original).toBe("별의 아이");
   onTestFinished(() => { names.player = original; });
   const { game, panel, overlay } = dialogueGame("ko", { playerName: "" });
   const speaker = (line: string) => {
@@ -1677,7 +1678,7 @@ test("the player's ink tag is matched apart from the name on screen", () => {
     expect(overlay.children.find(node => node.attributes["data-portrait"])?.attributes["data-portrait"], line).toBe("player");
     return panel().children.find(node => node.className === "speaker")!.textContent;
   };
-  for (const name of ["주인공", "별아이"]) {
+  for (const name of ["주인공", "별의 아이"]) {
     names.player = name;
     // Ink lines keep their tag; the reaction after a choice is written with the display name.
     expect(speaker("주인공: 여긴 어디지?")).toBe(name);

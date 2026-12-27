@@ -4,7 +4,7 @@
 
 - `<id>.jpg`: 정면·3/4·뒷면 시트 (1344×768)
 - `<id>-front.jpg`: 정면만 (300×516)
-- id: `player`(별아이), `demi`(데미), `sola`·`pomu`·`selen`·`tors`(신수), `wisp`(문지기령), `garland`(빛줄), `hearth`(온기), `archive`(서고), `anvil`(모루), `shore`(물가), `drifter`(유랑), `little-a`·`little-b`(작은 정령)
+- id: `player`(별의 아이), `demi`(데미), `sola`·`pomu`·`selen`·`tors`(신수), `wisp`(문지기령), `garland`(빛줄), `hearth`(온기), `archive`(서고), `anvil`(모루), `shore`(물가), `drifter`(유랑), `little-a`·`little-b`(작은 정령)
 
 ## 만든 방법
 

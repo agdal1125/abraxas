@@ -7,7 +7,7 @@ T028 영역 E의 증거 묶음. 결과 카드 캡처는 영역 A·C·D 병합 �
 - `client/src/ui/emblems.ts`: 16 원형과 이상향 4종(보듬는 빛·넓히는 빛 × 마주 보는·지평을 넓히는)의 별자리 문장. 코드로 그리는 SVG와 캔버스, 외부 파일 없음. 모두 같은 금빛 테·점선 고리·궤도·밝은 별 3개·먼지 14개, 노드와 선 11~14개, 도형 크기를 반지름 66으로 맞춘다. 글자와 축 코드는 그리지 않는다.
 - `client/src/ui/result-card.ts`, `result.css`: 세 거울 카드를 같은 틀로 그린다. 왼쪽 둥근 거울(문장), 오른쪽 석판 글. 문구 내용·순서·고지는 그대로다(`mirrorLines`가 예전과 같은 줄을 낸다). 등장은 200ms 탄성 한 박자, 움직임 줄이기면 끈다.
 - `client/src/ui/share-card.ts`: 1080×1350 위쪽에 큰 문장 메달, 아래에 석판. 선택지 문구는 넣지 않는다.
-- `client/public/og.jpg`: 갈라지는 알, 별아이 주인공, 데미, 떠 있는 성소를 Blender Cycles로 렌더하고 글자를 얹었다. 원본은 `assets/source/marketing/og/`.
+- `client/public/og.jpg`: 갈라지는 알, 별의 아이 주인공, 데미, 떠 있는 성소를 Blender Cycles로 렌더하고 글자를 얹었다. 원본은 `assets/source/marketing/og/`.
 
 ## 파일
 

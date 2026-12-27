@@ -12,7 +12,7 @@ async ({width, height, ratio = 1, lines}) => {
   const ease = x => (x=Math.min(1,Math.max(0,x)), x*x*(3-2*x));
   cancelAnimationFrame(v.frame);
   v.setTitleView(false);
-  g.state.lang = 'ko'; g.playerName = '별아이'; g.hubActive = false; g.clearNotice();
+  g.state.lang = 'ko'; g.playerName = '별의 아이'; g.hubActive = false; g.clearNotice();
   g.setTextSize(true);
   g.setAutoAdvance(false);
   g.panel('', []);

@@ -2,7 +2,7 @@
 
 2026-12-24 · 브랜치 `feat/t050-orchestrated-polish` · [QA 보고서](../qa/2026-12-24-t050-qa.md) · [음원 제작 기록](../../assets/source/audio/README.md)
 
-3D 인물·성소·수면·조명, 성능·품질 복원, 서버 신뢰 경계, 효과음·영어 내레이션, 모바일 UI/UX와 문구·문서를 10개 작업(W1~W10)으로 나눠 병렬 작업한 뒤 `feat/t050-orchestrated-polish`에 통합했다. 측정 문항(`content/scoring/items.json`), 판정 수치, 별아이 원본 조형은 바꾸지 않았다.
+3D 인물·성소·수면·조명, 성능·품질 복원, 서버 신뢰 경계, 효과음·영어 내레이션, 모바일 UI/UX와 문구·문서를 10개 작업(W1~W10)으로 나눠 병렬 작업한 뒤 `feat/t050-orchestrated-polish`에 통합했다. 측정 문항(`content/scoring/items.json`), 판정 수치, 별의 아이 원본 조형은 바꾸지 않았다.
 
 ## 역할 분담
 

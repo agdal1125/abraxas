@@ -146,7 +146,7 @@ ink en 선택지 줄도 함께 바꿔야 한다. 바꾸면 `check-dialogue`의 �
 
 | 존재 | 성별 단서 | 진행 표식 노랑·`!` 꼴 | 선택지 소재 소품 | 판정 |
 | --- | --- | --- | --- | --- |
-| 주인공(별아이) | 머리카락·피부색·입 없음. 다만 정수리의 깨진 껍질 고리가 뾰족한 다섯 끝의 **왕관·티아라**로 읽히고, 흰 후드와 긴 망토의 실루엣이 드레스 차림으로 보일 수 있다 | 없음(고리는 후드와 같은 흰색) | 없음 | **경미(P5, 아트 결정)**. 측정 영향은 없다(선택과 무관하게 같음). 왕관은 T019의 평가 표식 목록에도 있다. 껍질 조각을 셋~넷의 불규칙한 높이로 바꾸고 한쪽으로 기울이면 왕관 꼴이 깨진다 |
+| 주인공(별의 아이) | 머리카락·피부색·입 없음. 다만 정수리의 깨진 껍질 고리가 뾰족한 다섯 끝의 **왕관·티아라**로 읽히고, 흰 후드와 긴 망토의 실루엣이 드레스 차림으로 보일 수 있다 | 없음(고리는 후드와 같은 흰색) | 없음 | **경미(P5, 아트 결정)**. 측정 영향은 없다(선택과 무관하게 같음). 왕관은 T019의 평가 표식 목록에도 있다. 껍질 조각을 셋~넷의 불규칙한 높이로 바꾸고 한쪽으로 기울이면 왕관 꼴이 깨진다 |
 | 솔라 | 뿔은 수사슴 연상(경미, en 원형명 "Stag"과 겹침) | 별봉오리 뿔끝 주황 구슬 6개가 머리 높이에 있다. `#FFD23F`이 아니고 여러 개라 표식 꼴은 아니다 | 리본·노란 공 없음. 깃발에 `!` 문양 없음 | 문제 없음(경미 관찰). 740×360에서 뿔끝이 표식처럼 보이지 않는지 본다. 솔라는 자기 표식이 뜨는 대상이라 선택지를 가리키지는 않는다 |
 | 포무 | 말린 숫양 뿔(경미, en "Ram"과 겹침) | 없음 | 꿈씨앗(주황 열매)은 moka_01 두 선택 모두의 소재라 중립. 빵·썬 조각·접시·장부 없음 | 문제 없음 |
 | 셀렌 | 없음 | 없음(발톱 금색은 바닥 높이) | 서판은 닫힌 책 꼴(옆 단면만 보임). 둥근 렌즈 테는 안경 꼴이지 돋보기가 아니다. 두루마리·깃펜 없음 | 문제 없음. 유지 조건: 서판을 펼치거나 빈 면을 보이지 않는다(3.2 echo_06 앞줄 "빈 서판"과 겹침) |
@@ -184,7 +184,7 @@ ink en 선택지 줄도 함께 바꿔야 한다. 바꾸면 `check-dialogue`의 �
 | `ink/en/prologue.ink:28` | Starlight Court hums in the distance; the Mirror Lake path winds to one side. | Spirits' voices drift from Starlight Court; the quiet Mirror Lake path winds aside. |
 | `ink/{ko,en}/interlude_1.ink:20` | 주인공: 무슨 일이 있었던 걸까? · You: What happened here? | 주인공: 어디부터 눈이 갈까? · You: Where do I look first? |
 | `ink/{ko,en}/prologue.ink:22` (경미) | 문지기령: 좋은 이름이야. · A good name. | 문지기령: 반가워. · Threshold Wisp: Welcome. (뒤 문장 그대로) |
-| `ink/{ko,en}/ep_echo.ink:6-7` (경미) | 셀렌: 네 모습은 빈 서판을 닮았네. / 무엇을 새길지는 네 몫이겠지. | 셀렌: 갓 깨어난 별아이구나. (한 줄로) · Selen: A freshly woken star-child. |
+| `ink/{ko,en}/ep_echo.ink:6-7` (경미) | 셀렌: 네 모습은 빈 서판을 닮았네. / 무엇을 새길지는 네 몫이겠지. | 셀렌: 갓 깨어난 별의 아이구나. (한 줄로) · Selen: A freshly woken star-child. |
 | `ink/{ko,en}/ep_lumi.ink:21-22` (경미) | 솔라: 앗, 안내문이 바람에 날아가! / 잡았다! 성좌의 밤 소식, 어떻게 전할까? | 솔라: 안내문이랑 울림 소라, 다 챙겼어! / 성좌의 밤 소식, 어떻게 전할까? · Sola: Notices and the ringing conch, all set! / How should we spread word of the Night? |
 | `ink/{ko,en}/festival.ink:22, 33` (경미) | …순서는 어떻게 할까. / …별등은 어떻게 꾸밀까. | …어떻게 할까. / …별등엔 어떤 빛을 켤까. · More seats. What should we do? / Mind your step. Which light for the lantern? |
 | `ink/en/ep_or.ink:8` (경미) | Tors: How strong should the fire be? | Tors: What about the fire? |
@@ -248,7 +248,7 @@ ink en 선택지 줄도 함께 바꿔야 한다. 바꾸면 `check-dialogue`의 �
    - `content/ink/{ko,en}/hub.ink`: 셀렌 대사를 `"유래 서판을 찾아야 해… 서고부터 정리해야겠어."` / `"I need to find the origin tablet... I should sort the archive first."`로 수정.
    - `content/ink/{ko,en}/gate.ink`: `gate_c` 앞줄을 `"세 번째 물음이 껍질 조각 사이로 번진다."` / `"다시 걸어갈 길에서 어느 풍경에 마음이 가느냐고."` 및 영문 대응으로 중립화.
    - `content/ink/{ko,en}/ep_or.ink`: `or_01` en 앞줄 `"Tors: What about the fire?"`, `or_05` 앞줄 `"마당 제단에 달 등불 걸이다. 손볼 시간이 조금 있다."` / `"어떻게 손볼까?"` 및 영문 대응, `or_06` 앞줄 `"모루의 별불이 잦아들었다."` / `"The anvil's star fire has died down."`.
-   - `content/ink/{ko,en}/ep_echo.ink`: `echo_choose_01` 빈 서판 비유를 `"셀렌: 갓 깨어난 별아이구나."` / `"Selen: A freshly woken star-child."`로 대체, `echo_05` 앞줄 `"셀렌: 넌 어느 대목을 꼽을래?"` / `"Selen: Which part would you pick?"`.
+   - `content/ink/{ko,en}/ep_echo.ink`: `echo_choose_01` 빈 서판 비유를 `"셀렌: 갓 깨어난 별의 아이구나."` / `"Selen: A freshly woken star-child."`로 대체, `echo_05` 앞줄 `"셀렌: 넌 어느 대목을 꼽을래?"` / `"Selen: Which part would you pick?"`.
    - `content/ink/{ko,en}/ep_lumi.ink`: `lumi_03` 앞줄 `"솔라: 안내문이랑 울림 소라, 다 챙겼어!"` / `"솔라: 성좌의 밤 소식, 어떻게 전할까?"` 및 영문 대응.
    - `content/ink/{ko,en}/prologue.ink`: `postman_named` 평가어 제거(`"문지기령: 반가워. ..."` / `"Threshold Wisp: Welcome. ..."`), `prologue_01` en 앞줄에 정령(타자) 단서를 보강(`"Spirits' voices drift from Starlight Court; the quiet Mirror Lake path lies by."` — `check-dialogue.mjs` 80자 상한 준수, 79자).
    - `content/ink/{ko,en}/interlude_1.ink`: `interlude_1_02` 앞줄 `"주인공: 어디부터 눈이 갈까?"` / `"You: Where do I look first?"`.

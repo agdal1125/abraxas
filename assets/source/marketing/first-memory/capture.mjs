@@ -4,7 +4,7 @@ import { join } from "node:path";
 
 const lines = [
   "주인공: …여긴 어디지? 이름도 떠오르지 않아.",
-  "셀렌: 갓 깨어난 별아이구나.",
+  "셀렌: 갓 깨어난 별의 아이구나.",
   "포무: 어서 와. 마침 손이 필요했어.",
   "토르스: 공명의 종을 빚고 있다.",
   "솔라: 바람 악사들이 악보를 펼쳤어!",
@@ -49,7 +49,7 @@ export async function capture({ evaluate, send, out }) {
   for (let i = 270; i < 798; i++) {
     const text = await evaluate("compose(" + i + ")");
     const id = i < 360 ? 0 : Math.min(5, 1 + Math.floor((i - 360) / 75));
-    const expected = lines[id].replace("주인공:", "별아이:").split(": ");
+    const expected = lines[id].replace("주인공:", "별의 아이:").split(": ");
     assert.deepEqual(text, [...expected, "게임 화면 재구성"]);
     const {data} = await send("Page.captureScreenshot", {format:"png", fromSurface:true});
     const png = Buffer.from(data, "base64");

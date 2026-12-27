@@ -23,7 +23,7 @@ M2를 M3 앞에 둔다. 끝이 있어야 사람 테스트에서 "다시 하고 �
 
 ## 개발 백로그
 
-- [ ] **M3 · 인물 동작 실기기 검수** · [T036](../tasks/T036-smooth-character-turns.md)의 연속 회전과 [T060](../tasks/T060-game-polish.md)의 대기·대화·걸음을 함께 확인한다. [별아이와 입체 인물 14명](../art/art-bible.md)을 느린 원형 이동, 급회전, 대화 전환, 앉기와 동행에서 본다. [기존 이슈 #217](https://github.com/agdal1125/abraxas/issues/217)은 그림을 쓰던 시기의 증상 기록이다.
+- [ ] **M3 · 인물 동작 실기기 검수** · [T036](../tasks/T036-smooth-character-turns.md)의 연속 회전과 [T060](../tasks/T060-game-polish.md)의 대기·대화·걸음을 함께 확인한다. [별의 아이와 입체 인물 14명](../art/art-bible.md)을 느린 원형 이동, 급회전, 대화 전환, 앉기와 동행에서 본다. [기존 이슈 #217](https://github.com/agdal1125/abraxas/issues/217)은 그림을 쓰던 시기의 증상 기록이다.
 
 ## 사람이 결정할 것
 

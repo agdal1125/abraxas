@@ -100,7 +100,7 @@ for (const [id, asset] of Object.entries(manifest)) {
     console.log(`${id}: ${triangles} triangles, ${data.length} bytes${asset.clips ? `, clips ${asset.clips.join(", ")}` : ""}`);
   } catch (error) { failures++; console.error(`${id}: ${error.message}`); }
 }
-// The textured cast. 별아이 (player) stays sculpted in code and must not gain a file here.
+// The textured cast. 별의 아이 (player) stays sculpted in code and must not gain a file here.
 const actorDir = path.join(client, "public", "assets", "abraxas", "actors");
 const ACTORS_BUDGET = 1_300_000, ACTOR_BYTES = 150 * 1024, ACTOR_TRIANGLES = 10_000;
 const spriteTable = fs.readFileSync(path.join(client, "src", "scenes", "sprite-figure.ts"), "utf8").match(/export const SPRITES[^=]*= \{([\s\S]*?)\n\};/)?.[1] ?? "";

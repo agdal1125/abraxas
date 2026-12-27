@@ -53,7 +53,7 @@ filters.push("[3:a]volume=1.5dB[bed]", "[4:a]volume=12dB,pan=stereo|c0=0.83*c0|c
 ffmpeg([...inputs, "-i", wav, "-f", "f32le", "-ar", "48000", "-ac", "1", "-i", steps,
   "-filter_complex", filters.join(";"), "-map", "[v]", "-map", "[a]", ...video,
   "-c:a", "aac", "-b:a", web ? "192k" : "256k", "-ar", "48000", "-movflags", "+faststart",
-  "-metadata", "title=Abraxas · 마을에 온 별아이", output]);
+  "-metadata", "title=Abraxas · 마을에 온 별의 아이", output]);
 
 const [picture, audio] = JSON.parse(run("ffprobe", ["-v", "error", "-show_streams", "-of", "json", output])).streams;
 assert.deepEqual([picture.width, picture.height, picture.r_frame_rate, +picture.nb_frames, +picture.duration], [1920,1080,"30/1",900,30]);
