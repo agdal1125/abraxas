@@ -107,19 +107,8 @@
 /* Only the reading column scrolls. Keep the page indicator and disclaimer in view. */
 .overlay.result .mirror-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; max-height: 100%; box-sizing: border-box; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; scrollbar-width: thin;
   margin-right: -7px;
-  padding-right: 17px;
+  padding-right: var(--reading-gutter);
 }
-.overlay.result .mirror-text.has-above { --top-fade: transparent 10px, #000 29px; --up: var(--focus-ink); }
-.overlay.result .mirror-text.has-more { --bottom-fade: #000 calc(100% - 24px), transparent calc(100% - 3px); --down: var(--focus-ink); }
-.overlay.result .mirror-text:is(.has-above, .has-more) {
-  mask: linear-gradient(var(--top-fade, #000), var(--bottom-fade, #000)), linear-gradient(#000 0 0) right / 16px 100% no-repeat;
-  background:
-    linear-gradient(-45deg, transparent 36%, var(--up, transparent) 39% 61%, transparent 64%) right 8px top 4px / 8px 8px no-repeat,
-    linear-gradient(45deg, transparent 36%, var(--up, transparent) 39% 61%, transparent 64%) right 1px top 4px / 8px 8px no-repeat,
-    linear-gradient(45deg, transparent 36%, var(--down, transparent) 39% 61%, transparent 64%) right 8px bottom 4px / 8px 8px no-repeat,
-    linear-gradient(-45deg, transparent 36%, var(--down, transparent) 39% 61%, transparent 64%) right 1px bottom 4px / 8px 8px no-repeat;
-}
-.overlay.result .mirror-text:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
 .overlay.result .mirror-text > * { margin: 0; animation: mirror-settle 200ms cubic-bezier(.34, 1.56, .64, 1) calc(100ms + var(--d, 0) * 35ms) both; }
 .overlay.result .mirror-label { display: grid; align-items: center; min-height: 2.3em; line-height: 1.15; color: var(--focus-ink); font-size: var(--label-size); font-weight: 800; letter-spacing: .04em; text-wrap: balance; }
 .overlay.result .mirror-pager { display: inline-flex; gap: 6px; }
@@ -149,7 +138,7 @@
 /* Give each half of the portrait a fresh line, keeping the two related phrases together. */
 .overlay.result .panel.mirror-card[data-mirror="2"] .mirror-pair.is-hero .mirror-value {
   display: block;
-  font-size: clamp(calc(var(--body-size) + 1px), 5.4vh, 24px);
+  font-size: clamp(22px, 5.8dvh, 26px);
   line-height: 1.27;
 }
 .overlay.result .mirror-pair.is-hero .mirror-value + .mirror-value { margin-top: 7px; }
@@ -162,6 +151,8 @@
 
 .overlay.result .mirror-poles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 16px; padding: 0; list-style: none; font-size: var(--body-size); line-height: 1.4; }
 .overlay.result .mirror-poles li { position: relative; padding-left: 14px; }
+.overlay.result .mirror-poles li:nth-child(n + 3) { border-top: 1px solid var(--row-line); padding-top: 4px; }
+.overlay.result .mirror-poles li:nth-child(n + 3)::before { top: calc(.55em + 4px); }
 .overlay.result .mirror-poles li::before,
 .overlay.result .moment-list h3::before { content: ""; position: absolute; left: 1px; top: .55em; width: 6px; height: 6px; background: var(--gold); transform: rotate(45deg); }
 .overlay.result .mirror-note { padding-left: 10px; border-left: 2px solid rgb(201 162 63 / .55); font-size: var(--body-size); line-height: 1.42; }
@@ -197,7 +188,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
   gap: 12px 24px;
   margin: 0;
-  padding: 2px 6px 2px 2px;
+  padding: 2px var(--reading-gutter) 2px 0;
   max-height: 100%;
   overflow: hidden auto;
   overscroll-behavior: contain;
@@ -205,8 +196,8 @@
   touch-action: pan-y;
   list-style: none;
 }
-.overlay.result .moment-list:focus-visible { outline: 2px solid var(--focus-ink); outline-offset: 2px; }
-.overlay.result .moment-list li { border-top: 1px solid var(--slate-edge); padding-top: 8px; }
+.overlay.result .moment-list li { border-top: 1px solid var(--slate-edge); padding-top: 8px; min-width: 0; overflow-wrap: anywhere; }
+.overlay.result .moment-list :is(.moment-quote, .moment-boundary) { padding-left: 14px; }
 .overlay.result .moment-list h3 { position: relative; padding-left: 14px; margin: 0 0 4px; font-size: 1em; color: var(--focus-ink); }
 .overlay.result .moment-boundary { margin-top: 4px; color: var(--ink-soft); font-size: calc(var(--body-size) - 2px); }
 

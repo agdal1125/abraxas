@@ -992,15 +992,16 @@ test("only an explicit restart of the current server ending creates a new play",
 test("settings preserves toggle focus and returns from credits to the same control", async () => {
   const focused = vi.fn(), credits = translations("ko").ui.hud.credits;
   const nodes: { tag: string; textContent: string; href: string; target: string; rel: string; listeners: Record<string, () => void> }[] = [];
-  const element = (tag = "div") => { const node = { tag, textContent: "", href: "", target: "", rel: "", listeners: {} as Record<string, () => void>, focus: () => focused(node.textContent), append: vi.fn(), replaceChildren: vi.fn(), setAttribute: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; } }; nodes.push(node); return node; };
+  const element = (tag = "div") => { const node = { tag, textContent: "", href: "", target: "", rel: "", listeners: {} as Record<string, () => void>, focus: () => focused(node.textContent), append: (value: { textContent: string }) => { if (tag === "button") node.textContent += value.textContent; }, replaceChildren: vi.fn(), setAttribute: vi.fn(), querySelector: () => null, addEventListener: (name: string, action: () => void) => { node.listeners[name] = action; } }; nodes.push(node); return node; };
   vi.stubGlobal("document", { createElement: element });
   const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko" }, autoAdvance: false, controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() }, overlay: element(), settingsMenu: element(), settingsButton: element() });
   try {
     game.settings();
-    const auto = nodes.find(node => node.textContent === "자동 넘김: 꺼짐")!;
+    expect(focused).toHaveBeenLastCalledWith(translations("ko").ui.hud.close);
+    const auto = nodes.find(node => node.textContent === "자동 넘김 꺼짐")!;
     focused.mockClear();
     await auto.listeners.click!();
-    expect(auto.textContent).toBe("자동 넘김: 켜짐");
+    expect(auto.textContent).toBe("자동 넘김 켜짐");
     expect(focused).not.toHaveBeenCalled();
     nodes.find(node => node.tag === "button" && node.textContent === credits)!.listeners.click!();
     expect(nodes.some(node => node.textContent.includes("〈고요한 물결〉"))).toBe(true);
@@ -1034,7 +1035,7 @@ test("title, settings and credits offer narration only in a language with a reco
     controls: { setActive: vi.fn() }, village: { setEnabled: vi.fn() },
   });
   const texts = (node: Node): Node[] => [node, ...node.children.flatMap(texts)];
-  const voice = (root: Node) => texts(root).find(node => node.textContent.startsWith(`${translations(game.state.lang).ui.hud.narration}:`));
+  const voice = (root: Node) => texts(root).find(node => node.textContent.startsWith(`${translations(game.state.lang).ui.hud.narration}${root === overlay ? ":" : " "}`));
   const credit = () => { game.settings("credits"); return texts(settingsMenu).some(node => node.textContent === translations(game.state.lang).ui.hud.creditsNarration); };
   const title = () => { game.panel("Title\n\nSubtitle", [], "title"); return voice(overlay); };
   const settings = () => { game.settings(); return voice(settingsMenu); };
@@ -1043,7 +1044,7 @@ test("title, settings and credits offer narration only in a language with a reco
   expect(onTitle.textContent).toBe("Narration: Off");
   await onTitle.listeners.click!();
   expect(onTitle.textContent).toBe("Narration: On");
-  expect(settings()!.textContent).toBe("Narration: On");
+  expect(settings()!.children[0]!.textContent).toBe("On");
   expect(credit()).toBe(true);
 
   game.toggleLanguage();
@@ -1054,7 +1055,7 @@ test("title, settings and credits offer narration only in a language with a reco
   expect(title()!.textContent).toBe("Narration: On");
   const inSettings = settings()!;
   await inSettings.listeners.click!();
-  expect(inSettings.textContent).toBe("Narration: Off");
+  expect(inSettings.children.at(-1)!.textContent).toBe("Off");
   expect(store.get("abraxas-narration")).toBe("off");
 });
 
@@ -1659,6 +1660,14 @@ test.each([
   expect(spokenName(panel())).toBe(spoken);
 });
 
+test("a colon within an English situation stays in the narration", () => {
+  const { game, panel } = dialogueGame("en");
+  const item = translations("en").items.prologue_02!;
+  game.panel(item.situation, Object.values(item.picks).map(label => [label, vi.fn(), "prologue_02"]));
+  expect(panel().children.some(node => node.className === "speaker")).toBe(false);
+  expect(panel().children.find(node => node.textContent === item.situation)).toBeDefined();
+});
+
 test("the player's ink tag is matched apart from the name on screen", () => {
   const names = translations("ko").ui.names, original = names.player;
   onTestFinished(() => { names.player = original; });
@@ -1678,6 +1687,16 @@ test("the player's ink tag is matched apart from the name on screen", () => {
     expect(speaker(`${name}: 이쪽이 끌려.`)).toBe("하루");
     game.playerName = "";
   }
+});
+
+test.each(["ko", "en"] as const)("keeps media toggles together without fullscreen (%s)", lang => {
+  const { game } = dialogueGame(lang, { settingsMenu: fakeNode(), settingsButton: fakeNode() });
+  const { hud } = translations(lang).ui;
+  game.settings();
+  const card = game.settingsMenu.children[0] as FakeNode;
+  const media = card.children.find(child => child.className === "settings-media");
+  expect(media?.children.map(spokenName)).toEqual([hud.sound, hud.narration]);
+  expect(card.children.slice(-3).map(spokenName)).toEqual([hud.howTo, hud.credits, hud.restart]);
 });
 
 test.each(["ko", "en"] as const)("confirmations open with a short question and explain it below (%s)", lang => {
@@ -1729,6 +1748,13 @@ test.each(["ko", "en"] as const)("prompts for a name in %s only while the hub sh
   const { map, hud, npc } = translations(lang).ui;
   game.updateHud();
   expect(game.routes.children.map((button: FakeNode) => button.textContent)).toEqual([npc.moka, npc.or]);
+  const faces = game.routes.children.map((button: FakeNode) => button.children.find(node => node.tag === "img"));
+  expect(faces).toMatchObject([{ alt: "", src: expect.stringContaining("/pomu.webp") }, { alt: "", src: expect.stringContaining("/tors.webp") }]);
+  const ready = game.routes.classList.add = vi.fn();
+  faces[1].onload();
+  expect(ready).not.toHaveBeenCalled();
+  faces[0].onload();
+  expect(ready).toHaveBeenCalledWith("with-faces");
   expect(game.goal.textContent).toBe(map.choose);
   expect(spokenName(game.goal)).toBe(`${map.choose} ${map.open}`);
   game.targets = ["D"];
@@ -1749,6 +1775,8 @@ test.each(["ko", "en"] as const)("names the confirmed destination and errand sta
   expect(game.destination).toBe(moka.items["moka-display"]);
   expect(game.goal.children[0].textContent).toBe(moka.items["moka-display"]);
   expect(game.goal.attributes["aria-label"]).toContain(ui.hud.errandStage.replace("{n}", "3").replace("{max}", "5"));
+  expect(game.goal.children.at(-1).dataset.label).toBe(lang === "ko" ? "심부름" : "Errand");
+  expect(game.goal.attributes["aria-label"]!.match(/심부름|Errand/g)).toHaveLength(1);
   expect(game.goal.children.at(-1).children.filter((dot: FakeNode) => dot.className === "reached")).toHaveLength(3);
   expect(game.fragmentChip.textContent).toBe(game.fragmentText("fragments", 3));
   game.snapshot = null;

@@ -36,9 +36,11 @@ export function discoveryButton(book: () => Discoveries, pause: (reading: boolea
     count.textContent = copy.count.replace("{n}", String(entries.length));
     dialog.setAttribute("aria-describedby", count.id);
     const close = document.createElement("button");
+    close.className = "is-back";
     close.textContent = hud.close;
     close.addEventListener("click", () => dialog.close());
     const list = document.createElement("ul");
+    list.className = "reading";
     list.tabIndex = 0;
     list.setAttribute("aria-label", copy.title);
     for (const { name, text } of entries) {

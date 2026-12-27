@@ -22,8 +22,12 @@ function setup() {
   const controls = new Controls(app as unknown as HTMLElement, village);
   controls.setActive(true, "ko");
   const pointer = (type: string, x: number, y: number, time: number, id = 1) => { const event = Object.assign(new Event(type, { cancelable: true }), { pointerId: id, pointerType: "touch", button: 0, clientX: x, clientY: y }); Object.defineProperty(event, "timeStamp", { value: time }); app.dispatchEvent(event); };
-  const key = (code: string, target?: Element) => { const event = Object.assign(new Event("keydown", { cancelable: true }), { code, repeat: false }); if (target) Object.defineProperty(event, "target", { value: target }); windowTarget.dispatchEvent(event); };
-  return { app, village, windowTarget, documentTarget, pointer, key };
+  const key = (code: string, target?: Element, repeat = false) => {
+    const event = Object.assign(new Event("keydown", { cancelable: true }), { code, key: code, repeat });
+    if (target) Object.defineProperty(event, "target", { value: target });
+    return windowTarget.dispatchEvent(event);
+  };
+  return { app, village, controls, windowTarget, documentTarget, pointer, key };
 }
 
 function hudButton() { return Object.assign(new Element(), { closest: (selector: string) => selector.includes("button") ? {} : null, blur: vi.fn() }); }
@@ -42,6 +46,17 @@ it("lets arrows walk while a HUD button keeps focus, and leaves Space to the but
   const { key, village } = setup(), button = hudButton();
   key("ArrowUp", button); expect(village.setMoveInput).toHaveBeenLastCalledWith(0, 1);
   key("Space", button); expect(village.interactNearby).not.toHaveBeenCalled();
+});
+
+it("keeps a held Enter from clicking a newly focused button across a menu transition", () => {
+  const { key, controls } = setup(), button = hudButton();
+  expect(key("Enter", button)).toBe(true);
+  controls.setActive(false, "ko");
+  expect(key("Enter", button, true)).toBe(false);
+  expect(key("Enter", button)).toBe(true);
+  expect(key("Enter", new Element(), true)).toBe(true);
+  controls.setActive(true, "ko");
+  expect(key("Enter", button, true)).toBe(false);
 });
 
 it("takes focus off a HUD button when the player taps the world", () => {

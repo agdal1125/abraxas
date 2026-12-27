@@ -25,7 +25,7 @@ import { playMotif } from "./motifs";
 import { copyGameLink, prepareShareCard, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
-import { fitPortrait, measuredPortrait, portraitElement, portraitFor, preloadPortraits, type PortraitFile } from "./speaker-portrait";
+import { fitPortrait, measuredPortrait, portraitElement, portraitFor, portraitImage, preloadPortraits, type PortraitFile } from "./speaker-portrait";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { contentVersionMatches, isConfession, isEndingNPC, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
 import { createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError, ResponseValidationError, type CommandResult } from "../net/plays";
@@ -294,8 +294,16 @@ export class Game {
     this.closeMenu(this.overlay.querySelector<HTMLElement>(".title-controls .is-primary"));
   }
   private setVoice(on: boolean): void { setNarration(on); preloadNarration(this.state.lang); }
-  private updateToggle(button: HTMLButtonElement, label: string, on: boolean): void {
-    button.textContent = `${label}: ${on ? this.ui.hud.on : this.ui.hud.off}`;
+  private settingValue(button: HTMLButtonElement, label: string, state: string): void {
+    const value = document.createElement("span");
+    value.textContent = state;
+    button.textContent = label + " ";
+    button.append(value);
+  }
+  private updateToggle(button: HTMLButtonElement, label: string, on: boolean, inline = false): void {
+    const state = on ? this.ui.hud.on : this.ui.hud.off;
+    if (inline) button.textContent = `${label}: ${state}`;
+    else this.settingValue(button, label, state);
     button.setAttribute("aria-label", label);
     button.setAttribute("aria-pressed", String(on));
   }
@@ -315,9 +323,9 @@ export class Game {
       card.setAttribute("aria-describedby", body.id); card.append(body);
     }
     let focus: HTMLElement | undefined;
-    const add = (label: string, action: () => void) => {
+    const add = (label: string, action: () => void, parent = card) => {
       const button = document.createElement("button");
-      button.textContent = label; button.addEventListener("click", action); card.append(button);
+      button.textContent = label; button.addEventListener("click", action); parent.append(button);
       if (!focus || returnTo === label) focus = button;
       return button;
     };
@@ -350,19 +358,22 @@ export class Game {
       add(hud.back, back);
     } else {
       card.className += " settings-main";
-      const toggle = (label: string, value: () => boolean, set: (on: boolean) => void | Promise<boolean>) => {
-        const button = add(label, async () => { await set(!value()); this.updateToggle(button, label, value()); });
+      const toggle = (label: string, value: () => boolean, set: (on: boolean) => void | Promise<boolean>, parent = card) => {
+        const button = add(label, async () => { await set(!value()); this.updateToggle(button, label, value()); }, parent);
         this.updateToggle(button, label, value());
         return button;
       };
-      add(`${hud.language}: ${hud.languageName}`, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings(); });
+      add(hud.close, back).className = "is-back";
+      const language = add(hud.language, () => { this.toggleLanguage(); this.updateHud(); this.reloadDialogue?.(); this.settings("settings", this.ui.hud.language); });
+      this.settingValue(language, hud.language, hud.languageName);
       toggle(hud.largeText, () => this.largeText, on => this.setTextSize(on));
       toggle(hud.autoAdvance, () => this.autoAdvance, on => this.setAutoAdvance(on));
-      toggle(hud.sound, soundOn, setSound);
-      if (narrationAvailable(this.state.lang)) toggle(hud.narration, narrationOn, on => this.setVoice(on));
-      if (fullscreenSupported()) toggle(hud.fullscreen, isFullscreen, setFullscreen).className = "fullscreen-toggle";
+      const media = document.createElement("div"); media.className = "settings-media"; card.append(media);
+      toggle(hud.sound, soundOn, setSound, media);
+      if (narrationAvailable(this.state.lang)) toggle(hud.narration, narrationOn, on => this.setVoice(on), media);
+      if (fullscreenSupported()) toggle(hud.fullscreen, isFullscreen, setFullscreen, media).className = "fullscreen-toggle";
       add(hud.howTo, () => this.settings("howTo")); add(hud.credits, () => this.settings("credits"));
-      add(hud.restart, () => this.settings("confirm")); add(hud.close, back).className = "is-back";
+      add(hud.restart, () => this.settings("confirm"));
     }
     card.addEventListener("keydown", event => { if (event.key === "Escape") back(); });
     this.settingsMenu.replaceChildren(card); focus?.focus();
@@ -405,7 +416,7 @@ export class Game {
     };
     const single = this.targets.length === 1 && markers.targets.length === 1 ? this.targets[0] : undefined;
     const go = single ? () => visit(single) : undefined;
-    side.append(heading, goal);
+    side.append(heading, done, goal);
     if (go || this.routes) {
       const actions = document.createElement("div"); actions.className = "map-actions";
       const add = (name: string, action: () => void, place?: string) => {
@@ -423,7 +434,6 @@ export class Game {
       }
       side.append(actions);
     }
-    side.append(done);
     const chart = document.createElement("div"); chart.className = "map-chart";
     chart.append(renderVillageMap(markers, copy.title, copy.labels, go), mapLegend(copy.here, copy.target));
     card.append(chart, side);
@@ -457,11 +467,19 @@ export class Game {
       const routes = this.routes = document.createElement("div");
       routes.className = "hud-routes";
       routes.inert = !this.settingsMenu.hidden;
+      let loaded = 0;
       for (const id of this.targets) {
         const button = document.createElement("button");
         button.dataset.target = id;
         button.textContent = this.ui.npc[ids["ABCD".indexOf(id)] as EndingNPC];
         button.prepend(document.createElement("span"));
+        const file = portraitFor(button.textContent, this.ui);
+        if (file) {
+          const face = portraitImage(file);
+          // Add every face together so a late or missing image never singles out a route.
+          face.onload = () => { if (++loaded === routes.children.length) routes.classList.add("with-faces"); };
+          button.prepend(face);
+        }
         button.addEventListener("click", () => this.visitGoal(id));
         routes.append(button);
       }
@@ -494,6 +512,8 @@ export class Game {
     if (current < 0) return "";
     const row = document.createElement("span");
     row.className = "hud-stages";
+    // shortcut: both translations start with the short label. Give it a key if a new locale changes that.
+    row.dataset.label = this.ui.hud.errandStage.split(" ", 1)[0]!;
     row.setAttribute("aria-hidden", "true");
     stages.forEach((_, i) => {
       const dot = document.createElement("i");
@@ -615,6 +635,12 @@ export class Game {
       const label = this.destination ?? Object.values(ui.npc)[["A", "B", "C", "D"].indexOf(id)] ?? Object.values(ui.questNpc)[quests.indexOf(id)]
         ?? (id === "plaza" || id === "lake" ? ui.map.zones[id] : id === "gate" ? ui.map.goGate : ui.map.target);
       this.direction.replaceChildren(this.arrow, format === "short" && id === "gate" ? ui.map.labels.gate : label);
+      const file = portraitFor(label, ui);
+      if (file) {
+        const face = portraitImage(file);
+        face.onerror = () => face.remove();
+        this.direction.append(face);
+      }
       this.direction.setAttribute("aria-label", label);
       this.direction.title = label;
     }
@@ -681,7 +707,7 @@ export class Game {
       showSize(); options.append(size);
       if (narrationAvailable(this.state.lang)) {
         const voice = document.createElement("button");
-        const showVoice = () => this.updateToggle(voice, this.ui.hud.narration, narrationOn());
+        const showVoice = () => this.updateToggle(voice, this.ui.hud.narration, narrationOn(), true);
         voice.addEventListener("click", () => { this.setVoice(!narrationOn()); showVoice(); });
         showVoice(); options.append(voice);
       }
@@ -695,13 +721,16 @@ export class Game {
       this.overlay.append(panel, controls); return;
     }
     if (kind === "result" && view) { this.overlay.append(...renderMirror(view, buttons.map(button))); return; }
-    const match = text.match(/^([^:\n]+):\s*([\s\S]*)$/); const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
+    const residentNames = Object.values(this.ui.npc), questNames = Object.values(this.ui.questNpc);
+    // A colon inside a situation is punctuation. Only an actual cast name can introduce a line.
+    const parts = text.match(/^([^:\n]+):\s*([\s\S]*)$/), tag = parts?.[1]?.trim();
+    const match = tag && [...PLAYER_TAGS, "데미", "Demi", ...Object.values(this.ui.names), ...residentNames, ...questNames, ...quests, ..."ABCD"].includes(tag) ? parts : null;
+    const p = document.createElement("p"); p.textContent = match ? match[2]! : text;
     // Translate the existing status without invalidating the request's panel token.
     if (waiting) this.reloadDialogue = () => { p.textContent = translations(this.state.lang).moka.status[waiting]; };
     const rawSpeaker = match?.[1]?.trim() ?? speaker;
     const isPlayer = !!rawSpeaker && (PLAYER_TAGS.includes(rawSpeaker) || rawSpeaker === this.ui.names.player);
     const speakerName = isPlayer ? this.playerName || this.ui.names.player : rawSpeaker === "데미" || rawSpeaker === "Demi" ? this.demiRevealed ? this.ui.names.demi : this.ui.names.dogUnknown : rawSpeaker;
-    const residentNames = Object.values(this.ui.npc), questNames = Object.values(this.ui.questNpc);
     const residentIndex = !isPlayer && speakerName ? Math.max(residentNames.indexOf(speakerName), "ABCD".split("").indexOf(speakerName)) : -1;
     const questIndex = !isPlayer && speakerName ? Math.max(questNames.indexOf(speakerName), quests.indexOf(speakerName)) : -1;
     if (this.hubActive) this.village.focusSpeaker(residentIndex >= 0 ? "ABCD"[residentIndex]! : null, true);

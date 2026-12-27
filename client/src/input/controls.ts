@@ -60,6 +60,11 @@ export class Controls {
       }
     }, true);
     window.addEventListener("keydown", event => {
+      // Opening a menu moves focus immediately. A held Enter must not click its new button.
+      if (event.repeat && event.key === "Enter" && !event.isComposing && within(event.target, "#app button")) {
+        event.preventDefault();
+        return;
+      }
       if (!this.active || this.blocked || event.isComposing || event.ctrlKey || event.altKey || event.metaKey || within(event.target, typing)) return;
       // Arrows still walk while a HUD button holds focus; Space and Enter stay with the button.
       if (directions.has(event.code)) { event.preventDefault(); if (!event.repeat) { this.movement.keys.add(event.code); this.send(); } }

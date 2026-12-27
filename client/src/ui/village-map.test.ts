@@ -80,7 +80,13 @@ it("keeps the gate touch target inside the map without shifting the diamond", ()
   expect(markers.at(-2)?.d).toBe(diamondPath(toMapPoint(gate)));
   const hit = markers.at(-1)!;
   expect(hit.class).toBe("map-target-hit");
-  expect(Number(hit.cy) - Number(hit.r)).toBeGreaterThanOrEqual(villageMapScene().bounds.top - .005);
+  const { top, bottom, left, right } = villageMapScene().bounds;
+  const pixelScale = 238 / (right - left); // Map span at 460px in landscape.
+  expect(Math.min(Number(hit.width), Number(hit.height)) * pixelScale).toBeGreaterThanOrEqual(48);
+  expect(Number(hit.y)).toBeGreaterThanOrEqual(top);
+  expect(Number(hit.y) + Number(hit.height)).toBeLessThanOrEqual(bottom);
+  expect(Number(hit.x)).toBeGreaterThanOrEqual(left);
+  expect(Number(hit.x) + Number(hit.width)).toBeLessThanOrEqual(right);
 });
 
 it("only makes the diamond actionable for one unambiguous target", () => {

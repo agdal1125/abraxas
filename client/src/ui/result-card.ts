@@ -2,7 +2,7 @@
 // The card only lays out lines game.ts already wrote; every archetype and both ideal outcomes get the same frame,
 // motion and type sizes, so the screen never ranks one result above another.
 import { emblemSvg, type EmblemKey } from "./emblems";
-import { showGameDialog } from "./game-dialog";
+import { markReadingEnds, showGameDialog } from "./game-dialog";
 import { portraitElement, type PortraitFile } from "./speaker-portrait";
 import "./result.css";
 
@@ -72,7 +72,7 @@ function momentsButton(copy: Moments, card: HTMLElement): HTMLButtonElement {
   const title = element("h2", "", copy.title);
   title.id = "moments-title";
   dialog.setAttribute("aria-labelledby", title.id);
-  const list = element("ul", "moment-list");
+  const list = element("ul", "moment-list reading");
   list.setAttribute("aria-labelledby", title.id);
   list.tabIndex = 0;
   list.autofocus = true;
@@ -128,14 +128,11 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   frame.append(glass);
   if (view.index !== 0 && view.guardian) frame.append(portraitElement(view.guardian, false));
 
-  const text = element("div", "mirror-text");
+  const text = element("div", "mirror-text reading");
   text.tabIndex = 0;
   text.setAttribute("role", "region");
   text.setAttribute("aria-label", view.label);
-  const cue = () => {
-    text.classList.toggle("has-above", text.scrollTop > 1);
-    text.classList.toggle("has-more", text.scrollHeight - text.clientHeight - text.scrollTop > 1);
-  };
+  const cue = () => markReadingEnds(text);
   text.addEventListener("scroll", cue, { passive: true });
   if (typeof ResizeObserver !== "undefined") {
     let wasConnected = false;

@@ -46,11 +46,14 @@ export function portraitElement(file: PortraitFile, fresh: boolean): HTMLElement
   frame.className = fresh ? "speaker-portrait is-new" : "speaker-portrait";
   frame.setAttribute("data-portrait", file);
   frame.setAttribute("aria-hidden", "true");
-  const img = document.createElement("img");
-  img.alt = ""; img.decoding = "async"; img.draggable = false;
-  img.src = assetUrl(`assets/abraxas/portraits/${file}.webp`);
-  frame.append(img);
+  frame.append(portraitImage(file));
   return frame;
+}
+
+export function portraitImage(file: PortraitFile): HTMLImageElement {
+  const img = document.createElement("img"); img.alt = ""; img.decoding = "async"; img.draggable = false;
+  img.src = assetUrl(`assets/abraxas/portraits/${file}.webp`);
+  return img;
 }
 
 /** Hides the portrait when the screen leaves no room beside the dialogue; the lines never give up width for it. */
@@ -66,5 +69,5 @@ let preloaded = false;
 export function preloadPortraits(): void {
   if (preloaded || typeof Image === "undefined") return;
   preloaded = true;
-  for (const file of PORTRAIT_FILES) { const img = new Image(); img.decoding = "async"; img.src = assetUrl(`assets/abraxas/portraits/${file}.webp`); }
+  for (const file of PORTRAIT_FILES) portraitImage(file);
 }

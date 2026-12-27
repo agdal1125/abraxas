@@ -133,12 +133,13 @@ export function renderVillageMap(markers: VillageMapMarkers, label: string, zone
   root.append(dot(player, targets.some(near) ? .95 : .6, "map-player"));
   for (const target of targets) root.append(svg("path", { d: diamondPath(target, near(target) ? .55 : .7) }, "map-target"));
   if (onTarget && targets.length === 1) {
-    // Keep the full 48px hit area in view at 480px, without moving the diamond itself.
-    const { left, right, top, bottom } = scene.bounds, radius = 3.75;
-    const hit = dot({
-      x: clamp(targets[0]!.x, left + radius, right - radius),
-      y: clamp(targets[0]!.y, top + radius, bottom - radius),
-    }, radius, "map-target-hit");
+    // Keep the entire touch square inside the chart, even when the diamond sits on the coast.
+    const { left, right, top, bottom } = scene.bounds, size = 8;
+    const hit = svg("rect", {
+      x: clamp(targets[0]!.x - size / 2, left, right - size),
+      y: clamp(targets[0]!.y - size / 2, top, bottom - size),
+      width: size, height: size,
+    }, "map-target-hit");
     hit.addEventListener("click", onTarget);
     root.append(hit);
   }
