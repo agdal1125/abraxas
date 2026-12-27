@@ -545,6 +545,7 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
   const boundaryText = runCard0(balanced.log, [A.both, B.both, C.both, D.both]);
 
   expect(matchedText).toContain(ui.result.gateAlignment.matched);
+  expect(matchedText.indexOf(ui.result.gateAlignment.matched)).toBeLessThan(matchedText.indexOf(strong.join("\n")));
   expect(shiftedText).toContain(
     ui.result.gateAlignment.shifted.replace("{gate}", ui.result.poles.A.minus).replace("{walk}", ui.result.poles.A.plus),
   );

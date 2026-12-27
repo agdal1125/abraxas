@@ -1,7 +1,8 @@
 // The three mirror cards at the end: one emblem in a night mirror beside a pale slate of text.
 // The card only lays out lines game.ts already wrote; every archetype and both ideal outcomes get the same frame,
 // motion and type sizes, so the screen never ranks one result above another.
-import { emblemSvg, type EmblemKey } from "./emblems";
+import { archetypeEmblem, emblemSvg, type EmblemKey } from "./emblems";
+import { drawStarGlass } from "./star-glass";
 import { markReadingEnds, showGameDialog } from "./game-dialog";
 import { portraitElement, type PortraitFile } from "./speaker-portrait";
 import "./result.css";
@@ -112,10 +113,20 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   const card = element("article", "panel mirror-card");
   card.dataset.mirror = String(view.index);
 
-  const frame = element("div", "mirror-frame");
+  const frame = element("span", "mirror-frame");
   frame.setAttribute("aria-hidden", "true");
-  const glass = element("div", "mirror-glass");
+  const glass = element("span", "mirror-glass");
   if (view.emblem) glass.innerHTML = emblemSvg(view.emblem);
+  const self = view.index === 0 && view.emblem && archetypeEmblem(view.emblem);
+  if (self) {
+    const layer = element("canvas", "mirror-inlay");
+    layer.width = layer.height = 600;
+    const ctx = layer.getContext("2d");
+    if (ctx) {
+      drawStarGlass(ctx, self, 300, 300, 600);
+      glass.prepend(layer);
+    }
+  }
   // Star dust drifting into the glass: fixed positions, the same for every result.
   for (let i = 0; i < DUST; i++) {
     const mote = element("span", "mirror-mote");
@@ -157,7 +168,11 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   pager.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 3; i++) pager.append(element("i", i === view.index ? "is-current" : ""));
   const crest = element("div", "mirror-crest");
-  crest.append(head, frame, pager);
+  if (view.index === 0 && view.moments) {
+    const open = momentsButton(view.moments, card);
+    open.replaceChildren(frame, element("span", "mirror-recall", view.moments.open));
+    crest.append(head, open, pager);
+  } else crest.append(head, frame, pager);
   card.append(crest, text);
 
   let stagger = 0;
@@ -201,7 +216,6 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
     back.dataset.action = "result-options-close";
     bar.prepend(dialogButton(card, tools, "result-options", share.open, back));
   }
-  if (view.moments) bar.prepend(momentsButton(view.moments, card));
   if (view.experiment) bar.prepend(experimentButton(view.experiment, card, view.emblemLabel, view.emblem));
   const restart = actions.find(action => action.dataset.action === "result-restart");
   if (restart) bar.prepend(restart);
