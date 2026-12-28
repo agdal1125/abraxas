@@ -26,9 +26,13 @@
 
 ## 콘텐츠 버전
 
-서버와 클라이언트 빌드는 동일한 SHA-256 콘텐츠 버전을 사용한다. 입력은 `content/scoring/items.json`, `npcs.json`, `rules.json`, `content/quests/moka-errand.json`, `content/i18n/ko/`와 `content/i18n/en/`의 모든 JSON, `content/ink/ko/`와 `content/ink/en/`의 모든 `.ink` 원본이다. 각 파일의 원본 바이트 SHA-256을 소문자 16진수로 구하고, 저장소 상대 경로의 구분자를 `/`로 정규화해 경로를 UTF-8 바이트 순서로 정렬한다. 각 행을 `경로`, NUL 바이트, 해당 파일 해시, LF 바이트로 이어 붙인 전체 바이트를 다시 SHA-256으로 해시한다. 버전은 `sha256:`와 그 소문자 16진수 해시를 이어 쓴다. 파일 자체의 줄바꿈·인코딩은 변환하지 않는다. 두 빌드가 같은 원본 바이트를 사용해야 한다. 모카 양 언어 ink와 문구 파일을 포함한 필수 콘텐츠가 빠지면 버전을 만들지 않고 빌드를 실패시킨다. fixture의 `fixture-version`은 테스트 전용이다.
+서버와 클라이언트 빌드는 [같은 함수](../../scripts/content-version.mjs)로 SHA-256 콘텐츠 버전을 정한다. 입력은 `content/scoring/`의 `items.json`, `npcs.json`, `rules.json`, `content/quests/`의 `moka-errand.json`, `lumi-errand.json`, `echo-errand.json`, `or-errand.json`, `content/i18n/ko/`와 `content/i18n/en/`의 모든 JSON, `content/ink/ko/`와 `content/ink/en/`의 모든 `.ink` 원본이다.
 
-서버가 새 회차에 버전을 고정한다. 클라이언트는 `contentVersionMatches(snapshot, buildVersion)`으로 비어 있지 않은 빌드 버전과 정확히 비교한 뒤 문항을 연다. 불일치 시 새 버전을 불러오도록 안내하고 진행을 보류한다. 서버가 해당 회차 버전을 지원하지 않으면 `content_version_unavailable`을 반환한다. 버전 생성·빌드 주입은 환경 통합 담당이 구현하며, 이 패키지는 비교 함수와 알고리즘 계약만 제공한다.
+각 파일의 원본 바이트 SHA-256을 소문자 16진수로 구하고, 저장소 상대 경로의 구분자를 `/`로 정규화해 경로를 UTF-8 바이트 순서로 정렬한다. 각 행을 경로, NUL 바이트, 해당 파일 해시, LF 바이트로 이어 붙인 전체 바이트를 다시 SHA-256으로 해시한다. 버전은 `sha256:`와 그 소문자 16진수 해시를 이어 쓴다. 파일 자체의 줄바꿈·인코딩은 변환하지 않는다. 두 빌드가 같은 원본 바이트를 사용해야 한다. 모카 양 언어 Ink와 문구 파일을 포함한 필수 콘텐츠가 빠지면 빌드를 실패시킨다. `fixture-version`은 테스트 전용이다.
+
+서버는 생성 시점의 버전을 회차에 고정한다. 클라이언트는 `contentVersionMatches(snapshot, buildVersion)`으로 회차와 빌드를 대조한 뒤 문항을 연다. 같은 버전 외에 [저장 호환 정보](../../content/save-compatibility.json)의 `saved` 회차를 `build`에서 여는 한 방향만 허용한다. 이 파일은 두 버전을 참조하므로 버전 계산에서 제외한다. 서버가 미지원 회차에 HTTP 409 `content_version_unavailable`을 반환하거나 브라우저 빌드가 맞지 않으면 진행을 보류하고 대기 명령을 보존한다.
+
+호환 회차도 원래 버전으로 조회·저장한다. 한 회차의 버전이 전송 도중 달라지면 대기 명령을 지우지 않는다. 서로 다른 버전의 회차 사이에서 복구할 때는 현행 회차가 재플레이이고 이전 회차가 완료됐는지 확인한다. 이전 명령은 원래 회차 ID와 키로만 확인하며 새 회차에 적용하지 않는다. 다음 콘텐츠 변경 시에는 문항·선택지·진행·서버 판정이 동일한지 다시 검토한다. [T064의 버전 대조 시험](../../scripts/content-version.test.mjs)은 한국어 호칭 세 곳의 차이만 인정한다.
 
 ## HTTP
 

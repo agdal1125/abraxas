@@ -29,7 +29,7 @@ Java 21 이상과 루트 npm 의존성이 필요하다. 저장소 루트에서 `
 
 회차 문서에는 `pickup`과 `set_down` 영수증을 최근 32개까지만 남기고 다른 명령의 영수증은 모두 보존한다. 지워진 영수증의 요청이 뒤늦게 다시 오면 상태를 바꾸지 않고 `409 revision_conflict`를 반환한다.
 
-서버는 `ABRAXAS_CONTENT_DIR`에서 콘텐츠를 읽고 `ABRAXAS_CONTENT_VERSION`으로 지정한 빌드 버전을 회차에 고정한다. 버전 해시의 생성과 클라이언트 빌드 주입은 ER1-E 담당이다. 버전이 없거나 콘텐츠가 없으면 서버가 시작하지 않는다. 로컬에서만 `ABRAXAS_BIND_ADDR=127.0.0.1:8080`, `ABRAXAS_DEV_FAKE_AUTH=1`, `ABRAXAS_DEV_SKIP_APP_CHECK=1`을 지정하면 `Bearer dev-<uid>`를 사용할 수 있다. 개발 인증이나 App Check 생략을 켠 상태에서 루프백 이외의 주소를 사용하면 시작이 실패한다.
+서버는 `ABRAXAS_CONTENT_DIR`에서 콘텐츠를 읽고 `ABRAXAS_CONTENT_VERSION`으로 지정한 빌드 버전을 새 회차에 고정한다. 버전이나 필수 콘텐츠가 없으면 서버가 시작하지 않는다. 로컬에서만 `ABRAXAS_BIND_ADDR=127.0.0.1:8080`, `ABRAXAS_DEV_FAKE_AUTH=1`, `ABRAXAS_DEV_SKIP_APP_CHECK=1`을 지정하면 `Bearer dev-<uid>`를 사용할 수 있다. 개발 인증이나 App Check 생략을 켠 상태에서 루프백 이외의 주소를 사용하면 시작이 실패한다.
 
 Abraxas Go API 서버 (Cloud Run 배포 대상). 표준 라이브러리 `net/http`를 중심으로 구성한다.
 
@@ -42,7 +42,11 @@ docker build -f server/Dockerfile -t abraxas-api .
 node --input-type=module -e "import { contentVersion } from './scripts/content-version.mjs'; console.log(contentVersion(process.cwd()))"
 ```
 
-같은 커밋과 콘텐츠로 클라이언트를 빌드하고, 위 명령의 해시를 서버 런타임의 `ABRAXAS_CONTENT_VERSION`에 지정한다. 클라이언트 Vite 빌드는 같은 함수로 버전을 주입한다. 콘텐츠가 바뀌면 이미지와 클라이언트를 같은 버전으로 다시 빌드해 함께 맞춘다. 실행 이미지는 서버가 읽는 점수 및 네 심부름 JSON을 `/content`에 포함하고 `ABRAXAS_CONTENT_DIR=/content`를 사용한다. 버전이 다르면 클라이언트는 회차를 적용하지 않는다. 운영 환경 설정과 배포는 별도 승인 절차를 따른다.
+같은 커밋과 콘텐츠로 클라이언트를 빌드하고 위 명령의 해시를 서버 런타임의 `ABRAXAS_CONTENT_VERSION`에 지정한다. Vite도 같은 함수로 버전을 주입한다. 실행 이미지는 `/content`에 채점·심부름 JSON과 [저장 호환 정보](../content/save-compatibility.json)를 함께 넣고 `ABRAXAS_CONTENT_DIR=/content`를 사용한다. 운영 환경 설정과 배포는 별도 승인 절차를 따른다.
+
+서버와 클라이언트는 같은 버전의 회차를 연다. 예외는 [한국어 호칭 세 곳만 바뀐 두 버전](../docs/tasks/T064-save-resume.md)이다. `build`가 현재 빌드와 일치할 때만 `saved` 회차도 이어간다. 조회·명령 응답과 저장 문서는 회차를 만든 시점의 버전을 유지한다. 이외의 버전에는 서버가 HTTP 409 `content_version_unavailable`을 돌려준다. 회차를 지우거나 버전을 고쳐 쓰지 않는다.
+
+저장소 루트에서 `node --test scripts/content-version.test.mjs`로 두 버전의 차이를 확인한다. 이전 회차 재개와 첫 결과 보존은 메모리에서 `go -C server test ./internal/http -run TestResumeAfterPlayerRename -count=1`, Firestore 에뮬레이터에서 `node scripts/test-firestore-emulator.mjs`로 확인한다. 다음 콘텐츠가 바뀌면 호환 정보를 갱신하기 전에 [버전 계약](../docs/design/moka-errand-api.md#콘텐츠-버전)을 검토한다.
 
 ## 구조
 
