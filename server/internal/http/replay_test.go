@@ -10,7 +10,9 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 
+	"cloud.google.com/go/firestore"
 	httpapi "github.com/agdal1125/abraxas/server/internal/http"
 	"github.com/agdal1125/abraxas/server/internal/play"
 	"github.com/agdal1125/abraxas/server/internal/store"
@@ -72,9 +74,25 @@ func readJSON(t *testing.T, path string, v any) {
 }
 
 func TestResumeAfterPlayerRename(t *testing.T) {
+	testResumeAfterPlayerRename(t, store.NewMemory(), "one")
+}
+
+func TestFirestoreEmulatorResumeAfterPlayerRename(t *testing.T) {
+	if os.Getenv("FIRESTORE_EMULATOR_HOST") == "" {
+		t.Skip("Firestore emulator unavailable")
+	}
+	client, err := firestore.NewClient(t.Context(), "demo-abraxas")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer client.Close()
+	testResumeAfterPlayerRename(t, store.NewFirestore(client), fmt.Sprintf("rename-%d", time.Now().UnixNano()))
+}
+
+func testResumeAfterPlayerRename(t *testing.T, s store.Store, uid string) {
+	t.Helper()
 	var versions struct{ Saved, Build string }
 	readJSON(t, "../../../content/save-compatibility.json", &versions)
-	mem := store.NewMemory()
 	logger, _ := newSilentLogger()
 	requests := func(version string) func(string, string, int, string, int) string {
 		t.Helper()
@@ -85,7 +103,7 @@ func TestResumeAfterPlayerRename(t *testing.T) {
 		if engine.SupportsVersion("") || engine.SupportsVersion(versions.Saved+"x") {
 			t.Fatal("accepted an unlisted save version")
 		}
-		router := httpapi.NewPlayRouter(logger, httpapi.PlayConfig{Store: mem, Engine: engine, Auth: &fakeVerifier{tokens: map[string]string{"one": "one"}}, AllowMissingAppCheck: true})
+		router := httpapi.NewPlayRouter(logger, httpapi.PlayConfig{Store: s, Engine: engine, Auth: &fakeVerifier{tokens: map[string]string{"one": uid}}, AllowMissingAppCheck: true})
 		return func(method, path string, key int, body string, want int) string {
 			t.Helper()
 			req := httptest.NewRequest(method, "/v1/plays"+path, strings.NewReader(body))
@@ -135,7 +153,7 @@ func TestResumeAfterPlayerRename(t *testing.T) {
 		t.Fatal("old reader could not recover the same ending")
 	}
 	current("POST", "", 3, "{}", 201)
-	replay, err := mem.Current(t.Context(), "one")
+	replay, err := s.Current(t.Context(), uid)
 	if err != nil || !replay.Snapshot.Replay || replay.Snapshot.ContentVersion != versions.Build ||
 		replay.Snapshot.PlayID == initial.PlayID || replay.Snapshot.Revision != 0 || len(replay.Snapshot.Answers) != 0 ||
 		!reflect.DeepEqual(replay.FirstResult, ending.Result) {
