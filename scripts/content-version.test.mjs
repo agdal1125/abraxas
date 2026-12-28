@@ -1,9 +1,27 @@
 import assert from "node:assert/strict";
-import { mkdtempSync, mkdirSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
+import { cpSync, mkdtempSync, mkdirSync, readFileSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
 import { contentVersion } from "./content-version.mjs";
+
+test("the supported save differs from this build only in three Korean player names", t => {
+  const repo = dirname(import.meta.dirname);
+  const versions = JSON.parse(readFileSync(join(repo, "content/save-compatibility.json"), "utf8"));
+  assert.equal(contentVersion(repo), versions.build, "Review save compatibility before changing the target build");
+  const root = mkdtempSync(join(tmpdir(), "abraxas-rename-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  for (const dir of ["scoring", "quests", "i18n", "ink"]) {
+    cpSync(join(repo, "content", dir), join(root, "content", dir), { recursive: true });
+  }
+  for (const path of ["i18n/ko/ui.json", "ink/ko/prologue.ink", "ink/ko/ep_echo.ink"]) {
+    const file = join(root, "content", path);
+    const text = readFileSync(file, "utf8");
+    assert.ok(text.includes("별의 아이"));
+    writeFileSync(file, text.replace("별의 아이", name => name.replace("의 ", "")));
+  }
+  assert.equal(contentVersion(root), versions.saved);
+});
 
 const files = [
   "content/scoring/items.json", "content/scoring/npcs.json", "content/scoring/rules.json",

@@ -116,11 +116,17 @@ type residentQuest struct {
 }
 type Engine struct {
 	Version   string
+	rename    struct{ Saved, Build string }
 	data      scoring.Data
 	items     []item
 	gates     []item
 	quest     quest
 	residents map[string]residentQuest
+}
+
+// SupportsVersion permits the Korean rename without changing the play's pinned version.
+func (e *Engine) SupportsVersion(saved string) bool {
+	return saved != "" && (saved == e.Version || (saved == e.rename.Saved && e.Version == e.rename.Build))
 }
 
 func Load(root, version string) (*Engine, error) {
@@ -172,7 +178,18 @@ func Load(root, version string) (*Engine, error) {
 		}
 		residents[npc] = resident
 	}
-	return &Engine{Version: version, data: data, items: rawItems.Items, gates: rawItems.Tiebreakers, quest: q, residents: residents}, nil
+	engine := &Engine{Version: version, data: data, items: rawItems.Items, gates: rawItems.Tiebreakers, quest: q, residents: residents}
+	raw, err = os.ReadFile(filepath.Join(root, "save-compatibility.json"))
+	if err != nil {
+		return nil, err
+	}
+	if err = json.Unmarshal(raw, &engine.rename); err != nil {
+		return nil, err
+	}
+	if engine.rename.Saved == "" || engine.rename.Build == "" || engine.rename.Saved == engine.rename.Build {
+		return nil, errors.New("invalid save compatibility")
+	}
+	return engine, nil
 }
 func contains(values []string, v string) bool {
 	for _, value := range values {

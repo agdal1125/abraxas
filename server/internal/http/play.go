@@ -147,12 +147,12 @@ func fail(w http.ResponseWriter, err error) {
 		WriteError(w, 503, "storage_unavailable")
 	}
 }
-func (h *playHandler) send(w http.ResponseWriter, d play.Doc) {
-	if d.Snapshot.ContentVersion != h.config.Engine.Version {
+func (h *playHandler) send(w http.ResponseWriter, status int, d play.Doc) {
+	if !h.config.Engine.SupportsVersion(d.Snapshot.ContentVersion) {
 		WriteError(w, 409, "content_version_unavailable")
 		return
 	}
-	WriteJSON(w, 200, d.Snapshot)
+	WriteJSON(w, status, d.Snapshot)
 }
 func (h *playHandler) create(w http.ResponseWriter, r *http.Request) {
 	if !h.ready(w) {
@@ -182,15 +182,11 @@ func (h *playHandler) create(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	if d.Snapshot.ContentVersion != h.config.Engine.Version {
-		fail(w, errors.New("content_version_unavailable"))
-		return
-	}
 	status := http.StatusOK
 	if created {
 		status = http.StatusCreated
 	}
-	WriteJSON(w, status, d.Snapshot)
+	h.send(w, status, d)
 }
 func (h *playHandler) current(w http.ResponseWriter, r *http.Request) {
 	if !h.ready(w) {
@@ -202,7 +198,7 @@ func (h *playHandler) current(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	h.send(w, d)
+	h.send(w, http.StatusOK, d)
 }
 func (h *playHandler) get(w http.ResponseWriter, r *http.Request) {
 	if !h.ready(w) {
@@ -219,7 +215,7 @@ func (h *playHandler) get(w http.ResponseWriter, r *http.Request) {
 		fail(w, err)
 		return
 	}
-	h.send(w, d)
+	h.send(w, http.StatusOK, d)
 }
 
 type commandRequest struct {
@@ -320,7 +316,7 @@ func (h *playHandler) command(w http.ResponseWriter, r *http.Request) {
 	at := time.Now().UTC().Format(time.RFC3339)
 	var receipt play.Receipt
 	d, err := h.config.Store.Update(r.Context(), uid, id, func(d *play.Doc) error {
-		if d.Snapshot.ContentVersion != h.config.Engine.Version {
+		if !h.config.Engine.SupportsVersion(d.Snapshot.ContentVersion) {
 			return errors.New("content_version_unavailable")
 		}
 		if old, ok := d.Receipts[key]; ok {

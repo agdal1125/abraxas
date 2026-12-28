@@ -1,5 +1,6 @@
 import type { BreadId, MokaState, SlotId } from "./moka-errand";
 import type { EchoState, LumiState, OrState } from "./residents";
+import compatibility from "../../../content/save-compatibility.json";
 
 export type Pick = "a" | "b";
 export type Choice = { id: string; pick: Pick };
@@ -37,5 +38,6 @@ export function isConfessionChoice({ npcId, idealAura, idealBond, reason }: Reco
 }
 
 export function contentVersionMatches(snapshot: PlaySnapshot, buildVersion: string): boolean {
-  return buildVersion.length > 0 && snapshot.contentVersion === buildVersion;
+  return buildVersion.length > 0 && (snapshot.contentVersion === buildVersion ||
+    (snapshot.contentVersion === compatibility.saved && buildVersion === compatibility.build));
 }

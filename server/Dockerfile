@@ -12,6 +12,7 @@ RUN CGO_ENABLED=0 GOOS=linux go build -trimpath -ldflags="-s -w" -o /out/api ./c
 FROM gcr.io/distroless/static-debian12:nonroot
 USER nonroot:nonroot
 COPY --from=build /out/api /api
+COPY content/save-compatibility.json /content/
 COPY content/scoring/*.json /content/scoring/
 COPY content/quests/*-errand.json /content/quests/
 ENV ABRAXAS_CONTENT_DIR=/content

@@ -4,5 +4,6 @@
 !/server/
 !/content/
 /content/*
+!/content/save-compatibility.json
 !/content/scoring/
 !/content/quests/

@@ -71,6 +71,82 @@ func readJSON(t *testing.T, path string, v any) {
 	}
 }
 
+func TestResumeAfterPlayerRename(t *testing.T) {
+	var versions struct{ Saved, Build string }
+	readJSON(t, "../../../content/save-compatibility.json", &versions)
+	mem := store.NewMemory()
+	logger, _ := newSilentLogger()
+	requests := func(version string) func(string, string, int, string, int) string {
+		t.Helper()
+		engine, err := play.Load("../../../content", version)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if engine.SupportsVersion("") || engine.SupportsVersion(versions.Saved+"x") {
+			t.Fatal("accepted an unlisted save version")
+		}
+		router := httpapi.NewPlayRouter(logger, httpapi.PlayConfig{Store: mem, Engine: engine, Auth: &fakeVerifier{tokens: map[string]string{"one": "one"}}, AllowMissingAppCheck: true})
+		return func(method, path string, key int, body string, want int) string {
+			t.Helper()
+			req := httptest.NewRequest(method, "/v1/plays"+path, strings.NewReader(body))
+			req.Header.Set("Authorization", "Bearer one")
+			req.Header.Set("Idempotency-Key", fmt.Sprintf("00000000-0000-4000-8000-%012d", key))
+			rec := httptest.NewRecorder()
+			router.ServeHTTP(rec, req)
+			if rec.Code != want || (want == 409 && !strings.Contains(rec.Body.String(), "content_version_unavailable")) {
+				t.Fatalf("%s %s: want %d, got %d %s", method, path, want, rec.Code, rec.Body)
+			}
+			return rec.Body.String()
+		}
+	}
+	old, current, other := requests(versions.Saved), requests(versions.Build), requests(versions.Build+"x")
+	var initial play.Snapshot
+	if err := json.Unmarshal([]byte(old("POST", "", 1, "{}", 201)), &initial); err != nil {
+		t.Fatal(err)
+	}
+	path := "/" + initial.PlayID
+	commands := fullPlay(t)
+	body := func(i int) string {
+		raw, _ := json.Marshal(map[string]any{"expectedRevision": i, "command": commands[i]})
+		return string(raw)
+	}
+	choice := body(0)
+	first := old("POST", path+"/commands", 2, choice, 200)
+	saved := old("GET", "/current", 0, "", 200)
+	other("GET", "/current", 0, "", 409)
+	other("GET", path, 0, "", 409)
+	other("POST", "", 1, "{}", 409)
+	other("POST", path+"/commands", 2, choice, 409)
+	other("POST", path+"/commands", 3, body(1), 409)
+	if current("GET", "/current", 0, "", 200) != saved || current("GET", path, 0, "", 200) != saved ||
+		current("POST", "", 1, "{}", 200) != saved || current("POST", path+"/commands", 2, choice, 200) != first {
+		t.Fatal("resume changed the original snapshot or receipt")
+	}
+	for i := 1; i < len(commands); i++ {
+		current("POST", path+"/commands", i+2, body(i), 200)
+	}
+	finished := old("GET", path, 0, "", 200)
+	var ending play.Snapshot
+	if err := json.Unmarshal([]byte(finished), &ending); err != nil {
+		t.Fatal(err)
+	}
+	if finished != current("GET", "/current", 0, "", 200) || ending.ContentVersion != versions.Saved ||
+		ending.Segment != "result" || ending.Result == nil || len(ending.Answers) != 42 || len(ending.CompletedEpisodes) != 4 {
+		t.Fatal("old reader could not recover the same ending")
+	}
+	current("POST", "", 3, "{}", 201)
+	replay, err := mem.Current(t.Context(), "one")
+	if err != nil || !replay.Snapshot.Replay || replay.Snapshot.ContentVersion != versions.Build ||
+		replay.Snapshot.PlayID == initial.PlayID || replay.Snapshot.Revision != 0 || len(replay.Snapshot.Answers) != 0 ||
+		!reflect.DeepEqual(replay.FirstResult, ending.Result) {
+		t.Fatalf("new play did not retain the first result: %+v, %v", replay, err)
+	}
+	old("GET", "/current", 0, "", 409)
+	if current("GET", path, 0, "", 200) != finished {
+		t.Fatal("replay changed the completed play")
+	}
+}
+
 // A seeded unreliable network between one client and the server: responses
 // get lost, old requests arrive late, and a stale revision forces a refetch.
 // Whatever the faults, the server must end where a clean run ends, and the

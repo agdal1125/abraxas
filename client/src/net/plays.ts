@@ -3,7 +3,7 @@ import lumi from "../../../content/quests/lumi-errand.json";
 import echo from "../../../content/quests/echo-errand.json";
 import or from "../../../content/quests/or-errand.json";
 import scoring from "../../../content/scoring/items.json";
-import { isConfession, isEndingNPC, type PendingCommand, type PlaySnapshot } from "../core/play";
+import { contentVersionMatches, isConfession, isEndingNPC, type PendingCommand, type PlaySnapshot } from "../core/play";
 import { DevAuthTokenSource, type AppCheckTokenSource, type AuthTokenSource } from "./auth";
 import { clearPending, loadPending, PendingProblem, savePending } from "./pending";
 
@@ -93,6 +93,7 @@ function parseSnapshot(value: unknown): PlaySnapshot {
 
 function remember(snapshot: PlaySnapshot): PlaySnapshot {
   const previous = latest.get(snapshot.playId);
+  if (previous && previous.contentVersion !== snapshot.contentVersion) throw new Error("content_version_unavailable");
   if (previous && previous.revision > snapshot.revision) return previous;
   latest.set(snapshot.playId, snapshot);
   return snapshot;
@@ -141,7 +142,11 @@ export async function recoverPending(current: PlaySnapshot): Promise<CommandResu
   let owned: PlaySnapshot | undefined;
   try {
     owned = await loadPlay(record.playId);
-    if (owned.contentVersion !== current.contentVersion) throw new Error("content_version_unavailable");
+    if (owned.contentVersion !== current.contentVersion) {
+      // A replay may start before the previous play's final receipt reaches this tab.
+      const previousResult = current.replay && owned.playId !== current.playId && owned.segment === "result" && owned.result != null;
+      if (!previousResult || !contentVersionMatches(owned, current.contentVersion)) throw new Error("content_version_unavailable");
+    }
     return await sendCommand(record.playId, record.pending);
   } catch (error) {
     if (!(error instanceof PlayApiError)) throw error;
@@ -152,7 +157,7 @@ export async function recoverPending(current: PlaySnapshot): Promise<CommandResu
       throw new PendingProblem("rejectedPending", JSON.stringify(record));
     }
     if (error.status !== 409 || !error.snapshot) throw error;
-    if (error.snapshot.contentVersion !== current.contentVersion) throw new Error("content_version_unavailable");
+    if (error.snapshot.contentVersion !== owned?.contentVersion) throw new Error("content_version_unavailable");
     clearPending(record.playId, record.pending.key);
     return { snapshot: error.snapshot, pendingCleared: true, conflict: true };
   }
@@ -192,9 +197,10 @@ export async function sendCommand(playId: string, pending: PendingCommand): Prom
       const validConfession = command.kind === "confess" && saved != null && saved.npcId === command.npcId && saved.idealAura === command.idealAura && saved.idealBond === command.idealBond && saved.reason === command.reason;
       if (!validChoice && !validComplete && !validCompanion && !validConfession) throw new ResponseValidationError();
     }
+    remember(snapshot);
     let pendingCleared = true;
     try { clearPending(playId, key); } catch { pendingCleared = false; }
-    return { receipt: result.receipt as CommandReceipt, snapshot: remember(snapshot), pendingCleared };
+    return { receipt: result.receipt as CommandReceipt, snapshot, pendingCleared };
   } catch (error) {
     if (error instanceof PlayApiError && error.status === 409 && (error.code === "revision_conflict" || error.code === "choice_locked")) {
       const newer = await loadPlay(playId);

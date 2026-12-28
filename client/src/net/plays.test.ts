@@ -2,7 +2,8 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { configurePlayTransport, createPlay, loadCurrentPlay, recoverPending, sendCommand, PlayApiError } from "./plays";
 import { loadPending, savePending } from "./pending";
 import { DevAuthTokenSource } from "./auth";
-import type { PlaySnapshot } from "../core/play";
+import { contentVersionMatches, type PlaySnapshot } from "../core/play";
+import versions from "../../../content/save-compatibility.json";
 import lumiFixture from "../../../content/quests/fixtures/lumi-errand.json";
 import errandSnapshots from "../../../content/quests/fixtures/errand-snapshots.json";
 import { initialResident } from "../core/residents";
@@ -75,6 +76,27 @@ test("an owned play from another content version is never sent a queued action",
   expect(loadPending()).toEqual({ playId: "play", pending });
 });
 
+test("only the renamed build can open the original version, never the reverse", () => {
+  const old = { ...snapshot, contentVersion: versions.saved };
+  expect(contentVersionMatches(old, versions.build)).toBe(true);
+  expect(contentVersionMatches(old, versions.build + "x")).toBe(false);
+  expect(contentVersionMatches({ ...snapshot, contentVersion: versions.build }, versions.saved)).toBe(false);
+  expect(contentVersionMatches(snapshot, versions.build)).toBe(false);
+});
+
+test.each(["lookup", "receipt", "conflict"])("a play cannot change its pinned version on %s", async stage => {
+  const old = { ...snapshot, contentVersion: versions.saved };
+  const changed = { ...snapshot, contentVersion: versions.build };
+  savePending(old.playId, pending);
+  const fetcher = vi.fn().mockResolvedValueOnce(response(stage === "lookup" ? old : changed))
+    .mockResolvedValueOnce(stage === "conflict" ? response({ error: "choice_locked" }, 409) : response({ receipt, snapshot: old }))
+    .mockResolvedValueOnce(response(old));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(recoverPending(changed)).rejects.toThrow("content_version_unavailable");
+  if (stage === "lookup") expect(fetcher).toHaveBeenCalledOnce();
+  expect(loadPending()).toEqual({ playId: old.playId, pending });
+});
+
 test("rejects missing fields and unknown phases", async () => {
   const fetcher = vi.fn().mockResolvedValueOnce(response({ ...snapshot, moka: { ...snapshot.moka, phase: "unknown" } })).mockResolvedValueOnce(response({ ...snapshot, answers: undefined })).mockResolvedValueOnce(response({ ...snapshot, segment: "unknown" }));
   vi.stubGlobal("fetch", fetcher);
@@ -85,6 +107,40 @@ test("rejects missing fields and unknown phases", async () => {
 
 const ending = { festivalCompanion: "lumi", confession: { npcId: "moka", idealAura: "shelter", idealBond: "horizon", reason: "both", outcome: "crossed" }, result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "OHVG", moka: "OHKC", echo: "ILVC", or: "ILKG" } } };
 const ended = { ...snapshot, ...ending, segment: "result" };
+const confess = { ...pending, expectedRevision: 40, command: { kind: "confess", npcId: "moka", idealAura: "shelter", idealBond: "horizon", reason: "both" } as const };
+
+test.each(["receipt", "duplicate", "conflict"])("a replay recovers the previous version's pending confession on its own play (%s)", async outcome => {
+  const old = { ...ended, revision: 41, contentVersion: versions.saved };
+  const replay = { ...snapshot, playId: "new", replay: true, contentVersion: versions.build };
+  savePending(old.playId, confess);
+  const saved = { key: outcome === "duplicate" ? "other" : confess.key, appliedRevision: 41, reaction: null };
+  if (outcome === "conflict") old.confession = { ...old.confession, reason: "drawn" };
+  const fetcher = vi.fn().mockResolvedValueOnce(response(old))
+    .mockResolvedValueOnce(outcome === "conflict" ? response({ error: "revision_conflict" }, 409) : response({ receipt: saved, snapshot: old }))
+    .mockResolvedValueOnce(response(old));
+  vi.stubGlobal("fetch", fetcher);
+  expect(await recoverPending(replay)).toMatchObject({ snapshot: old, pendingCleared: true });
+  expect(fetcher.mock.calls[1]![0]).toBe("/v1/plays/play/commands");
+  expect(fetcher.mock.calls[1]![1].headers["Idempotency-Key"]).toBe(confess.key);
+  expect(loadPending()).toBeNull();
+});
+
+test.each([
+  ["incomplete", snapshot, {}],
+  ["missing result", { ...snapshot, segment: "result" }, {}],
+  ["not a replay", ended, { replay: false }],
+  ["same play", ended, { playId: ended.playId }],
+  ["unrelated version", ended, { contentVersion: "unknown" }],
+] as const)("keeps a previous play's queue if the version change is unsafe (%s)", async (_, previous, change) => {
+  const old = { ...previous, contentVersion: versions.saved };
+  const current = { ...snapshot, playId: "new", replay: true, contentVersion: versions.build, ...change };
+  savePending(old.playId, pending);
+  const fetcher = vi.fn().mockResolvedValueOnce(response(old));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(recoverPending(current)).rejects.toThrow("content_version_unavailable");
+  expect(fetcher).toHaveBeenCalledOnce();
+  expect(loadPending()).toEqual({ playId: old.playId, pending });
+});
 
 test("rejects a malformed replay marker", async () => {
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(response({ ...ended, replay: "false" })));
@@ -131,8 +187,6 @@ test("rejects every malformed confession or result field", async () => {
 });
 
 test("accepts a duplicate confession only when every saved answer matches the command", async () => {
-  const command = { kind: "confess" as const, npcId: "moka" as const, idealAura: "shelter" as const, idealBond: "horizon" as const, reason: "both" as const };
-  const confess = { ...pending, expectedRevision: 40, command };
   const current = { ...ended, revision: 41 };
   const original = { key: "original", appliedRevision: 41, reaction: null };
   for (const change of [{ npcId: "lumi", outcome: "aligned" }, { idealAura: "spark" }, { idealBond: "mirror" }, { reason: "drawn" }]) {
@@ -145,7 +199,7 @@ test("accepts a duplicate confession only when every saved answer matches the co
   const result = await sendCommand("play", confess);
   expect(result).toMatchObject({ receipt: original, pendingCleared: true });
   expect(result.snapshot.confession).toEqual(ending.confession);
-  expect(JSON.parse(vi.mocked(fetch).mock.calls[0]![1]!.body as string)).toEqual({ expectedRevision: 40, command });
+  expect(JSON.parse(vi.mocked(fetch).mock.calls[0]![1]!.body as string)).toEqual({ expectedRevision: 40, command: confess.command });
   expect(loadPending()).toBeNull();
 });
 
@@ -200,6 +254,20 @@ test("rejects stale command response against the previously confirmed revision",
   await loadCurrentPlay();
   await expect(sendCommand("play", pending)).rejects.toThrow("invalid_response");
   expect(loadPending()?.pending).toEqual(pending);
+});
+
+test("a newer read during a retry keeps both the latest progress and the unconfirmed key", async () => {
+  const late = { ...snapshot, contentVersion: versions.saved, revision: 6 };
+  const current = { ...late, revision: 7 };
+  const fetcher = vi.fn().mockResolvedValueOnce(response(late)).mockImplementationOnce(async () => {
+    await loadCurrentPlay();
+    return response({ receipt, snapshot: late });
+  }).mockResolvedValueOnce(response(current)).mockResolvedValueOnce(response(late));
+  vi.stubGlobal("fetch", fetcher);
+  savePending(late.playId, pending);
+  await expect(recoverPending(late)).rejects.toThrow("invalid_response");
+  expect(loadPending()).toEqual({ playId: late.playId, pending });
+  expect(await loadCurrentPlay()).toEqual(current);
 });
 
 test("rejects an incorrect reaction for the same request key", async () => {
