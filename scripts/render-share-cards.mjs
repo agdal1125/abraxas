@@ -20,9 +20,10 @@ const cards = codes.map((code, i) => ({
   card: {
     emblem: code,
     title: ui.result.archetypes[code],
+    reading: ui.result.reading[code],
     first: `${ui.result.title} · ${ui.result.first}`,
     modifier: ui.result.modifier[modifiers[i % 3]],
-    lines: ["A", "B", "C", "D"].map((axis, at) => ui.result.poles[axis][code[at] === "OHVG"[at] ? "plus" : "minus"]),
+    lines: ["A", "B", "C", "D"].map((axis, at) => ui.result.traits[axis][code[at] === "OHVG"[at] ? "plus" : "minus"]),
     valuesLabel: ui.result.values,
     values: ["조화", "성취", "안전"].map(value => ui.result.valueNames[value]).join(" · "),
     disclaimer: ui.result.disclaimer,

@@ -91,8 +91,21 @@ func TestFirestoreEmulatorResumeAfterPlayerRename(t *testing.T) {
 
 func testResumeAfterPlayerRename(t *testing.T, s store.Store, uid string) {
 	t.Helper()
-	var versions struct{ Saved, Build string }
+	var versions struct{ Saved, Renamed, Build string }
 	readJSON(t, "../../../content/save-compatibility.json", &versions)
+	for _, pair := range []struct{ name, saved, build string }{
+		{"rename", versions.Saved, versions.Renamed},
+		{"rename-and-mirror", versions.Saved, versions.Build},
+		{"mirror", versions.Renamed, versions.Build},
+	} {
+		t.Run(pair.name, func(t *testing.T) {
+			testResumeAcrossVersions(t, s, uid+"-"+pair.name, pair.saved, pair.build)
+		})
+	}
+}
+
+func testResumeAcrossVersions(t *testing.T, s store.Store, uid, savedVersion, buildVersion string) {
+	t.Helper()
 	logger, _ := newSilentLogger()
 	requests := func(version string) func(string, string, int, string, int) string {
 		t.Helper()
@@ -100,8 +113,11 @@ func testResumeAfterPlayerRename(t *testing.T, s store.Store, uid string) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if engine.SupportsVersion("") || engine.SupportsVersion(versions.Saved+"x") {
+		if engine.SupportsVersion("") || engine.SupportsVersion(savedVersion+"x") {
 			t.Fatal("accepted an unlisted save version")
+		}
+		if version == savedVersion && engine.SupportsVersion(buildVersion) {
+			t.Fatal("older engine accepted a save from a newer build")
 		}
 		router := httpapi.NewPlayRouter(logger, httpapi.PlayConfig{Store: s, Engine: engine, Auth: &fakeVerifier{tokens: map[string]string{"one": uid}}, AllowMissingAppCheck: true})
 		return func(method, path string, key int, body string, want int) string {
@@ -117,7 +133,7 @@ func testResumeAfterPlayerRename(t *testing.T, s store.Store, uid string) {
 			return rec.Body.String()
 		}
 	}
-	old, current, other := requests(versions.Saved), requests(versions.Build), requests(versions.Build+"x")
+	old, current, other := requests(savedVersion), requests(buildVersion), requests(buildVersion+"x")
 	var initial play.Snapshot
 	if err := json.Unmarshal([]byte(old("POST", "", 1, "{}", 201)), &initial); err != nil {
 		t.Fatal(err)
@@ -148,13 +164,13 @@ func testResumeAfterPlayerRename(t *testing.T, s store.Store, uid string) {
 	if err := json.Unmarshal([]byte(finished), &ending); err != nil {
 		t.Fatal(err)
 	}
-	if finished != current("GET", "/current", 0, "", 200) || ending.ContentVersion != versions.Saved ||
+	if finished != current("GET", "/current", 0, "", 200) || ending.ContentVersion != savedVersion ||
 		ending.Segment != "result" || ending.Result == nil || len(ending.Answers) != 42 || len(ending.CompletedEpisodes) != 4 {
 		t.Fatal("old reader could not recover the same ending")
 	}
 	current("POST", "", 3, "{}", 201)
 	replay, err := s.Current(t.Context(), uid)
-	if err != nil || !replay.Snapshot.Replay || replay.Snapshot.ContentVersion != versions.Build ||
+	if err != nil || !replay.Snapshot.Replay || replay.Snapshot.ContentVersion != buildVersion ||
 		replay.Snapshot.PlayID == initial.PlayID || replay.Snapshot.Revision != 0 || len(replay.Snapshot.Answers) != 0 ||
 		!reflect.DeepEqual(replay.FirstResult, ending.Result) {
 		t.Fatalf("new play did not retain the first result: %+v, %v", replay, err)

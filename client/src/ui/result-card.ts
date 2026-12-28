@@ -3,6 +3,7 @@
 // motion and type sizes, so the screen never ranks one result above another.
 import { archetypeEmblem, emblemSvg, type EmblemKey } from "./emblems";
 import { drawStarGlass } from "./star-glass";
+import { traitArt } from "./trait-art";
 import { markReadingEnds, showGameDialog } from "./game-dialog";
 import { portraitElement, type PortraitFile } from "./speaker-portrait";
 import "./result.css";
@@ -11,13 +12,15 @@ export type MirrorBlock =
   | { kind: "title"; text: string }
   | { kind: "pair"; label: string; value: string; size: "hero" | "name" | "values" | "question" }
   | { kind: "tag"; text: string }
-  | { kind: "poles"; items: string[] }
+  | { kind: "poles"; items: string[]; sources?: string[] }
+  | { kind: "source"; text: string }
   | { kind: "note"; text: string }
   | { kind: "disclaimer"; text: string };
 type Experiment = { lang: string; open: string; title: string; idea: string; close: string };
 type Moments = {
-  open: string; title: string; back: string; boundary: string;
-  entries: { label: string; quote: string; boundary: boolean }[];
+  open: string; title: string; back: string;
+  picture: { enlarge: string; back: string };
+  entries: { label: string; quote: string; reason: string; note: string; photo?: string }[];
 };
 export type MirrorView = { index: 0 | 1 | 2; label: string; emblem: EmblemKey | null; emblemLabel: string; guardian?: PortraitFile | null; blocks: MirrorBlock[]; moments?: Moments; experiment?: Experiment; sharing?: { open: string; scope: string; close: string } };
 
@@ -26,7 +29,7 @@ export function mirrorLines(view: MirrorView): string[] {
   return [view.label, ...view.blocks.flatMap(block => {
     switch (block.kind) {
       case "pair": return [`${block.label}: ${block.value}`];
-      case "poles": return block.items;
+      case "poles": return block.items.map((item, i) => block.sources?.[i] ? `${item} · ${block.sources[i]}` : item);
       default: return [block.text];
     }
   })];
@@ -51,24 +54,59 @@ function element<K extends keyof HTMLElementTagNameMap>(tag: K, className: strin
 }
 
 /** A local dialog leaves the mirror and its one-shot game actions intact. */
-function dialogButton(card: HTMLElement, dialog: HTMLDialogElement, action: string, label: string, close: HTMLButtonElement): HTMLButtonElement {
+function dialogButton(card: HTMLElement, dialog: HTMLDialogElement, action: string, label: string, close: HTMLButtonElement, links: HTMLButtonElement[] = []): HTMLButtonElement {
   const open = element("button", "", label);
   open.dataset.action = action;
-  open.setAttribute("aria-haspopup", "dialog");
   if (dialog.lang) open.lang = dialog.lang;
   dialog.append(close);
-  open.addEventListener("click", () => {
-    if (dialog.isConnected) return;
-    const text = card.querySelector<HTMLElement>(".mirror-text")!;
-    const offset = text.scrollTop;
-    card.append(dialog);
-    showGameDialog(dialog, open, () => { text.scrollTop = offset; });
+  [open, ...links].forEach((button, i) => {
+    button.setAttribute("aria-haspopup", "dialog");
+    button.addEventListener("click", () => {
+      if (dialog.isConnected) return;
+      const text = card.querySelector<HTMLElement>(".mirror-text")!;
+      const offset = text.scrollTop;
+      card.append(dialog);
+      const list = dialog.querySelector("ul");
+      const target = i ? list?.querySelectorAll("li")[i - 1] : undefined;
+      target?.classList.add("is-selected");
+      showGameDialog(dialog, button, () => {
+        target?.classList.remove("is-selected");
+        text.scrollTop = offset;
+      });
+      if (target) {
+        target.focus({ preventScroll: true });
+        target.scrollIntoView({ block: "start" });
+      } else if (list) list.scrollTop = 0;
+    });
   });
   close.addEventListener("click", () => dialog.close());
   return open;
 }
 
-function momentsButton(copy: Moments, card: HTMLElement): HTMLButtonElement {
+function momentPicture(photo: string, label: string, quote: string, copy: Moments["picture"], parent: HTMLElement): HTMLButtonElement {
+  const button = element("button", "moment-photo");
+  button.setAttribute("aria-label", `${copy.enlarge} · ${label}`);
+  button.setAttribute("aria-haspopup", "dialog");
+  const image = element("img", "");
+  image.src = photo;
+  image.alt = "";
+  button.append(image);
+  button.addEventListener("click", () => {
+    const dialog = element("dialog", "panel moment-zoom");
+    dialog.setAttribute("aria-label", label);
+    const caption = element("p", "moment-quote", quote);
+    caption.id = "moment-caption";
+    dialog.setAttribute("aria-describedby", caption.id);
+    const close = element("button", "", copy.back);
+    close.addEventListener("click", () => dialog.close());
+    dialog.append(image.cloneNode(), caption, close);
+    parent.append(dialog);
+    showGameDialog(dialog, button, () => {});
+  });
+  return button;
+}
+
+function momentsButton(copy: Moments, card: HTMLElement, links: HTMLButtonElement[]): HTMLButtonElement {
   const dialog = element("dialog", "panel mirror-moments");
   const title = element("h2", "", copy.title);
   title.id = "moments-title";
@@ -77,16 +115,21 @@ function momentsButton(copy: Moments, card: HTMLElement): HTMLButtonElement {
   list.setAttribute("aria-labelledby", title.id);
   list.tabIndex = 0;
   list.autofocus = true;
-  for (const { label, quote, boundary } of copy.entries) {
+  for (const { label, quote, reason, note, photo } of copy.entries) {
     const entry = element("li", "");
-    entry.append(element("h3", "", label), element("p", "moment-quote", `‘${quote}’`));
-    if (boundary) entry.append(element("p", "moment-boundary", copy.boundary));
+    entry.tabIndex = -1;
+    const answer = `“${quote}”`;
+    if (photo) entry.append(momentPicture(photo, label, answer, copy.picture, dialog));
+    const detail = element("div", "");
+    detail.append(element("h3", "", label), element("p", "moment-quote", answer), element("p", "moment-reason", reason));
+    if (note) detail.append(element("p", "moment-boundary", note));
+    entry.append(detail);
     list.append(entry);
   }
   dialog.append(title, list);
   const back = element("button", "", copy.back);
   back.dataset.action = "result-moments-back";
-  return dialogButton(card, dialog, "result-moments", copy.open, back);
+  return dialogButton(card, dialog, "result-moments", copy.open, back, links);
 }
 
 function experimentButton(copy: Experiment, card: HTMLElement, name: string, emblem: EmblemKey | null): HTMLButtonElement {
@@ -117,13 +160,13 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   frame.setAttribute("aria-hidden", "true");
   const glass = element("span", "mirror-glass");
   if (view.emblem) glass.innerHTML = emblemSvg(view.emblem);
-  const self = view.index === 0 && view.emblem && archetypeEmblem(view.emblem);
-  if (self) {
+  const figure = view.emblem && archetypeEmblem(view.emblem);
+  if (figure) {
     const layer = element("canvas", "mirror-inlay");
     layer.width = layer.height = 600;
     const ctx = layer.getContext("2d");
     if (ctx) {
-      drawStarGlass(ctx, self, 300, 300, 600);
+      drawStarGlass(ctx, figure, 300, 300, 600);
       glass.prepend(layer);
     }
   }
@@ -168,8 +211,9 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
   pager.setAttribute("aria-hidden", "true");
   for (let i = 0; i < 3; i++) pager.append(element("i", i === view.index ? "is-current" : ""));
   const crest = element("div", "mirror-crest");
+  const links = view.moments?.entries.map(() => element("button", "trait-link")) ?? [];
   if (view.index === 0 && view.moments) {
-    const open = momentsButton(view.moments, card);
+    const open = momentsButton(view.moments, card, links);
     open.replaceChildren(frame, element("span", "mirror-recall", view.moments.open));
     crest.append(head, open, pager);
   } else crest.append(head, frame, pager);
@@ -187,12 +231,26 @@ export function renderMirror(view: MirrorView, actions: HTMLButtonElement[]): [H
         pair.append(label, colon, ...block.value.split("\n").map(line => element("span", "mirror-value", line)));
         break;
       }
-      case "tag": add(element("span", "modifier", block.text)); break;
+      case "tag": frame.after(element("span", "modifier", block.text)); break;
       case "poles": {
         const list = add(element("ul", "mirror-poles"));
-        for (const item of block.items) list.append(element("li", "", item));
+        for (const [i, item] of block.items.entries()) {
+          const row = element("li", "");
+          const tile = links[i] ?? element("span", "");
+          if (figure) {
+            const illustration = traitArt(figure, i);
+            tile.style.setProperty("--tint", illustration.tint);
+            tile.innerHTML = illustration.svg();
+          }
+          const phrase = element("span", "", item);
+          if (block.sources?.[i]) phrase.append(" ", element("span", "mirror-origin", block.sources[i]));
+          tile.append(phrase);
+          row.append(tile);
+          list.append(row);
+        }
         break;
       }
+      case "source": add(element("p", "mirror-source", block.text)); break;
       case "note": add(element("p", "mirror-note", block.text)); break;
       case "disclaimer": card.append(element("p", "disclaimer mirror-disclaimer", block.text)); break;
     }

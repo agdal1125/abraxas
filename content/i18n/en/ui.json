@@ -20,10 +20,10 @@
     "count": "Sights found: {n}",
     "empty": "Tap a flower or a signpost as you explore. Your first glimpse of each goes here.",
     "ending": {
-      "none": "The star-sand path you walked with Demi stays with you.",
-      "few": "You remember pausing by the {first}.",
-      "many": "From the {first} to the {last}, your stops connect like stars.",
-      "all": "Star flowers, water flowers, trees and signposts come together in your memory of the Sanctum."
+      "none": "The memory of walking the star-sand path with Demi stays with you.",
+      "few": "Opening your field notes brings {first} back to mind.",
+      "many": "Your field notes are filled with finds like {first} and {last}.",
+      "all": "From star flowers and water flowers to trees and signposts, every discovery in the Sanctum fills your field notes."
     },
     "names": {
       "flowers": "Star flowers",
@@ -116,23 +116,23 @@
     }
   },
   "confession": {
-    "auraPrompt": "What light does the one you long for carry?",
+    "auraPrompt": "What feeling do I want from being together?",
     "aura": {
-      "shelter": "A sheltering light that holds you gently",
-      "spark": "A spark of light that leads somewhere new"
+      "shelter": "Easy, restful comfort",
+      "spark": "The thrill of trying new things"
     },
-    "bondPrompt": "What orbit would you like to trace together?",
+    "bondPrompt": "What kind of bond do I want to share?",
     "bond": {
-      "mirror": "A mirror orbit, reflecting and growing alike",
-      "horizon": "A horizon orbit, widening each other's worlds"
+      "mirror": "Growing more alike together",
+      "horizon": "Widening each other's world"
     },
-    "targetPrompt": "Which guardian would you like to share your starlight with?",
-    "reasonPrompt": "Why were you drawn to them?",
+    "targetPrompt": "Which guardian would I want to walk with?",
+    "reasonPrompt": "What draws me to this guardian?",
     "reason": {
-      "similar": "Because they are like me",
-      "drawn": "Because they are different and intriguing",
-      "both": "Both for our similarities and differences",
-      "unsure": "Not sure, but drawn all the same"
+      "similar": "How much we have in common",
+      "drawn": "How different we are",
+      "both": "Both what we share and how we differ",
+      "unsure": "Not sure yet, I just feel drawn"
     }
   },
   "npc": {
@@ -172,12 +172,9 @@
   "carrying": "Carrying",
   "finishErrand": "Finish the errand",
   "linkLantern": "Connect",
-  "lumiMaterial": {
-    "a": "Light ribbons from the storehouse, then.",
-    "b": "Star pinecones and moon leaves, then."
-  },
+  "lumiMaterial": { "a": "Light ribbons from the storehouse, then.", "b": "Star pinecones and moon leaves, then." },
   "result": {
-    "title": "Who you are beyond the shell",
+    "title": "Yourself beyond the shell",
     "cards": {
       "self": "My Cosmos",
       "other": "Resonant Counterpart",
@@ -201,42 +198,73 @@
       "ILKG": "Time-Tempering Bronze Tortoise",
       "ILKC": "Stillness-Keeping Crystal Lynx"
     },
+    "reading": {
+      "OHVG": "You spot a new shop a friend mentioned and invite them right away.",
+      "OHVC": "Before trying something new as a group, you ask if everyone is up for it.",
+      "OHKG": "When your go-to spot comes to mind, you ask friends to go back together.",
+      "OHKC": "At gatherings, you save a friend's usual seat so they won't feel uneasy.",
+      "OLVG": "When you find a faster new method, you invite everyone to try it right away.",
+      "OLVC": "When making a new plan together, you walk through possible snags first.",
+      "OLKG": "Once a plan is proven, you put it into action with the group right away.",
+      "OLKC": "Before heading out with the group, you check your usual packing list.",
+      "IHVG": "When a fresh gift idea strikes, you start putting it together on your own.",
+      "IHVC": "You think of a new way to comfort someone, then check it won't be too much.",
+      "IHKG": "While shopping alone, you pick up a friend's favorite snack right away.",
+      "IHKC": "Even when replying to an old friend, you reread it to check for sharp words.",
+      "ILVG": "When a new fix for a snag comes to mind, you test it out on the spot.",
+      "ILVC": "You check a new method for flaws on your own before trying it out.",
+      "ILKG": "You tackle a solo task right away with a method you know works.",
+      "ILKC": "Even on a task you know by heart, you calmly scan for gaps before wrapping up."
+    },
+    "traits": {
+      "A": { "plus": "You draw energy from others", "minus": "You recharge on your own" },
+      "B": { "plus": "You check how others feel", "minus": "You go by facts and rules" },
+      "C": { "plus": "You seek out new ways", "minus": "You stick with what works" },
+      "D": { "plus": "You jump on a good opening", "minus": "You safeguard what matters" }
+    },
+    "gateSource": "Gate of Memory",
+    "fromGate": "Your choices stayed evenly balanced, so your answers at the Gate shaped this.",
     "gateAlignment": {
-      "matched": "Where your choices leaned one way, they matched how you saw yourself at the gate.",
-      "shifted": "At the gate you leaned toward “{gate}.” On your journey, “{walk}” came up more often."
+      "matched": "Everything that stood out on your journey matched who you pictured at the Gate.",
+      "shifted": {
+        "A": { "plus": "At the Gate, you picked the quiet mirror lake, yet on the journey you chose to be with others.", "minus": "At the Gate, you picked the lively constellation courtyard, yet on the journey you chose to be on your own." },
+        "B": { "plus": "At the Gate, you chose facts and clear rules, yet on the journey you considered feelings and needs.", "minus": "At the Gate, you put feelings and needs first, yet on the journey you went by facts and clear rules." },
+        "C": { "plus": "At the Gate, you picked a familiar sight, yet along the journey you tried a new approach.", "minus": "At the Gate, you picked an unfamiliar sight, yet along the journey you followed familiar ways." },
+        "D": { "plus": "At the Gate, you chose protecting what matters from loss, yet on the journey you stepped up to seize chances.", "minus": "At the Gate, you chose seizing chances first, yet on the journey you protected what matters from loss." }
+      }
     },
     "resonance": {
-      "matchNote": "We matched the guardian separately, comparing your choices with who each guardian was at first.",
-      "guardianLabel": "The guardian who echoed your choices",
-      "atJourneyEnd": "{name} at journey’s end",
-      "counterpartLabel": "A possible match for your archetype",
-      "same": "The same archetype as yours rose beside you. Like starlight mirrors like."
+      "matchNote": "Your choices are closest to who this guardian was when you first met. The suggested archetype is chosen separately.",
+      "guardianLabel": "Guardian closest to your choices",
+      "atJourneyEnd": "{name} after the journey",
+      "counterpartLabel": "Archetype that may suit your style",
+      "same": "This is your own archetype, with a similar pace and outlook."
     },
     "ideal": {
-      "portraitLabel": "The one you long for",
-      "chosenLabel": "The guardian you were drawn to",
-      "aligned": "{chosen} appeared in the second mirror too.",
-      "crossed": "The second mirror showed {resonant}. You felt drawn to {chosen}."
+      "portraitLabel": "The bond you picture",
+      "chosenLabel": "The guardian you chose",
+      "aligned": "The second mirror showed {chosen} as well.",
+      "crossed": "The second mirror showed {resonant}, while you chose {chosen}."
     },
     "askYourself": "You and {chosen} · Ask yourself",
     "reflection": {
-      "similar": "In what ways do we mirror each other?",
-      "drawn": "Which differences drew you in?",
-      "both": "How do our similarities and differences blend?",
-      "unsure": "Does a moment come to mind?"
+      "similar": "What did this guardian do that I'd have done too?",
+      "drawn": "What did this guardian do that I'd have handled differently?",
+      "both": "What did this guardian do that felt both familiar and different?",
+      "unsure": "What did this guardian do that stuck with me most?"
     },
-    "first": "Your first recorded cosmos",
+    "first": "Your first saved result",
     "nextMirror": "Next mirror",
     "previous": "Previous mirror",
-    "review": "Reopen results",
-    "shareFirst": "Share or save the first mirror",
-    "confirmRestart": "Return to the title screen? Your results and field notes won’t be erased.",
-    "continueEnding": "To the final scene",
+    "review": "Review results",
+    "shareFirst": "Share & save first mirror",
+    "confirmRestart": "Return to the title screen?\nYour results and field notes will stay saved.",
+    "continueEnding": "Go to final scene",
     "poles": {
-      "A": { "plus": "Recharged by being around others", "minus": "Recharged by time alone", "both": "Recharges with others or alone" },
-      "B": { "plus": "Checks the heart first", "minus": "Checks the facts first", "both": "Sometimes the heart first, sometimes the facts" },
-      "C": { "plus": "Drawn to new paths", "minus": "Cherishes the familiar", "both": "Likes new paths and familiar ones" },
-      "D": { "plus": "Jumps in for what can be gained", "minus": "Weighs what could be lost", "both": "Sometimes the gain first, sometimes the loss" }
+      "A": { "plus": "Gains energy around others", "minus": "Recharges with time alone" },
+      "B": { "plus": "Considers feelings and needs", "minus": "Goes by facts and clear rules" },
+      "C": { "plus": "Finds and tries new ways", "minus": "Sticks with what works" },
+      "D": { "plus": "Seizes chances when they open", "minus": "Protects what matters from loss" }
     },
     "modifier": {
       "today": "Living for today",
@@ -245,40 +273,133 @@
     },
     "disclaimer": "This is a psychology game for fun, not a professional assessment.",
     "restart": "Title screen",
-    "share": { "text": "In Abraxas, my cosmos was “{type}.” What shape is yours?", "options": "Share & save",
-      "scope": "Only the first mirror appears on the card. Individual answers aren’t shown.",
-      "copyLink": "Copy link", "copied": "Link copied", "manual": "Copy this link", "shareFailed": "Couldn’t share. Try copying the link instead.", "saveFailed": "Couldn’t save the card. Try taking a screenshot.", "save": "Save image" },
-    "values": "Values in your choices",
-    "valueNames": { "자율": "Independence", "자극": "Excitement", "즐거움": "Enjoyment", "성취": "Achievement", "영향력": "Influence", "안전": "Security", "조화": "Harmony", "전통": "Tradition", "박애": "Caring", "보편": "Fairness" },
-    "moments": { "open": "My choices", "title": "The moments you chose", "boundary": "Both sides showed, so this choice at the Gate decided it.", "back": "Back" },
+    "share": {
+      "text": "I played Abraxas and got “{type}.” Wonder what you'll get?",
+      "options": "Share & save",
+      "scope": "Only the first mirror is shared. Your choices and scenes aren't included.",
+      "copyLink": "Copy link",
+      "copied": "Link copied",
+      "manual": "Copy the link below",
+      "shareFailed": "Couldn't share. Try copying the link instead.",
+      "saveFailed": "The image didn’t save, so try saving it again in a moment.",
+      "save": "Save image"
+    },
+    "values": "Values behind your choices",
+    "valueNames": {
+      "자율": "Independence",
+      "자극": "Excitement",
+      "즐거움": "Enjoyment",
+      "성취": "Achievement",
+      "영향력": "Influence",
+      "안전": "Security",
+      "조화": "Harmony",
+      "전통": "Tradition",
+      "박애": "Caring",
+      "보편": "Fairness"
+    },
+    "moments": {
+      "open": "View my choices",
+      "title": "Moments you chose",
+      "boundary": "Your journey choices were close, so your answer at the Gate of Memory decided it.",
+      "back": "Back"
+    },
+    "picture": {
+      "enlarge": "View full photo",
+      "back": "Return to choices"
+    },
+    "evidence": {
+      "prologue_01": { "a": "You looked for others right after waking instead of staying alone.", "b": "You took time alone first before joining other people." },
+      "prologue_02": { "a": "You trusted the route others had long taken at the fork.", "b": "You chose to explore the unfamiliar path at the fork." },
+      "lumi_01": { "a": "You picked a task you could focus on alone for the feast.", "b": "You preferred working alongside others over a solo task for the feast." },
+      "lumi_02": { "a": "You backed a fresh idea over the usual ceremony.", "b": "You stuck with the established tradition for the ceremony." },
+      "lumi_03": { "a": "You opted to pass the news along face to face.", "b": "You found a quiet way to get the word out alone." },
+      "lumi_04": { "a": "You relied on the tried-and-true ribbons in storage.", "b": "You used the shortage as a chance to try something different." },
+      "lumi_05": { "a": "You took a less crowded spot over the center to greet guests.", "b": "You stepped right into the center to welcome everyone together." },
+      "lumi_06": { "a": "You tried something fresh by opening with an untested tune.", "b": "You went with a song everyone knew to open the night." },
+      "interlude_1_02": { "a": "You focused on their feelings before sorting out what happened.", "b": "You checked the facts first rather than going by feelings." },
+      "moka_01": { "a": "You accepted some risk on the errand for the best result.", "b": "You took the steadier route to guard against damage." },
+      "moka_02": { "a": "You followed the written record when the order didn't match.", "b": "You thought of the customer's comfort before the written record." },
+      "moka_03": { "a": "You made sure the display wouldn't fall before trying to stand out.", "b": "You risked a collapse to make the display stand out." },
+      "moka_04": { "a": "You looked first at who was having a harder time.", "b": "You stuck to the same fair rule with no exceptions." },
+      "moka_05": { "a": "You aimed for a bigger gain while the chance was there.", "b": "You stuck to the exact order so nothing would go unused." },
+      "moka_06": { "a": "You looked first at what might have caused the tilt.", "b": "You recognized the effort put into it over small flaws." },
+      "interlude_2_02": { "a": "You cared more about protecting what you already valued.", "b": "You took the risk of losing the key for a chance at treasure." },
+      "echo_01": { "a": "You wanted to ease their mind before anything else.", "b": "You made sure the shared standards stayed clear going forward." },
+      "echo_02": { "a": "You chose to look through shelves you already knew.", "b": "You chose to explore a space that was new to you." },
+      "echo_03": { "a": "You followed the established system and kept things in order.", "b": "You put the story behind the song first when choosing its place." },
+      "echo_04": { "a": "You organized the shelves by color to try a new layout.", "b": "You stayed with a proven method that already worked well." },
+      "echo_05": { "a": "You connected most with the feelings inside the story.", "b": "You paid most attention to the clear structure and logic." },
+      "echo_06": { "a": "You chose to keep the original form completely intact.", "b": "You opted to leave space so new endings could be added." },
+      "interlude_3_01": { "a": "Looking back on the day, the spirits' lively voices came to mind.", "b": "You looked back on the day and recalled a quiet moment alone." },
+      "or_01": { "a": "You pushed the heat high to chase a wider, cleaner sound.", "b": "You kept the flame low to keep cracks from forming." },
+      "or_02": { "a": "You chose to go alone and keep your own pace.", "b": "You preferred connecting with others nearby instead of going solo." },
+      "or_03": { "a": "You put avoiding damage ahead of pushing for maximum force.", "b": "You chose a stronger chime even with the added strain." },
+      "or_04": { "a": "You preferred sharing ideas out loud instead of thinking alone.", "b": "You took time to sort out your own thoughts before talking." },
+      "or_05": { "a": "You focused on what you could gain by hanging more lanterns.", "b": "You strengthened weak spots early instead of adding anything extra." },
+      "or_06": { "a": "You spent a calm moment alone to wind down after work.", "b": "You went straight to spend time with everyone after finishing." },
+      "festival_02": { "a": "You kept the same rule for everyone when setting the order.", "b": "You made room for both so neither side felt left out." },
+      "festival_03": { "a": "You chose a fresh approach instead of the usual way.", "b": "You trusted a proven, familiar way instead of changing things." },
+      "festival_04": { "a": "You started with the closest spots to play it safe.", "b": "You went after the biggest goal even with tight limits." },
+      "gate_a": { "a": "You named being around others as what restores your energy.", "b": "You answered that quiet time alone is how you recharge." },
+      "gate_b": { "a": "You chose others' feelings and circumstances as your main guide.", "b": "You put steady principles and facts first when deciding." },
+      "gate_c": { "a": "You picked new, unfamiliar experiences as what excites you more.", "b": "You preferred a path you already know over unfamiliar change." },
+      "gate_d": { "a": "You picked the answer where a good opportunity moves you to act.", "b": "You put keeping what you have ahead of chasing more." }
+    },
     "experiment": {
-      "open": "This week’s idea",
-      "title": "A small experiment for this week",
+      "open": "Try this week",
+      "title": "How about one small thing this week?",
       "ideas": {
-        "OHVG": "When you make plans with a friend, suggest something new you’ve wanted to try together.",
-        "OHVC": "When you share a new song with a friend, mention the part that made you think of them.",
-        "OHKG": "When you’re with people you often get together with, suggest a familiar favorite everyone enjoys.",
-        "OHKC": "When you catch up with someone, bring up a moment that made you both laugh.",
-        "OLVG": "When you’re trading ideas, suggest a quick way to test one of them.",
-        "OLVC": "When you arrange to meet somewhere new, pick a landmark you can both spot easily.",
-        "OLKG": "When you split up a task, agree on where to mark what each of you has finished.",
-        "OLKC": "When you set a time to meet, agree on how to get in touch if either of you runs late.",
-        "IHVG": "When you listen to music on your own, start a playlist with a song that fits your mood.",
-        "IHVC": "When you turn out the light, give a title to a moment from today that stayed with you.",
-        "IHKG": "When you look back on your day, pick one familiar thing that warmed you and plan to do it again tomorrow.",
-        "IHKC": "When you take a short break, recall a few words you heard or read today that put you at ease.",
-        "ILVG": "When you look something up, jot down your best guess before you read the answer.",
-        "ILVC": "When you browse your photos, find a detail shared by two pictures taken on different days.",
-        "ILKG": "When you finish something you do every day, note one way it went better than yesterday.",
-        "ILKC": "When you get ready for tomorrow, give one thing you use every day a regular spot."
+        "OHVG": "Message a friend first to check out a new spot they mentioned.",
+        "OHVC": "When planning a new hangout, ask everyone what timing and vibe feel easy.",
+        "OHKG": "Ask a friend to go back for a meal you both used to love.",
+        "OHKC": "Bring up a friend's go-to topic before a gathering gets awkward.",
+        "OLVG": "Suggest one new shortcut to try together on a group task.",
+        "OLVC": "Pick one backup spot together before heading somewhere new.",
+        "OLKG": "When dividing up a group task, suggest an order that has already worked.",
+        "OLKC": "Share a brief recap of the time and place after making group plans.",
+        "IHVG": "Send a friend a new song that reminded you of them, with a quick note.",
+        "IHVC": "Jot down what you want to say before checking in with someone in a new way.",
+        "IHKG": "Send a longtime friend an old photo with a quick hello.",
+        "IHKC": "Mark a close friend’s birthday or key date on your calendar ahead of time.",
+        "ILVG": "Pick one small daily snag and test a brand-new workaround.",
+        "ILVC": "Check reviews about the downsides before trying a new tool or app.",
+        "ILKG": "Start one overdue chore right away using your usual routine.",
+        "ILKC": "Set out what you need for tomorrow in its usual spot before bed."
       }
     },
     "change": {
-      "subject": "For this guardian, ",
-      "deepened": "“{from}” stood out more.",
-      "steady": "“{from}” still fits.",
-      "wavering": "“{from}” still fits, with hints of “{to}.”",
-      "turned": "“{from}” shifted toward “{to}.”"
+      "walk_lumi_A_deepened": "They want to gather with even more spirits than before.",
+      "walk_lumi_A_steady": "They still draw energy from gathering with others.",
+      "walk_lumi_A_wavering": "They opened up a little to spending quiet time alone.",
+      "walk_lumi_A_turned": "They now cherish quiet solo time over being in a crowd.",
+      "walk_lumi_C_deepened": "They grew even more eager to invent new ways of their own.",
+      "walk_lumi_C_steady": "They still set out in search of fresh, unseen things.",
+      "walk_lumi_C_wavering": "They paused to appreciate the comfort of a familiar tune.",
+      "walk_lumi_C_turned": "They chose to keep familiar ways rather than make new ones.",
+      "walk_moka_B_deepened": "They tend to others' needs and feelings even more closely.",
+      "walk_moka_B_steady": "They still read each arriving guest's face warmly first.",
+      "walk_moka_B_wavering": "They warmed a little to the ease of an even standard.",
+      "walk_moka_B_turned": "They check promises and standards first while honoring others' needs.",
+      "walk_moka_D_deepened": "They guard even the smallest ember more firmly than before.",
+      "walk_moka_D_steady": "They still keep the warmth steady without rushing.",
+      "walk_moka_D_wavering": "They tried raising the hearth flame a little.",
+      "walk_moka_D_turned": "They chose to act on the right moment rather than hold back.",
+      "walk_echo_B_deepened": "They verify facts even more closely, catching every slip.",
+      "walk_echo_B_steady": "They still check the facts in the records step by step.",
+      "walk_echo_B_wavering": "They opened up a bit to stories left out of the records.",
+      "walk_echo_B_turned": "They now read others' feelings first before checking the facts.",
+      "walk_echo_C_deepened": "They dig even deeper for new tales no one has read yet.",
+      "walk_echo_C_steady": "They still look for new tales in unfamiliar record stones.",
+      "walk_echo_C_wavering": "They felt drawn to the calm of rereading an old slate.",
+      "walk_echo_C_turned": "They now keep familiar old tablets closer than new records.",
+      "walk_or_A_deepened": "They guard their quiet time alone even more deeply now.",
+      "walk_or_A_steady": "They still treasure quiet, solitary focus on their work.",
+      "walk_or_A_wavering": "They paused to take in the lively sounds of the court.",
+      "walk_or_A_turned": "They now want to gather and spend time with others over being alone.",
+      "walk_or_D_deepened": "They jumped right into casting an even bigger bell.",
+      "walk_or_D_steady": "They still take on the next job without hesitation.",
+      "walk_or_D_wavering": "They leaned a little toward pausing to check before acting.",
+      "walk_or_D_turned": "They chose to keep what stands whole rather than add more."
     }
   },
   "map": { "open": "Map", "title": "Sanctum map", "here": "You are here", "target": "Places to go", "go": "Walk there", "goGate": "Go to the gate", "choose": "Tap a name to visit.", "labels": { "plaza": "Court", "bakery": "Hearth", "library": "Archive", "smithy": "Anvil", "lake": "Lake", "entrance": "Shore", "gate": "Gate" }, "zones": { "plaza": "Starlight Court", "bakery": "Hearth of Warmth", "library": "Archive of Stars", "smithy": "Anvil of Time", "lake": "Mirror Lake", "entrance": "Waking Shore", "gate": "Gate of Memory" } },

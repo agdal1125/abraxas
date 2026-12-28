@@ -24,7 +24,8 @@ description: "작업을 나누거나 담당 파일, 검수, 병합 범위를 정
 | [game-designer](../../.claude/agents/game-designer.md) | 흐름, 시나리오, 심부름 설계 |
 | [game-engineer](../../.claude/agents/game-engineer.md) | Three.js·클라이언트, Go 서버, 스크립트, 성능 |
 | [graphic-designer](../../.claude/agents/graphic-designer.md) | 모델, 그림, 애니메이션, 소리 방향과 게임 화면 검수 |
-| [ux-designer](../../.claude/agents/ux-designer.md) | 한영 화면 문구, 조작, 접근성 |
+| [ux-designer](../../.claude/agents/ux-designer.md) | 조작, 접근성, 한영 화면 문구 검수 |
+| agy Neon (`gemini-4-neon-high`) | 게임의 한영 UX 문구와 엔딩 대사 집필·수정. 매 작업은 독립 단일 턴으로 진행하고 측정 문항은 승인 범위를 지킨다. |
 | [psychologist](../../.claude/agents/psychologist.md) | 측정·반응·결과 사전 자문 |
 | [qa-engineer](../../.claude/agents/qa-engineer.md) | 결함 재현, 회귀·신뢰 경계·저장 시험 |
 | [critic-reviewer](../../.claude/agents/critic-reviewer.md) | 소스와 이전 지적을 보지 않고 플레이한 구간만 비평 |
@@ -36,7 +37,7 @@ description: "작업을 나누거나 담당 파일, 검수, 병합 범위를 정
 
 ## 그림
 
-- [아트 절차](../skills/art-asset/SKILL.md)에 따라 단순 아이콘은 SVG로 만든다. agy CLI(`gemini-4-neon-high`, 이미지 생성은 Nano Banana 3)와 Google Flow는 그림 생성·편집에만 쓴다. 사용자가 요청한 Gemini Web도 같은 용도로만 쓴다.
+- [아트 절차](../skills/art-asset/SKILL.md)에 따라 단순 아이콘은 SVG로 만든다. agy CLI의 이미지 생성은 Nano Banana 3을 쓴다. Google Flow와 사용자가 요청한 Gemini Web은 그림 생성·편집에만 쓴다.
 - 한 번에 한 담당자만 순차 생성한다. agy 사용 전후에 `agy usage`를 확인한다. 원본 옆에 도구·모델·프롬프트·출처를 기록하고, 메인이 게임 크기로 검토한 뒤 사람이 고른 안만 등록·적용한다.
 - Windows에서 Blender는 `"C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python-exit-code 1 -P <고정 스크립트>`로 실행한다. PowerShell로 한글 파일을 쓸 때는 UTF-8을 지정한다.
 

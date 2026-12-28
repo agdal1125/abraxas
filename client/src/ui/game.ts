@@ -25,6 +25,7 @@ import { playMotif } from "./motifs";
 import { copyGameLink, prepareShareCard, saveResultCard, shareResultCard } from "./share-card";
 import { archetypeEmblem } from "./emblems";
 import { mirrorLines, renderMirror, type MirrorView } from "./result-card";
+import { keepMoment, momentPhoto } from "./moment-photo";
 import { fitPortrait, measuredPortrait, portraitElement, portraitFor, portraitImage, preloadPortraits, type PortraitFile } from "./speaker-portrait";
 import { nextPlacements, roundPlan } from "../core/minigames";
 import { contentVersionMatches, isConfession, isEndingNPC, type Command, type PlaySnapshot, type EndingNPC, type ConfessionReason } from "../core/play";
@@ -1403,6 +1404,12 @@ export class Game {
   }
   private async choose(item: Item, pick: string, proceed = () => {}): Promise<void> {
     if (pick !== "a" && pick !== "b") return;
+    const playId = this.state.playId;
+    const scene = item.axis !== "E" && this.village?.choiceScene?.();
+    const confirmed = () => {
+      if (scene && this.state.playId === playId) keepMoment(playId, item.id, pick, scene);
+      proceed();
+    };
     const showReaction = (kind: "empathy" | "thinking") => {
       this.reloadDialogue = () => showReaction(kind);
       const reaction = translations(this.state.lang).dialogue.reactions[item.id]!;
@@ -1423,11 +1430,11 @@ export class Game {
       }
     };
     if (this.snapshot) {
-      void this.command({ kind: "choice", itemId: item.id, pick }, result => { proceed(); showReaction(item.npc ? result.receipt.reaction ?? "thinking" : "thinking"); }); return;
+      void this.command({ kind: "choice", itemId: item.id, pick }, result => { confirmed(); showReaction(item.npc ? result.receipt.reaction ?? "thinking" : "thinking"); }); return;
     }
     const entry = { id: item.id, pick }; const match = item.npc ? npcMatches(this.state, data, entry) : false;
     if (!await this.saveLocal({ ...this.state, log: [...this.state.log, entry] })) return;
-    proceed(); showReaction(match ? "empathy" : "thinking");
+    confirmed(); showReaction(match ? "empathy" : "thinking");
   }
   private async finish(): Promise<void> {
     if (this.snapshot) { void this.command({ kind: "finish_segment" }, () => this.world()); return; }
@@ -1502,26 +1509,32 @@ export class Game {
     const resonantArchetype = this.ui.result.archetypes[result.resonantType as keyof typeof this.ui.result.archetypes] ?? "";
     const resonantGuardian = this.ui.npc[result.resonantNpcId];
     const chosenGuardian = this.ui.npc[confession.npcId];
-    const lines = reflected.moments.map(({ axis, boundary }, i) =>
-      this.ui.result.poles[axis][boundary ? "both" : result.type[i] === "OHVG"[i] ? "plus" : "minus"]);
+    const { reading, traits, gateAlignment, gateSource, fromGate } = this.ui.result;
+    const summary = reading[result.type as keyof typeof reading];
+    // The server's type already includes the Gate decision. Its source stays on the private mirror.
+    const lines = axes.map((axis, i) => traits[axis][result.type[i] === "OHVG"[i] ? "plus" : "minus"]);
     const counterpartLines = axes.map((axis, i) => this.ui.result.poles[axis][result.resonantType[i] === "OHVG"[i] ? "plus" : "minus"]);
-    const gateLine = !reflected.gateAlignment.compared ? "" : !reflected.gateAlignment.matched && reflected.gateAlignment.divergentAxis ? this.ui.result.gateAlignment.shifted.replace("{gate}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.gatePole!]).replace("{walk}", this.ui.result.poles[reflected.gateAlignment.divergentAxis][reflected.gateAlignment.walkPole!]) : this.ui.result.gateAlignment.matched;
+    const { compared, matched, divergentAxis, walkPole } = reflected.gateAlignment;
+    const sources = reflected.moments.map(({ boundary }) => compared && boundary ? gateSource : "");
+    const gateLine = !compared ? fromGate : matched ? gateAlignment.matched : "";
     const valuesList = reflected.topValues.map(value => this.ui.result.valueNames[value as keyof typeof this.ui.result.valueNames]).join(" · ");
-    const shiftLines = (npcId: EndingNPC) => {
-      const start = data.npcs.find(npc => npc.id === npcId)!.start;
-      return reflected.npcChanges[npcId]!.map(({ axis, shift }, i) => {
-        const poles = this.ui.result.poles[axis];
-        const from = start[axis] >= 0 ? poles.plus : poles.minus, to = start[axis] >= 0 ? poles.minus : poles.plus;
-        const change = this.ui.result.change;
-        return (i === 0 ? change.subject : "") + change[shift].replace("{from}", from).replace("{to}", to);
-      });
-    };
+    const { change, evidence, picture } = this.ui.result;
+    const shiftLines = (npcId: EndingNPC) => reflected.npcChanges[npcId]!.map(entry =>
+      change[walkKnot(npcId, [entry]) as keyof typeof change]);
     const companion = this.snapshot?.festivalCompanion ?? this.state.festivalCompanion;
     const disclaimer = { kind: "disclaimer", text: this.ui.result.disclaimer } as const;
     const portrait = [this.ui.confession.aura[confession.idealAura], this.ui.confession.bond[confession.idealBond]];
     const first = this.snapshot && !this.snapshot.replay;
     const view: MirrorView = card === 0
-      ? { index: 0, label: first ? this.ui.result.first : this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [{ kind: "title", text: archetype }, { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] }, ...(gateLine ? [{ kind: "note", text: gateLine } as const] : []), { kind: "poles", items: lines }, { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" }, disclaimer] }
+      ? { index: 0, label: first ? this.ui.result.first : this.ui.result.cards.self, emblem: archetypeEmblem(result.type), emblemLabel: archetype, blocks: [
+        { kind: "title", text: archetype },
+        { kind: "tag", text: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier] },
+        { kind: "note", text: summary },
+        { kind: "poles", items: lines, sources },
+        ...(gateLine ? [{ kind: "source", text: gateLine } as const] : []),
+        { kind: "pair", label: this.ui.result.values, value: valuesList, size: "values" },
+        disclaimer,
+      ] }
       : card === 1
         ? { index: 1, label: this.ui.result.cards.other, emblem: archetypeEmblem(result.resonantType), emblemLabel: resonantArchetype, blocks: [{ kind: "pair", label: this.ui.result.resonance.counterpartLabel, value: resonantArchetype, size: "hero" }, result.resonantType === result.type ? { kind: "note", text: this.ui.result.resonance.same } as const : { kind: "poles", items: counterpartLines } as const, { kind: "note", text: this.ui.result.resonance.matchNote }, { kind: "pair", label: this.ui.result.resonance.guardianLabel, value: this.ui.result.resonance.atJourneyEnd.replace("{name}", resonantGuardian), size: "name" }, ...shiftLines(result.resonantNpcId).map(text => ({ kind: "note", text }) as const), disclaimer] }
         : { index: 2, label: this.ui.result.cards.village, emblem: `ideal:${confession.idealAura}-${confession.idealBond}`, emblemLabel: portrait.join(" · "), blocks: [{ kind: "pair", label: this.ui.result.ideal.portraitLabel, value: portrait.join("\n"), size: "hero" }, { kind: "pair", label: this.ui.result.ideal.chosenLabel, value: chosenGuardian, size: "name" }, { kind: "note", text: this.ui.result.ideal[confession.outcome].replace("{resonant}", resonantGuardian).replace("{chosen}", chosenGuardian) }, ...(companion ? [{ kind: "note", text: this.ui.festival.companionMemory[companion] } as const] : []), { kind: "pair", label: this.ui.result.askYourself.replace("{chosen}", chosenGuardian), value: this.ui.result.reflection[confession.reason], size: "question" }, disclaimer] };
@@ -1533,10 +1546,15 @@ export class Game {
     if (card === 0) {
       view.moments = {
         ...this.ui.result.moments,
-        entries: reflected.moments.map(({ itemId, pick, boundary }, i) => {
+        picture,
+        entries: reflected.moments.map(({ axis, itemId, pick, boundary }, i) => {
           const quote = translations(this.state.lang).items[itemId]?.picks[pick] ??
             [...data.items, ...data.tiebreakers].find(item => item.id === itemId)!.picks[pick]!.text;
-          return { label: lines[i]!, quote, boundary };
+          const reason = evidence[itemId as keyof typeof evidence][pick as "a" | "b"];
+          const note = boundary ? this.ui.result.moments.boundary : axis === divergentAxis && walkPole
+            ? gateAlignment.shifted[axis][walkPole]
+            : "";
+          return { label: lines[i]!, quote, reason, note, photo: momentPhoto(this.state.playId, itemId, pick) };
         }),
       };
       const experiment = this.ui.result.experiment;
@@ -1545,7 +1563,7 @@ export class Game {
       // G1 2026-12-05 3.6: what leaves the game is the first mirror only; who resonates and who was chosen stay on this screen.
       const sharing = this.ui.result.share, text = sharing.text.replace("{type}", archetype);
       view.sharing = { open: sharing.options, scope: sharing.scope, close: this.ui.hud.close };
-      const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: first ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
+      const image = { emblem: archetypeEmblem(result.type) ?? undefined, title: archetype, first: first ? `${this.ui.result.title} · ${this.ui.result.first}` : this.ui.result.title, modifier: this.ui.result.modifier[result.modifier as keyof typeof this.ui.result.modifier], reading: summary, lines, valuesLabel: this.ui.result.values, values: valuesList, disclaimer: this.ui.result.disclaimer };
       prepareShareCard(image);
       // Keep focus on the selected action, but ignore repeat taps until the browser finishes.
       let busy = false;

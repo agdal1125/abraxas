@@ -1,58 +1,58 @@
 -> demi_reveal
 
 === demi_reveal ===
-A little white puppy sits beside you as a faint ring of light rises around them.
-Within the ring of light glows a single word, "Demi."
-You: Demi. So that was your name.
-You: Ever since I hatched, you've been beside me.
+A tiny white puppy sits quietly beside you. Faint light rings its fur.
+Inside the ring, the name "Demi" shines clear.
+You: So you're Demi. I can finally call you by name.
+You: I walked here on my own two feet, with you beside me all along.
 -> END
 
 === confession_intro ===
-The court's starlight dims, and the four guardians stand in their own glow.
-Now picture the bond you hope for. Your earlier results won’t change.
+The four guardians gather in the court.
+Choose your bond. The archetype from your choices won't change.
 -> END
 
 === confession_send ===
-You: May the cosmos that woke from my egg
-You: breathe side by side with your starlight.
+You: I'm really glad I met you today. Thank you.
+You: I'll definitely stop by again. See you then.
 -> END
 
 === confession_lumi_aligned ===
-Sola: Our orbits overlap! Let's run the same dawn!
-Sola: Your light is blazing right at the tips of my antlers!
+Sola: Whoa, you took the words right out of my mouth!
+Sola: Today was a blast with you. Come back anytime!
 -> END
 
 === confession_lumi_crossed ===
-Sola: Our lights crossed and flared, just like a meteor!
-Sola: From different skies, we make each other shine brighter!
+Sola: Whoa, you came all the way over to say bye to me?
+Sola: That just made my whole day! Come see me again soon!
 -> END
 
 === confession_moka_aligned ===
-Pomu: We circle the same orbit. How warm.
-Pomu: Let's cradle this dream seed in our shared warmth.
+Pomu: Even without words, I felt at ease. I really enjoyed today.
+Pomu: I'll hide a plate of cloud sweets. Come before I eat them!
 -> END
 
 === confession_moka_crossed ===
-Pomu: Light from another path brushed by. That's what makes it warm.
-Pomu: The warmth you dream of, I'll keep it glowing in my hearth.
+Pomu: I'm so glad you stopped by. It was lovely seeing you today too.
+Pomu: Come back anytime. I'll bake cloud sweets and wait for you.
 -> END
 
 === confession_echo_aligned ===
-Selen: Our orbits overlap. I'll carve us as one constellation.
-Selen: A constellation worth watching for a long time.
+Selen: I'll keep a record of our walk today. Thanks for visiting.
+Selen: Glad you'll be back. Feel free to visit again anytime.
 -> END
 
 === confession_echo_crossed ===
-Selen: The light shines brightest where two beams of starlight cross.
-Selen: I’ll carve the sky you saw into a tablet and keep it with me.
+Selen: You stopped by in person. It's really good to see you.
+Selen: I'll make a note that you'll be back. Drop by anytime.
 -> END
 
 === confession_or_aligned ===
-Tors: Same orbit. The gears mesh.
-Tors: Let's turn to the same beat.
+Tors: Thanks. The gears caught clean.
+Tors: Good. Stop by again anytime.
 -> END
 
 === confession_or_crossed ===
-Tors: Different orbits. Where they meet, a bell rings.
-Tors: That sound lasts.
+Tors: You stopped by. Glad to see you.
+Tors: Thanks. Come by again.
 -> END

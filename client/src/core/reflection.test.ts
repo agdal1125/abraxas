@@ -47,7 +47,7 @@ describe("reflection", () => {
         const item = all.find(candidate => candidate.id === moment.itemId)!;
         expect(item.axis).toBe(moment.axis);
         if (moment.boundary) { boundaries++; expect(data.tiebreakers).toContain(item); }
-        else if (data.items.includes(item)) expect(Math.sign(item.picks[moment.pick]!.w[moment.axis] ?? 0)).toBe(type[index] === "OHVG"[index] ? 1 : -1);
+        expect(Math.sign(item.picks[moment.pick]!.w[moment.axis] ?? 0)).toBe(type[index] === "OHVG"[index] ? 1 : -1);
       });
     }
     expect(boundaries).toBeGreaterThan(0);

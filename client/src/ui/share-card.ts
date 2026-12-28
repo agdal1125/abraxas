@@ -3,8 +3,9 @@
 // Other mirrors and the player's exact choices stay private.
 import { archetypeEmblem, drawEmblem, type ArchetypeCode } from "./emblems";
 import { drawStarGlass } from "./star-glass";
+import { traitArt } from "./trait-art";
 
-export type ShareCard = { emblem?: ArchetypeCode; title: string; first?: string; modifier: string; lines: string[]; valuesLabel: string; values: string; disclaimer: string };
+export type ShareCard = { emblem?: ArchetypeCode; title: string; first?: string; modifier: string; reading?: string; lines: string[]; valuesLabel: string; values: string; disclaimer: string };
 
 const WIDTH = 1080, HEIGHT = 1350, FONT = "'Pretendard Variable', system-ui, sans-serif";
 /**
@@ -168,7 +169,8 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, wo
   const top = SHARE_MEDALLION.cy + SHARE_MEDALLION.r + 30;
 
   // The body is laid out once per type scale without painting, so a long result still ends above the disclaimer.
-  // Keep the name at full size. Centre the four traits as a group, including the star column.
+  // The two illustrated rows share a height so a longer phrase never pushes its neighbor out of alignment.
+  const emblem = card.emblem && archetypeEmblem(card.emblem);
   const body = (scale: number, paint: boolean): number => {
     const u = (px: number) => Math.round(px * scale);
     const divider = (at: number) => { if (!paint) return; ctx.fillStyle = C.slateEdge; ctx.fillRect(left + inner * .22, at - 1, inner * .56, 2); star(ctx, WIDTH / 2, at, u(14), C.slate, 1); star(ctx, WIDTH / 2, at, u(9), C.teal, 1); };
@@ -188,26 +190,33 @@ export function drawShareCard(ctx: CanvasRenderingContext2D, card: ShareCard, wo
       cutBox(ctx, badgeX, cursor + 6, badgeW, badgeH, 12, C.slateEdge); cutBox(ctx, badgeX, cursor, badgeW, badgeH, 12, C.badge);
       text(card.modifier, u(32), 800, C.star, WIDTH / 2, cursor + u(40), "center");
     }
-    cursor += badgeH + u(40); divider(cursor); cursor += u(58);
-
-    font(u(36), 700);
-    const traits = card.lines.map(line => wrapText(line, inner - 2 * u(44), width));
-    const traitX = (WIDTH - Math.max(0, ...traits.flat().map(width)) + u(44)) / 2;
-    for (const rows of traits) {
-      rows.forEach((row, i) => {
-        if (paint) {
-          if (i === 0) {
-            const x = traitX - u(34), y = cursor - u(12);
-            star(ctx, x, y, u(15), C.gold); star(ctx, x, y, u(9), C.star);
-          }
-          text(row, u(36), 700, C.ink, traitX, cursor);
-        }
-        cursor += u(50);
-      });
-      cursor += u(4);
+    cursor += badgeH + u(18);
+    if (card.reading) {
+      font(u(36), 600);
+      for (const row of balancedText(card.reading, inner, width)) {
+        cursor += u(46);
+        if (paint) text(row, u(36), 600, C.ink, WIDTH / 2, cursor, "center");
+      }
+      cursor += u(26);
     }
-
-    cursor += u(2); divider(cursor - u(20)); cursor += u(40);
+    const spacing = u(14), tileWidth = (inner - spacing) / 2;
+    font(u(32), 700);
+    const traits = card.lines.map(line => balancedText(line, tileWidth - u(105), width));
+    const tileHeight = u(22) + Math.max(2, ...traits.map(rows => rows.length)) * u(40);
+    if (paint) traits.forEach((rows, index) => {
+      const tx = left + (index % 2) * (tileWidth + spacing);
+      const ty = cursor + Math.floor(index / 2) * (tileHeight + spacing);
+      const icon = emblem && index < 4 ? traitArt(emblem, index) : null;
+      cutBox(ctx, tx, ty, tileWidth, tileHeight, u(14), icon?.tint ?? "#E9E2FF");
+      const center = ty + tileHeight / 2;
+      if (icon) icon.draw(ctx, tx + u(14), center - u(30), u(60));
+      else star(ctx, tx + u(44), center, u(16), C.gold);
+      const baseline = center + u(11) - (rows.length - 1) * u(40) / 2;
+      rows.forEach((row, i) => text(row, u(32), 700, C.ink, tx + u(88), baseline + i * u(40)));
+    });
+    cursor += Math.ceil(traits.length / 2) * (tileHeight + spacing) + u(14);
+    divider(cursor);
+    cursor += u(49);
     font(u(26), 600); const labelW = width(card.valuesLabel), gap = u(18);
     font(u(34), 700); const valuesW = width(card.values);
     if (labelW + gap + valuesW <= inner) {

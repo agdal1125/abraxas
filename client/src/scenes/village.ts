@@ -293,6 +293,25 @@ export class Village {
     });
     if (!document.hidden) this.frame = requestAnimationFrame(() => this.tick());
   }
+
+  /** Redraw once before copying: a WebGL back buffer need not survive compositing. */
+  choiceScene(): string | undefined {
+    const scene = this.renderer.domElement;
+    if (!this.ready || !scene.width || !scene.height) return;
+    try {
+      if (this.renderer.getContext().isContextLost()) return;
+      const copy = document.createElement("canvas");
+      const scale = Math.min(1, 520 / scene.width, 288 / scene.height);
+      copy.width = Math.round(scene.width * scale);
+      copy.height = Math.round(scene.height * scale);
+      const ctx = copy.getContext("2d");
+      if (!ctx) return;
+      this.renderer.render(this.scene, this.camera);
+      ctx.drawImage(scene, 0, 0, copy.width, copy.height);
+      return copy.toDataURL("image/jpeg", .82);
+    } catch { return; }
+  }
+
   setTitleView(visible: boolean): void {
     if (visible === this.titleVisible) return;
     this.titleVisible = visible;

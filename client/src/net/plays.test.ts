@@ -76,12 +76,15 @@ test("an owned play from another content version is never sent a queued action",
   expect(loadPending()).toEqual({ playId: "play", pending });
 });
 
-test("only the renamed build can open the original version, never the reverse", () => {
-  const old = { ...snapshot, contentVersion: versions.saved };
-  expect(contentVersionMatches(old, versions.build)).toBe(true);
-  expect(contentVersionMatches(old, versions.build + "x")).toBe(false);
-  expect(contentVersionMatches({ ...snapshot, contentVersion: versions.build }, versions.saved)).toBe(false);
-  expect(contentVersionMatches(snapshot, versions.build)).toBe(false);
+test("only the reviewed text changes allow opening earlier saves", () => {
+  const builds = [versions.saved, versions.renamed, versions.build];
+  for (const [i, contentVersion] of builds.entries()) {
+    for (const [j, build] of builds.entries()) {
+      expect(contentVersionMatches({ ...snapshot, contentVersion }, build)).toBe(i <= j);
+    }
+    expect(contentVersionMatches({ ...snapshot, contentVersion }, versions.build + "x")).toBe(false);
+    expect(contentVersionMatches(snapshot, contentVersion)).toBe(false);
+  }
 });
 
 test.each(["lookup", "receipt", "conflict"])("a play cannot change its pinned version on %s", async stage => {
@@ -109,9 +112,13 @@ const ending = { festivalCompanion: "lumi", confession: { npcId: "moka", idealAu
 const ended = { ...snapshot, ...ending, segment: "result" };
 const confess = { ...pending, expectedRevision: 40, command: { kind: "confess", npcId: "moka", idealAura: "shelter", idealBond: "horizon", reason: "both" } as const };
 
-test.each(["receipt", "duplicate", "conflict"])("a replay recovers the previous version's pending confession on its own play (%s)", async outcome => {
-  const old = { ...ended, revision: 41, contentVersion: versions.saved };
-  const replay = { ...snapshot, playId: "new", replay: true, contentVersion: versions.build };
+test.each([
+  ["receipt", versions.saved, versions.build],
+  ["duplicate", versions.saved, versions.renamed],
+  ["conflict", versions.renamed, versions.build],
+])("a replay recovers the previous version's pending confession on its own play (%s)", async (outcome, savedVersion, replayVersion) => {
+  const old = { ...ended, revision: 41, contentVersion: savedVersion };
+  const replay = { ...snapshot, playId: "new", replay: true, contentVersion: replayVersion };
   savePending(old.playId, confess);
   const saved = { key: outcome === "duplicate" ? "other" : confess.key, appliedRevision: 41, reaction: null };
   if (outcome === "conflict") old.confession = { ...old.confession, reason: "drawn" };

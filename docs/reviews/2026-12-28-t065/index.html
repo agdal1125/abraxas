@@ -1,0 +1,433 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Abraxas · 엔딩과 선택 근거</title>
+<style>
+:root{color-scheme:dark;--gold:#ffe89f;--mint:#99e7de;--line:#413a60}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse 76% 760px at 24% 0,#302855,transparent),#151329;font:17px/1.66 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo",sans-serif;color:#f6f1ff;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:1360px;margin:auto;padding:30px 4vw 88px}
+h1,h2,h3,p,figure,blockquote{margin:0}
+h1{font-size:clamp(32px,5vw,64px);line-height:1.2;letter-spacing:-.045em;color:var(--gold);margin:20px 0}
+h2{font-size:clamp(24px,3vw,36px);letter-spacing:-.04em;margin:0 0 8px}
+h3{font-size:22px;color:var(--gold);margin:8px 0}
+small,.eyebrow{font-size:14px;letter-spacing:.05em;color:var(--mint);font-weight:650}
+p,figcaption{color:#d3cdea;max-width:63ch}
+p+p{margin-top:8px}
+nav{display:flex;gap:10px 20px;flex-wrap:wrap;align-items:center;margin:22px 0 26px}
+a{color:var(--mint);text-underline-offset:.26em}
+summary,a{cursor:pointer}
+a:focus-visible,summary:focus-visible{outline:3px solid var(--gold);outline-offset:5px}
+section{border-top:1px solid var(--line);margin-top:42px;padding-top:30px;scroll-margin-top:6px}
+.duo,.proof,.trio{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-top:17px;align-items:start}
+.trio{grid-template-columns:repeat(3,minmax(0,1fr))}
+figure{min-width:0}
+figure a{display:block}
+figure img{width:100%;height:auto;display:block;border-radius:9px;box-shadow:0 3px 18px #04031450}
+figcaption{font-size:15px;margin-top:8px}
+header figure{max-width:940px}
+article{border-top:1px solid var(--line);padding:22px 0;margin-top:22px}
+blockquote{border-left:2px solid var(--mint);padding-left:14px;color:white;font-weight:650;margin:6px 0}
+details{padding:13px 0;border-bottom:1px solid var(--line)}
+summary{color:var(--gold);font-size:18px;font-weight:650}
+summary+div{margin-bottom:14px}
+aside{padding:18px 22px;background:#272342;border:1px solid #494062;border-radius:12px;margin-top:22px}
+.portrait{max-width:480px}
+@media(max-width:800px){.duo,.trio,.proof{grid-template-columns:minmax(0,1fr)}body{font-size:16px}nav{gap:10px 16px}main{padding:20px 16px 55px}section{margin-top:26px;padding-top:22px}article{padding:16px 0;margin-top:16px}aside{padding:16px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<small>ABRAXAS　 /　2026.12.28　 /　모바일 가로 화면</small>
+<h1>내가 고른 답이<br>어떤 모습으로 남았을까?</h1>
+<p>별자리 옆에 일상에서의 행동을 한 문장으로 적었습니다. 네 칸 중 하나를 누르면 그 특징이 드러난 장면, 내가 고른 말, 그렇게 해석한 이유가 나옵니다.</p>
+<nav><a href="#diff">바꾸기 전과 후</a><a href="#one">한 답의 차이</a><a href="#choices">선택의 근거</a><a href="#story">엔딩 장면</a><a href="#export">공유 범위</a><a href="#catalog">한영 원형 16종</a>
+</nav>
+<figure><a href="images/result-1.webp"><img loading="lazy" alt="한국어 검증 회차 · 빛의 지도를 그리는 나비령" src="images/result-1.webp"></a>
+<figcaption>한국어 검증 회차 · 빛의 지도를 그리는 나비령</figcaption>
+</figure>
+</header>
+<section id="diff">
+<h2>같은 답으로 본 이전 카드와 새 카드</h2>
+<p>이전 화면은 같은 카드에서 양쪽을 모두 설명했습니다. 새 화면은 확정된 네 가지 특징을 그림으로 나눠 보여 줍니다. 팽팽한 선택은 기억의 문에서 직접 고른 답이 근거라는 점을 표시했습니다.</p>
+<div class="duo">
+<figure><a href="images/before-heron.webp"><img loading="lazy" alt="이전 · 양쪽을 설명하던 카드" src="images/before-heron.webp"></a>
+<figcaption>이전 · 양쪽을 설명하던 카드</figcaption>
+</figure>
+<figure><a href="images/current-heron.webp"><img loading="lazy" alt="현재 · 새 방법을 찾으면 혼자 문제점부터 미리 살핀 뒤에 써 봐요." src="images/current-heron.webp"></a>
+<figcaption>현재 · 새 방법을 찾으면 혼자 문제점부터 미리 살핀 뒤에 써 봐요.</figcaption>
+</figure>
+</div>
+<aside>
+<p>참고 자료의 인물 그림은 기존 동물 별자리로, 격자는 행동 네 가지로 옮겼습니다. 어느 칸이든 누르면 해당 근거가 열립니다. 검사표의 비교 기능은 답과 행동을 나란히 읽는 방식으로 살렸습니다. 점수와 순위는 표시하지 않습니다.</p>
+</aside>
+</section>
+<section id="one">
+<h2>마지막 답 한 개만 바꾸면</h2>
+<p>화면 검사에 쓴 두 회차입니다. 여정의 응답과 기억의 문 앞 세 답을 고정하고 마지막 답만 바꿨습니다. 새 방법을 찾는다는 특징은 그대로입니다. 두 원형은 새 방법을 쓸 때 무엇을 하느냐에서 갈립니다. 은하백로는 문제점을 먼저 살피고, 별부엉이는 바로 시험합니다. 아래의 가치는 여정에서 고른 답을 종합하므로 두 화면에 똑같이 남습니다.</p>
+<div class="duo">
+<figure><a href="images/current-heron.webp"><img loading="lazy" alt="기억을 엮는 은하백로 · 새 방법을 찾으면 혼자 문제점부터 미리 살핀 뒤에 써 봐요." src="images/current-heron.webp"></a>
+<figcaption>기억을 엮는 은하백로 · 새 방법을 찾으면 혼자 문제점부터 미리 살핀 뒤에 써 봐요.</figcaption>
+</figure>
+<figure><a href="images/current-owl.webp"><img loading="lazy" alt="밤하늘을 관측하는 별부엉이 · 막힌 일을 풀 새 방법이 떠오르면 그 자리에서 직접 시험해 봐요." src="images/current-owl.webp"></a>
+<figcaption>밤하늘을 관측하는 별부엉이 · 막힌 일을 풀 새 방법이 떠오르면 그 자리에서 직접 시험해 봐요.</figcaption>
+</figure>
+</div>
+</section>
+<section id="choices">
+<h2>플레이에서 꺼낸 네 장면</h2>
+<p>아래 자료는 검증용 회차에서 기록했습니다. 선택 직전에는 전체 화면을 찍었고 게임은 그때의 마을만 작게 보관합니다. 각 특징을 뒷받침하는 답 중 영향이 가장 큰 장면을 한 개씩 골랐습니다. 이 회차에서는 같은 방향의 답이 모두 같은 비중이라 가장 나중에 고른 답을 실었습니다. 마지막 특징은 여정에서 양쪽이 팽팽해 기억의 문에서 직접 고른 답을 실었습니다.</p>
+<article>
+<small>선택 1　·　여정에서 고른 답</small>
+<h3>어울리며 힘을 얻어요</h3>
+<blockquote>“토르스와 옆에서 생각을 소리 내어 나누며 함께 풀어 본다”</blockquote>
+<p>혼자 고민하기보다 의견을 주고받는 방식을 골랐어요.</p>
+<div class="duo">
+<figure><a href="images/choice-1.webp"><img loading="lazy" alt="선택 직전 · 위 답을 골랐습니다." src="images/choice-1.webp"></a>
+<figcaption>선택 직전 · 위 답을 골랐습니다.</figcaption>
+</figure>
+<figure><a href="images/recall-1.webp"><img loading="lazy" alt="엔딩 · 사진과 함께 남은 선택 원문" src="images/recall-1.webp"></a>
+<figcaption>엔딩 · 사진과 함께 남은 선택 원문</figcaption>
+</figure>
+</div>
+<details>
+<summary>내가 고른 순간들</summary>
+<div>
+<figure><a href="images/proof-1.webp"><img loading="lazy" alt="누른 특징에 해당하는 근거가 테두리 안에 보입니다." src="images/proof-1.webp"></a>
+<figcaption>누른 특징에 해당하는 근거가 테두리 안에 보입니다.</figcaption>
+</figure>
+</div>
+</details>
+</article>
+<article>
+<small>선택 2　·　여정에서 고른 답</small>
+<h3>사실과 원칙부터 짚어요</h3>
+<blockquote>“신청 서판에 새긴 시각이 앞선 기록대로 공정히 순서를 정한다”</blockquote>
+<p>모두에게 같은 규칙을 적용해 순서를 정했어요.</p>
+<div class="duo">
+<figure><a href="images/choice-2.webp"><img loading="lazy" alt="선택 직전 · 위 답을 골랐습니다." src="images/choice-2.webp"></a>
+<figcaption>선택 직전 · 위 답을 골랐습니다.</figcaption>
+</figure>
+<figure><a href="images/recall-2.webp"><img loading="lazy" alt="엔딩 · 사진과 함께 남은 선택 원문" src="images/recall-2.webp"></a>
+<figcaption>엔딩 · 사진과 함께 남은 선택 원문</figcaption>
+</figure>
+</div>
+<details>
+<summary>내가 고른 순간들</summary>
+<div>
+<figure><a href="images/proof-2.webp"><img loading="lazy" alt="누른 특징에 해당하는 근거가 테두리 안에 보입니다." src="images/proof-2.webp"></a>
+<figcaption>누른 특징에 해당하는 근거가 테두리 안에 보입니다.</figcaption>
+</figure>
+</div>
+</details>
+</article>
+<article>
+<small>선택 3　·　여정에서 고른 답</small>
+<h3>새 방법을 찾아 써요</h3>
+<blockquote>“오늘 처음 봉인을 푼 별관 다락 서고 문을 열어 본다”</blockquote>
+<p>가 보지 않은 장소를 탐색하기로 했어요.</p>
+<div class="duo">
+<figure><a href="images/choice-3.webp"><img loading="lazy" alt="선택 직전 · 아래 답을 골랐습니다." src="images/choice-3.webp"></a>
+<figcaption>선택 직전 · 아래 답을 골랐습니다.</figcaption>
+</figure>
+<figure><a href="images/recall-3.webp"><img loading="lazy" alt="엔딩 · 사진과 함께 남은 선택 원문" src="images/recall-3.webp"></a>
+<figcaption>엔딩 · 사진과 함께 남은 선택 원문</figcaption>
+</figure>
+</div>
+<details>
+<summary>내가 고른 순간들</summary>
+<div>
+<figure><a href="images/proof-3.webp"><img loading="lazy" alt="누른 특징에 해당하는 근거가 테두리 안에 보입니다." src="images/proof-3.webp"></a>
+<figcaption>누른 특징에 해당하는 근거가 테두리 안에 보입니다.</figcaption>
+</figure>
+</div>
+</details>
+</article>
+<article>
+<small>선택 4　·　기억의 문에서 직접 고른 답</small>
+<h3>지킬 것부터 미리 챙겨요</h3>
+<blockquote>“소중한 것을 잃지 않도록 발밑을 단단히 지키는 발걸음”</blockquote>
+<p>더 얻기보다 지금 가진 것을 놓치지 않는 쪽을 우선했어요.</p>
+<div class="duo">
+<figure><a href="images/choice-4.webp"><img loading="lazy" alt="선택 직전 · 아래 답을 골랐습니다." src="images/choice-4.webp"></a>
+<figcaption>선택 직전 · 아래 답을 골랐습니다.</figcaption>
+</figure>
+<figure><a href="images/recall-4.webp"><img loading="lazy" alt="엔딩 · 사진과 함께 남은 선택 원문" src="images/recall-4.webp"></a>
+<figcaption>엔딩 · 사진과 함께 남은 선택 원문</figcaption>
+</figure>
+</div>
+<details>
+<summary>내가 고른 순간들</summary>
+<div>
+<figure><a href="images/proof-4.webp"><img loading="lazy" alt="누른 특징에 해당하는 근거가 테두리 안에 보입니다." src="images/proof-4.webp"></a>
+<figcaption>누른 특징에 해당하는 근거가 테두리 안에 보입니다.</figcaption>
+</figure>
+</div>
+</details>
+</article>
+<details>
+<summary>사진이 없는 이전 회차 열기</summary>
+<p>사진을 찍는 기능이 생기기 전에 저장한 회차입니다. 언어를 바꿔 이어서 열어도 내가 고른 말과 근거가 나옵니다. 다른 장면으로 빈자리를 대신하지 않습니다.</p>
+<div class="duo">
+<figure><a href="images/legacy-ko.webp"><img loading="lazy" alt="영어로 시작하고 한국어로 다시 연 회차 · Chrome" src="images/legacy-ko.webp"></a>
+<figcaption>영어로 시작하고 한국어로 다시 연 회차 · Chrome</figcaption>
+</figure>
+<figure><a href="images/legacy-en.webp"><img loading="lazy" alt="한국어로 시작하고 영어로 다시 연 회차 · WebKit" src="images/legacy-en.webp"></a>
+<figcaption>한국어로 시작하고 영어로 다시 연 회차 · WebKit</figcaption>
+</figure>
+</div>
+</details>
+</section>
+<section id="story">
+<h2>신수의 답례와 세 거울</h2>
+<p>둘째 거울에서 백로는 내 방식과 어울리는 원형이고, 셀렌은 내 선택에 가장 가까운 신수입니다. 셋째 거울에서는 내가 직접 고른 솔라를 만납니다. 어떤 신수에게 인사해도 첫 거울의 원형은 그대로입니다.</p>
+<div class="duo">
+<figure><a href="images/result-2.webp"><img loading="lazy" alt="어울리는 상대 · 내 선택과 가까운 신수, 따로 정해진 추천 원형" src="images/result-2.webp"></a>
+<figcaption>어울리는 상대 · 내 선택과 가까운 신수, 따로 정해진 추천 원형</figcaption>
+</figure>
+<figure><a href="images/result-3.webp"><img loading="lazy" alt="그리는 이상향 · 원하는 관계와 마음이 간 신수" src="images/result-3.webp"></a>
+<figcaption>그리는 이상향 · 원하는 관계와 마음이 간 신수</figcaption>
+</figure>
+</div>
+<div class="duo">
+<figure><a href="images/script-3.webp"><img loading="lazy" alt="이름을 부르는 순간" src="images/script-3.webp"></a>
+<figcaption>이름을 부르는 순간</figcaption>
+</figure>
+<figure><a href="images/script-18.webp"><img loading="lazy" alt="신수를 고른 이유" src="images/script-18.webp"></a>
+<figcaption>신수를 고른 이유</figcaption>
+</figure>
+<figure><a href="images/script-20.webp"><img loading="lazy" alt="다음 방문을 약속하는 인사" src="images/script-20.webp"></a>
+<figcaption>다음 방문을 약속하는 인사</figcaption>
+</figure>
+<figure><a href="images/script-23.webp"><img loading="lazy" alt="처음 만났던 알" src="images/script-23.webp"></a>
+<figcaption>처음 만났던 알</figcaption>
+</figure>
+<figure><a href="images/script-30.webp"><img loading="lazy" alt="세 거울을 마주하기 직전" src="images/script-30.webp"></a>
+<figcaption>세 거울을 마주하기 직전</figcaption>
+</figure>
+<figure><a href="images/script-34.webp"><img loading="lazy" alt="다시 길을 떠나는 인사" src="images/script-34.webp"></a>
+<figcaption>다시 길을 떠나는 인사</figcaption>
+</figure>
+</div>
+<div class="duo">
+<figure><a href="images/finish.webp"><img loading="lazy" alt="마지막 장면 · 세 거울을 다시 열 수 있습니다." src="images/finish.webp"></a>
+<figcaption>마지막 장면 · 세 거울을 다시 열 수 있습니다.</figcaption>
+</figure>
+<figure><a href="images/options.webp"><img loading="lazy" alt="공유 범위 · 첫 거울만 내보냅니다." src="images/options.webp"></a>
+<figcaption>공유 범위 · 첫 거울만 내보냅니다.</figcaption>
+</figure>
+</div>
+</section>
+<section id="export">
+<h2>공유할 때 남는 정보</h2>
+<p>게임이 만든 한국어와 영어 PNG입니다. 첫 거울의 원형, 수식어, 한 문장, 네 그림과 행동, 가치와 고지를 담았습니다. 어떤 답을 골랐는지와 그때 찍은 사진, 다른 거울의 내용은 내보내지 않습니다.</p>
+<div class="duo">
+<figure class="portrait"><a href="images/share-ko.png"><img loading="lazy" alt="한국어 · 1080 × 1350" src="images/share-ko.png"></a>
+<figcaption>한국어 · 1080 × 1350</figcaption>
+</figure>
+<figure class="portrait"><a href="images/share-en.png"><img loading="lazy" alt="English · 1080 × 1350" src="images/share-en.png"></a>
+<figcaption>English · 1080 × 1350</figcaption>
+</figure>
+</div>
+</section>
+<section id="catalog">
+<h2>원형별 한국어와 영어</h2>
+<p>같은 844 × 390 화면에서 원형별 배치와 행동 문장을 대조한 검사용 화면입니다. 각 이름을 누르면 두 언어의 화면이 열립니다.</p>
+<details>
+<summary>공유 이미지 16종 한눈에 보기</summary>
+<p>배치 비교용으로 세 가지 가치를 고정하고 시간 수식어를 바꾸어 만들었습니다. 실제 공유 이미지는 해당 회차의 기록을 따릅니다.</p>
+<div class="duo">
+<figure><a href="images/catalog-ko.webp"><img loading="lazy" alt="한국어 공유 이미지 16종" src="images/catalog-ko.webp"></a>
+<figcaption>한국어 공유 이미지 16종</figcaption>
+</figure>
+<figure><a href="images/catalog-en.webp"><img loading="lazy" alt="영어 공유 이미지 16종" src="images/catalog-en.webp"></a>
+<figcaption>영어 공유 이미지 16종</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>새벽을 여는 유성록　·　<span lang="en">Dawn-Breaking Comet Deer</span></summary>
+<div class="duo">
+<figure><a href="images/ko-01.webp"><img loading="lazy" alt="친구가 찾던 새 가게가 눈에 띄면 같이 가자고 바로 연락해요." src="images/ko-01.webp"></a>
+<figcaption>친구가 찾던 새 가게가 눈에 띄면 같이 가자고 바로 연락해요.</figcaption>
+</figure>
+<figure><a href="images/en-01.webp"><img loading="lazy" alt="You spot a new shop a friend mentioned and invite them right away." src="images/en-01.webp"></a>
+<figcaption>You spot a new shop a friend mentioned and invite them right away.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>별꽃을 피우는 봄여우　·　<span lang="en">Star-Blooming Vernal Fox</span></summary>
+<div class="duo">
+<figure><a href="images/ko-02.webp"><img loading="lazy" alt="여럿이 처음 해 보는 일이면 다들 괜찮을지 먼저 물어봐요." src="images/ko-02.webp"></a>
+<figcaption>여럿이 처음 해 보는 일이면 다들 괜찮을지 먼저 물어봐요.</figcaption>
+</figure>
+<figure><a href="images/en-02.webp"><img loading="lazy" alt="Before trying something new as a group, you ask if everyone is up for it." src="images/en-02.webp"></a>
+<figcaption>Before trying something new as a group, you ask if everyone is up for it.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>화로를 지키는 태양사자　·　<span lang="en">Hearth-Keeping Sun Lion</span></summary>
+<div class="duo">
+<figure><a href="images/ko-03.webp"><img loading="lazy" alt="단골집이 생각나면 친구들에게 또 가자고 먼저 제안해요." src="images/ko-03.webp"></a>
+<figcaption>단골집이 생각나면 친구들에게 또 가자고 먼저 제안해요.</figcaption>
+</figure>
+<figure><a href="images/en-03.webp"><img loading="lazy" alt="When your go-to spot comes to mind, you ask friends to go back together." src="images/en-03.webp"></a>
+<figcaption>When your go-to spot comes to mind, you ask friends to go back together.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>온기를 품은 구름양　·　<span lang="en">Warmth-Cradling Cloud Sheep</span></summary>
+<div class="duo">
+<figure><a href="images/ko-04.webp"><img loading="lazy" alt="모임에서 친구가 불편하지 않게 늘 앉던 편한 자리를 미리 챙겨요." src="images/ko-04.webp"></a>
+<figcaption>모임에서 친구가 불편하지 않게 늘 앉던 편한 자리를 미리 챙겨요.</figcaption>
+</figure>
+<figure><a href="images/en-04.webp"><img loading="lazy" alt="At gatherings, you save a friend's usual seat so they won't feel uneasy." src="images/en-04.webp"></a>
+<figcaption>At gatherings, you save a friend's usual seat so they won't feel uneasy.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>성운을 가르는 바람매　·　<span lang="en">Nebula-Crossing Wind Hawk</span></summary>
+<div class="duo">
+<figure><a href="images/ko-05.webp"><img loading="lazy" alt="시간을 줄일 새 방법을 찾으면 다 같이 바로 써 보자고 권해요." src="images/ko-05.webp"></a>
+<figcaption>시간을 줄일 새 방법을 찾으면 다 같이 바로 써 보자고 권해요.</figcaption>
+</figure>
+<figure><a href="images/en-05.webp"><img loading="lazy" alt="When you find a faster new method, you invite everyone to try it right away." src="images/en-05.webp"></a>
+<figcaption>When you find a faster new method, you invite everyone to try it right away.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>빛의 지도를 그리는 나비령　·　<span lang="en">Light-Charting Astral Moth</span></summary>
+<div class="duo">
+<figure><a href="images/ko-06.webp"><img loading="lazy" alt="새 계획을 함께 짤 때 막힐 만한 부분부터 하나씩 짚고 넘어가요." src="images/ko-06.webp"></a>
+<figcaption>새 계획을 함께 짤 때 막힐 만한 부분부터 하나씩 짚고 넘어가요.</figcaption>
+</figure>
+<figure><a href="images/en-06.webp"><img loading="lazy" alt="When making a new plan together, you walk through possible snags first." src="images/en-06.webp"></a>
+<figcaption>When making a new plan together, you walk through possible snags first.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>궤도를 세우는 황금산양　·　<span lang="en">Orbit-Forging Golden Ibex</span></summary>
+<div class="duo">
+<figure><a href="images/ko-07.webp"><img loading="lazy" alt="이미 검증된 계획이면 여럿이 곧바로 실행에 옮겨요." src="images/ko-07.webp"></a>
+<figcaption>이미 검증된 계획이면 여럿이 곧바로 실행에 옮겨요.</figcaption>
+</figure>
+<figure><a href="images/en-07.webp"><img loading="lazy" alt="Once a plan is proven, you put it into action with the group right away." src="images/en-07.webp"></a>
+<figcaption>Once a plan is proven, you put it into action with the group right away.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>등대를 밝히는 해안학　·　<span lang="en">Beacon-Tending Shore Crane</span></summary>
+<div class="duo">
+<figure><a href="images/ko-08.webp"><img loading="lazy" alt="일행과 출발하기 전에 늘 쓰는 준비물 목록부터 확인해요." src="images/ko-08.webp"></a>
+<figcaption>일행과 출발하기 전에 늘 쓰는 준비물 목록부터 확인해요.</figcaption>
+</figure>
+<figure><a href="images/en-08.webp"><img loading="lazy" alt="Before heading out with the group, you check your usual packing list." src="images/en-08.webp"></a>
+<figcaption>Before heading out with the group, you check your usual packing list.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>심해에 별을 품은 고래　·　<span lang="en">Star-Bearing Abyssal Whale</span></summary>
+<div class="duo">
+<figure><a href="images/ko-09.webp"><img loading="lazy" alt="색다른 선물이 떠오르면 혼자 바로 준비를 시작해요." src="images/ko-09.webp"></a>
+<figcaption>색다른 선물이 떠오르면 혼자 바로 준비를 시작해요.</figcaption>
+</figure>
+<figure><a href="images/en-09.webp"><img loading="lazy" alt="When a fresh gift idea strikes, you start putting it together on your own." src="images/en-09.webp"></a>
+<figcaption>When a fresh gift idea strikes, you start putting it together on your own.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>꿈결을 거니는 달사슴　·　<span lang="en">Dream-Walking Moon Fawn</span></summary>
+<div class="duo">
+<figure><a href="images/ko-10.webp"><img loading="lazy" alt="위로할 다른 방법을 찾은 뒤 상대 사정부터 살펴 부담되지 않게 해요." src="images/ko-10.webp"></a>
+<figcaption>위로할 다른 방법을 찾은 뒤 상대 사정부터 살펴 부담되지 않게 해요.</figcaption>
+</figure>
+<figure><a href="images/en-10.webp"><img loading="lazy" alt="You think of a new way to comfort someone, then check it won't be too much." src="images/en-10.webp"></a>
+<figcaption>You think of a new way to comfort someone, then check it won't be too much.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>고요한 불씨의 수호곰　·　<span lang="en">Quiet-Ember Guardian Bear</span></summary>
+<div class="duo">
+<figure><a href="images/ko-11.webp"><img loading="lazy" alt="혼자 장 보다가 친구가 평소 좋아하는 간식을 보면 바로 사 둬요." src="images/ko-11.webp"></a>
+<figcaption>혼자 장 보다가 친구가 평소 좋아하는 간식을 보면 바로 사 둬요.</figcaption>
+</figure>
+<figure><a href="images/en-11.webp"><img loading="lazy" alt="While shopping alone, you pick up a friend's favorite snack right away." src="images/en-11.webp"></a>
+<figcaption>While shopping alone, you pick up a friend's favorite snack right away.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>수면을 감싸는 안개백조　·　<span lang="en">Mist-Weaving Mirror Swan</span></summary>
+<div class="duo">
+<figure><a href="images/ko-12.webp"><img loading="lazy" alt="오래된 친구에게 보낼 답장도 날 선 말은 없는지 한 번 더 읽어요." src="images/ko-12.webp"></a>
+<figcaption>오래된 친구에게 보낼 답장도 날 선 말은 없는지 한 번 더 읽어요.</figcaption>
+</figure>
+<figure><a href="images/en-12.webp"><img loading="lazy" alt="Even when replying to an old friend, you reread it to check for sharp words." src="images/en-12.webp"></a>
+<figcaption>Even when replying to an old friend, you reread it to check for sharp words.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>밤하늘을 관측하는 별부엉이　·　<span lang="en">Night-Gazing Star Owl</span></summary>
+<div class="duo">
+<figure><a href="images/current-owl.webp"><img loading="lazy" alt="막힌 일을 풀 새 방법이 떠오르면 그 자리에서 직접 시험해 봐요." src="images/current-owl.webp"></a>
+<figcaption>막힌 일을 풀 새 방법이 떠오르면 그 자리에서 직접 시험해 봐요.</figcaption>
+</figure>
+<figure><a href="images/en-13.webp"><img loading="lazy" alt="When a new fix for a snag comes to mind, you test it out on the spot." src="images/en-13.webp"></a>
+<figcaption>When a new fix for a snag comes to mind, you test it out on the spot.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>기억을 엮는 은하백로　·　<span lang="en">Memory-Threading Galaxy Egret</span></summary>
+<div class="duo">
+<figure><a href="images/current-heron.webp"><img loading="lazy" alt="새 방법을 찾으면 혼자 문제점부터 미리 살핀 뒤에 써 봐요." src="images/current-heron.webp"></a>
+<figcaption>새 방법을 찾으면 혼자 문제점부터 미리 살핀 뒤에 써 봐요.</figcaption>
+</figure>
+<figure><a href="images/en-14.webp"><img loading="lazy" alt="You check a new method for flaws on your own before trying it out." src="images/en-14.webp"></a>
+<figcaption>You check a new method for flaws on your own before trying it out.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>시간을 단련하는 청동거북　·　<span lang="en">Time-Tempering Bronze Tortoise</span></summary>
+<div class="duo">
+<figure><a href="images/ko-15.webp"><img loading="lazy" alt="혼자 일할 때 전에 효과 봤던 방법이면 망설임 없이 바로 써요." src="images/ko-15.webp"></a>
+<figcaption>혼자 일할 때 전에 효과 봤던 방법이면 망설임 없이 바로 써요.</figcaption>
+</figure>
+<figure><a href="images/en-15.webp"><img loading="lazy" alt="You tackle a solo task right away with a method you know works." src="images/en-15.webp"></a>
+<figcaption>You tackle a solo task right away with a method you know works.</figcaption>
+</figure>
+</div>
+</details>
+<details>
+<summary>고요를 지키는 수정스라소니　·　<span lang="en">Stillness-Keeping Crystal Lynx</span></summary>
+<div class="duo">
+<figure><a href="images/ko-16.webp"><img loading="lazy" alt="손에 익은 일도 끝내기 전에 빠진 곳이 없는지 차분히 다시 훑어요." src="images/ko-16.webp"></a>
+<figcaption>손에 익은 일도 끝내기 전에 빠진 곳이 없는지 차분히 다시 훑어요.</figcaption>
+</figure>
+<figure><a href="images/en-16.webp"><img loading="lazy" alt="Even on a task you know by heart, you calmly scan for gaps before wrapping up." src="images/en-16.webp"></a>
+<figcaption>Even on a task you know by heart, you calmly scan for gaps before wrapping up.</figcaption>
+</figure>
+</div>
+</details>
+</section>
+<aside>
+<p>기록 범위　·　테스트 입력으로 로컬에서 캡처했습니다. 공개 공유물에 개인 선택 사진이 포함되는 기능은 없습니다. 사진은 게임을 플레이한 탭의 같은 회차에서만 불러오고, 사진이 없는 회차에는 답과 이유를 표시합니다.</p>
+</aside>
+</main>
+</body>
+</html>

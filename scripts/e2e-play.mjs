@@ -451,6 +451,50 @@ try {
         })()`)) errors.push(`Unexpected portrait or sharing control on mirror ${resultCard}`);
         await shot(`result-card-${resultCard}`);
         captures.add(`result-card-${resultCard}`);
+        if (resultCard === "0") {
+          // Verify the real tab's captures, including plays that went through a reload.
+          const matched = await evaluate(`(async () => {
+            document.querySelector(".trait-link")?.click();
+            const entries = [...document.querySelectorAll(".moment-list li")];
+            const { game } = window.__abraxas;
+            const { data, translations } = await import("/src/content.ts");
+            const { reflection } = await import("/src/core/reflection.ts");
+            const { momentPhoto } = await import("/src/ui/moment-photo.ts");
+            const { result, playId } = game.snapshot;
+            const { moments } = reflection(game.confirmedInput(), result.type, data);
+            const { items, ui } = translations(game.state.lang);
+            await Promise.allSettled(entries.map(entry => entry.querySelector("img")?.decode()));
+            const sample = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+            return entries.length === 4 && moments.every(({ itemId, pick }, i) => {
+              const image = entries[i].querySelector("img");
+              if (!image?.naturalWidth || image.naturalWidth > 520 || image.naturalHeight > 288) return false;
+              // A cleared WebGL buffer still produces a valid, decodable JPEG.
+              sample.drawImage(image, 0, 0, 16, 8);
+              const pixels = new Uint32Array(sample.getImageData(0, 0, 16, 8).data.buffer);
+              if (pixels.every(pixel => pixel === pixels[0])) return false;
+              const quote = items[itemId]?.picks[pick] ?? [...data.items, ...data.tiebreakers].find(item => item.id === itemId).picks[pick].text;
+              return image.src === momentPhoto(playId, itemId, pick)
+                && entries[i].querySelector(".moment-quote")?.textContent.includes(quote)
+                && entries[i].querySelector(".moment-reason")?.textContent === ui.result.evidence[itemId][pick];
+            });
+          })()`);
+          if (!matched) errors.push("Missing or mismatched private choice, explanation or scene");
+          await capturePanel("result-choices");
+          if (matched) {
+            await evaluate("document.querySelector('.moment-photo').click()");
+            await capturePanel("result-zoom");
+            if (!await evaluate(`(() => {
+              const row = document.querySelector(".moment-list li.is-selected");
+              const zoom = document.querySelector(".moment-zoom[open]");
+              return !!zoom && zoom.querySelector("img").src === row.querySelector("img").src
+                && zoom.querySelector(".moment-quote").textContent === row.querySelector(".moment-quote").textContent;
+            })()`)) errors.push("Zoomed scene and chosen answer do not match");
+            await evaluate("document.querySelector('.moment-zoom button').click()");
+            await frames();
+          }
+          await evaluate("document.querySelector('[data-action=result-moments-back]')?.click()");
+          await frames();
+        }
       }
       // The gate opens with a fragment tally that a player taps away (it also closes itself on a timer that a long headless run can throttle).
       if (await evaluate("(() => { const reveal = document.querySelector('.fragment-reveal'); if (!reveal) return false; reveal.click(); return true; })()")) { stuck = 0; await sleep(250); continue; }

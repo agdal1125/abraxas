@@ -38,6 +38,9 @@ export function isConfessionChoice({ npcId, idealAura, idealBond, reason }: Reco
 }
 
 export function contentVersionMatches(snapshot: PlaySnapshot, buildVersion: string): boolean {
-  return buildVersion.length > 0 && (snapshot.contentVersion === buildVersion ||
-    (snapshot.contentVersion === compatibility.saved && buildVersion === compatibility.build));
+  const { saved, renamed, build } = compatibility;
+  const version = snapshot.contentVersion;
+  return buildVersion.length > 0 && (version === buildVersion ||
+    (version === saved && buildVersion === renamed) ||
+    ((version === saved || version === renamed) && buildVersion === build));
 }

@@ -15,6 +15,9 @@ import type { PlaySnapshot } from "../core/play";
 declare const __CONTENT_VERSION__: string;
 import { Compiler } from "inkjs/full";
 import { data, translations } from "../content";
+import { keepMoment, momentPhoto } from "./moment-photo";
+import { walkKnot } from "../core/reflection";
+import { score } from "../core/scoring";
 
 test.each(["pending", "failed"])("dialogue continues when font loading is %s", async status => {
   const ink = new Compiler("-> END\n=== scene ===\n바구니 밑도 살펴뒀어.\n-> END").Compile().ToJson() || "";
@@ -333,11 +336,17 @@ test.each([
   const panel = vi.fn(), command = vi.fn(), after = vi.fn();
   vi.stubGlobal("document", { createElement: () => ({ style: {}, setAttribute: vi.fn() }) });
   onTestFinished(() => { vi.unstubAllGlobals(); });
-  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", segment: "prologue", log: [] }, snapshot: {}, panel, command, portraitFrame: { after } });
+  const photo = "data:image/jpeg;base64,/9j/QUJD";
+  const storage = { setItem: vi.fn(), getItem: vi.fn() };
+  vi.stubGlobal("sessionStorage", storage);
+  const game = Object.assign(Object.create(Game.prototype), { state: { lang: "ko", playId: "test", segment: "prologue", log: [] }, village: { choiceScene: () => photo }, snapshot: {}, panel, command, portraitFrame: { after } });
   game.choose(item, pick);
   expect(panel).not.toHaveBeenCalled();
   expect(after).not.toHaveBeenCalled();
+  expect(storage.setItem).not.toHaveBeenCalled();
   command.mock.calls[0]![1]({ receipt: { reaction: null } });
+  if (item.axis === "E") expect(storage.setItem).not.toHaveBeenCalled();
+  else expect(storage.setItem).toHaveBeenCalledWith(`abraxas-moment-${id}`, JSON.stringify(["test", pick, photo]));
   expect(panel.mock.calls[0]![0]).toContain(ko);
   game.state.lang = "en";
   game.reloadDialogue();
@@ -348,6 +357,23 @@ test.each([
     expect(slate.style.backgroundImage).toContain("assets/abraxas/ui/first-memory.svg");
   }
   expect(command).toHaveBeenCalledOnce();
+});
+
+test("only the matching play and choice can show a local scene, even when storage is blocked", () => {
+  onTestFinished(() => { vi.unstubAllGlobals(); });
+  const photo = "data:image/jpeg;base64,/9j/QUJD";
+  const getItem = vi.fn();
+  vi.stubGlobal("sessionStorage", { getItem, setItem: () => { throw new Error("blocked"); } });
+  for (const corrupt of ["{", JSON.stringify(["p", "a", "https://example.test/x"]), JSON.stringify(["p", "a", "data:image/svg+xml,x"])]) {
+    getItem.mockReturnValue(corrupt);
+    expect(momentPhoto("p", "item", "a")).toBeUndefined();
+  }
+  getItem.mockReturnValue(JSON.stringify(["p", "a", photo]));
+  expect(momentPhoto("p", "item", "a")).toBe(photo);
+  keepMoment("next", "item", "b", photo);
+  expect(momentPhoto("p", "item", "b")).toBeUndefined();
+  expect(momentPhoto("next", "item", "a")).toBeUndefined();
+  expect(momentPhoto("next", "item", "b")).toBe(photo);
 });
 
 test("result cards present the Three Mirrors without displaying internal codes or numbers", () => {
@@ -370,7 +396,7 @@ test("result cards present the Three Mirrors without displaying internal codes o
   expect(second.indexOf(match)).toBeGreaterThan(second.indexOf(ko.result.archetypes.IHVC));
   expect(second.indexOf(match)).toBeLessThan(second.indexOf(ko.result.resonance.guardianLabel));
   for (const i of [0, 2]) expect(panel.mock.calls[i]![0]).not.toContain(match);
-  expect(second).toContain(`여정 끝의 ${ko.npc.lumi}`);
+  expect(second).toContain(ko.result.resonance.atJourneyEnd.replace("{name}", ko.npc.lumi));
   expect(second.split(ko.npc.lumi)[1]!.trim().split("\n")).toHaveLength(3);
   expect(panel.mock.calls[1]![0]).not.toMatch(/\{name\}|\{from\}|\{to\}/);
   expect(panel.mock.calls[1]![0]).toContain(ko.result.archetypes.IHVC);
@@ -455,16 +481,34 @@ test.each(["ko", "en"] as const)("each archetype offers one distinct everyday ex
   const ideas = Object.values(experiment.ideas);
   expect(new Set(ideas).size).toBe(16);
   for (const idea of ideas) {
-    expect(idea).toMatch(lang === "ko" ? /때는 .+보기$/ : /^When .+, .+\.$/);
+    expect(idea).toMatch(lang === "ko" ? /^.{12,55}기$/ : /^[A-Z].{16,118}\.$/);
     expect(idea).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|치료|상담|증상|장애/);
   }
 });
 
-test.each(["ko", "en"] as const)("first mirror and share image reflect boundary axes without exposing scores (%s)", lang => {
+test.each(["ko", "en"])("each possible moment and last walk has a localized explanation (%s)", lang => {
+  const { evidence, change } = translations(lang).ui.result;
+  const items = [...data.items, ...data.tiebreakers].filter(item => item.axis !== "E");
+  expect(Object.keys(evidence).sort()).toEqual(items.map(item => item.id).sort());
+  for (const item of items) {
+    const reasons = evidence[item.id as keyof typeof evidence];
+    expect(Object.keys(reasons).sort()).toEqual(Object.keys(item.picks).sort());
+    expect(reasons.a).not.toEqual(reasons.b);
+  }
+  const shifts = ["deepened", "steady", "wavering", "turned"] as const;
+  const knots = data.npcs.flatMap(npc => npc.themeAxes.flatMap(axis =>
+    shifts.map(shift => walkKnot(npc.id, [{ axis, shift }]))));
+  expect(Object.keys(change).sort()).toEqual(knots.sort());
+  for (const line of [...Object.values(change), ...Object.values(evidence).flatMap(pair => Object.values(pair))]) {
+    expect(line.trim()).not.toBe("");
+    expect(line).not.toMatch(/때로는|어떨 때는|sometimes|MBTI|\b[OI][HL][VK][GC]\b|[%{}]/i);
+  }
+});
+
+test.each(["ko", "en"] as const)("first mirror names one direction per trait and keeps its evidence private (%s)", lang => {
   const share = vi.spyOn(shareCard, "shareResultCard").mockResolvedValue(undefined);
   const prepare = vi.spyOn(shareCard, "prepareShareCard").mockReturnValue(undefined);
   vi.stubGlobal("navigator", { share: vi.fn() });
-  vi.stubGlobal("document", new EventTarget());
   onTestFinished(() => { share.mockRestore(); prepare.mockRestore(); vi.unstubAllGlobals(); });
   const positivePick = (item: (typeof data.items)[number] | (typeof data.tiebreakers)[number]) =>
     (item.picks.a?.w[item.axis] ?? 0) > 0 ? "a" : "b";
@@ -472,15 +516,18 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
   const shiftedAnswers = matchedAnswers.map(entry => entry.id === "gate_a" ? { id: "gate_a", pick: entry.pick === "a" ? "b" : "a" } : entry);
   const mixedAnswers = matchedAnswers.map(entry => data.items.some(item => item.id === entry.id && item.axis === "C")
     ? balanced.log.find(answer => answer.id === entry.id)! : entry);
-  const runCard0 = (answers: { id: string; pick: string }[], expectedLines: string[]) => {
+  const runCard0 = (answers: { id: string; pick: string }[], expectedLines: string[], fromGate: boolean[]) => {
+    vi.stubGlobal("document", new EventTarget());
     const panel = vi.fn();
+    const { type } = score({ playId: "p", log: answers }, data);
+    const reading = ui.result.reading[type as keyof typeof ui.result.reading];
     const game = Object.assign(Object.create(Game.prototype), {
       state: { lang, playId: "p", log: [] },
       snapshot: {
         playId: "p",
         answers,
         confession: { npcId: "echo", idealAura: "spark", idealBond: "horizon", reason: "both", outcome: "crossed" },
-        result: { type: "OHVG", modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
+        result: { type, modifier: "today", resonantNpcId: "lumi", resonantType: "IHVC", npcTypes: { lumi: "ILKC", moka: "OHKC", echo: "ILVC", or: "ILKG" } },
       },
       panel,
       app: {}, notice: { textContent: ui.result.share.saveFailed },
@@ -509,19 +556,32 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     expect(after).toBe(text);
     send(afterButtons);
     expect(share.mock.calls.at(-1)?.slice(0, 2)).toEqual(original.slice(0, 2));
-    expect(text).toContain(expectedLines.join("\n"));
+    expect(text).toContain(reading);
+    expect(text.indexOf(reading)).toBeLessThan(text.indexOf(expectedLines[0]!));
+    for (const line of expectedLines) expect(text).toContain(line);
     const [{ emblem, ...image }, message] = share.mock.calls.at(-1)!;
     expect(image.lines).toEqual(expectedLines);
+    expect(image.reading).toBe(reading);
     expect(image.valuesLabel).toBe(ui.result.values);
     expect(image).not.toHaveProperty("mirrorSummary");
     const entries = (panel.mock.calls[0]![4] as MirrorView).moments!.entries;
     expect(entries.map(entry => entry.label)).toEqual(image.lines);
     const choices = answers.map(({ id, pick }) => translations(lang).items[id]?.picks[pick] ??
       [...data.items, ...data.tiebreakers].find(item => item.id === id)!.picks[pick]!.text);
-    for (const entry of entries) {
+    expect(entries.map(entry => entry.note === ui.result.moments.boundary)).toEqual(fromGate);
+    const shared = [message, ...Object.values(image).flat()].join("\n");
+    expect(shared).not.toContain(ui.result.gateSource);
+    expect(shared).not.toContain(ui.result.fromGate);
+    expect(shared).not.toContain(ui.result.moments.boundary);
+    for (const [i, entry] of entries.entries()) {
       expect(choices).toContain(entry.quote);
-      expect(entry.boundary).toBe(Object.values(ui.result.poles).some(pole => pole.both === entry.label));
-      expect([message, ...Object.values(image).flat()].join("\n")).not.toContain(entry.quote);
+      const answer = answers[choices.indexOf(entry.quote)]!;
+      expect(entry.reason).toBe(ui.result.evidence[answer.id as keyof typeof ui.result.evidence][answer.pick as "a" | "b"]);
+      expect(shared).not.toContain(entry.reason);
+      expect(image).not.toHaveProperty("photo");
+      if (fromGate[i]) expect(entry.quote).toBe(choices[answers.findIndex(a => a.id === data.tiebreakers[i]!.id)]);
+      if (entry.note) expect(shared).not.toContain(entry.note);
+      expect(shared).not.toContain(entry.quote);
     }
     expect(image.first).toContain(ui.result.first);
     game.snapshot.replay = true;
@@ -532,25 +592,46 @@ test.each(["ko", "en"] as const)("first mirror and share image reflect boundary 
     expect(share.mock.calls.at(-1)![0].first).toBe(ui.result.title);
     for (const copy of [text, ...Object.values(image).flat(), message]) {
       expect(copy).not.toContain(ui.result.experiment.ideas.OHVG);
-      expect(copy).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|\{gate\}|\{walk\}/);
+      expect(copy).not.toMatch(/때로는|어떨 때는|sometimes|both sides|with others or alone/i);
+      // Allow the first-person pronoun in the invitation, not a standalone type letter.
+      const checked = lang === "en" && copy === message ? copy.replace(/^I (?=played Abraxas\b)/, "") : copy;
+      expect(checked).not.toMatch(/\b(?:[A-EOIHLVKG]|[OI][HL][VK][GC])\b|\d|%|MBTI|\{gate\}|\{walk\}/);
     }
-    return text as string;
+    return { text: text as string, entries };
   };
   const ui = translations(lang).ui;
-  const { A, B, C, D } = ui.result.poles;
+  const { A, B, C, D } = ui.result.traits;
   const strong = [A.plus, B.plus, C.plus, D.plus];
-  const matchedText = runCard0(matchedAnswers, strong);
-  const shiftedText = runCard0(shiftedAnswers, strong);
-  runCard0(mixedAnswers, [A.plus, B.plus, C.both, D.plus]);
-  const boundaryText = runCard0(balanced.log, [A.both, B.both, C.both, D.both]);
+  const clear = [false, false, false, false];
+  const matched = runCard0(matchedAnswers, strong, clear);
+  const shifted = runCard0(shiftedAnswers, strong, clear);
+  const mixed = runCard0(mixedAnswers, strong, [false, false, true, false]);
+  expect(mixed.text).toContain(ui.result.gateSource);
+  expect(new Set(Object.values(ui.result.reading)).size).toBe(16);
+  expect(Object.keys(ui.result.reading).sort()).toEqual(Object.keys(ui.result.archetypes).sort());
+  for (const type of Object.keys(ui.result.archetypes)) {
+    const answers = balanced.log.map(entry => {
+      const i = data.tiebreakers.findIndex(item => item.id === entry.id);
+      if (i < 0) return entry;
+      const positive = positivePick(data.tiebreakers[i]!);
+      return { id: entry.id, pick: type[i] === "OHVG"[i] ? positive : positive === "a" ? "b" : "a" };
+    });
+    expect(score({ playId: "p", log: answers }, data).type).toBe(type);
+    const lines = [A, B, C, D].map((trait, i) => type[i] === "OHVG"[i] ? trait.plus : trait.minus);
+    const { text: boundaryText } = runCard0(answers, lines, [true, true, true, true]);
+    expect(boundaryText).toContain(ui.result.fromGate);
+    expect(boundaryText).not.toContain(ui.result.gateAlignment.matched);
+    for (const shift of Object.values(ui.result.gateAlignment.shifted)) {
+      expect(boundaryText).not.toContain(shift.plus);
+      expect(boundaryText).not.toContain(shift.minus);
+    }
+  }
 
-  expect(matchedText).toContain(ui.result.gateAlignment.matched);
-  expect(matchedText.indexOf(ui.result.gateAlignment.matched)).toBeLessThan(matchedText.indexOf(strong.join("\n")));
-  expect(shiftedText).toContain(
-    ui.result.gateAlignment.shifted.replace("{gate}", ui.result.poles.A.minus).replace("{walk}", ui.result.poles.A.plus),
-  );
-  expect(boundaryText).not.toContain(ui.result.gateAlignment.matched);
-  expect(boundaryText).not.toContain(ui.result.gateAlignment.shifted.split("{gate}")[0]!);
+  expect(matched.text).toContain(ui.result.gateAlignment.matched);
+  const contrast = ui.result.gateAlignment.shifted.A.plus;
+  expect(shifted.entries.map(entry => entry.note)).toEqual([contrast, "", "", ""]);
+  expect(shifted.text).not.toContain(contrast);
+  expect(shifted.text).not.toContain(A.minus);
 });
 
 test("name entry translates in place, including a validation error", async () => {
@@ -1577,11 +1658,12 @@ test("the three mirrors are narrated once, on the card where they gather", async
   const game = Object.assign(Object.create(Game.prototype), {
     state: { lang: "en", segment: "result", confession: { npcId: "lumi", outcome: "aligned" } }, demiRevealed: true, token: 0,
     village: { setStoryScene: vi.fn(), setDemiMode: vi.fn() }, overlay: { prepend: vi.fn() },
-    panel: (line: string, buttons: [string, () => void][]) => { if (/mirrors|hold onto/.test(line)) cues.push(line.slice(0, 9)); queueMicrotask(buttons[0]![1]); },
+    panel: (line: string, buttons: [string, () => void][]) => { cues.push(line); queueMicrotask(buttons[0]![1]); },
     result: () => cues.push("result"),
   });
   await game.ending();
-  expect(cues).toEqual(["The scatt", "mirrors en", "You: I'll", "result"]);
+  expect(cues.filter(cue => cue === "mirrors en")).toHaveLength(1);
+  expect(cues.slice(-4)).toEqual(["The scattered stars gather into three mirrors.", "mirrors en", expect.stringMatching(/^You: .+/), "result"]);
 });
 
 test("every mirror opens with the same chime for every archetype and outcome", () => {

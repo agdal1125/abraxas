@@ -66,11 +66,15 @@ describe("share card", () => {
     expect(colorOf("Abraxas")).toBe(C.starlight);
     expect(colorOf(card.modifier)).toBe(C.star);
     for (const soft of [card.first!, card.valuesLabel, card.disclaimer]) expect(colorOf(soft)).toBe(C.inkSoft);
-    for (const body of [...card.lines, card.values]) expect(colorOf(body)).toBe(C.ink);
-    const traits = texts.filter(row => card.lines.includes(row.text));
-    expect(traits).toHaveLength(card.lines.length);
-    expect(traits.every(row => row.x === traits[0]!.x && row.align === "left")).toBe(true);
-    expect(texts).toHaveLength(card.lines.length + 7);
+    expect(colorOf(card.values)).toBe(C.ink);
+    const traits = texts.filter(row => row.color === C.ink && row.text !== card.title && row.text !== card.values);
+    expect(traits.map(row => row.text).join(" ")).toBe(card.lines.join(" "));
+    const starts = traits.filter((row, i) => row.x !== traits[i - 1]?.x);
+    expect(starts).toHaveLength(4);
+    expect(starts.every((row, i) => row.x === starts[i % 2]!.x && row.align === "left")).toBe(true);
+    expect(starts[0]!.x).toBeLessThan(starts[1]!.x);
+    expect(starts[0]!.y).toBeLessThan(starts[2]!.y);
+    expect(texts).toHaveLength(traits.length + 7);
     expect(texts.map(drawn => drawn.text).join(" ")).not.toContain("undefined");
   });
 
@@ -102,11 +106,12 @@ describe("share card", () => {
   // Pretendard 600 averages about .52em for English and .85em for Korean; .6em and .9em keep a margin over both.
   it.each([["ko", ko, .9], ["en", en, .6]] as const)("keeps the first-run header inside the frame and the disclaimer readable (%s)", (_lang, ui, em) => {
     const first = `${ui.result.title} · ${ui.result.first}`;
-    const poles = Object.values(ui.result.poles);
+    const poles = Object.values(ui.result.traits);
     for (const [code, title] of Object.entries(ui.result.archetypes)) {
       const texts: Drawn[] = [];
       drawShareCard(canvasContext(texts, [], em), {
-        title, first, modifier: ui.result.modifier.today, lines: poles.map((pole, i) => code[i] === "OHVG"[i] ? pole.plus : pole.minus),
+        title, first, modifier: ui.result.modifier.today, reading: ui.result.reading[code as keyof typeof ui.result.reading],
+        lines: poles.map((pole, i) => code[i] === "OHVG"[i] ? pole.plus : pole.minus),
         valuesLabel: ui.result.values, values: Object.values(ui.result.valueNames).slice(0, 3).join(" · "), disclaimer: ui.result.disclaimer,
       });
       const header = texts.filter(drawn => drawn.color === C.inkSoft && first.includes(drawn.text));

@@ -40,7 +40,7 @@ What moves this hand?
 -> END
 
 === gate_outro ===
-The gate opens, and the shards melt into light within your chest.
-You: Even if my memories aren't fully back,
-You: today was truly my own day.
+The gate opens, and the shards melt into light in your chest.
+You: My memories still haven't come back.
+You: Still, this one day is all mine.
 -> END
