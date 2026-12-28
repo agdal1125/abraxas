@@ -50,7 +50,7 @@ const html = execFileSync(chrome, ["--headless=new", "--disable-extensions", "--
 const content = html.match(/<body>([\s\S]*)<\/body>/)?.[1] || "";
 if (!content.startsWith("{")) throw Error(content.slice(0, 450));
 const files = JSON.parse(content);
-assert.deepEqual(Object.keys(files), 
+assert.deepEqual(Object.keys(files),
   ["rest", "mask", "sleep", "drowsy", "opening", "smile", "gaze", "fond", "gleam"]);
 for (const [name, image] of Object.entries(files)) {
   const bytes = Buffer.from(image.split(",")[1], "base64");
