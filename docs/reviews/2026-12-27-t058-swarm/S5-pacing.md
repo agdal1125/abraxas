@@ -33,7 +33,7 @@
 - 축제 동행 1회, 이상향 성찰 4회를 더하면 실제 선택 화면은 **47회**다.
 - 신수별 대사·지문·반응은 솔라 31장, 포무 29장, 셀렌 38장, 토르스 32장이다.
 
-근거는 [Ink](content/ink/ko/), [반응](content/i18n/ko/dialogue.json), [측정 데이터](content/scoring/items.json), [실제 진행 코드](client/src/ui/game.ts)다.
+근거는 [Ink](../../../content/ink/ko/), [반응](../../../content/i18n/ko/dialogue.json), [측정 데이터](../../../content/scoring/items.json), [실제 진행 코드](../../../client/src/ui/game.ts)다.
 
 ## 2. 전체 박자 지도
 
@@ -69,9 +69,9 @@
 
 ## 3. 이동과 네 심부름
 
-[동선 검사](scripts/check-village-reach.mjs)를 다시 실행했다. **14개 상태 조합이 모두 통과**했고 도달 불가능한 목표는 없었다.
+[동선 검사](../../../scripts/check-village-reach.mjs)를 다시 실행했다. **14개 상태 조합이 모두 통과**했고 도달 불가능한 목표는 없었다.
 
-[월드 좌표](content/world/village.json)와 실제 자동 보행 경로 탐색·충돌·감속 코드를 이용해 별도로 계산했다. 기본 이동 속도는 초당 1.4 월드 단위다.
+[월드 좌표](../../../content/world/village.json)와 실제 자동 보행 경로 탐색·충돌·감속 코드를 이용해 별도로 계산했다. 기본 이동 속도는 초당 1.4 월드 단위다.
 
 | 구간 | 직선거리 A/B | 자동 보행 거리 B | 보행 시간 B |
 |---|---:|---:|---:|
@@ -96,7 +96,7 @@
 
 솔라의 안내 대기와 패턴 재생이 가장 길다. 토르스의 등불 연결은 같은 저장 명령을 실행하는 단일 조작이다. 성좌의 밤 점등은 현재 별도 퍼즐 없이 두 장의 연출로 진행된다.
 
-근거는 [심부름 정의](content/quests/), [자동 보행](client/src/core/world/autowalk.ts), [미니게임 구현](client/src/ui/minigames.ts)이다.
+근거는 [심부름 정의](../../../content/quests/), [자동 보행](../../../client/src/core/world/autowalk.ts), [미니게임 구현](../../../client/src/ui/minigames.ts)이다.
 
 ## 4. T058 E2E 교차 검증
 
@@ -123,7 +123,7 @@
 | 기억의 문 | 4:46 | 5:23 | 5:24 | 5:02 |
 | 첫 거울 | 5:13 | 5:50 | 5:51 | 5:29 |
 
-[자동화 스크립트](scripts/e2e-play.mjs)는 영상을 건너뛰고 대사를 빠르게 넘기며, 수동 퍼즐도 `data-solve` 표시를 따라 정답을 누른다. 따라서 이 기록은 진행 가능성과 조작 소요 시간 검증에 유효하다. 사람의 완주 시간과 재미는 별도 검증이 필요하다.
+[자동화 스크립트](../../../scripts/e2e-play.mjs)는 영상을 건너뛰고 대사를 빠르게 넘기며, 수동 퍼즐도 `data-solve` 표시를 따라 정답을 누른다. 따라서 이 기록은 진행 가능성과 조작 소요 시간 검증에 유효하다. 사람의 완주 시간과 재미는 별도 검증이 필요하다.
 
 ## 5. 가장 약한 세 곳
 
@@ -176,10 +176,10 @@
 
 ## 8. 문서와 구현 차이
 
-- [프렐류드](docs/story/chapters/01-prelude.md)는 v5와 두 줄을 설명하지만 현재 영상은 v8이고 `demi_follow`는 네 줄이다.
-- [마당](docs/story/chapters/03-plaza.md)의 복귀 독백은 현재 `hub_return`에서 비어 있다.
-- [포무](docs/story/chapters/05-moka.md)의 과자 부스러기 대사와 [토르스](docs/story/chapters/07-or.md)의 모래 칭찬 대사는 현재 Ink에 없다.
-- [성좌의 밤](docs/story/chapters/09-festival.md)의 힌트와 재시도가 가능한 점등판은 현재 구현에서 별도 조작을 요구하지 않는다.
+- [프렐류드](../../../docs/story/chapters/01-prelude.md)는 v5와 두 줄을 설명하지만 현재 영상은 v8이고 `demi_follow`는 네 줄이다.
+- [마당](../../../docs/story/chapters/03-plaza.md)의 복귀 독백은 현재 `hub_return`에서 비어 있다.
+- [포무](../../../docs/story/chapters/05-moka.md)의 과자 부스러기 대사와 [토르스](../../../docs/story/chapters/07-or.md)의 모래 칭찬 대사는 현재 Ink에 없다.
+- [성좌의 밤](../../../docs/story/chapters/09-festival.md)의 힌트와 재시도가 가능한 점등판은 현재 구현에서 별도 조작을 요구하지 않는다.
 
 기존 12월 13일 감사에서 지적했던 선택 직전 문장 중복 탭도 현재 `advance()`에서 이미 처리됐다. 이번 절감 후보에서 제외했다.
 

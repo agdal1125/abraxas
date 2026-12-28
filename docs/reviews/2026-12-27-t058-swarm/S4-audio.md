@@ -31,7 +31,7 @@ FFmpeg 9.0.2의 `ffprobe`, `ebur128`, `astats`, `loudnorm` 및 디코딩한 Floa
 
 - 정상 재생과 직접 청취에서 **단어 잘림 0건, 인접 큐 침범 0건**.
 - 큐 사이 무음 200ms, 마지막 여백 80ms 확인.
-- **S2 결함** — 음성 로딩을 750ms 지연시키면 한국어 3/3건에서 문장 끝이 잘립니다. 자동 넘김 시계가 음성 디코딩 완료 전에 시작됩니다. [narration.ts:75](client/src/ui/narration.ts#L75) · [game.ts:660](client/src/ui/game.ts#L660)
+- **S2 결함** — 음성 로딩을 750ms 지연시키면 한국어 3/3건에서 문장 끝이 잘립니다. 자동 넘김 시계가 음성 디코딩 완료 전에 시작됩니다. [narration.ts:75](../../../client/src/ui/narration.ts#L75) · [game.ts:660](../../../client/src/ui/game.ts#L660)
 
 ## 3. 휴대폰 대역 명료도 — PASS
 
@@ -43,7 +43,7 @@ FFmpeg 9.0.2의 `ffprobe`, `ebur128`, `astats`, `loudnorm` 및 디코딩한 Floa
 | 한국어 | −26.67 | **+16.35 LU** |
 | 영어 | −26.11 | **+16.91 LU** |
 
-두 언어 모두 +10 LU 기준을 충족합니다. 원본 `still-water.mp3` 자체는 −22.30 LUFS이며, [village-score.ts](client/src/ui/village-score.ts)의 실제 재생 이득을 적용해야 위 명료도 여유가 확보됩니다.
+두 언어 모두 +10 LU 기준을 충족합니다. 원본 `still-water.mp3` 자체는 −22.30 LUFS이며, [village-score.ts](../../../client/src/ui/village-score.ts)의 실제 재생 이득을 적용해야 위 명료도 여유가 확보됩니다.
 
 ## 4. 발소리 — NEEDS_FIX
 
@@ -58,7 +58,7 @@ README와 동일한 8초·34걸음 조건입니다. +7dB 공통 이득과 녹음
 
 - 전체 대역 최대 차이 48kHz **0.80 LU**, 44.1kHz **0.78 LU**로 통과.
 - 휴대폰 대역 별모래는 난수 시드 21개 모두 1.5 LU를 초과했습니다. 범위는 1.77~2.22 LU입니다.
-- 측정 진입·이탈 시 음량 단서가 없다는 보장은 어렵습니다. [sfx.ts:193–237](client/src/ui/sfx.ts#L193)
+- 측정 진입·이탈 시 음량 단서가 없다는 보장은 어렵습니다. [sfx.ts:193–237](../../../client/src/ui/sfx.ts#L193)
 
 ## 5. 거울음 및 오프닝
 
@@ -76,7 +76,7 @@ README와 동일한 8초·34걸음 조건입니다. +7dB 공통 이득과 녹음
 
 ## 6. 문서 및 회귀 검사
 
-**[README.md](assets/source/audio/README.md) 기재 마스터링 수치와 발소리 보정 전후 수치 모두 재현됐습니다.** 휴대폰 대역의 별모래 편차와 지연 재생 위험은 추가 기록이 필요합니다.
+**[README.md](../../../assets/source/audio/README.md) 기재 마스터링 수치와 발소리 보정 전후 수치 모두 재현됐습니다.** 휴대폰 대역의 별모래 편차와 지연 재생 위험은 추가 기록이 필요합니다.
 
 관련 단위 테스트 **181/181 통과**, `check:scoring` 통과. 저장소 변경 없이 임시 DSP 스크립트를 모두 삭제했습니다.
 
