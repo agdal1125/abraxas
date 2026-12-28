@@ -4,8 +4,8 @@
 
 ## 어디서 시작하나
 
-- [T065 엔딩과 선택 근거](../tasks/T065-mirror-voice.md)는 `fix/t065-mirror-voice`에서 확인한다. 작업 폴더는 `.claude/worktrees/t065-mirror-voice/`이다. [T064 저장 복구](../tasks/T064-save-resume.md)의 `31f6259d` 위에서 진행했다. 로컬 작업이며 배포하지 않았다.
-- 루트 `main`의 기준은 `3561ef00`이다. T063까지의 [통합 이력](../handoff/2026-12-28.md#통합-이력과-보존-범위), [이전 CI 8건](https://github.com/agdal1125/abraxas/actions/runs/52199077441)과 [세 경로 완주](../qa/2026-12-28-t063-prelude.md#통합-후-완주와-재개)를 참고한다.
+- 저장소 루트 `main`에서 시작한다. [T064 저장 복구](../tasks/T064-save-resume.md)와 [T065 엔딩과 선택 근거](../tasks/T065-mirror-voice.md)를 반영한 게임의 기준은 [`00751554`](https://github.com/agdal1125/abraxas/commit/00751554b9ad33b08a824aa4b7ef9b0e238d4cb0)다. 운영 배포는 하지 않았다.
+- [한영 일곱 경로 완주와 재개](../qa/2026-12-28-t065-mirror-voice.md#한영-완주와-재개), [선택 근거와 실제 장면](../reviews/2026-12-28-t065/index.html#choices), [T063까지의 통합 이력](../handoff/2026-12-28.md#통합-이력과-보존-범위)을 참고한다.
 - **배포 전 확인** · T065에서 호칭 변경 전후의 두 버전으로 시작한 회차를 모두 열었다. 이전 서버로 되돌리면 새 엔딩에서 시작한 회차가 막힌다. [세 버전의 지원 범위](../qa/2026-12-28-t065-mirror-voice.md#저장-버전)와 [전환과 복구 절차](../qa/2026-12-28-t064-save-resume.md#버전을-바꾸거나-되돌릴-때)를 확인한다.
 
 ## 이번에 달라진 것
