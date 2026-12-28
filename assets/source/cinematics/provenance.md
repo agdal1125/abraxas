@@ -1,14 +1,39 @@
-# 오프닝 영상 출처 (`prelude-v8`)
+# 오프닝 영상 출처 · `prelude-v9`
 
-2026-12-26 · [24초 오프닝](../../../client/public/cinematics/prelude-v8.mp4) · [대기 화면](../../../client/public/cinematics/prelude-v8.png) · [첫인사](../../../client/public/cinematics/prelude-v8-meeting.webp) · [음악과 효과음](../../../client/public/cinematics/prelude-v8-credits.txt) · [링크 미리보기](../../../client/public/og.jpg) · [T057 작업 기록](../../../docs/tasks/T057-prelude-v8-t056-demi.md) · [T054 초판 기록](../../../docs/tasks/T054-demi-pomu-prelude-v8.md)
+2026-12-28 · [24초 오프닝](../../../client/public/cinematics/prelude-v9.mp4) · [첫 프레임](../../../client/public/cinematics/prelude-v9.png) · [첫인사](../../../client/public/cinematics/prelude-v9-meeting.webp) · [소리 출처](../../../client/public/cinematics/prelude-v9-credits.txt) · [장면 비교](../../../docs/reviews/2026-12-27-t063/index.html) · [검수](../../../docs/qa/2026-12-28-t063-prelude.md)
 
-## 승인된 T056 데미로 다시 찍은 v8
+## T063 · 물이 먼저 기억한다
+
+[촬영 코드](prelude-v9/build_film.py)는 [v8](prelude-v8/)의 인물과 바다, 게임 속 T056 데미와 별의 아이를 쓴다. 코끝에서 시작한 빛이 알 안에서 별자리로 돌아오고, 두 얼굴 사이에서 다시 켜진다. 거울 바다 위에 발이 닿는 지점마다 파문을 냈다. Blender 5.3 Cycles와 Metal, 40샘플로 0~575를 모두 렌더링했다. 타이틀은 v4의 완성 글자를 21초부터 0.85초에 걸쳐 드러낸다. [링크 그림](../../../client/public/og.jpg)은 T057을 유지한다.
+
+- 1280×720, 24fps, 24초, H.264 High `yuv420p`, 색 변환 행렬 `smpte170m`, 2패스 2700k, faststart. 8,708,840 B. SHA-256 `905ea6556fef56b497e20748a24cc5cf7001ba01bfa56ebe4edec6f62456b634`.
+- 대기 화면은 0번에서 추출한 800×450 PNG, 260,009 B다. 대체 화면은 392번의 1280×720 WebP, 59,790 B다.
+- 〈고요한 물결〉과 효과음은 기존 [게임 음원 생성 코드](../marketing/first-light/score.mjs)를 그대로 쓴다. AAC-LC 48kHz 스테레오, 160k, −24.3 LUFS. ADTS로 분리한 음성의 SHA-256은 v8과 같은 `a5b879fadfe13d093936db19897448d4f48e3e3e982567a987e0a82fb66a307f`다.
+
+### 재현
+
+저장소 루트에서 클라이언트 의존성을 설치한 뒤 Blender 5.3, Chrome 또는 Chromium, FFmpeg와 NumPy가 있는 Python을 쓴다. 실행 파일 위치가 다르면 `ABRAXAS_BLENDER`, `ABRAXAS_BROWSER`, `ABRAXAS_FFMPEG`를 지정한다.
+
+```sh
+node scripts/render-prelude.mjs frames --version 9 --t 2.25,9.7,16.33 --draft
+node scripts/render-prelude.mjs frames --version 9 --start 0 --end 576
+python3 assets/source/cinematics/prelude-v8/check_frames.py assets/source/cinematics/prelude-v9/out/frames 0 576
+node scripts/render-prelude.mjs encode --version 9
+```
+
+메모리가 부족하면 두 번째 명령을 `--start 0 --end 48`, `--start 48 --end 96` 순서로 나눠 마지막 `--end 576`까지 찍는다. 끝 번호는 포함하지 않는다. 시작 번호를 생략하면 이전 프레임 폴더가 지워진다. `carry`는 v8 전용이다. `prelude-v9/out/`에서 결과를 확인하고 영상·포스터·첫인사를 함께 교체한다. 중간 파일은 게임에 넣지 않는다.
+
+## 이전 판 기록 · `prelude-v8`
+
+[T057](../../../docs/tasks/T057-prelude-v8-t056-demi.md) · [T054](../../../docs/tasks/T054-demi-pomu-prelude-v8.md) · 이전 게임 파일은 Git `bc91cd2a`의 `client/public/cinematics/`에 있다.
+
+### 승인된 T056 데미로 다시 찍은 v8
 
 - T054에서 `prelude-v7*`를 대체한 v8을, T057에서 승인된 [T056 데미](../../../docs/tasks/T056-demi-portrait-closeup.md)(`demi.glb`, SHA-256 `db1b302c...`) 기준으로 재렌더링·교체했다. 원본 스크립트는 [`prelude-v8/`](prelude-v8/)에 둔다.
 - **영상 규격**: `prelude-v8.mp4` 8,432,943 B(8.04 MiB, 한도 8.5 MiB), 24.000초, 576프레임, 1280×720, 24fps, H.264 High `yuv420p`, `smpte170m`, `moov` faststart, AAC-LC 48kHz 스테레오(`-24.3 LUFS`), SHA-256 `6294a370cd03c99e687512084f54c0dfb6cf42fbd28118e14a767dbc78c20a52`. 대기 화면 `prelude-v8.png` 274,022 B(기존 v7 알 포스터와 바이트 동일 유지), 대체 정지 화면 `prelude-v8-meeting.webp` 51,146 B(1280×720, 388번 프레임, SHA-256 `0348028019cb8cdea074fde2699268b3ff382f2d49d0f4f5a3c176ccef84550c`), 출처 `prelude-v8-credits.txt` 636 B(UTF-8 BOM), 링크 미리보기 `og.jpg` 87,152 B(1200×630, 64샘플 디노이즈, 한도 120 KB, SHA-256 `331434ed90e0d207820f134895ee22de1f3b5e894891e6b4f5df944ecccbbce8`).
 - **조형·접지**: `prelude-v8/{build_film.py,unwrap.py}`에 T056 데미의 단일 매니폴드 꼬리(표면 거리 분리), `1024×1024` 텍스처, 몸길이(`Z=1.114`) 기준 앉은 자세 접지(발 `-2.5~+0.4mm`, 엉덩이 `-2.2mm`, 꼬리 `+4mm` 부상), 안와 눈 반사광 보정, 만남 장면 10° 시선 보정을 반영했다. `check_frames.py` 기준 0~575 전체 `noisy: none | missing: []`.
 - **재현성·검수**: `scripts/render-prelude.mjs`가 `--version 8`과 git 보관본 `v7` 폴백(`carry()`)을 지원한다. 15.0초 컷 경계(0~359 이월 v7 ↔ 360~575 신규 T056) 색조·연속성, 격리 사본 패치 재현 렌더 일치(388번 `60.8 dB`, 420번 `72.0 dB`, 451번 `49.8 dB`, `og.jpg` `70.3 dB`), `render-prelude.test.mjs` 2/2 통과, 17.4~17.7초 및 `og.jpg`의 T056 초상화 말티즈 정체성·접지·금지 문구 없음을 분리 세션 Opus 5.6이 독립 확인했다(VERDICT: PASS, 9.0/10).
-- **이전 비차단 관찰(T054)**: `check_frames.py`는 노이즈 프레임 발견 시에도 종료 코드 `0`을 반환한다.
+- T054 당시에는 `check_frames.py`가 노이즈를 발견해도 종료 코드가 `0`이었다. T063부터 누락이나 과도한 입자가 있으면 실패한다.
 
 ## 이전 판 기록 (`prelude-v7`)
 

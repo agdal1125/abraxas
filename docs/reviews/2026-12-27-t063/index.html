@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>물이 먼저 기억한다 · Abraxas 오프닝</title>
+<style>
+  :root { color-scheme: dark; --star: #ffe49d; --rim: #796e9e; --muted: #c9c3e2; background: #110f25; color: #fbf8ff }
+  * { box-sizing: border-box }
+  body { margin: 0; font: 16px/1.65 system-ui,sans-serif; word-break: keep-all; background: radial-gradient(ellipse 85% 580px at 16% 0, #332c63, transparent) }
+  main { width: min(93%,1160px); margin: auto; padding: 14px 0 56px }
+  header,footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap }
+  header { border-bottom: 1px solid var(--rim); padding-bottom: 6px }
+  header strong { letter-spacing: .05em }
+  footer { border-top: 1px solid var(--rim); margin-top: 45px; padding-top: 14px }
+  a { display: inline-flex; align-items: center; gap: 10px; min-height: 48px; color: var(--star); text-underline-offset: .33em }
+  :focus-visible { outline: 3px solid #9df2f8; outline-offset: 4px }
+  h1,h2,h3,p,figure { margin: 0 }
+  h1,h2,h3 { line-height: 1.2 }
+  h1 { font-size: clamp(26px,3.7vw,48px); text-wrap: balance; margin: 28px 0 10px; color: var(--star) }
+  h2 { margin: 50px 0 8px; font-size: clamp(24px,3.1vw,36px) }
+  h3 { display: flex; align-items: baseline; gap: 14px; font-size: 22px; margin: 0 0 6px }
+  p,footer,figcaption { color: var(--muted) }
+  p { text-wrap: pretty }
+  .watch { display: grid; grid-template-columns: 1fr 212px; align-items: center; gap: 24px; margin-top: 22px }
+  video,img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 9; background: #08091e }
+  video { max-height: 86svh; scroll-margin-block: 5vh }
+  nav { display: grid }
+  nav a { border-bottom: 1px solid #5f557f; color: inherit; text-decoration: none }
+  h3 span,nav span { color: var(--star); font: 600 14px/1.4 ui-monospace,monospace; letter-spacing: .02em }
+  nav a:hover,nav a:focus-visible { color: var(--star) }
+  nav a::after { content: '›'; margin-left: auto }
+  section { margin-top: 32px; border-top: 1px solid #5f557f; padding-top: 20px }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px }
+  figcaption { text-align: center; padding-top: 5px; font-size: 14px }
+  figure + figure figcaption { color: var(--star) }
+  @media (max-width: 850px) {
+    .watch { grid-template-columns: 100%; gap: 10px }
+    nav { grid-template-columns: repeat(auto-fit,minmax(137px,1fr)); column-gap: 14px }
+    nav a::after { display: none }
+    nav a { font-size: 15px }
+  }
+  @media (max-width: 550px) {
+    .pair { grid-template-columns: 1fr }
+    main { width: 92% }
+    h2 { margin-top: 32px }
+  }
+  @media (orientation: landscape) and (max-height: 610px) {
+    main { display: grid; grid-template-columns: minmax(0, 1fr) auto; padding-top: 0 }
+    main > * { grid-column: 1 / -1 }
+    header { grid-area: 1 / 2; border: 0; padding: 0 }
+    header strong, h1 + p { display: none }
+    h1 { grid-area: 1 / 1; align-self: center; margin: 0; font-size: clamp(18px,3vw,25px) }
+    .watch { margin: 0; grid-template-columns: minmax(0,1fr) 145px; gap: 16px }
+    video { max-height: calc(100svh - 54px); scroll-margin-block: 0 }
+  }
+  @media (orientation: landscape) and (max-height: 346px) {
+    .watch { grid-template-columns: 100% }
+    nav { grid-template-columns: repeat(auto-fit,minmax(137px,1fr)) }
+  }
+</style>
+<main id="top">
+  <header>
+    <strong>Abraxas　✦　오프닝</strong>
+    <a href="../../../client/public/cinematics/prelude-v9.mp4" download>24초 영상 저장 ↓</a>
+  </header>
+  <h1>물이 먼저 기억한다</h1>
+  <p>데미가 거울 바다를 건너 차가운 알에 코를 댑니다. 잠시 뒤 안에서 작은 빛이 답합니다.</p>
+  <div class="watch">
+    <video aria-label="별의 아이와 데미가 처음 만나는 24초" src="../../../client/public/cinematics/prelude-v9.mp4" poster="../../../client/public/cinematics/prelude-v9.png" controls playsinline preload="metadata"></video>
+    <nav aria-label="장면부터 재생">
+      <a href="../../../client/public/cinematics/prelude-v9.mp4#t=0"><span>00:00</span> 처음부터</a>
+      <a href="../../../client/public/cinematics/prelude-v9.mp4#t=2"><span>00:02</span> 코끝의 별</a>
+      <a href="../../../client/public/cinematics/prelude-v9.mp4#t=4"><span>00:04</span> 알의 대답</a>
+      <a href="../../../client/public/cinematics/prelude-v9.mp4#t=9"><span>00:09</span> 깨어남</a>
+      <a href="../../../client/public/cinematics/prelude-v9.mp4#t=16"><span>00:16</span> 첫인사</a>
+      <a href="../../../client/public/cinematics/prelude-v9.mp4#t=19"><span>00:19</span> 성소로</a>
+    </nav>
+  </div>
+  <h2>같은 순간에 무엇이 달라졌을까</h2>
+  <p>이전 오프닝과 새 오프닝을 같은 시점에서 멈췄습니다. 두 영상 모두 〈고요한 물결〉이 흐릅니다.</p>
+    <section>
+      <h3><span>01.00초</span> 발소리</h3>
+      <p>텅 빈 거울 바다에 데미가 먼저 들어옵니다. 디딘 앞발 아래서 작은 물결이 번집니다.</p>
+      <div class="pair">
+        <figure><img src="before-24.webp" width="720" height="405" alt="이전 오프닝 01.00초 · 분홍빛 하늘 아래 알이 홀로 놓여 있습니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-24.webp" width="720" height="405" alt="새 오프닝 01.00초 · 텅 빈 거울 바다에 데미가 먼저 들어옵니다. 디딘 앞발 아래서 작은 물결이 번집니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h3><span>02.29초</span> 첫 신호</h3>
+      <p>알에 코가 닿는 순간, 차가운 빛이 처음으로 반짝입니다.</p>
+      <div class="pair">
+        <figure><img src="before-55.webp" width="720" height="405" alt="이전 오프닝 02.29초 · 알 전체가 연한 주황빛으로 빛납니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-55.webp" width="720" height="405" alt="새 오프닝 02.29초 · 알에 코가 닿는 순간, 차가운 빛이 처음으로 반짝입니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h3><span>04.33초</span> 대답</h3>
+      <p>데미가 가만히 앉아 기다립니다. 잠시 뒤, 알 속에서 금빛이 비칩니다.</p>
+      <div class="pair">
+        <figure><img src="before-104.webp" width="720" height="405" alt="이전 오프닝 04.33초 · 빛나는 알 주위로 원이 퍼집니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-104.webp" width="720" height="405" alt="새 오프닝 04.33초 · 데미가 가만히 앉아 기다립니다. 잠시 뒤, 알 속에서 금빛이 비칩니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h3><span>05.92초</span> 별자리</h3>
+      <p>코끝이 닿았던 자리부터 작은 별들이 이어집니다. 마지막 별이 켜지자 껍질에 금이 갑니다.</p>
+      <div class="pair">
+        <figure><img src="before-142.webp" width="720" height="405" alt="이전 오프닝 05.92초 · 화면을 가득 채운 알에 한 줄의 금이 갑니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-142.webp" width="720" height="405" alt="새 오프닝 05.92초 · 코끝이 닿았던 자리부터 작은 별들이 이어집니다. 마지막 별이 켜지자 껍질에 금이 갑니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h3><span>09.71초</span> 깨어남</h3>
+      <p>빛이 가라앉으면 껍질 사이에 별의 아이가 보입니다.</p>
+      <div class="pair">
+        <figure><img src="before-233.webp" width="720" height="405" alt="이전 오프닝 09.71초 · 껍질 사이에 고개를 숙인 아이의 모습이 보입니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-233.webp" width="720" height="405" alt="새 오프닝 09.71초 · 빛이 가라앉으면 껍질 사이에 별의 아이가 보입니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h3><span>16.33초</span> 첫인사</h3>
+      <p>처음 알에 닿았던 빛이 두 얼굴 사이에서 별이 됩니다. 별의 아이가 눈을 접어 웃습니다.</p>
+      <div class="pair">
+        <figure><img src="before-392.webp" width="720" height="405" alt="이전 오프닝 16.33초 · 서 있는 별의 아이와 앉은 데미가 작은 별을 바라봅니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-392.webp" width="720" height="405" alt="새 오프닝 16.33초 · 처음 알에 닿았던 빛이 두 얼굴 사이에서 별이 됩니다. 별의 아이가 눈을 접어 웃습니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h3><span>20.63초</span> 둘의 걸음</h3>
+      <p>데미가 앞장섭니다. 별의 아이가 발을 뗄 때마다 바다 위로 길이 열립니다.</p>
+      <div class="pair">
+        <figure><img src="before-495.webp" width="720" height="405" alt="이전 오프닝 20.63초 · 두 친구의 머리 위로 길이 이어지고 화면 위쪽에 로고 일부가 보입니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-495.webp" width="720" height="405" alt="새 오프닝 20.63초 · 데미가 앞장섭니다. 별의 아이가 발을 뗄 때마다 바다 위로 길이 열립니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+    <section>
+      <h3><span>22.83초</span> 성소</h3>
+      <p>길 끝에 마을이 드러난 뒤 하늘에 이름이 떠오릅니다.</p>
+      <div class="pair">
+        <figure><img src="before-548.webp" width="720" height="405" alt="이전 오프닝 22.83초 · 성소와 화면 위쪽에 흰 로고가 보입니다." loading="lazy"><figcaption>이전</figcaption></figure>
+        <figure><img src="after-548.webp" width="720" height="405" alt="새 오프닝 22.83초 · 길 끝에 마을이 드러난 뒤 하늘에 이름이 떠오릅니다." loading="lazy"><figcaption>이번</figcaption></figure>
+      </div>
+    </section>
+  <footer>
+    <a href="../../../client/public/cinematics/prelude-v9-credits.txt">한영 소리 출처</a>
+    <a href="#top">처음으로 ↑</a>
+  </footer>
+</main>
+<script>
+  const film = document.querySelector("video")
+  for (const link of document.querySelectorAll("nav a")) {
+    link.addEventListener("click", event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+      event.preventDefault()
+      film.currentTime = Number(link.hash.slice(3))
+      film.scrollIntoView({ block: "nearest" })
+      film.focus({ preventScroll: true })
+      film.play().catch(() => film.focus())
+    })
+  }
+</script>
+</html>

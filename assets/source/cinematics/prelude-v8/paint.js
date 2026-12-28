@@ -29,8 +29,11 @@
     .replace("color = mix(color, night, smoothstep(", "innerShell = smoothstep(-.001-aa,.001+aa,rim); color = mix(color, night, smoothstep(")
     .replace("gl_FragColor = vec4(color, 1.);", "result = vec4(mask > .5 ? vec3(innerShell) : sqrt(max(vec3(0.), color * .25)), 1.);")
     .replace("eye + vec2(.087, .025)", "eye + vec2(.087, .025 + .217 * gaze)")
+    // A closed, smiling eye catches the reflected star in the close-up.
+    .replace("uBlink * .062", "uBlink * (.062 - .329 * uStoryLight)")
+    .replace("night = mix(night, iris,", "night += vec3(1.46,.84,.253) * uBlink * uStoryLight * (1. - smoothstep(.63, .982, r)); night = mix(night, iris,")
     .replace("#include <colorspace_fragment>", "");
-  if (!fragment.includes(".217 * gaze") || !fragment.includes("innerShell = smoothstep")) throw Error("Check the player atlas against turn-rig.ts");
+  if (!fragment.includes("uBlink * uStoryLight") || !fragment.includes(".217 * gaze") || !fragment.includes("innerShell = smoothstep")) throw Error("Check the player atlas against turn-rig.ts");
   attach(gl.FRAGMENT_SHADER, fragment);
   gl.linkProgram(program);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
@@ -94,5 +97,6 @@
   capture("smile",0,1);
   capture("gaze",0,0,0,1);
   capture("fond",0,1,0,1);
+  capture("gleam",1,1);
   return files;
 }

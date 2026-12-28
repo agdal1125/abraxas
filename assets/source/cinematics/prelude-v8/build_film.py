@@ -440,6 +440,11 @@ class Puppy(Figure):
         wag = (.30 + .12*listen - .08*sit)*sin(t*10.2)
         rotate(p, self.TAIL, (0., wag, .35*wag), self.tail)
         pitch(p, self.TAIL, -(.10 + .10*trot + 2.3*sit + .05*sin(t*5.1)) * self.tail)
+        self.stride(p, t, phase, trot)
+        self.crouch(p, sit)
+        self.place(t, p, yaw)
+
+    def stride(self, p, t, phase, trot):
         for weight, front, side in self.legs:
             progress = (phase/pi + (0 if (side > 0) == front else 1)) % 2
             reach = .5 * self.STEP * trot
@@ -450,8 +455,6 @@ class Puppy(Figure):
         # The coat breathes and bounces above the wrists; the paws stay where they land.
         p[:, 2] += self.settle * (.004*sin(t*3.2) + .022*trot*sin(phase)**2)
         p[:, 0] += self.settle * .010*trot*sin(phase)
-        self.crouch(p, sit)
-        self.place(t, p, yaw)
 
 
 class Greeting(sea.Greeting):

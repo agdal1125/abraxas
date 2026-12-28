@@ -53,7 +53,7 @@ it("offers a fallback after a missing video and cleans up on continue", async ()
   expect(visible()).toEqual(["play", "skip"]);
   video.dispatchEvent(new Event("error"));
   expect(visible()).toEqual(["continue"]);
-  expect(overlay.style.setProperty).toHaveBeenLastCalledWith("--prelude-poster", 'url("https://game.example/cinematics/prelude-v8-meeting.webp")');
+  expect(overlay.style.setProperty).toHaveBeenLastCalledWith("--prelude-poster", 'url("https://game.example/cinematics/prelude-v9-meeting.webp")');
   expect(overlay.children.some(child => child.textContent === "Awake")).toBe(true);
   overlay.children.find(child => child.textContent === "Continue")!.click();
   expect(await done).toBe("ended");
@@ -89,9 +89,9 @@ it("keeps the poster until manual playback and hides sound until the film starts
   await vi.advanceTimersByTimeAsync(12_000);
   const overlay = host.children[0]!;
   const sound = overlay.children.find(child => child.textContent === "Unmute")!;
-  expect(video.poster).toContain("cinematics/prelude-v8.png");
+  expect(video.poster).toContain("cinematics/prelude-v9.png");
   expect(overlay.style.setProperty).toHaveBeenCalledWith("--prelude-poster", `url("${video.poster}")`);
-  expect(video.src).toContain("cinematics/prelude-v8.mp4");
+  expect(video.src).toContain("cinematics/prelude-v9.mp4");
   expect(overlay.className).toContain("waiting");
   expect(sound.hidden).toBe(true);
   overlay.children.find(child => child.textContent === "Play")!.click();
@@ -168,7 +168,7 @@ it("offers one way to continue without loading video in reduced motion", async (
   const overlay = host.children[0]!;
   expect(overlay.children.some(child => child.src !== "")).toBe(false);
   expect(overlay.children[0]!.poster).toBe("");
-  expect(overlay.style.setProperty).toHaveBeenCalledWith("--prelude-poster", 'url("https://game.example/cinematics/prelude-v8-meeting.webp")');
+  expect(overlay.style.setProperty).toHaveBeenCalledWith("--prelude-poster", 'url("https://game.example/cinematics/prelude-v9-meeting.webp")');
   const buttons = overlay.children.slice(2).filter(button => !button.hidden);
   expect(buttons.map(b => b.textContent)).toEqual(["계속"]);
   buttons[0]!.click();

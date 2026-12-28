@@ -1,5 +1,5 @@
 // Version the film, poster and credits together so the cached MP4 cannot outlive its artwork.
-export const PRELUDE = `${import.meta.env.BASE_URL}cinematics/prelude-v8`;
+export const PRELUDE = `${import.meta.env.BASE_URL}cinematics/prelude-v9`;
 export const FIRST_MEETING = `${PRELUDE}-meeting.webp`;
 export const stillPrelude = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const MOVE_HINT_SEEN = "abraxas-move-hint-seen";

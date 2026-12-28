@@ -29,6 +29,11 @@ for i in range(first, last):
     residual = np.abs(a[1:-1, 1:-1] * 4 - a[:-2, 1:-1] - a[2:, 1:-1] - a[1:-1, :-2] - a[1:-1, 2:])
     grain[i] = float(np.mean(np.minimum(residual, 40)))
 keys = sorted(grain)
+if not keys:
+    sys.exit("No readable frames")
 bad = [i for i in keys if grain[i] > 1.6 * np.median([grain[k] for k in keys if abs(k - i) <= 6]) + .5]
 print(len(keys), "frames; grain min/median/max", *(round(float(f(list(grain.values()))), 2) for f in (min, np.median, max)))
-print("noisy:", bad or "none", "| missing:", [i for i in range(first, last) if i not in grain][:12])
+missing = [i for i in range(first, last) if i not in grain]
+print("noisy:", bad or "none", "| missing:", missing[:12])
+if bad or missing:
+    sys.exit(1)
